@@ -1,5 +1,6 @@
 {
   "_comment": "Event setup (Phase 2). Payouts, XP and purses live in data/economy.json (Phase 4). The event tier is the tier of the player's active car.",
+  "tier_variants": { "F": {}, "D": {}, "C": {}, "B": { "laps_bonus": 1 }, "A": { "laps_bonus": 1 }, "S": { "laps_bonus": 2, "night": true } },
   "countdown_s": 3.0,
   "gate_half_m": 14.0,
   "wrong_way_s": 2.0,

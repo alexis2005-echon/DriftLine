@@ -91,6 +91,8 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		cfg = {"track": _quest.track, "laps": int(_quest.params.get("laps", 1)), "ai_count": 1 if _duel else 0}
 	_laps = int(cfg.get("laps", 1))
 
+	if mode_id == "circuit" and _quest.is_empty() and not p_event.is_empty():
+		_night = _night or EventVariants.night(_tier, Config.modes.get("tier_variants", {}))   # top tier races at night
 	_setup_world(_night)
 	track = Track.new()
 	add_child(track)
@@ -98,6 +100,9 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	track.night = track.night or _night
 	if mode_id == "circuit" and track.map_id != "":
 		_laps = track.laps
+	if mode_id == "circuit" and _quest.is_empty() and not p_event.is_empty():   # tier variant (Event Select only)
+		var tv: Dictionary = Config.modes.get("tier_variants", {})
+		_laps = EventVariants.laps(_laps, _tier, tv)
 
 	swipe = SwipeInput.new()
 	add_child(swipe)

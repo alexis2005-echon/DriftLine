@@ -257,7 +257,8 @@ func _route_card(def: Dictionary, r: Dictionary, car: CarStats, mode: String, sp
 	box.add_child(t)
 	var kind := "SPRINT  A to B"
 	if mode == "circuit":
-		kind = "CIRCUIT  %d laps" % int(r.get("laps", 3))
+		var tv: Dictionary = Config.modes.get("tier_variants", {})
+		kind = "CIRCUIT  %d laps%s" % [EventVariants.laps(int(r.get("laps", 3)), _tier, tv), "  (night)" if EventVariants.night(_tier, tv) else ""]
 	elif mode == "pursuit":
 		kind = "POLICE PURSUIT  2:30"
 	var info := Label.new()
