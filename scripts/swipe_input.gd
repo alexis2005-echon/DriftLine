@@ -1,0 +1,87 @@
+class_name SwipeInput
+extends Node
+## GDM-03 swipe-only steering. First finger steers by horizontal offset from touch-down;
+## a second finger touching down fires Boost (GDM-06). Mouse is emulated as touch in the editor.
+## Desktop debug: A/D or arrows steer, Space fires boost.
+
+var steer := 0.0
+var cfg: Dictionary = {}
+var blocked_rects: Array[Rect2] = []
+var touch_origin := Vector2.ZERO
+var touch_pos := Vector2.ZERO
+var touching := false
+
+var _finger := -1
+var _release_from := 0.0
+var _boost_req := false
+var _space_was := false
+
+
+func reset() -> void:
+	steer = 0.0
+	_finger = -1
+	touching = false
+	_boost_req = false
+
+
+func consume_boost() -> bool:
+	var r := _boost_req
+	_boost_req = false
+	return r
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		if t.pressed:
+			if _blocked(t.position):
+				return
+			if _finger == -1:
+				_finger = t.index
+				touch_origin = t.position
+				touch_pos = t.position
+				touching = true
+			elif t.index != _finger:
+				_boost_req = true
+		elif t.index == _finger:
+			_finger = -1
+			touching = false
+			_release_from = steer
+	elif event is InputEventScreenDrag:
+		var d := event as InputEventScreenDrag
+		if d.index == _finger:
+			touch_pos = d.position
+
+
+func _blocked(p: Vector2) -> bool:
+	for r in blocked_rects:
+		if r.has_point(p):
+			return true
+	return false
+
+
+## Called once per physics tick by the car. Returns steer s in [-1, 1].
+func poll(dt: float) -> float:
+	var kb := 0.0
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		kb -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		kb += 1.0
+	var space := Input.is_key_pressed(KEY_SPACE)
+	if space and not _space_was:
+		_boost_req = true
+	_space_was = space
+
+	if _finger != -1:
+		var width := maxf(get_viewport().get_visible_rect().size.x, 1.0)
+		steer = SwipeSteer.steer_from_offset(
+			(touch_pos.x - touch_origin.x) / width,
+			float(cfg.get("dead_zone", 0.04)), float(cfg.get("full_lock", 0.28)),
+			float(cfg.get("curve_exp", 1.35)), float(cfg.get("sensitivity", 1.0)))
+		_release_from = steer
+	elif kb != 0.0:
+		steer = move_toward(steer, kb, float(cfg.get("keyboard_ramp_per_s", 6.0)) * dt)
+		_release_from = steer
+	else:
+		steer = SwipeSteer.ease_release(steer, _release_from, dt, float(cfg.get("release_ease_s", 0.12)))
+	return steer

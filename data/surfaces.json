@@ -1,0 +1,7 @@
+{
+  "_comment": "MAP-03. mu multiplies tyre grip and feeds auto-brake v_safe. drift_enter_deg: |beta| above this starts a drift (asphalt 12 per GDM-05, dirt 9 per MAP-03). drift_exit_deg: hysteresis exit.",
+  "surfaces": {
+    "asphalt": { "mu": 1.0,  "drift_enter_deg": 12.0, "drift_exit_deg": 7.0 },
+    "dirt":    { "mu": 0.75, "drift_enter_deg": 9.0,  "drift_exit_deg": 7.0 }
+  }
+}

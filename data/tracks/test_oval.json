@@ -1,0 +1,12 @@
+{
+  "_comment": "Phase 1 placeholder closed track (stand-in for MAP-02 racing-line spline). Control points are x,z in metres; closed Catmull-Rom. Sample 0 is the start, heading along the first segment.",
+  "id": "test_oval",
+  "name": "Test Loop",
+  "road_width": 14.0,
+  "sample_spacing_m": 2.0,
+  "control_points": [
+    [-130, 0], [-10, 0], [110, 0], [190, 15], [225, 70],
+    [220, 125], [175, 155], [120, 140], [85, 170], [60, 225],
+    [0, 255], [-80, 235], [-140, 180], [-185, 110], [-175, 40]
+  ]
+}

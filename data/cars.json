@@ -1,0 +1,15 @@
+{
+  "_comment": "Schema per plan Appendix. Phase 1 holds only the Tier F starter. Stats are derived from CAR-01: base = 30 (tier F) + 2 x rankInCategory (Tsubame = rank 0), x Import profile (ACC 0.90, TOP 0.86, HDL 1.20, GRIP 1.12, BOOST 1.04), rounded.",
+  "cars": [
+    {
+      "id": "tsubame",
+      "name": "Tsubame",
+      "tier": "F",
+      "category": "Import",
+      "stats": { "accel": 27, "top": 26, "handling": 36, "grip": 34, "boost": 31 },
+      "price": { "dd": 0, "gold": 0 },
+      "level_gate": 1,
+      "allowed_env": ["city", "track", "dirt"]
+    }
+  ]
+}

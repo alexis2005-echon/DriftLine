@@ -1,0 +1,28 @@
+class_name AutoBrake
+extends RefCounted
+## GDM-04 pure auto-brake maths.
+
+## v_safe = sqrt(mu * g / kappa) * (1 + allowance). Straights (kappa <= straight_kappa) -> INF.
+static func v_safe(kappa: float, mu: float, allowance: float, g: float = 9.81, straight_kappa: float = 0.002) -> float:
+	var k := absf(kappa)
+	if k <= straight_kappa:
+		return INF
+	return sqrt(mu * g / k) * (1.0 + allowance)
+
+
+## Brake deceleration (m/s^2) proportional to (v - v_safe), capped. Never while boosting.
+static func brake_decel(v: float, v_safe_value: float, k_b: float, max_brake: float, boosting: bool) -> float:
+	if boosting or v <= v_safe_value:
+		return 0.0
+	return minf(k_b * (v - v_safe_value), max_brake)
+
+
+## Max |kappa| over `count` samples starting at `start`, wrapping (closed track).
+static func max_abs_curvature(kappas: PackedFloat32Array, start: int, count: int) -> float:
+	var n := kappas.size()
+	if n == 0:
+		return 0.0
+	var m := 0.0
+	for i in mini(count, n):
+		m = maxf(m, absf(kappas[(start + i) % n]))
+	return m
