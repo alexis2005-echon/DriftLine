@@ -19,6 +19,7 @@ config/quit_on_go_back=false
 
 Config="*res://scripts/config.gd"
 GameState="*res://scripts/game_state.gd"
+Prefs="*res://scripts/prefs.gd"
 
 [display]
 

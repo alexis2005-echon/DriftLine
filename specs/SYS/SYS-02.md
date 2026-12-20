@@ -1,7 +1,7 @@
 ---
 id: SYS-02
 title: Settings & Accessibility
-status: Ready
+status: Built
 depends_on: [SYS-01, GDM-03, GDM-04]
 ---
 ## Story

@@ -1,0 +1,44 @@
+{
+  "_comment": "SYS-02 settings: defaults, valid ranges, quality presets (SYS-02/05), text sizes, auto-brake strength, first-run auto-detect, telemetry log limits (SYS-06).",
+  "defaults": {
+    "music_vol": 0.7,
+    "sfx_vol": 0.9,
+    "haptics_on": true,
+    "haptics_strength": 0.7,
+    "quality": "medium",
+    "fps_cap": 60,
+    "steer_sensitivity": 1.0,
+    "autobrake": "full",
+    "camera_shake": true,
+    "reduced_motion": false,
+    "colorblind": false,
+    "text_size": 1,
+    "left_handed": false,
+    "telemetry_consent": false,
+    "dev_overlay": false
+  },
+  "ranges": {
+    "music_vol": [0.0, 1.0],
+    "sfx_vol": [0.0, 1.0],
+    "haptics_strength": [0.2, 1.0],
+    "steer_sensitivity": [0.6, 1.6],
+    "text_size": [0, 2]
+  },
+  "choices": {
+    "quality": ["low", "medium", "high"],
+    "fps_cap": [30, 60],
+    "autobrake": ["full", "light"]
+  },
+  "text_scales": [0.85, 1.0, 1.2],
+  "quality": {
+    "low":    { "shadows": false, "smoke_max": 14, "skid_max": 0,   "flame_max": 10, "spark_max": 0,  "speed_lines": false, "camera_far": 320.0 },
+    "medium": { "shadows": false, "smoke_max": 28, "skid_max": 48,  "flame_max": 20, "spark_max": 12, "speed_lines": true,  "camera_far": 500.0 },
+    "high":   { "shadows": true,  "smoke_max": 44, "skid_max": 120, "flame_max": 32, "spark_max": 24, "speed_lines": true,  "camera_far": 800.0 }
+  },
+  "autobrake": {
+    "full":  { "k_b_mult": 1.0, "allowance_add": 0.0 },
+    "light": { "k_b_mult": 0.6, "allowance_add": 0.15 }
+  },
+  "auto_detect": { "measure_s": 2.0, "warmup_frames": 20, "slow_frame_ms": 22.0 },
+  "telemetry": { "max_bytes": 262144, "keep_files": 2 }
+}

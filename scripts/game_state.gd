@@ -2,6 +2,7 @@ extends Node
 ## Autoload "GameState": the player's Profile + autosave after every reward / purchase (SYS-01).
 
 signal changed
+signal loaded
 
 const SAVE_PATH := "user://save.json"
 
@@ -21,6 +22,7 @@ func load_or_new() -> void:
 	load_source = r.source
 	if load_source != "main":
 		print("GameState: save source = %s" % load_source)
+	loaded.emit()
 	var me := Economy.claim_daily(profile, daily_day(), Config.economy)
 	if me.claimed:
 		daily_msg = "Daily reward (day %d): +%d DD%s" % [me.streak, me.dd, (" +%d Gold" % me.gold) if me.gold > 0 else ""]
@@ -64,6 +66,7 @@ func award_race(ev: Dictionary) -> Dictionary:
 
 func reset_progress() -> void:
 	profile = Profile.new_game(int(Config.economy.get("starter_car_id", 1)))
+	loaded.emit()
 	save()
 
 

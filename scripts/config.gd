@@ -13,6 +13,8 @@ var parts: Dictionary = {}
 var roulette: Dictionary = {}
 var style: Dictionary = {}
 var access: Dictionary = {}
+var settings: Dictionary = {}
+signal reloaded
 var quests: Dictionary = {}
 var kits: Array = []              # data/kits.json kit dictionaries
 var kits_by_id := {}
@@ -40,6 +42,7 @@ func reload() -> void:
 	roulette = JsonData.load_file("res://data/roulette.json")
 	style = JsonData.load_file("res://data/style.json")
 	access = JsonData.load_file("res://data/access.json")
+	settings = JsonData.load_file("res://data/settings.json")
 	quests = JsonData.load_file("res://data/quests.json")
 	kits = JsonData.load_file("res://data/kits.json").get("kits", [])
 	kits_by_id.clear()
@@ -62,6 +65,7 @@ func reload() -> void:
 		car_models["cars"][str(sc.id)] = e.get("model", {})
 	_merge(physics, overrides.get("physics", {}))
 	_merge(surfaces, overrides.get("surfaces", {}))
+	reloaded.emit()
 
 
 func car(id: int) -> CarStats:

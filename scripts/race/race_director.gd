@@ -117,12 +117,14 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}) -> void
 	hud.set_pursuit(_pursuit)
 	hud.bind(player, track, rivals, _pursuit)
 	hud.pause_pressed.connect(toggle_pause)
+	hud.apply_handedness(bool(Prefs.get_s("left_handed")))
+	Prefs.changed.connect(_on_pref_changed)
 
 	overlay = DebugOverlay.new()
 	add_child(overlay)
 	overlay.car = player
 	overlay.swipe = swipe
-	overlay.visible = OS.get_cmdline_user_args().has("dev=1")   # developer overlay (FPS, tuning) is off by default
+	overlay.visible = OS.get_cmdline_user_args().has("dev=1") or bool(Prefs.get_s("dev_overlay"))   # developer overlay is off by default
 	overlay.reset_pressed.connect(func() -> void: request_retry.emit())
 	overlay.menu_pressed.connect(func() -> void: request_menu.emit())
 	overlay.tuning_changed.connect(apply_config)
@@ -156,7 +158,8 @@ func _setup_world(night: bool = false) -> void:
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color(1.0, 0.92, 0.78)
 	sun.light_energy = 0.12 if night else 0.8
-	sun.shadow_enabled = false  # perf first; one soft shadow light is a later polish step
+	sun.shadow_enabled = bool(Config.physics.get("perf", {}).get("shadows", false)) and not night   # quality preset
+	sun.add_to_group("sun")
 	sun.rotation_degrees = Vector3(-55.0, 35.0, 0.0)
 	add_child(sun)
 
@@ -552,3 +555,21 @@ func _resume() -> void:
 	if _pause_menu:
 		_pause_menu.queue_free()
 		_pause_menu = null
+
+
+## Live settings (SYS-02): quality caps, shadows, draw distance, HUD side.
+func _on_pref_changed(key: String) -> void:
+	match key:
+		"left_handed":
+			hud.apply_handedness(bool(Prefs.get_s("left_handed")))
+		"dev_overlay":
+			overlay.visible = bool(Prefs.get_s("dev_overlay"))
+		_:
+			apply_config()
+			for s in get_tree().get_nodes_in_group("sun"):
+				(s as DirectionalLight3D).shadow_enabled = bool(Config.physics.perf.get("shadows", false)) and not _night
+
+
+func _exit_tree() -> void:
+	if Prefs.changed.is_connected(_on_pref_changed):
+		Prefs.changed.disconnect(_on_pref_changed)
