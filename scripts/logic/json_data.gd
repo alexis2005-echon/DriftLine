@@ -15,3 +15,10 @@ static func load_file(path: String) -> Dictionary:
 
 static func f(d: Dictionary, key: String, default_value: float = 0.0) -> float:
 	return float(d.get(key, default_value))
+
+
+## physics.json with data/stat_mapping.json merged in under "stat_mapping" (what Config.physics holds).
+static func load_physics() -> Dictionary:
+	var p := load_file("res://data/physics.json")
+	p["stat_mapping"] = load_file("res://data/stat_mapping.json")
+	return p

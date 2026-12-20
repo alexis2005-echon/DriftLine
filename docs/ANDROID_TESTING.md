@@ -40,3 +40,8 @@ JSON in `data/` is packed into the build, so changes need a re-deploy. For fast 
 ## Editor shortcuts
 - Run a mode directly: `godot --path . -- mode=circuit` (or `sprint`, `pursuit`). Add `bot=1` to let the AI drive your car (headless end-to-end checks), `tune=1` to open the tuning panel at start.
 - Keyboard: A/D or arrows steer, Space fires boost.
+
+## Save file (Phase 4)
+- Progress is saved to `user://save.json` after every reward and purchase (backup: `save.json.bak`). On Android it is app-private; read it with `adb shell run-as <your.package.name> cat files/save.json` on a debug build. Uninstalling the app resets progress.
+- The export filter `data/*.json, data/tracks/*.json` already covers economy.json, stat_mapping.json, car_models.json and ai.json.
+- Headless checks: `--script res://tests/validate/validate_roster.gd` (roster), `res://tests/sim/economy_sim.gd` (economy), `res://tests/soak/ai_soak.gd -- car=<id>` (AI).

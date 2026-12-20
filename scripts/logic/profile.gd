@@ -1,0 +1,70 @@
+class_name Profile
+extends RefCounted
+## Everything the save file holds (SYS-01).
+
+var wallet := Wallet.new()
+var xp := 0                 # XP inside the current level
+var level := 1
+var owned: Array[int] = []
+var active_car := 1
+var settings := {"steer_sensitivity": 1.0}
+var first_wins := {}        # track id -> true
+var last_login_day := -1
+var login_streak := 0
+var parts_packages := 0
+var roulette_tickets := 0
+
+
+static func new_game(starter_id: int) -> Profile:
+	var p := Profile.new()
+	p.owned = [starter_id]
+	p.active_car = starter_id
+	return p
+
+
+func is_owned(car_id: int) -> bool:
+	return owned.has(car_id)
+
+
+func to_dict() -> Dictionary:
+	return {
+		"wallet": wallet.to_dict(), "xp": xp, "level": level, "owned": owned.duplicate(),
+		"active_car": active_car, "settings": settings.duplicate(true), "first_wins": first_wins.duplicate(),
+		"last_login_day": last_login_day, "login_streak": login_streak,
+		"parts_packages": parts_packages, "roulette_tickets": roulette_tickets,
+	}
+
+
+## Returns null if the data is missing or inconsistent (a corrupt save is never half-loaded).
+static func from_dict(d: Variant) -> Profile:
+	if typeof(d) != TYPE_DICTIONARY:
+		return null
+	var p := Profile.new()
+	var w := Wallet.from_dict(d.get("wallet"))
+	if w == null:
+		return null
+	p.wallet = w
+	if not (d.get("xp") is float or d.get("xp") is int) or not (d.get("level") is float or d.get("level") is int):
+		return null
+	p.xp = int(d.xp)
+	p.level = int(d.level)
+	if p.xp < 0 or p.level < 1 or p.level > 50:
+		return null
+	if typeof(d.get("owned")) != TYPE_ARRAY or (d.owned as Array).is_empty():
+		return null
+	for id in d.owned:
+		p.owned.append(int(id))
+	p.active_car = int(d.get("active_car", p.owned[0]))
+	if not p.owned.has(p.active_car):
+		return null
+	var s: Variant = d.get("settings", {})
+	if typeof(s) == TYPE_DICTIONARY:
+		p.settings.merge(s, true)
+	var fw: Variant = d.get("first_wins", {})
+	if typeof(fw) == TYPE_DICTIONARY:
+		p.first_wins = fw.duplicate()
+	p.last_login_day = int(d.get("last_login_day", -1))
+	p.login_streak = int(d.get("login_streak", 0))
+	p.parts_packages = int(d.get("parts_packages", 0))
+	p.roulette_tickets = int(d.get("roulette_tickets", 0))
+	return p

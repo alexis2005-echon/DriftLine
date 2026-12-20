@@ -13,6 +13,7 @@ var drifting := false
 
 var top_speed := 27.0
 var accel := 12.0
+var accel_power := 1.0
 var handling := 1.0
 var grip_high := 8.0
 var grip_drift := 3.0
@@ -28,17 +29,18 @@ var boost_top_mult := 1.12
 var boost_thrust := 6.0
 
 
-func configure(stats: Dictionary, physics: Dictionary) -> void:
+func configure(car: CarStats, physics: Dictionary) -> void:
+	var v := car.physics_values(physics)
 	var a: Dictionary = physics.get("accel", {})
 	var d: Dictionary = physics.get("drift", {})
 	var b: Dictionary = physics.get("boost", {})
-	top_speed = float(stats.get("top", 26)) * float(a.get("top_mps_per_stat", 1.0556))
-	accel = float(stats.get("accel", 27)) * float(a.get("mps2_per_stat", 0.45))
+	top_speed = float(v.top_speed)
+	accel = float(v.accel)
+	accel_power = float(v.accel_power)
 	overspeed_decay = float(a.get("overspeed_decay_mps2", overspeed_decay))
-	handling = float(stats.get("handling", 36)) / float(d.get("handling_ref", 36.0))
-	var grip_scale := float(stats.get("grip", 34)) / float(d.get("grip_ref", 34.0))
-	grip_high = float(d.get("grip_high", grip_high)) * grip_scale
-	grip_drift = float(d.get("grip_drift", grip_drift)) * grip_scale
+	handling = float(v.handling)
+	grip_high = float(v.grip_high)
+	grip_drift = float(v.grip_drift)
 	transfer = float(d.get("lateral_to_forward", transfer))
 	yaw_rate_max = float(d.get("yaw_rate_max", yaw_rate_max))
 	yaw_low_speed_ref = float(d.get("yaw_low_speed_ref", yaw_low_speed_ref))
@@ -47,7 +49,7 @@ func configure(stats: Dictionary, physics: Dictionary) -> void:
 	assist_gain = float(d.get("assist_gain", assist_gain))
 	min_slip_speed = float(d.get("min_slip_speed", min_slip_speed))
 	boost_top_mult = float(b.get("top_speed_mult", boost_top_mult))
-	boost_thrust = float(b.get("thrust_mps2", boost_thrust))
+	boost_thrust = float(b.get("thrust_mps2", boost_thrust)) * float(v.boost_thrust)
 
 
 func reset(p: Vector2, h: float) -> void:
@@ -109,7 +111,8 @@ func step(steer: float, throttle: float, brake_decel: float, boosting: bool, sur
 	# Longitudinal: taper toward top speed (drag folded into the taper).
 	var top := top_speed * (boost_top_mult if boosting else 1.0)
 	var thrust := accel * throttle + (boost_thrust if boosting else 0.0)
-	v_f += thrust * clampf(1.0 - v_f / top, 0.0, 1.0) * dt
+	var frac := clampf(v_f / top, 0.0, 1.0)
+	v_f += thrust * (1.0 - (frac if accel_power == 1.0 else pow(frac, accel_power))) * dt
 	if v_f > top:
 		v_f = maxf(top, v_f - overspeed_decay * dt)
 	v_f = maxf(v_f - brake_decel * dt, 0.0) if brake_decel > 0.0 else v_f

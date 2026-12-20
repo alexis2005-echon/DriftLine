@@ -16,10 +16,10 @@ func test_asphalt_dirt_mu_and_dirt_drifts_earlier() -> void:
 
 
 func test_ten_seconds_straight_reaches_top_speed_within_2_percent() -> void:
-	var physics := JsonData.load_file("res://data/physics.json")
-	var car: Dictionary = JsonData.load_file("res://data/cars.json").cars[0]
+	var physics := JsonData.load_physics()
+	var car: CarStats = CarDb.load_file("res://data/cars.json").roster[0]
 	var m := CarModel.new()
-	m.configure(car.stats, physics)
+	m.configure(car, physics)
 	m.reset(Vector2.ZERO, 0.0)
 	var asphalt := Surface.lookup(table, "asphalt")
 	for i in 600:

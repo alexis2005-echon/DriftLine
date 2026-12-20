@@ -26,9 +26,9 @@ func test_brake_proportional_capped_off_during_boost_and_window_wraps() -> void:
 
 
 func test_hairpin_at_top_speed_apex_within_5_percent_of_v_safe() -> void:
-	var physics := JsonData.load_file("res://data/physics.json")
+	var physics := JsonData.load_physics()
 	var surfaces := JsonData.load_file("res://data/surfaces.json")
-	var car: Dictionary = JsonData.load_file("res://data/cars.json").cars[0]
+	var car: CarStats = CarDb.load_file("res://data/cars.json").roster[0]
 	var track := Track.new()
 	track.load_from({"closed": false, "road_width": 14.0, "sample_spacing_m": 2.0, "grid": {"slots": [[0.0, 0.0]]},
 		"control_points": [[0, 0], [150, 0], [300, 0], [340, 0], [358, 18], [340, 36], [300, 36], [150, 36], [0, 36]]}, false)
@@ -39,7 +39,7 @@ func test_hairpin_at_top_speed_apex_within_5_percent_of_v_safe() -> void:
 			apex_idx = i
 	var vs := AutoBrake.v_safe(path.kappas[apex_idx], 1.0, 0.15)
 	var sim := VehicleSim.new()
-	sim.configure(car.stats, physics, surfaces)
+	sim.configure(car, physics, surfaces)
 	sim.attach(track)
 	sim.place(Vector2(0, 0), PI * 0.5)
 	sim.model.vel = Vector2(sim.model.top_speed, 0.0)   # arrive at top speed, no input but steering

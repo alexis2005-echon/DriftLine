@@ -32,11 +32,12 @@ var _max_brake := 18.0
 var _straight_kappa := 0.002
 
 
-func configure(stats: Dictionary, physics: Dictionary, surfaces: Dictionary) -> void:
+func configure(car: CarStats, physics: Dictionary, surfaces: Dictionary) -> void:
 	_surfaces = surfaces
-	model.configure(stats, physics)
+	model.configure(car, physics)
 	scorer.configure(physics.get("scoring", {}))
 	boost.configure(physics.get("boost", {}))
+	boost.points_for_full /= maxf(float(car.physics_values(physics).boost_fill), 0.1)
 	var ab: Dictionary = physics.get("autobrake", {})
 	_g = float(physics.get("accel", {}).get("g", 9.81))
 	_look_s = float(ab.get("look_ahead_s", 1.5))

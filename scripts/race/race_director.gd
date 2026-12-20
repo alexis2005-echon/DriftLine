@@ -9,11 +9,6 @@ signal request_menu
 
 enum State { COUNTDOWN, RACING, FINISHED }
 
-const RIVAL_COLORS := [
-	Color(0.90, 0.35, 0.20), Color(0.95, 0.80, 0.20), Color(0.50, 0.80, 0.30),
-	Color(0.70, 0.40, 0.90), Color(0.90, 0.50, 0.70),
-]
-
 var mode_id := "circuit"
 var cfg: Dictionary = {}
 var track: Track
@@ -43,12 +38,17 @@ var _lap_armed := false
 var _hud_acc := 0.0
 var _last_count := -1
 var _slot_s: Array[float] = []
+var _free := false          # test drive: free driving, no rivals, no results
+var _tier := "F"
 var bot_enabled := false   # test hook: AI drives the player car (headless end-to-end runs)
 
 
-func setup(p_mode: String) -> void:
+func setup(p_mode: String, p_car_id: int = -1) -> void:
 	mode_id = p_mode
 	_pursuit = mode_id == "pursuit"
+	_free = mode_id == "testdrive"
+	var car_id := p_car_id if p_car_id > 0 else GameState.profile.active_car
+	_tier = Config.car(car_id).tier
 	cfg = Config.modes.get(mode_id, {})
 	_laps = int(cfg.get("laps", 1))
 
@@ -64,16 +64,18 @@ func setup(p_mode: String) -> void:
 	player = CarController.new()
 	player.police = _pursuit
 	add_child(player)
-	player.setup(track, "tsubame", true)
+	player.setup(track, car_id, true)
 
-	var n := int(cfg.get("suspects", cfg.get("ai_count", 1)))
+	var n := 0 if _free else int(cfg.get("suspects", cfg.get("ai_count", 1)))
+	var rival_ids := _rival_car_ids(n, car_id)
 	for i in n:
 		var c := CarController.new()
-		c.body_color = Color(0.85, 0.1, 0.1) if _pursuit else RIVAL_COLORS[i % RIVAL_COLORS.size()]
+		c.car_id = rival_ids[i]
+		c.body_color = Color(0.85, 0.1, 0.1) if _pursuit else null
 		add_child(c)
-		c.setup(track, "tsubame", false)
+		c.setup(track, rival_ids[i], false)
 		var ai := AIDriver.new()
-		ai.configure(Config.ai, str(cfg.get("tier", "F")), int(Config.ai.get("seed", 1)) + i * 7919, c.model.top_speed)
+		ai.configure(Config.ai, _tier, int(Config.ai.get("seed", 1)) + i * 7919, c.model.top_speed)
 		if _pursuit:
 			ai.flee = true
 			ai.routes = track.routes
@@ -165,6 +167,9 @@ func _place_all() -> void:
 
 
 func _begin_countdown() -> void:
+	if _free:
+		state = State.RACING
+		return
 	state = State.COUNTDOWN
 	countdown = float(Config.modes.get("countdown_s", 3.0))
 	_last_count = -1
@@ -206,6 +211,8 @@ func _tick_racing(dt: float) -> void:
 		player.tick_ai(0.0, dt)
 	else:
 		player.tick_player(swipe.poll(dt), swipe.consume_boost(), dt)
+	if _free:
+		return
 	if _pursuit:
 		_tick_pursuit(dt)
 	else:
@@ -290,8 +297,7 @@ func _finish_race() -> void:
 	player.sim.scorer.break_chain()   # bank pending drift points
 	var place := _place_of_player()
 	var banked := player.sim.scorer.banked
-	var dd := Payout.race_dd(float(cfg.get("purse_dd", 400)), place, cfg.get("place_fractions", [1.0]), banked, player.sim.scorer.dd_divisor)
-	var xp := Payout.race_xp(float(cfg.get("xp_tier_base", 120)), place, cfg.get("xp_place_mult", [1.0]), banked, float(cfg.get("xp_drift_divisor", 50)))
+	var res := _award({"mode": mode_id, "track": track.track_id, "tier": _tier, "place": place, "points": banked})
 	var lines: Array[String] = []
 	lines.append("TIME  %s" % RaceHud.fmt_time(finish_time[0]))
 	if penalty > 0.0:
@@ -300,10 +306,46 @@ func _finish_race() -> void:
 		lines.append("BEST LAP  %s" % RaceHud.fmt_time(best_lap))
 	lines.append("DRIFT SCORE  %d" % int(banked))
 	lines.append("")
-	lines.append("DRIFT DOLLARS  +%d" % dd.dd)
-	lines.append("   place %d + drift %d" % [dd.place_dd, dd.drift_dd])
-	lines.append("XP  +%d" % xp)
+	lines.append_array(_award_lines(res))
 	_show_results("%s of %d" % [_ord(place), progress.size()], lines)
+
+
+## Pays the result into the profile (autosaves) unless a headless bot is driving.
+func _award(ev: Dictionary) -> Dictionary:
+	if bot_enabled:
+		return Economy.race_award(Profile.new_game(1), ev, Config.economy)   # bot runs never touch the save
+	return GameState.award_race(ev)
+
+
+func _award_lines(res: Dictionary) -> Array[String]:
+	var lines: Array[String] = []
+	lines.append("DRIFT DOLLARS  +%d" % res.dd)
+	if res.drift_dd > 0 or res.first_win_dd > 0:
+		lines.append("   place %d + drift %d + first win %d" % [res.place_dd, res.drift_dd, res.first_win_dd])
+	lines.append("XP  +%d" % res.xp)
+	for up: Dictionary in res.levels:
+		var t := "LEVEL UP!  Lv %d  +%d DD  +1 parts package" % [up.level, up.dd]
+		if up.gold > 0:
+			t += "  +%d Gold  +%d roulette ticket" % [up.gold, up.tickets]
+		lines.append(t)
+		for tier: String in Config.tiers.get("order", []):
+			if Config.tier_unlock_level(tier) == up.level:
+				lines.append("TIER %s CARS UNLOCKED" % tier)
+	return lines
+
+
+## Rivals / suspects drive other roster cars of the event tier (never the player's own car).
+func _rival_car_ids(n: int, player_id: int) -> Array[int]:
+	var pool: Array[int] = []
+	for c in Config.roster:
+		if c.tier == _tier and c.id != player_id:
+			pool.append(c.id)
+	if pool.is_empty():
+		pool.append(player_id)
+	var out: Array[int] = []
+	for i in n:
+		out.append(pool[(i + player_id) % pool.size()])
+	return out
 
 
 # --- Police Pursuit -----------------------------------------------------------
@@ -329,17 +371,12 @@ func _tick_pursuit(dt: float) -> void:
 
 func _finish_pursuit(busted: bool) -> void:
 	state = State.FINISHED
+	var res := _award({"mode": "pursuit", "track": track.track_id, "tier": _tier, "busted": busted, "points": 0.0})
 	var lines: Array[String] = []
 	lines.append("TIME LEFT  %s" % RaceHud.fmt_time(maxf(time_left, 0.0)))
 	lines.append("")
-	if busted:
-		lines.append("DRIFT DOLLARS  +%d  (bounty)" % int(cfg.get("bounty_dd", 800)))
-		lines.append("XP  +%d" % int(cfg.get("xp_bust", 150)))
-		_show_results("BUSTED!", lines)
-	else:
-		lines.append("DRIFT DOLLARS  +%d  (consolation)" % int(cfg.get("consolation_dd", 100)))
-		lines.append("XP  +%d" % int(cfg.get("xp_escape", 40)))
-		_show_results("SUSPECT ESCAPED", lines)
+	lines.append_array(_award_lines(res))
+	_show_results("BUSTED!" if busted else "SUSPECT ESCAPED", lines)
 
 
 # --- HUD / results ------------------------------------------------------------

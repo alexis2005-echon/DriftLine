@@ -4,12 +4,17 @@ extends Node
 
 const TUNING_PATH := "user://tuning.json"
 
-var physics: Dictionary = {}
+var physics: Dictionary = {}          # physics.json + "stat_mapping" (stat_mapping.json)
 var surfaces: Dictionary = {}
-var cars: Dictionary = {}
 var ai: Dictionary = {}
 var modes: Dictionary = {}
-var overrides: Dictionary = {}   # {"physics": {...}, "surfaces": {...}} partial, nested like the files
+var economy: Dictionary = {}
+var tiers: Dictionary = {}            # cars.json "tiers" (order, unlock_level, ...)
+var roster: Array[CarStats] = []      # 69 cars, sorted by id
+var car_models: Dictionary = {}       # data/car_models.json (body base + colour per car id)
+var overrides: Dictionary = {}        # {"physics": {...}, "surfaces": {...}} partial, nested like the files
+
+var _by_id := {}
 
 
 func _ready() -> void:
@@ -18,21 +23,31 @@ func _ready() -> void:
 
 
 func reload() -> void:
-	physics = JsonData.load_file("res://data/physics.json")
+	physics = JsonData.load_physics()
 	surfaces = JsonData.load_file("res://data/surfaces.json")
-	cars = JsonData.load_file("res://data/cars.json")
 	ai = JsonData.load_file("res://data/ai.json")
 	modes = JsonData.load_file("res://data/modes.json")
+	economy = JsonData.load_file("res://data/economy.json")
+	car_models = JsonData.load_file("res://data/car_models.json")
+	var db := CarDb.load_file("res://data/cars.json")
+	tiers = db.tiers
+	roster = db.roster
+	_by_id.clear()
+	for c in roster:
+		_by_id[c.id] = c
 	_merge(physics, overrides.get("physics", {}))
 	_merge(surfaces, overrides.get("surfaces", {}))
 
 
-func car(id: String) -> Dictionary:
-	for c: Dictionary in cars.get("cars", []):
-		if c.get("id", "") == id:
-			return c
-	push_error("Config: unknown car '%s'" % id)
-	return {}
+func car(id: int) -> CarStats:
+	if not _by_id.has(id):
+		push_error("Config: unknown car id %d" % id)
+		return roster[0]
+	return _by_id[id]
+
+
+func tier_unlock_level(tier: String) -> int:
+	return int(tiers.get("unlock_level", {}).get(tier, 1))
 
 
 func track_data(id: String) -> Dictionary:

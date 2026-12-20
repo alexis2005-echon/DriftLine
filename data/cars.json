@@ -1,15 +1,1364 @@
 {
-  "_comment": "Schema per plan Appendix. Phase 1 holds only the Tier F starter. Stats are derived from CAR-01: base = 30 (tier F) + 2 x rankInCategory (Tsubame = rank 0), x Import profile (ACC 0.90, TOP 0.86, HDL 1.20, GRIP 1.12, BOOST 1.04), rounded.",
-  "cars": [
-    {
-      "id": "tsubame",
-      "name": "Tsubame",
-      "tier": "F",
-      "category": "Import",
-      "stats": { "accel": 27, "top": 26, "handling": 36, "grip": 34, "boost": 31 },
-      "price": { "dd": 0, "gold": 0 },
-      "level_gate": 1,
-      "allowed_env": ["city", "track", "dirt"]
-    }
-  ]
+ "_note": "Exported from the DRIFTLINE plan. design_reference_dev_only is for modelers only; never show it in game, store listing or marketing (CAR-04).",
+ "tiers": {
+  "order": [
+   "F",
+   "D",
+   "C",
+   "B",
+   "A",
+   "S"
+  ],
+  "unlock_level": {
+   "F": 1,
+   "D": 5,
+   "C": 12,
+   "B": 20,
+   "A": 30,
+   "S": 40
+  },
+  "base_price_drift_dollars": {
+   "F": 2500,
+   "D": 12000,
+   "C": 35000,
+   "B": 90000,
+   "A": 220000,
+   "S": 550000
+  },
+  "stat_base": {
+   "F": 30,
+   "D": 40,
+   "C": 50,
+   "B": 60,
+   "A": 70,
+   "S": 80
+  },
+  "pr_base": {
+   "F": 100,
+   "D": 200,
+   "C": 300,
+   "B": 400,
+   "A": 500,
+   "S": 600
+  }
+ },
+ "category_price_multiplier": {
+  "Import": 1.0,
+  "Powerhouse": 1.15,
+  "Touring": 1.6,
+  "Electric": 1.45
+ },
+ "cars": [
+  {
+   "id": 1,
+   "name": "Tsubame",
+   "category": "Import",
+   "tier": "F",
+   "price_drift_dollars": 0,
+   "price_gold": 0,
+   "unlock_level": 1,
+   "stats": {
+    "acceleration": 27,
+    "top_speed": 26,
+    "handling": 36,
+    "grip": 34,
+    "boost": 31
+   },
+   "performance_rating": 115,
+   "starter": true,
+   "design_reference_dev_only": "Toyota Vios XP90"
+  },
+  {
+   "id": 2,
+   "name": "Kitsune",
+   "category": "Import",
+   "tier": "F",
+   "price_drift_dollars": 2600,
+   "price_gold": 15,
+   "unlock_level": 1,
+   "stats": {
+    "acceleration": 29,
+    "top_speed": 28,
+    "handling": 38,
+    "grip": 36,
+    "boost": 33
+   },
+   "performance_rating": 119,
+   "starter": false,
+   "design_reference_dev_only": "Mazda MX-5 Miata NB"
+  },
+  {
+   "id": 3,
+   "name": "Blackjack",
+   "category": "Powerhouse",
+   "tier": "F",
+   "price_drift_dollars": 2900,
+   "price_gold": 15,
+   "unlock_level": 1,
+   "stats": {
+    "acceleration": 30,
+    "top_speed": 35,
+    "handling": 24,
+    "grip": 22,
+    "boost": 33
+   },
+   "performance_rating": 131,
+   "starter": false,
+   "design_reference_dev_only": "Buick Regal 1987"
+  },
+  {
+   "id": 4,
+   "name": "Precinct",
+   "category": "Powerhouse",
+   "tier": "F",
+   "price_drift_dollars": 3000,
+   "price_gold": 15,
+   "unlock_level": 1,
+   "stats": {
+    "acceleration": 32,
+    "top_speed": 38,
+    "handling": 26,
+    "grip": 23,
+    "boost": 35
+   },
+   "performance_rating": 136,
+   "starter": false,
+   "design_reference_dev_only": "Ford Crown Victoria 2005"
+  },
+  {
+   "id": 5,
+   "name": "Komrad",
+   "category": "Touring",
+   "tier": "F",
+   "price_drift_dollars": 4000,
+   "price_gold": 20,
+   "unlock_level": 1,
+   "stats": {
+    "acceleration": 34,
+    "top_speed": 30,
+    "handling": 30,
+    "grip": 30,
+    "boost": 30
+   },
+   "performance_rating": 177,
+   "starter": false,
+   "design_reference_dev_only": "Lada Zhiguli (Soviet era)"
+  },
+  {
+   "id": 6,
+   "name": "Pfennig",
+   "category": "Touring",
+   "tier": "F",
+   "price_drift_dollars": 4200,
+   "price_gold": 20,
+   "unlock_level": 1,
+   "stats": {
+    "acceleration": 36,
+    "top_speed": 32,
+    "handling": 32,
+    "grip": 32,
+    "boost": 32
+   },
+   "performance_rating": 185,
+   "starter": false,
+   "design_reference_dev_only": "VW Golf Mk4"
+  },
+  {
+   "id": 7,
+   "name": "Tenjin",
+   "category": "Import",
+   "tier": "D",
+   "price_drift_dollars": 12000,
+   "price_gold": 60,
+   "unlock_level": 5,
+   "stats": {
+    "acceleration": 36,
+    "top_speed": 34,
+    "handling": 48,
+    "grip": 45,
+    "boost": 42
+   },
+   "performance_rating": 215,
+   "starter": false,
+   "design_reference_dev_only": "Toyota MR2"
+  },
+  {
+   "id": 8,
+   "name": "Hayate",
+   "category": "Import",
+   "tier": "D",
+   "price_drift_dollars": 12500,
+   "price_gold": 60,
+   "unlock_level": 5,
+   "stats": {
+    "acceleration": 38,
+    "top_speed": 36,
+    "handling": 50,
+    "grip": 47,
+    "boost": 44
+   },
+   "performance_rating": 219,
+   "starter": false,
+   "design_reference_dev_only": "Honda Civic EG6"
+  },
+  {
+   "id": 9,
+   "name": "Kaiten",
+   "category": "Import",
+   "tier": "D",
+   "price_drift_dollars": 13500,
+   "price_gold": 70,
+   "unlock_level": 5,
+   "stats": {
+    "acceleration": 40,
+    "top_speed": 38,
+    "handling": 53,
+    "grip": 49,
+    "boost": 46
+   },
+   "performance_rating": 227,
+   "starter": false,
+   "design_reference_dev_only": "Mazda RX-7 FC"
+  },
+  {
+   "id": 10,
+   "name": "Touge",
+   "category": "Import",
+   "tier": "D",
+   "price_drift_dollars": 14000,
+   "price_gold": 70,
+   "unlock_level": 5,
+   "stats": {
+    "acceleration": 41,
+    "top_speed": 40,
+    "handling": 55,
+    "grip": 52,
+    "boost": 48
+   },
+   "performance_rating": 231,
+   "starter": false,
+   "design_reference_dev_only": "Toyota Trueno AE86"
+  },
+  {
+   "id": 11,
+   "name": "Outlaw",
+   "category": "Powerhouse",
+   "tier": "D",
+   "price_drift_dollars": 14000,
+   "price_gold": 70,
+   "unlock_level": 5,
+   "stats": {
+    "acceleration": 40,
+    "top_speed": 47,
+    "handling": 32,
+    "grip": 29,
+    "boost": 44
+   },
+   "performance_rating": 231,
+   "starter": false,
+   "design_reference_dev_only": "Chevrolet Camaro RS 327 '68"
+  },
+  {
+   "id": 12,
+   "name": "Magnate",
+   "category": "Powerhouse",
+   "tier": "D",
+   "price_drift_dollars": 14500,
+   "price_gold": 70,
+   "unlock_level": 5,
+   "stats": {
+    "acceleration": 42,
+    "top_speed": 50,
+    "handling": 34,
+    "grip": 30,
+    "boost": 46
+   },
+   "performance_rating": 236,
+   "starter": false,
+   "design_reference_dev_only": "Chrysler 300C 2006"
+  },
+  {
+   "id": 13,
+   "name": "Baronet",
+   "category": "Touring",
+   "tier": "D",
+   "price_drift_dollars": 19000,
+   "price_gold": 95,
+   "unlock_level": 5,
+   "stats": {
+    "acceleration": 45,
+    "top_speed": 40,
+    "handling": 40,
+    "grip": 40,
+    "boost": 40
+   },
+   "performance_rating": 273,
+   "starter": false,
+   "design_reference_dev_only": "Mercedes 180E"
+  },
+  {
+   "id": 14,
+   "name": "Falke",
+   "category": "Touring",
+   "tier": "D",
+   "price_drift_dollars": 20500,
+   "price_gold": 100,
+   "unlock_level": 5,
+   "stats": {
+    "acceleration": 47,
+    "top_speed": 42,
+    "handling": 42,
+    "grip": 42,
+    "boost": 42
+   },
+   "performance_rating": 285,
+   "starter": false,
+   "design_reference_dev_only": "BMW M3 E46"
+  },
+  {
+   "id": 15,
+   "name": "Shiden",
+   "category": "Import",
+   "tier": "C",
+   "price_drift_dollars": 35000,
+   "price_gold": 175,
+   "unlock_level": 12,
+   "stats": {
+    "acceleration": 45,
+    "top_speed": 43,
+    "handling": 60,
+    "grip": 56,
+    "boost": 52
+   },
+   "performance_rating": 315,
+   "starter": false,
+   "design_reference_dev_only": "Honda Civic EK9"
+  },
+  {
+   "id": 16,
+   "name": "Hokuto",
+   "category": "Import",
+   "tier": "C",
+   "price_drift_dollars": 37000,
+   "price_gold": 185,
+   "unlock_level": 12,
+   "stats": {
+    "acceleration": 47,
+    "top_speed": 45,
+    "handling": 62,
+    "grip": 58,
+    "boost": 54
+   },
+   "performance_rating": 319,
+   "starter": false,
+   "design_reference_dev_only": "Subaru Impreza WRX STI 2004"
+  },
+  {
+   "id": 17,
+   "name": "Senko",
+   "category": "Import",
+   "tier": "C",
+   "price_drift_dollars": 39000,
+   "price_gold": 195,
+   "unlock_level": 12,
+   "stats": {
+    "acceleration": 49,
+    "top_speed": 46,
+    "handling": 65,
+    "grip": 60,
+    "boost": 56
+   },
+   "performance_rating": 323,
+   "starter": false,
+   "design_reference_dev_only": "Mazda RX-7 FD"
+  },
+  {
+   "id": 18,
+   "name": "Umbra",
+   "category": "Import",
+   "tier": "C",
+   "price_drift_dollars": 41500,
+   "price_gold": 210,
+   "unlock_level": 12,
+   "stats": {
+    "acceleration": 50,
+    "top_speed": 48,
+    "handling": 67,
+    "grip": 63,
+    "boost": 58
+   },
+   "performance_rating": 328,
+   "starter": false,
+   "design_reference_dev_only": "Mitsubishi Eclipse GSX 1999"
+  },
+  {
+   "id": 19,
+   "name": "Hime",
+   "category": "Import",
+   "tier": "C",
+   "price_drift_dollars": 43500,
+   "price_gold": 220,
+   "unlock_level": 12,
+   "stats": {
+    "acceleration": 52,
+    "top_speed": 50,
+    "handling": 70,
+    "grip": 65,
+    "boost": 60
+   },
+   "performance_rating": 332,
+   "starter": false,
+   "design_reference_dev_only": "Nissan Fairlady 240Z"
+  },
+  {
+   "id": 20,
+   "name": "Cuneo",
+   "category": "Import",
+   "tier": "C",
+   "price_drift_dollars": 45500,
+   "price_gold": 230,
+   "unlock_level": 12,
+   "stats": {
+    "acceleration": 52,
+    "top_speed": 50,
+    "handling": 70,
+    "grip": 65,
+    "boost": 60
+   },
+   "performance_rating": 336,
+   "starter": false,
+   "design_reference_dev_only": "Lancia Stratos"
+  },
+  {
+   "id": 21,
+   "name": "Plume",
+   "category": "Import",
+   "tier": "C",
+   "price_drift_dollars": 47500,
+   "price_gold": 240,
+   "unlock_level": 12,
+   "stats": {
+    "acceleration": 52,
+    "top_speed": 50,
+    "handling": 70,
+    "grip": 65,
+    "boost": 60
+   },
+   "performance_rating": 340,
+   "starter": false,
+   "design_reference_dev_only": "Lotus Elise 2006"
+  },
+  {
+   "id": 22,
+   "name": "Highball",
+   "category": "Powerhouse",
+   "tier": "C",
+   "price_drift_dollars": 40000,
+   "price_gold": 200,
+   "unlock_level": 12,
+   "stats": {
+    "acceleration": 50,
+    "top_speed": 59,
+    "handling": 40,
+    "grip": 36,
+    "boost": 55
+   },
+   "performance_rating": 325,
+   "starter": false,
+   "design_reference_dev_only": "Pontiac GTO 2004"
+  },
+  {
+   "id": 23,
+   "name": "Wildhorse",
+   "category": "Powerhouse",
+   "tier": "C",
+   "price_drift_dollars": 42500,
+   "price_gold": 210,
+   "unlock_level": 12,
+   "stats": {
+    "acceleration": 52,
+    "top_speed": 61,
+    "handling": 42,
+    "grip": 37,
+    "boost": 57
+   },
+   "performance_rating": 330,
+   "starter": false,
+   "design_reference_dev_only": "Ford Mustang GT 2005"
+  },
+  {
+   "id": 24,
+   "name": "Condor",
+   "category": "Powerhouse",
+   "tier": "C",
+   "price_drift_dollars": 45000,
+   "price_gold": 225,
+   "unlock_level": 12,
+   "stats": {
+    "acceleration": 54,
+    "top_speed": 64,
+    "handling": 43,
+    "grip": 39,
+    "boost": 59
+   },
+   "performance_rating": 335,
+   "starter": false,
+   "design_reference_dev_only": "Plymouth Superbird"
+  },
+  {
+   "id": 25,
+   "name": "Kanzler",
+   "category": "Touring",
+   "tier": "C",
+   "price_drift_dollars": 56000,
+   "price_gold": 280,
+   "unlock_level": 12,
+   "stats": {
+    "acceleration": 56,
+    "top_speed": 50,
+    "handling": 50,
+    "grip": 50,
+    "boost": 50
+   },
+   "performance_rating": 358,
+   "starter": false,
+   "design_reference_dev_only": "Mercedes CLK 500"
+  },
+  {
+   "id": 26,
+   "name": "Fjord",
+   "category": "Touring",
+   "tier": "C",
+   "price_drift_dollars": 59500,
+   "price_gold": 300,
+   "unlock_level": 12,
+   "stats": {
+    "acceleration": 58,
+    "top_speed": 52,
+    "handling": 52,
+    "grip": 52,
+    "boost": 52
+   },
+   "performance_rating": 365,
+   "starter": false,
+   "design_reference_dev_only": "Volvo V70 1998"
+  },
+  {
+   "id": 27,
+   "name": "Orbis",
+   "category": "Touring",
+   "tier": "C",
+   "price_drift_dollars": 62500,
+   "price_gold": 310,
+   "unlock_level": 12,
+   "stats": {
+    "acceleration": 60,
+    "top_speed": 54,
+    "handling": 54,
+    "grip": 54,
+    "boost": 54
+   },
+   "performance_rating": 371,
+   "starter": false,
+   "design_reference_dev_only": "Audi TT 2005"
+  },
+  {
+   "id": 28,
+   "name": "Vespera",
+   "category": "Touring",
+   "tier": "C",
+   "price_drift_dollars": 66000,
+   "price_gold": 330,
+   "unlock_level": 12,
+   "stats": {
+    "acceleration": 63,
+    "top_speed": 56,
+    "handling": 56,
+    "grip": 56,
+    "boost": 56
+   },
+   "performance_rating": 378,
+   "starter": false,
+   "design_reference_dev_only": "Alfa Romeo 4C"
+  },
+  {
+   "id": 29,
+   "name": "Lanze",
+   "category": "Touring",
+   "tier": "C",
+   "price_drift_dollars": 69500,
+   "price_gold": 350,
+   "unlock_level": 12,
+   "stats": {
+    "acceleration": 65,
+    "top_speed": 58,
+    "handling": 58,
+    "grip": 58,
+    "boost": 58
+   },
+   "performance_rating": 385,
+   "starter": false,
+   "design_reference_dev_only": "BMW Z4"
+  },
+  {
+   "id": 30,
+   "name": "Ryujin",
+   "category": "Import",
+   "tier": "B",
+   "price_drift_dollars": 90000,
+   "price_gold": 450,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 54,
+    "top_speed": 52,
+    "handling": 72,
+    "grip": 67,
+    "boost": 62
+   },
+   "performance_rating": 415,
+   "starter": false,
+   "design_reference_dev_only": "Mitsubishi Lancer Evo IX"
+  },
+  {
+   "id": 31,
+   "name": "Kensei",
+   "category": "Import",
+   "tier": "B",
+   "price_drift_dollars": 95500,
+   "price_gold": 480,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 56,
+    "top_speed": 53,
+    "handling": 74,
+    "grip": 69,
+    "boost": 64
+   },
+   "performance_rating": 419,
+   "starter": false,
+   "design_reference_dev_only": "Nissan 350Z"
+  },
+  {
+   "id": 32,
+   "name": "Kaminari",
+   "category": "Import",
+   "tier": "B",
+   "price_drift_dollars": 101000,
+   "price_gold": 505,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 58,
+    "top_speed": 55,
+    "handling": 77,
+    "grip": 72,
+    "boost": 67
+   },
+   "performance_rating": 424,
+   "starter": false,
+   "design_reference_dev_only": "Nissan Skyline R34"
+  },
+  {
+   "id": 33,
+   "name": "Tsurugi",
+   "category": "Import",
+   "tier": "B",
+   "price_drift_dollars": 106000,
+   "price_gold": 530,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 59,
+    "top_speed": 57,
+    "handling": 79,
+    "grip": 74,
+    "boost": 69
+   },
+   "performance_rating": 428,
+   "starter": false,
+   "design_reference_dev_only": "Acura Integra DC2 Type R"
+  },
+  {
+   "id": 34,
+   "name": "Shinku",
+   "category": "Import",
+   "tier": "B",
+   "price_drift_dollars": 111500,
+   "price_gold": 560,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 61,
+    "top_speed": 58,
+    "handling": 82,
+    "grip": 76,
+    "boost": 71
+   },
+   "performance_rating": 432,
+   "starter": false,
+   "design_reference_dev_only": "Honda S2000"
+  },
+  {
+   "id": 35,
+   "name": "Hooligan",
+   "category": "Import",
+   "tier": "B",
+   "price_drift_dollars": 117000,
+   "price_gold": 585,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 61,
+    "top_speed": 58,
+    "handling": 82,
+    "grip": 76,
+    "boost": 71
+   },
+   "performance_rating": 436,
+   "starter": false,
+   "design_reference_dev_only": "Ford Focus RS"
+  },
+  {
+   "id": 36,
+   "name": "Brawler",
+   "category": "Powerhouse",
+   "tier": "B",
+   "price_drift_dollars": 103500,
+   "price_gold": 520,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 60,
+    "top_speed": 71,
+    "handling": 48,
+    "grip": 43,
+    "boost": 66
+   },
+   "performance_rating": 426,
+   "starter": false,
+   "design_reference_dev_only": "Chevrolet Camaro ZR1"
+  },
+  {
+   "id": 37,
+   "name": "Enforcer",
+   "category": "Powerhouse",
+   "tier": "B",
+   "price_drift_dollars": 109500,
+   "price_gold": 550,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 62,
+    "top_speed": 73,
+    "handling": 50,
+    "grip": 45,
+    "boost": 68
+   },
+   "performance_rating": 430,
+   "starter": false,
+   "design_reference_dev_only": "Dodge Charger 2010"
+  },
+  {
+   "id": 38,
+   "name": "Sturm",
+   "category": "Touring",
+   "tier": "B",
+   "price_drift_dollars": 144000,
+   "price_gold": 720,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 67,
+    "top_speed": 60,
+    "handling": 60,
+    "grip": 60,
+    "boost": 60
+   },
+   "performance_rating": 458,
+   "starter": false,
+   "design_reference_dev_only": "BMW M3 E92"
+  },
+  {
+   "id": 39,
+   "name": "Regalia",
+   "category": "Touring",
+   "tier": "B",
+   "price_drift_dollars": 152500,
+   "price_gold": 760,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 69,
+    "top_speed": 62,
+    "handling": 62,
+    "grip": 62,
+    "boost": 62
+   },
+   "performance_rating": 464,
+   "starter": false,
+   "design_reference_dev_only": "Aston Martin DB9"
+  },
+  {
+   "id": 40,
+   "name": "Gharial",
+   "category": "Touring",
+   "tier": "B",
+   "price_drift_dollars": 161500,
+   "price_gold": 810,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 72,
+    "top_speed": 64,
+    "handling": 64,
+    "grip": 64,
+    "boost": 64
+   },
+   "performance_rating": 472,
+   "starter": false,
+   "design_reference_dev_only": "Porsche Cayman 2005"
+  },
+  {
+   "id": 41,
+   "name": "Lawine",
+   "category": "Touring",
+   "tier": "B",
+   "price_drift_dollars": 170000,
+   "price_gold": 850,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 74,
+    "top_speed": 66,
+    "handling": 66,
+    "grip": 66,
+    "boost": 66
+   },
+   "performance_rating": 478,
+   "starter": false,
+   "design_reference_dev_only": "Audi RS4 Avant"
+  },
+  {
+   "id": 42,
+   "name": "Rennwolf",
+   "category": "Touring",
+   "tier": "B",
+   "price_drift_dollars": 178500,
+   "price_gold": 890,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 76,
+    "top_speed": 68,
+    "handling": 68,
+    "grip": 68,
+    "boost": 68
+   },
+   "performance_rating": 485,
+   "starter": false,
+   "design_reference_dev_only": "BMW M3 GTR"
+  },
+  {
+   "id": 43,
+   "name": "Seraph",
+   "category": "Electric",
+   "tier": "B",
+   "price_drift_dollars": 130500,
+   "price_gold": 650,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 77,
+    "top_speed": 43,
+    "handling": 68,
+    "grip": 65,
+    "boost": 54
+   },
+   "performance_rating": 447,
+   "starter": false,
+   "design_reference_dev_only": "Tesla Model X"
+  },
+  {
+   "id": 44,
+   "name": "Oni",
+   "category": "Import",
+   "tier": "A",
+   "price_drift_dollars": 220000,
+   "price_gold": 1100,
+   "unlock_level": 30,
+   "stats": {
+    "acceleration": 63,
+    "top_speed": 60,
+    "handling": 84,
+    "grip": 78,
+    "boost": 73
+   },
+   "performance_rating": 515,
+   "starter": false,
+   "design_reference_dev_only": "Nissan GT-R R35"
+  },
+  {
+   "id": 45,
+   "name": "Ronin",
+   "category": "Import",
+   "tier": "A",
+   "price_drift_dollars": 233000,
+   "price_gold": 1165,
+   "unlock_level": 30,
+   "stats": {
+    "acceleration": 65,
+    "top_speed": 62,
+    "handling": 86,
+    "grip": 81,
+    "boost": 75
+   },
+   "performance_rating": 520,
+   "starter": false,
+   "design_reference_dev_only": "Honda Civic FK8"
+  },
+  {
+   "id": 46,
+   "name": "Kabuto",
+   "category": "Import",
+   "tier": "A",
+   "price_drift_dollars": 246500,
+   "price_gold": 1230,
+   "unlock_level": 30,
+   "stats": {
+    "acceleration": 67,
+    "top_speed": 64,
+    "handling": 89,
+    "grip": 83,
+    "boost": 77
+   },
+   "performance_rating": 524,
+   "starter": false,
+   "design_reference_dev_only": "Acura NSX NA1"
+  },
+  {
+   "id": 47,
+   "name": "Ironclad",
+   "category": "Powerhouse",
+   "tier": "A",
+   "price_drift_dollars": 253000,
+   "price_gold": 1265,
+   "unlock_level": 30,
+   "stats": {
+    "acceleration": 70,
+    "top_speed": 83,
+    "handling": 56,
+    "grip": 50,
+    "boost": 77
+   },
+   "performance_rating": 527,
+   "starter": false,
+   "design_reference_dev_only": "Chevrolet Corvette C6.R 2005"
+  },
+  {
+   "id": 48,
+   "name": "Defiant",
+   "category": "Powerhouse",
+   "tier": "A",
+   "price_drift_dollars": 268000,
+   "price_gold": 1340,
+   "unlock_level": 30,
+   "stats": {
+    "acceleration": 72,
+    "top_speed": 85,
+    "handling": 58,
+    "grip": 52,
+    "boost": 79
+   },
+   "performance_rating": 532,
+   "starter": false,
+   "design_reference_dev_only": "Dodge Challenger 2008"
+  },
+  {
+   "id": 49,
+   "name": "Duelist",
+   "category": "Touring",
+   "tier": "A",
+   "price_drift_dollars": 352000,
+   "price_gold": 1760,
+   "unlock_level": 30,
+   "stats": {
+    "acceleration": 78,
+    "top_speed": 70,
+    "handling": 70,
+    "grip": 70,
+    "boost": 70
+   },
+   "performance_rating": 562,
+   "starter": false,
+   "design_reference_dev_only": "Aston Martin Vantage V12 2012"
+  },
+  {
+   "id": 50,
+   "name": "Pfeil",
+   "category": "Touring",
+   "tier": "A",
+   "price_drift_dollars": 373000,
+   "price_gold": 1865,
+   "unlock_level": 30,
+   "stats": {
+    "acceleration": 81,
+    "top_speed": 72,
+    "handling": 72,
+    "grip": 72,
+    "boost": 72
+   },
+   "performance_rating": 570,
+   "starter": false,
+   "design_reference_dev_only": "Porsche 911 GT3"
+  },
+  {
+   "id": 51,
+   "name": "Picador",
+   "category": "Touring",
+   "tier": "A",
+   "price_drift_dollars": 394000,
+   "price_gold": 1970,
+   "unlock_level": 30,
+   "stats": {
+    "acceleration": 83,
+    "top_speed": 74,
+    "handling": 74,
+    "grip": 74,
+    "boost": 74
+   },
+   "performance_rating": 577,
+   "starter": false,
+   "design_reference_dev_only": "Lamborghini Gallardo 2005"
+  },
+  {
+   "id": 52,
+   "name": "Argent",
+   "category": "Touring",
+   "tier": "A",
+   "price_drift_dollars": 415500,
+   "price_gold": 2080,
+   "unlock_level": 30,
+   "stats": {
+    "acceleration": 85,
+    "top_speed": 76,
+    "handling": 76,
+    "grip": 76,
+    "boost": 76
+   },
+   "performance_rating": 585,
+   "starter": false,
+   "design_reference_dev_only": "Mercedes SLR McLaren"
+  },
+  {
+   "id": 53,
+   "name": "Kamui",
+   "category": "Import",
+   "tier": "S",
+   "price_drift_dollars": 550000,
+   "price_gold": 2750,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 72,
+    "top_speed": 69,
+    "handling": 96,
+    "grip": 90,
+    "boost": 83
+   },
+   "performance_rating": 615,
+   "starter": false,
+   "design_reference_dev_only": "Acura NSX Type S"
+  },
+  {
+   "id": 54,
+   "name": "Shura",
+   "category": "Import",
+   "tier": "S",
+   "price_drift_dollars": 583000,
+   "price_gold": 2915,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 74,
+    "top_speed": 71,
+    "handling": 98,
+    "grip": 92,
+    "boost": 85
+   },
+   "performance_rating": 618,
+   "starter": false,
+   "design_reference_dev_only": "Nissan GT-R R35 Nismo"
+  },
+  {
+   "id": 55,
+   "name": "Kodama",
+   "category": "Import",
+   "tier": "S",
+   "price_drift_dollars": 616000,
+   "price_gold": 3080,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 76,
+    "top_speed": 72,
+    "handling": 100,
+    "grip": 94,
+    "boost": 87
+   },
+   "performance_rating": 622,
+   "starter": false,
+   "design_reference_dev_only": "Lexus LFA"
+  },
+  {
+   "id": 56,
+   "name": "Rattler",
+   "category": "Powerhouse",
+   "tier": "S",
+   "price_drift_dollars": 632500,
+   "price_gold": 3160,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 80,
+    "top_speed": 94,
+    "handling": 64,
+    "grip": 58,
+    "boost": 88
+   },
+   "performance_rating": 623,
+   "starter": false,
+   "design_reference_dev_only": "Dodge Viper ACR"
+  },
+  {
+   "id": 57,
+   "name": "Thunderhead",
+   "category": "Powerhouse",
+   "tier": "S",
+   "price_drift_dollars": 670500,
+   "price_gold": 3350,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 82,
+    "top_speed": 97,
+    "handling": 66,
+    "grip": 59,
+    "boost": 90
+   },
+   "performance_rating": 627,
+   "starter": false,
+   "design_reference_dev_only": "Ford GT 2017"
+  },
+  {
+   "id": 58,
+   "name": "Desperado",
+   "category": "Powerhouse",
+   "tier": "S",
+   "price_drift_dollars": 708500,
+   "price_gold": 3540,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 84,
+    "top_speed": 99,
+    "handling": 67,
+    "grip": 60,
+    "boost": 92
+   },
+   "performance_rating": 631,
+   "starter": false,
+   "design_reference_dev_only": "Saleen S7"
+  },
+  {
+   "id": 59,
+   "name": "Stampede",
+   "category": "Powerhouse",
+   "tier": "S",
+   "price_drift_dollars": 746500,
+   "price_gold": 3730,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 86,
+    "top_speed": 100,
+    "handling": 69,
+    "grip": 62,
+    "boost": 95
+   },
+   "performance_rating": 635,
+   "starter": false,
+   "design_reference_dev_only": "Ford Mustang GT 2018"
+  },
+  {
+   "id": 60,
+   "name": "Hellhound",
+   "category": "Powerhouse",
+   "tier": "S",
+   "price_drift_dollars": 784500,
+   "price_gold": 3920,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 88,
+    "top_speed": 100,
+    "handling": 70,
+    "grip": 63,
+    "boost": 97
+   },
+   "performance_rating": 638,
+   "starter": false,
+   "design_reference_dev_only": "Dodge Challenger Hellcat"
+  },
+  {
+   "id": 61,
+   "name": "Carbonio",
+   "category": "Touring",
+   "tier": "S",
+   "price_drift_dollars": 880000,
+   "price_gold": 4400,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 90,
+    "top_speed": 80,
+    "handling": 80,
+    "grip": 80,
+    "boost": 80
+   },
+   "performance_rating": 648,
+   "starter": false,
+   "design_reference_dev_only": "Lamborghini Sesto Elemento"
+  },
+  {
+   "id": 62,
+   "name": "Colossus",
+   "category": "Touring",
+   "tier": "S",
+   "price_drift_dollars": 933000,
+   "price_gold": 4665,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 92,
+    "top_speed": 82,
+    "handling": 82,
+    "grip": 82,
+    "boost": 82
+   },
+   "performance_rating": 653,
+   "starter": false,
+   "design_reference_dev_only": "Bugatti Veyron"
+  },
+  {
+   "id": 63,
+   "name": "Nocturne",
+   "category": "Touring",
+   "tier": "S",
+   "price_drift_dollars": 985500,
+   "price_gold": 4930,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 94,
+    "top_speed": 84,
+    "handling": 84,
+    "grip": 84,
+    "boost": 84
+   },
+   "performance_rating": 659,
+   "starter": false,
+   "design_reference_dev_only": "Lamborghini Murcielago"
+  },
+  {
+   "id": 64,
+   "name": "Supremo",
+   "category": "Touring",
+   "tier": "S",
+   "price_drift_dollars": 1038500,
+   "price_gold": 5190,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 96,
+    "top_speed": 86,
+    "handling": 86,
+    "grip": 86,
+    "boost": 86
+   },
+   "performance_rating": 664,
+   "starter": false,
+   "design_reference_dev_only": "Ferrari LaFerrari"
+  },
+  {
+   "id": 65,
+   "name": "Sarthe",
+   "category": "Touring",
+   "tier": "S",
+   "price_drift_dollars": 1091000,
+   "price_gold": 5455,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 99,
+    "top_speed": 88,
+    "handling": 88,
+    "grip": 88,
+    "boost": 88
+   },
+   "performance_rating": 669,
+   "starter": false,
+   "design_reference_dev_only": "Audi R8 Le Mans quattro"
+  },
+  {
+   "id": 66,
+   "name": "Fulcrum",
+   "category": "Touring",
+   "tier": "S",
+   "price_drift_dollars": 1144000,
+   "price_gold": 5720,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 99,
+    "top_speed": 88,
+    "handling": 88,
+    "grip": 88,
+    "boost": 88
+   },
+   "performance_rating": 674,
+   "starter": false,
+   "design_reference_dev_only": "McLaren P1"
+  },
+  {
+   "id": 67,
+   "name": "Arachne",
+   "category": "Touring",
+   "tier": "S",
+   "price_drift_dollars": 1197000,
+   "price_gold": 5985,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 99,
+    "top_speed": 88,
+    "handling": 88,
+    "grip": 88,
+    "boost": 88
+   },
+   "performance_rating": 680,
+   "starter": false,
+   "design_reference_dev_only": "Porsche 918 Spyder"
+  },
+  {
+   "id": 68,
+   "name": "Nordlys",
+   "category": "Touring",
+   "tier": "S",
+   "price_drift_dollars": 1249500,
+   "price_gold": 6250,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 99,
+    "top_speed": 88,
+    "handling": 88,
+    "grip": 88,
+    "boost": 88
+   },
+   "performance_rating": 685,
+   "starter": false,
+   "design_reference_dev_only": "Koenigsegg Agera"
+  },
+  {
+   "id": 69,
+   "name": "Fenghuang",
+   "category": "Electric",
+   "tier": "S",
+   "price_drift_dollars": 797500,
+   "price_gold": 3990,
+   "unlock_level": 40,
+   "stats": {
+    "acceleration": 100,
+    "top_speed": 58,
+    "handling": 91,
+    "grip": 86,
+    "boost": 72
+   },
+   "performance_rating": 640,
+   "starter": false,
+   "design_reference_dev_only": "BYD Yangwang U9 Extreme"
+  }
+ ]
 }

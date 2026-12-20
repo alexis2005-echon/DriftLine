@@ -1,9 +1,7 @@
 {
   "_comment": "All Phase 1 tuning lives here (GDM-01..06). Edit, then press RESET in the debug overlay (reloads JSON) or restart.",
   "accel": {
-    "_note": "Top speed 50 pts = 190 km/h (CAR-01) -> 1.0556 m/s per point. mps2_per_stat is a tuning value (reaches top in <10 s, GDM-02).",
-    "top_mps_per_stat": 1.0556,
-    "mps2_per_stat": 0.45,
+    "_note": "Per-car top speed and acceleration come from data/stat_mapping.json (CAR-01); these are shared constants.",
     "overspeed_decay_mps2": 6.0,
     "g": 9.81
   },
@@ -25,8 +23,6 @@
     "yaw_rate_max": 3.6,
     "yaw_low_speed_ref": 6.0,
     "yaw_high_speed_cut": 0.35,
-    "handling_ref": 36.0,
-    "grip_ref": 34.0,
     "min_slip_speed": 1.0
   },
   "scoring": {

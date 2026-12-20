@@ -1,0 +1,113 @@
+extends GutTest
+## SYS-01 save system, CAR-01 mapping, CAR-04 reference-field rule. Pure logic + temp files in user://.
+
+const PATH := "user://test_save.json"
+
+
+func _cleanup() -> void:
+	for suffix in ["", ".tmp", ".bak"]:
+		if FileAccess.file_exists(PATH + suffix):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH + suffix))
+
+
+func before_each() -> void:
+	_cleanup()
+
+
+func after_all() -> void:
+	_cleanup()
+
+
+func _sample() -> Profile:
+	var p := Profile.new_game(1)
+	p.wallet.grant(1234, 7, "test")
+	p.level = 6
+	p.xp = 42
+	p.owned.append(5)
+	p.active_car = 5
+	p.first_wins["circuit_loop"] = true
+	p.login_streak = 3
+	p.last_login_day = 20000
+	p.settings["steer_sensitivity"] = 1.3
+	return p
+
+
+func test_save_load_round_trip() -> void:
+	var p := _sample()
+	assert_true(SaveSystem.save(p, PATH))
+	var r := SaveSystem.load_profile(PATH, 1)
+	assert_eq(r.source, "main")
+	assert_eq(JSON.stringify(r.profile.to_dict()), JSON.stringify(p.to_dict()), "profile identical after the round trip")
+	assert_false(FileAccess.file_exists(PATH + ".tmp"), "temp file is gone after the atomic move")
+
+
+func test_corrupt_save_falls_back_to_backup_then_to_new_game() -> void:
+	var p := _sample()
+	SaveSystem.save(p, PATH)
+	p.wallet.grant(500, 0, "second save")
+	SaveSystem.save(p, PATH)   # now save.json = newest, save.json.bak = previous good save
+	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	f.store_string("{ this is not json")
+	f.close()
+	var r := SaveSystem.load_profile(PATH, 1)
+	assert_eq(r.source, "backup")
+	assert_eq(r.profile.wallet.dd, 1234, "backup holds the previous save")
+	f = FileAccess.open(PATH + ".bak", FileAccess.WRITE)
+	f.store_string("{\"version\": 1, \"data\": {\"wallet\": {\"dd\": -5, \"gold\": 0}}}")   # valid JSON, invalid profile
+	f.close()
+	var r2 := SaveSystem.load_profile(PATH, 1)
+	assert_eq(r2.source, "new", "invalid files are never half-loaded")
+	assert_eq(r2.profile.owned, [1] as Array[int])
+	assert_eq(r2.profile.wallet.dd, 0)
+	# A save written by a newer game version is refused, not guessed.
+	f = FileAccess.open(PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": SaveSystem.VERSION + 1, "data": _sample().to_dict()}))
+	f.close()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH + ".bak"))
+	assert_eq(SaveSystem.load_profile(PATH, 1).source, "new")
+	assert_false(CloudSave.is_available(), "cloud save is a stub")
+
+
+func test_stat_mapping_makes_categories_drive_differently_and_keeps_the_phase1_baseline() -> void:
+	var physics := JsonData.load_physics()
+	var roster: Array[CarStats] = CarDb.load_file("res://data/cars.json").roster
+	var tsubame := roster[0]
+	var v := tsubame.physics_values(physics)
+	assert_almost_eq(float(v.top_speed), 27.45, 0.05, "starter keeps the Phase 1 top speed")
+	assert_almost_eq(float(v.accel), 12.15, 0.05)
+	assert_almost_eq(float(v.grip_drift), 3.0, 0.01)
+	# Same stats, different category: Powerhouse slides longer, Electric has instant torque.
+	var a := CarStats.from_entry({"id": 900, "category": "Import", "tier": "C", "stats": {"acceleration": 50, "top_speed": 50, "handling": 50, "grip": 50, "boost": 50}})
+	var b := CarStats.from_entry({"id": 901, "category": "Powerhouse", "tier": "C", "stats": {"acceleration": 50, "top_speed": 50, "handling": 50, "grip": 50, "boost": 50}})
+	var e := CarStats.from_entry({"id": 902, "category": "Electric", "tier": "C", "stats": {"acceleration": 50, "top_speed": 50, "handling": 50, "grip": 50, "boost": 50}})
+	assert_lt(float(b.physics_values(physics).grip_drift), float(a.physics_values(physics).grip_drift))
+	assert_gt(float(e.physics_values(physics).accel_power), float(a.physics_values(physics).accel_power))
+	# More top-speed stat is always faster, even past the compression knee.
+	var hi := CarStats.from_entry({"id": 903, "category": "Touring", "tier": "S", "stats": {"top_speed": 90}})
+	var lo := CarStats.from_entry({"id": 904, "category": "Touring", "tier": "S", "stats": {"top_speed": 80}})
+	assert_gt(float(hi.physics_values(physics).top_speed), float(lo.physics_values(physics).top_speed))
+
+
+func test_dev_reference_field_is_never_loaded_or_shipped_in_game_files() -> void:
+	var db := CarDb.load_file("res://data/cars.json")
+	assert_eq(db.roster.size(), 69)
+	for c: CarStats in db.roster:
+		for prop in c.get_property_list():
+			assert_false(str(prop.name).contains("design_reference"), "CarStats has no reference property")
+	var hits: Array[String] = []
+	for dir in ["res://scripts", "res://scenes"]:
+		_scan(dir, CarDb.DEV_FIELD, hits)
+	assert_eq(hits.size(), 1, "only the loader names the field: %s" % str(hits))
+	assert_true(hits.size() == 1 and hits[0] == "res://scripts/logic/car_db.gd")
+
+
+func _scan(dir: String, needle: String, hits: Array[String]) -> void:
+	var d := DirAccess.open(dir)
+	if d == null:
+		return
+	for sub in d.get_directories():
+		_scan(dir.path_join(sub), needle, hits)
+	for f in d.get_files():
+		if f.ends_with(".gd") or f.ends_with(".tscn") or f.ends_with(".tres"):
+			if FileAccess.get_file_as_string(dir.path_join(f)).contains(needle):
+				hits.append(dir.path_join(f))

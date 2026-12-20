@@ -11,18 +11,21 @@ const MAX_RUN_S := 260.0
 
 var laps_target := 20
 var base_seed := 20261220
+var car_id := 1
 
 
 func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("laps="):
 			laps_target = int(a.substr(5))
+		elif a.begins_with("car="):
+			car_id = int(a.substr(4))
 		elif a.begins_with("seed="):
 			base_seed = int(a.substr(5))
-	var physics := JsonData.load_file("res://data/physics.json")
+	var physics := JsonData.load_physics()
 	var surfaces := JsonData.load_file("res://data/surfaces.json")
 	var ai_cfg := JsonData.load_file("res://data/ai.json")
-	var car: Dictionary = JsonData.load_file("res://data/cars.json").cars[0]
+	var car: CarStats = CarDb.load_file("res://data/cars.json").roster[car_id - 1]
 	var failures := 0
 	for entry in [["circuit_loop", false], ["sprint_run", false], ["city_block", true]]:
 		var t0 := Time.get_ticks_msec()
@@ -31,15 +34,15 @@ func _init() -> void:
 			entry[0], r.laps, r.stuck, r.dnf, r.nan, r.tmin, r.tavg, r.tmax,
 			r.drift_pct, r.dirt_pct, r.max_beta, str(r.variants), Time.get_ticks_msec() - t0])
 		failures += r.stuck + r.dnf + r.nan
-	print("SOAK RESULT: %s (%d failures, %d laps/runs per track, seed %d)" % ["PASS" if failures == 0 else "FAIL", failures, laps_target, base_seed])
+	print("SOAK RESULT: %s (%d failures, %d laps/runs per track, seed %d, car %d %s)" % ["PASS" if failures == 0 else "FAIL", failures, laps_target, base_seed, car_id, car.display_name])
 	quit(0 if failures == 0 else 1)
 
 
-func _soak(track_id: String, flee: bool, physics: Dictionary, surfaces: Dictionary, ai_cfg: Dictionary, car: Dictionary) -> Dictionary:
+func _soak(track_id: String, flee: bool, physics: Dictionary, surfaces: Dictionary, ai_cfg: Dictionary, car: CarStats) -> Dictionary:
 	var track := Track.new()
 	track.load_from(JsonData.load_file("res://data/tracks/%s.json" % track_id), false)
 	var sim := VehicleSim.new()
-	sim.configure(car.stats, physics, surfaces)
+	sim.configure(car, physics, surfaces)
 	sim.attach(track)
 	var ai := AIDriver.new()
 	ai.configure(ai_cfg, "F", base_seed, sim.model.top_speed)
