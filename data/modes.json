@@ -27,7 +27,8 @@
     "close_bonus": 1.0,
     "drain_rate": 0.15,
     "escape_fill_rate": 0.10,
-    "escape_drain_rate": 0.25
+    "escape_drain_rate": 0.25,
+    "traffic": { "count": 5, "speed_scale": 0.5, "hit_radius_m": 2.4, "seed": 31 }
   },
   "testdrive": {
     "title": "TEST DRIVE",

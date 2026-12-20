@@ -27,6 +27,7 @@ var countdown := 0.0
 var race_time := 0.0
 var lap_start := 0.0
 var ghost := GhostLap.new()
+var traffic: Traffic
 var _ghost_mesh: MeshInstance3D
 var best_lap := INF
 var lap_times: Array[float] = []
@@ -128,6 +129,11 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 			ai.routes = track.routes
 		c.ai = ai
 		rivals.append(c)
+
+	if _pursuit and cfg.has("traffic"):
+		traffic = Traffic.new()
+		add_child(traffic)
+		traffic.setup(track, str(cfg.track), cfg.traffic, _rival_car_ids(int(cfg.traffic.count), car_id))
 
 	cam = CameraRig.new()
 	add_child(cam)
@@ -466,6 +472,11 @@ func _rival_car_ids(n: int, player_id: int) -> Array[int]:
 # --- Police Pursuit -----------------------------------------------------------
 
 func _tick_pursuit(dt: float) -> void:
+	if traffic != null and traffic.tick(dt, player):
+		player.sim.scorer.on_wall_hit()
+		cam.shake(float(Config.physics.walls.shake.hit_amp), float(Config.physics.walls.shake.hit_dur_s))
+		Haptics.pulse("collision")
+		AudioManager.sfx("wall_hit")
 	time_left -= dt
 	var cone := float(cfg.get("cone_deg", 40.0))
 	var all_busted := true
