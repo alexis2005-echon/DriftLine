@@ -571,6 +571,24 @@ func add_marker(pos: Vector2, color: Color, radius: float) -> MeshInstance3D:
 	m.emission_energy_multiplier = 1.2
 	mi.material_override = m
 	mi.position = Vector3(pos.x, track.height_at(pos) + 0.12, pos.y)
+	# Beacon: a tall thin glowing pillar so the objective is visible from far away (quest marker, was a flat disc only).
+	var beacon := MeshInstance3D.new()
+	var pil := CylinderMesh.new()
+	var h := clampf(radius * 1.5, 6.0, 24.0)
+	pil.top_radius = 0.25
+	pil.bottom_radius = 0.6
+	pil.height = h
+	pil.radial_segments = 8
+	pil.rings = 1
+	beacon.mesh = pil
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color(color.r, color.g, color.b, 0.35)
+	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	beacon.material_override = bm
+	beacon.position = Vector3(0, h * 0.5, 0)
+	mi.add_child(beacon)
 	add_child(mi)
 	return mi
 

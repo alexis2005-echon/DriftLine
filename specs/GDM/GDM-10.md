@@ -32,6 +32,6 @@ Tunables: data/quests.json, data/special_vehicles.json
 (none)
 
 ## Phase 8 implementation notes
-- Walls do not exist yet: the Delivery Run "wall hit" is approximated by leaving the road.
-- Cones, passengers, cargo and zones are placeholder markers on the existing placeholder tracks (circuit_loop, city_block).
-- Liveries are recorded as unlocked; applying them to cars is not built.
+- Delivery Run: leaving the road and every wall hit (Phase 7 walls) add Spill (params.spill_per_wall_hit, default 25%).
+- Cones, passengers, cargo and zones are simple markers (flat disc plus a tall glowing beacon so they are visible from far away) on the existing placeholder tracks (circuit_loop, city_block).
+- Liveries are recorded as unlocked and appear as extra colours in the garage paint row. Medal bonus: each medal level pays once per quest (data/quests.json medal_rewards, or a per-quest override).
