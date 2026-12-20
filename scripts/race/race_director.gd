@@ -142,7 +142,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	if _pursuit and cfg.has("traffic"):
 		traffic = Traffic.new()
 		add_child(traffic)
-		traffic.setup(track, str(cfg.track), cfg.traffic, _rival_car_ids(int(cfg.traffic.count), car_id))
+		traffic.setup(track, str(cfg.track), cfg.traffic, _rival_car_ids(int(cfg.traffic.count), car_id), track.routes[0])
 
 	cam = CameraRig.new()
 	add_child(cam)
