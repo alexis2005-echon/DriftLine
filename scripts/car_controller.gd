@@ -11,6 +11,7 @@ var frozen := false
 var car_id := 1
 var stats_override: CarStats    # player car with installed parts applied (null = stock roster car)
 var kits: Dictionary = {}        # equipped body kits {slot: kit dict} (cosmetic)
+var badge_text := ""            # Label3D text on the player car (garage badge); empty = car name
 var body_color: Variant = null  # Color override (suspect red, police white); null = roster colour
 var police := false
 var smoke_max := 40
@@ -101,7 +102,7 @@ func _glow(col: Color) -> StandardMaterial3D:
 
 func _build_visual() -> void:
 	var override: Variant = Color.WHITE if police else body_color
-	var node := CarModels.instance_for(car_id, Config.car_models, _stats.display_name, override, is_player, kits)
+	var node := CarModels.instance_for(car_id, Config.car_models, badge_text if badge_text != "" else _stats.display_name, override, is_player, kits)
 	add_child(node)
 	_tail_mat = node.get_meta("tail_mat", null)
 	_length = float(node.get_meta("length", 4.6))

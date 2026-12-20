@@ -110,6 +110,10 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 
 	player = CarController.new()
 	player.police = _pursuit
+	var paint_cfg := JsonData.load_file("res://data/paint.json")
+	if not Config.car(car_id).special:
+		player.body_color = Paint.color_for(GameState.profile, car_id, paint_cfg)
+		player.badge_text = Paint.badge_for(GameState.profile, car_id, paint_cfg, Config.car(car_id).display_name)
 	player.stats_override = GameState.effective_car(car_id)
 	player.kits = GameState.equipped_kits(car_id if not Config.car(car_id).special else (GameState.profile.active_car if Config.car(car_id).key == "lumen" else -1))
 	add_child(player)

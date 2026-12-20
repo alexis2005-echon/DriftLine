@@ -25,6 +25,9 @@ var _drive: Button
 var _preview_root: Node3D
 var _model: Node3D
 var _filter_buttons: Array[Button] = []
+var _paint_cfg: Dictionary
+var _paint_row: HFlowContainer
+var _badge_btn: Button
 
 
 func _ready() -> void:
@@ -84,6 +87,10 @@ func _ready() -> void:
 		v.add_theme_font_size_override("font_size", UiTheme.fs(26))
 		row.add_child(v)
 		_vals.append(v)
+	_paint_cfg = JsonData.load_file("res://data/paint.json")
+	_paint_row = HFlowContainer.new()
+	_paint_row.add_theme_constant_override("h_separation", 6)
+	root.add_child(_paint_row)
 	_status = _label(root, 30)
 	_msg = _label(root, 28)
 	_msg.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
@@ -233,10 +240,62 @@ func _select(id: int) -> void:
 	_buy_dd.disabled = owned
 	_buy_gold.disabled = owned
 	_set_active.disabled = not owned or id == p.active_car
+	_build_paint_row(id)
+	_show_model(id)
+
+
+func _show_model(id: int) -> void:
+	var c := Config.car(id)
 	if _model:
 		_model.queue_free()
-	_model = CarModels.instance_for(id, Config.car_models, c.display_name, null, true)
+	var owned := GameState.profile.is_owned(id) and not c.special
+	var col: Variant = Paint.color_for(GameState.profile, id, _paint_cfg) if owned else null
+	var badge := Paint.badge_for(GameState.profile, id, _paint_cfg, c.display_name) if owned else c.display_name
+	_model = CarModels.instance_for(id, Config.car_models, badge, col, true)
 	_preview_root.add_child(_model)
+
+
+## Paint swatches (colours and owned liveries) and the badge button, for owned cars only.
+func _build_paint_row(id: int) -> void:
+	for ch in _paint_row.get_children():
+		ch.queue_free()
+	var c := Config.car(id)
+	_paint_row.visible = GameState.profile.is_owned(id) and not c.special
+	if not _paint_row.visible:
+		return
+	var cur := str(GameState.profile.paint.get(str(id), {}).get("color", "stock"))
+	for s in Paint.swatches(GameState.profile, _paint_cfg):
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(72, 72)
+		b.tooltip_text = s.name
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color.html(s.color) if s.color != "" else Color(0.3, 0.32, 0.38)
+		sb.set_corner_radius_all(10)
+		sb.set_border_width_all(6 if s.id == cur else 2)
+		sb.border_color = Color.WHITE if s.id == cur else Color(0, 0, 0, 0.5)
+		for st in ["normal", "hover", "pressed", "focus"]:
+			b.add_theme_stylebox_override(st, sb)
+		if s.color == "":
+			b.text = "A"
+			b.add_theme_font_size_override("font_size", UiTheme.fs(26))
+		b.pressed.connect(func() -> void:
+			if Paint.set_color(GameState.profile, id, s.id, _paint_cfg):
+				GameState.save()
+				_build_paint_row(id)
+				_show_model(id))
+		_paint_row.add_child(b)
+	_badge_btn = Button.new()
+	_badge_btn.focus_mode = Control.FOCUS_NONE
+	_badge_btn.custom_minimum_size = Vector2(300, 72)
+	_badge_btn.text = "BADGE: " + Paint.badge_for(GameState.profile, id, _paint_cfg, "CAR NAME")
+	_badge_btn.add_theme_font_size_override("font_size", UiTheme.fs(24))
+	_badge_btn.pressed.connect(func() -> void:
+		Paint.cycle_badge(GameState.profile, id, _paint_cfg)
+		GameState.save()
+		_build_paint_row(id)
+		_show_model(id))
+	_paint_row.add_child(_badge_btn)
 
 
 func _buy(cur: String) -> void:

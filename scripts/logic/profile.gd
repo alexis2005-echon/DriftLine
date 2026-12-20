@@ -29,6 +29,7 @@ var equipped := {}          # car id (string) -> {slot: kit id}
 var quests := {}            # quest id -> {clears, best, claimed}
 var unlocked_vehicles: Array[String] = []   # special vehicle keys unlocked by quest rewards
 var liveries: Array[String] = []
+var paint := {}              # car id (string) -> {color: swatch id, badge: index} (Paint)
 # Phase 9
 var tutorial_done := false     # finished or skipped: never shown again (SYS-04)
 var tutorial_skipped := false
@@ -55,7 +56,7 @@ func to_dict() -> Dictionary:
 		"parts_packages": parts_packages, "roulette_tickets": roulette_tickets,
 		"part_tokens": part_tokens.duplicate(true), "installed": installed.duplicate(true), "kit_tokens": kit_tokens,
 		"tutorial_done": tutorial_done, "tutorial_skipped": tutorial_skipped, "first_run_measured": first_run_measured,
-		"quests": quests.duplicate(true), "unlocked_vehicles": unlocked_vehicles.duplicate(), "liveries": liveries.duplicate(),
+		"quests": quests.duplicate(true), "unlocked_vehicles": unlocked_vehicles.duplicate(), "liveries": liveries.duplicate(), "paint": paint.duplicate(true),
 		"owned_kits": owned_kits.duplicate(), "equipped": equipped.duplicate(true), "roulette_seed": roulette_seed, "pity": pity, "spins": spins, "xp_boost_races": xp_boost_races, "roulette_log": roulette_log.duplicate(true),
 	}
 
@@ -111,6 +112,9 @@ static func from_dict(d: Variant) -> Profile:
 		p.unlocked_vehicles.append(str(v))
 	for v in d.get("liveries", []):
 		p.liveries.append(str(v))
+	var pt: Variant = d.get("paint", {})
+	if typeof(pt) == TYPE_DICTIONARY:
+		p.paint = pt.duplicate(true)
 	var eq: Variant = d.get("equipped", {})
 	if typeof(eq) == TYPE_DICTIONARY:
 		p.equipped = eq.duplicate(true)
