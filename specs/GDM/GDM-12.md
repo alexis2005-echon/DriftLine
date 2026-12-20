@@ -12,7 +12,7 @@ As a player, tiers tell me which events a car can enter.
 2. PR bands per tier: F 100–199, D 200–299, C 300–399, B 400–499, A 500–599, S 600–699. Upgrades can push PR to the next band's floor +20 max.
 3. Tier colours fixed in UI: grey, green, blue, purple, orange, gold.
 4. Level gates: D at 5, C 12, B 20, A 30, S 40 (data/cars.json → tiers.unlock_level).
-5. (Phase 3) The event tier is the tier of the player's active car; rivals race in the same tier.
+5. (Phase 7) The event tier is picked in Event Select among the tiers the player's level unlocks (default: the active car's tier). Rivals and payouts use the event tier.
 
 ## Acceptance
 - GIVEN a Tier C event

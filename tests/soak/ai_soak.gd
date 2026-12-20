@@ -22,11 +22,15 @@ func _init() -> void:
 			car_id = int(a.substr(4))
 		elif a.begins_with("seed="):
 			base_seed = int(a.substr(5))
+	var per_car := OS.get_cmdline_user_args().has("cars=all")
 	var physics := JsonData.load_physics()
 	var surfaces := JsonData.load_file("res://data/surfaces.json")
 	var ai_cfg := JsonData.load_file("res://data/ai.json")
 	var car: CarStats = CarDb.load_file("res://data/cars.json").roster[car_id - 1]
 	var failures := 0
+	if per_car:
+		_per_car(physics, surfaces, ai_cfg)
+		return
 	var specs: Array = []
 	for rr in MapPack.all_routes():
 		specs.append([rr.map + ":" + rr.route, false])
@@ -172,3 +176,50 @@ func _soak_flee(track: Track, sim: VehicleSim, ai: AIDriver, track_id: String) -
 	res.drift_pct = 100.0 * st.drift / maxi(st.ticks, 1)
 	res.dirt_pct = 100.0 * st.dirt / maxi(st.ticks, 1)
 	return res
+
+
+const TARGETS := {"circuit": [45.0, 75.0], "sprint": [60.0, 100.0]}
+const CHECK_ROUTES := [["closed_circuit:closed_circuit_lap", "circuit"], ["city:bridge_run", "sprint"], ["coastal:coastal_run", "sprint"], ["dirt_rally:dirt_rally_loop", "circuit"]]
+
+
+## One lap / run for EVERY roster car (each driven by the AI at its own tier skill) on several routes:
+## reports stuck or DNF cars and lap times outside the target window by name, then average time per tier.
+func _per_car(physics: Dictionary, surfaces: Dictionary, ai_cfg: Dictionary) -> void:
+	laps_target = 1
+	var roster: Array[CarStats] = CarDb.load_file("res://data/cars.json").roster
+	var by_tier := {}
+	var problems: Array[String] = []
+	var runs := 0
+	for car in roster:
+		for rc: Array in CHECK_ROUTES:
+			if rc[0].begins_with("dirt_rally") and not Access.can_enter(car, "dirt", JsonData.load_file("res://data/access.json")).ok:
+				continue
+			var r := _soak(rc[0], false, physics, surfaces, ai_cfg, car)
+			runs += 1
+			var t: float = r.tavg
+			var win: Array = TARGETS[rc[1]]
+			var key := "%s %s" % [car.tier, rc[1]]
+			by_tier.get_or_add(key, []).append(t)
+			if r.stuck + r.dnf + r.nan > 0:
+				problems.append("%s (%s %s): STUCK/DNF on %s" % [car.display_name, car.tier, car.category, rc[0]])
+			elif t < win[0] * 0.95 or t > win[1] * 1.05:   # +-5% of the target window
+				problems.append("%s (%s %s): %s %.1f s outside %d-%d s" % [car.display_name, car.tier, car.category, rc[0], t, win[0], win[1]])
+	print("PER-CAR SOAK: %d cars, %d runs" % [roster.size(), runs])
+	print("tier/mode      | avg lap s | min / max | target")
+	var keys := by_tier.keys()
+	keys.sort()
+	for k in keys:
+		var a: Array = by_tier[k]
+		var mn := 999.0
+		var mx := 0.0
+		var sum := 0.0
+		for x in a:
+			mn = minf(mn, x)
+			mx = maxf(mx, x)
+			sum += x
+		var w: Array = TARGETS[str(k).split(" ")[1]]
+		print("%-14s | %8.1f  | %5.1f / %5.1f | %d-%d s" % [k, sum / a.size(), mn, mx, w[0], w[1]])
+	for pr in problems:
+		print("  PROBLEM: " + pr)
+	print("PER-CAR RESULT: %s (%d problems)" % ["PASS" if problems.is_empty() else "ATTENTION", problems.size()])
+	quit(0)

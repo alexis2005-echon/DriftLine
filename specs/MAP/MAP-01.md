@@ -1,7 +1,7 @@
 ---
 id: MAP-01
 title: Environments & Access
-status: Draft
+status: Built
 depends_on: [GDM-12, CAR-01]
 ---
 ## Story
@@ -24,5 +24,5 @@ Tunables: data/access.json; each track/map JSON has an "environment" field.
 (none)
 
 ## Implementation notes
-- Built (pure rule + menu gating on the current placeholder tracks): scripts/logic/access.gd.
-- Not built: map-based Event Select with minimap, length and tier access (needs the map pack, which was not in the project when Phase 7 was run).
+- Built: Event Select is map -> route. Each route card shows the minimap with the route drawn on it, length, mode, turns, tier range and access. Events the active car cannot enter are greyed with the reason.
+- Event tier picker: limited to the tiers the player's level unlocks (and the route's tier range). Rivals and payout use the picked tier; the player keeps the active car.

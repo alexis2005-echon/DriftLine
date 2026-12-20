@@ -15,6 +15,7 @@ var _screen := ""
 var _mode := ""
 var _car := -1
 var _quest_id := ""
+var _event: Dictionary = {}
 var _fade: ColorRect
 var _busy := false
 
@@ -101,6 +102,9 @@ func _notification(what: int) -> void:
 				_director.toggle_pause()
 		"garage_drive":
 			_go(_show_garage)
+		"events":
+			if _events == null or not _events.step_back():
+				_go(_show_menu)
 		_:
 			_go(_show_menu)
 
@@ -140,7 +144,7 @@ func _show_events() -> void:
 	_events = EventSelect.new()
 	add_child(_events)
 	_events.back.connect(func() -> void: _go(_show_menu))
-	_events.chosen.connect(func(id: String) -> void: _go(func() -> void: _start(id, -1)))
+	_events.chosen.connect(func(id: String, spec: String, tier: String) -> void: _go(func() -> void: _start(id, -1, {"track": spec, "tier": tier})))
 
 
 func _show_garage() -> void:
@@ -177,17 +181,18 @@ func _show_settings() -> void:
 	_settings.back.connect(func() -> void: _go(_show_menu))
 
 
-func _start(mode_id: String, car_id: int) -> void:
+func _start(mode_id: String, car_id: int, event: Dictionary = {}) -> void:
 	_clear()
 	_screen = "garage_drive" if mode_id == "testdrive" else "race"
 	_mode = mode_id
 	_car = car_id
+	_event = event
 	Config.reload()   # picks up edited data/*.json (and saved tuning) on every start/retry
 	_director = RaceDirector.new()
 	_director.bot_enabled = OS.get_cmdline_user_args().has("bot=1")
 	add_child(_director)
-	_director.setup(mode_id, car_id)
-	_director.request_retry.connect(func() -> void: call_deferred("_start", _mode, _car))
+	_director.setup(mode_id, car_id, {}, event)
+	_director.request_retry.connect(func() -> void: call_deferred("_start", _mode, _car, _event))
 	_director.request_menu.connect(func() -> void: call_deferred("_after_drive"))
 
 

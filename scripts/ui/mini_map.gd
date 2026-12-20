@@ -24,6 +24,8 @@ func bind(track: Track, p_player: CarController, p_rivals: Array[CarController])
 	_roads.clear()
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
+	_tex = null
+	var fit_main_only := track.map_id != "" and not track.modes.has("pursuit")
 	for path in track.roads:
 		var pts := PackedVector2Array()
 		var step := maxi(1, int(8.0 / path.ds))
@@ -32,9 +34,21 @@ func bind(track: Track, p_player: CarController, p_rivals: Array[CarController])
 		if path.closed:
 			pts.append(path.points[0])
 		_roads.append(pts)
+		if fit_main_only and path != track.main:
+			continue
 		lo = lo.min(path.bounds.position)
 		hi = hi.max(path.bounds.end)
 	var sz := custom_minimum_size
+	if track.map_id != "":   # use the map pack's minimap image, zoomed on the route (square window)
+		lo -= Vector2(40, 40)
+		hi += Vector2(40, 40)
+		var side := maxf(hi.x - lo.x, hi.y - lo.y)
+		var centre := (lo + hi) * 0.5
+		lo = centre - Vector2(side, side) * 0.5
+		hi = centre + Vector2(side, side) * 0.5
+		_tex = MapPack.minimap_texture(track.map_def)
+		var k := float(track.map_def.get("minimap_scale", 0.5)) / MapPack.mpp(track.map_def)
+		_region = Rect2(lo * k, (hi - lo) * k)
 	var size_m := (hi - lo).max(Vector2.ONE)
 	_scale = minf((sz.x - 16.0) / size_m.x, (sz.y - 16.0) / size_m.y)
 	_origin = lo - ((sz - size_m * _scale) * 0.5) / _scale
@@ -48,6 +62,8 @@ var _main_line := PackedVector2Array()
 
 
 var _prepared := false
+var _tex: Texture2D
+var _region := Rect2()
 
 
 func _prepare_lines() -> void:
@@ -68,7 +84,11 @@ func _to_local_pt(p: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.06, 0.72), true)
+	if _tex != null:
+		draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, size), _region)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.25), true)
+	else:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.06, 0.72), true)
 	draw_rect(Rect2(Vector2.ZERO, size), UiTheme.CYAN.darkened(0.5), false, 2.0)
 	if not _prepared:
 		_prepare_lines()

@@ -237,3 +237,20 @@ static func round_corners(points: PackedVector2Array, radius: float, step_deg: f
 			dense.append(out[i - 1].lerp(out[i], float(s) / (k + 1)))
 		dense.append(out[i])
 	return dense
+
+
+## Number of distinct turns: curvature peaks sharper than R 60 m, at least 60 m apart.
+static func count_turns(path: PathSamples) -> int:
+	var n := 0
+	var last := -1000.0
+	for i in path.count:
+		var k := absf(path.kappas[i])
+		if k < 1.0 / 60.0:
+			continue
+		if k < absf(path.kappas[path.wrap_i(i - 1)]) or k < absf(path.kappas[path.wrap_i(i + 1)]):
+			continue
+		if absf(path.s_of(i) - last) < 60.0:
+			continue
+		n += 1
+		last = path.s_of(i)
+	return n

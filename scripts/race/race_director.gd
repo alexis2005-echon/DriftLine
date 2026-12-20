@@ -62,7 +62,7 @@ var quest_result: Dictionary = {}
 var bot_enabled := false   # test hook: AI drives the player car (headless end-to-end runs)
 
 
-func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}) -> void:
+func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event: Dictionary = {}) -> void:
 	mode_id = p_mode
 	_pursuit = mode_id == "pursuit"
 	_free = mode_id == "testdrive"
@@ -79,6 +79,10 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}) -> void
 		mode_id = "circuit" if _duel else "quest"
 	_tier = str(_quest.tier) if _duel else Config.car(car_id).tier
 	cfg = Config.modes.get(mode_id, {})
+	if not p_event.is_empty():   # Event Select: chosen route and event tier
+		cfg = cfg.duplicate()
+		cfg["track"] = p_event.track
+		_tier = str(p_event.tier)
 	if not _quest.is_empty():
 		cfg = {"track": _quest.track, "laps": int(_quest.params.get("laps", 1)), "ai_count": 1 if _duel else 0}
 	_laps = int(cfg.get("laps", 1))
@@ -88,6 +92,8 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}) -> void
 	add_child(track)
 	track.load_from(Config.track_data(str(cfg.get("track", ""))))
 	track.night = track.night or _night
+	if mode_id == "circuit" and track.map_id != "":
+		_laps = track.laps
 
 	swipe = SwipeInput.new()
 	add_child(swipe)
@@ -428,16 +434,14 @@ func _rival_car_ids(n: int, player_id: int) -> Array[int]:
 			if c.tier == _tier and c.id != player_id and (boss == null or c.performance_rating > boss.performance_rating):
 				boss = c
 		return [boss.id] as Array[int]
-	var pool: Array[int] = []
+	var pool: Array = []
 	for c in Config.roster:
 		if c.tier == _tier and c.id != player_id:
-			pool.append(c.id)
+			pool.append(c)
 	if pool.is_empty():
-		pool.append(player_id)
-	var out: Array[int] = []
-	for i in n:
-		out.append(pool[(i + player_id) % pool.size()])
-	return out
+		pool.append(Config.car(player_id))
+	var pr: int = player.stats_override.total_rating() if player != null and player.stats_override != null else Config.car(player_id).performance_rating
+	return Matchmaking.pick(pool, pr, n)   # rivals close to the player's PR inside the event tier
 
 
 # --- Police Pursuit -----------------------------------------------------------
