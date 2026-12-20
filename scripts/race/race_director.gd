@@ -136,6 +136,12 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	add_child(hud)
 	hud.set_pursuit(_pursuit)
 	hud.bind(player, track, rivals, _pursuit)
+	var guide_layer := CanvasLayer.new()
+	guide_layer.layer = 5
+	add_child(guide_layer)
+	var guide := TouchGuide.new()
+	guide.swipe = swipe
+	guide_layer.add_child(guide)
 	hud.pause_pressed.connect(toggle_pause)
 	hud.apply_handedness(bool(Prefs.get_s("left_handed")))
 	Prefs.changed.connect(_on_pref_changed)
