@@ -599,7 +599,7 @@ func _finish_quest(success: bool, medal: String, extra: Array[String], bonus_dd:
 		_finish_tutorial()
 		return
 	state = State.FINISHED
-	var out := {"first": false, "dd": 0, "gold": 0, "items": []}
+	var out := {"first": false, "dd": 0, "gold": 0, "items": [], "medal_dd": 0, "medal_gold": 0}
 	if success:
 		if bot_enabled:
 			out = Quests.complete(Profile.new_game(1), _quest, true, medal, Config.quests, Config.kits, RandomNumberGenerator.new())
@@ -611,6 +611,8 @@ func _finish_quest(success: bool, medal: String, extra: Array[String], bonus_dd:
 	if success:
 		lines.append("QUEST COMPLETE%s" % ("  (%s)" % medal.to_upper() if medal != "" else ""))
 		lines.append("%s clear: +%d DD  +%d Gold" % ["First" if out.first else "Replay (25%)", out.dd + bonus_dd, out.gold])
+		if out.medal_dd > 0 or out.medal_gold > 0:
+			lines.append("MEDAL BONUS: +%d DD  +%d Gold" % [out.medal_dd, out.medal_gold])
 		for it in out.items:
 			lines.append("REWARD: %s" % it)
 	else:

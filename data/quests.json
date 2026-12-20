@@ -1,6 +1,7 @@
 {
   "_comment": "GDM-10 side quests. requires = quest ids that must be cleared first (chapter order). First clear pays the full reward, replays pay replay_fraction of DD/Gold only (items are first clear only). reward keys: dd, gold, parts_package, roulette_ticket, kit (rarity), kit_slot, unlock_vehicle, livery.",
   "replay_fraction": 0.25,
+  "medal_rewards": { "bronze": { "dd": 300 }, "silver": { "dd": 600 }, "gold": { "dd": 1000, "gold": 5 } },
   "chapters": {
     "1": { "name": "Mochi Deliveries", "min_level": 3 },
     "2": { "name": "Taxi & Gymkhana", "min_level": 10 },

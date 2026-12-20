@@ -129,3 +129,13 @@ func test_quest_data_covers_the_seven_modes_and_rules_exist() -> void:
 			assert_true(found, "%s uses a defined special vehicle" % q.id)
 	for m in ["delivery_run", "taxi_rush", "cone_gymkhana", "drift_king_zones", "neon_night_run", "truck_drift", "tier_king_duel"]:
 		assert_true(modes.has(m), "mode %s has a quest" % m)
+
+
+func test_medal_bonus_is_paid_once_per_medal_level() -> void:
+	var cfg: Dictionary = {"medal_rewards": {"bronze": {"dd": 100}, "silver": {"dd": 200}, "gold": {"dd": 400, "gold": 5}}}
+	var q: Dictionary = {}
+	assert_eq(Quests.medal_bonus("", "gold", q, cfg).dd, 700, "gold on the first try pays all three")
+	assert_eq(Quests.medal_bonus("silver", "gold", q, cfg).dd, 400)
+	assert_eq(Quests.medal_bonus("gold", "gold", q, cfg).dd, 0, "no double pay")
+	assert_eq(Quests.medal_bonus("silver", "bronze", q, cfg).dd, 0)
+	assert_eq(Quests.medal_bonus("", "silver", {"medal_rewards": {"silver": {"dd": 9}}}, cfg).dd, 9, "per-quest override")

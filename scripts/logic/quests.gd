@@ -51,11 +51,15 @@ static func vehicle_ok(p: Profile, q: Dictionary) -> Dictionary:
 ## {first, dd, gold, items: Array[String]}. Items (package, ticket, kit, vehicle unlock, livery) are
 ## first clear only; DD and Gold repeat at replay_fraction.
 static func complete(p: Profile, q: Dictionary, success: bool, medal: String, cfg: Dictionary, kits: Array, rng: RandomNumberGenerator) -> Dictionary:
-	var out := {"first": false, "dd": 0, "gold": 0, "items": []}
+	var out := {"first": false, "dd": 0, "gold": 0, "items": [], "medal_dd": 0, "medal_gold": 0}
 	if not success:
 		return out
 	var rec: Dictionary = p.quests.get_or_add(q.id, {"clears": 0, "best": "", "claimed": false})
 	rec["clears"] = int(rec.clears) + 1
+	var mb := medal_bonus(str(rec.get("best", "")), medal, q, cfg)
+	out.medal_dd = mb.dd
+	out.medal_gold = mb.gold
+	p.wallet.grant(mb.dd, mb.gold, "quest medal " + str(q.id))
 	if medal != "" and _medal_rank(medal) > _medal_rank(str(rec.get("best", ""))):
 		rec["best"] = medal
 	var rw: Dictionary = q.reward
@@ -105,6 +109,19 @@ static func _pick_kit(p: Profile, rw: Dictionary, kits: Array, rng: RandomNumber
 	if pool.is_empty():
 		return {}
 	return pool[rng.randi() % pool.size()]
+
+
+## Medal bonus (GDM-10): each medal level is paid once per quest, the first time it is reached (a gold on the first
+## try pays bronze + silver + gold). Amounts: quest.medal_rewards, else data/quests.json -> medal_rewards.
+static func medal_bonus(prev_best: String, medal: String, q: Dictionary, cfg: Dictionary) -> Dictionary:
+	var table: Dictionary = q.get("medal_rewards", cfg.get("medal_rewards", {}))
+	var out := {"dd": 0, "gold": 0}
+	var names := ["", "bronze", "silver", "gold"]
+	for rank in range(_medal_rank(prev_best) + 1, _medal_rank(medal) + 1):
+		var r: Dictionary = table.get(names[rank], {})
+		out.dd += int(r.get("dd", 0))
+		out.gold += int(r.get("gold", 0))
+	return out
 
 
 static func _medal_rank(m: String) -> int:
