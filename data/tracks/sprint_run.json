@@ -1,6 +1,7 @@
 {
   "_comment": "Placeholder point-to-point sprint. closed=false: A pad at s=0 (green), B pad at the end (pink).",
   "id": "sprint_run",
+  "environment": "track",
   "name": "Sprint Run",
   "modes": ["sprint"],
   "closed": false,

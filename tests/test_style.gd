@@ -100,3 +100,21 @@ func test_every_kit_fits_every_body_base() -> void:
 				and box.position.y >= -0.1 and box.end.y <= float(b.roof_h) + 1.3
 			assert_true(ok, "%s on %s: %d tris, box %s" % [k.id, base_id, tris, str(box)])
 			node.free()
+
+
+func test_access_rules_dirt_only_touring_import_f_to_c() -> void:
+	var acc := JsonData.load_file("res://data/access.json")
+	var roster: Array[CarStats] = CarDb.load_file("res://data/cars.json").roster
+	var by_name := {}
+	for c in roster:
+		by_name[c.display_name] = c
+	assert_true(Access.can_enter(by_name["Tsubame"], "dirt", acc).ok, "Tier F Import: dirt ok")
+	assert_true(Access.can_enter(by_name["Pfennig"], "dirt", acc).ok, "Tier F Touring: dirt ok")
+	assert_true(Access.can_enter(by_name["Shiden"], "dirt", acc).ok, "Tier C Import: dirt ok")
+	assert_false(Access.can_enter(by_name["Blackjack"], "dirt", acc).ok, "Powerhouse: no dirt event")
+	assert_false(Access.can_enter(by_name["Ryujin"], "dirt", acc).ok, "Tier B Import: dirt hidden")
+	assert_true(Access.can_enter(by_name["Ryujin"], "dirt", acc).reason.contains("Tier F to C"), "explains why")
+	assert_false(Access.can_enter(by_name["Seraph"], "dirt", acc).ok, "Electric: no dirt")
+	for c in roster:
+		assert_true(Access.can_enter(c, "city", acc).ok and Access.can_enter(c, "track", acc).ok, "city and track are open to every car")
+	assert_true(Access.can_enter(by_name["Nordlys"], "unknown_env", acc).ok, "no rule = open")

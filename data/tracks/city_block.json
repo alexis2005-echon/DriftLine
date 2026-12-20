@@ -1,6 +1,7 @@
 {
   "_comment": "Placeholder city-block loop for Police Pursuit. Branches are shortcut alleys: first and last control point coincide with main-loop control points; AI suspects may take them. Grid: slot 0 = police (behind), slot 1 = suspect (ahead).",
   "id": "city_block",
+  "environment": "city",
   "name": "City Block",
   "modes": ["pursuit"],
   "closed": true,

@@ -12,6 +12,7 @@ var economy: Dictionary = {}
 var parts: Dictionary = {}
 var roulette: Dictionary = {}
 var style: Dictionary = {}
+var access: Dictionary = {}
 var kits: Array = []              # data/kits.json kit dictionaries
 var kits_by_id := {}
 var tiers: Dictionary = {}            # cars.json "tiers" (order, unlock_level, ...)
@@ -36,6 +37,7 @@ func reload() -> void:
 	parts = JsonData.load_file("res://data/parts.json")
 	roulette = JsonData.load_file("res://data/roulette.json")
 	style = JsonData.load_file("res://data/style.json")
+	access = JsonData.load_file("res://data/access.json")
 	kits = JsonData.load_file("res://data/kits.json").get("kits", [])
 	kits_by_id.clear()
 	for k: Dictionary in kits:

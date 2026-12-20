@@ -53,7 +53,18 @@ func _ready() -> void:
 	box.add_child(sub)
 
 	for id in ["circuit", "sprint", "pursuit"]:
-		box.add_child(_button(str(Config.modes.get(id, {}).get("title", id.to_upper())), func() -> void: mode_chosen.emit(id)))
+		var mode: Dictionary = Config.modes.get(id, {})
+		var env := str(Config.track_data(str(mode.get("track", ""))).get("environment", ""))
+		var chk := Access.can_enter(car, env, Config.access)
+		var b := _button(str(mode.get("title", id.to_upper())), func() -> void: mode_chosen.emit(id))
+		b.disabled = not chk.ok
+		box.add_child(b)
+		if not chk.ok:   # MAP-01: events a car cannot enter are explained (hidden in the full Event Select)
+			var why := Label.new()
+			why.text = chk.reason
+			why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			why.add_theme_font_size_override("font_size", 24)
+			box.add_child(why)
 	box.add_child(_button("GARAGE", func() -> void: garage.emit()))
 	box.add_child(_button("SHOP", func() -> void: shop.emit()))
 
