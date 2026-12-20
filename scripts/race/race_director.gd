@@ -113,6 +113,8 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	var paint_cfg := JsonData.load_file("res://data/paint.json")
 	if not Config.car(car_id).special:
 		player.body_color = Paint.color_for(GameState.profile, car_id, paint_cfg)
+		var st: Variant = Paint.stripe_for(GameState.profile, car_id, paint_cfg)
+		player.stripe_color = st if st is Color else Color(0, 0, 0, 0)
 		player.badge_text = Paint.badge_for(GameState.profile, car_id, paint_cfg, Config.car(car_id).display_name)
 	player.stats_override = GameState.effective_car(car_id)
 	player.kits = GameState.equipped_kits(car_id if not Config.car(car_id).special else (GameState.profile.active_car if Config.car(car_id).key == "lumen" else -1))

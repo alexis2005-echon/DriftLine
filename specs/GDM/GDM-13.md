@@ -22,3 +22,4 @@ As a player, I unlock cars with Drift Dollars or Gold.
 ## Open questions
 (none)
 - Built (Phase 7 part E): garage paint row (10 body colours, owned quest liveries as extra colours) and a badge text button, saved per car (profile.paint). Data: data/paint.json.
+- Built (Phase 7 part F): stripe layer. A flat centre stripe over hood, roof and boot lid, picked per car in the garage (6 choices), and each Tier King livery brings its own stripe.

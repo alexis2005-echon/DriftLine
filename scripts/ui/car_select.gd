@@ -251,7 +251,8 @@ func _show_model(id: int) -> void:
 	var owned := GameState.profile.is_owned(id) and not c.special
 	var col: Variant = Paint.color_for(GameState.profile, id, _paint_cfg) if owned else null
 	var badge := Paint.badge_for(GameState.profile, id, _paint_cfg, c.display_name) if owned else c.display_name
-	_model = CarModels.instance_for(id, Config.car_models, badge, col, true)
+	var st: Variant = Paint.stripe_for(GameState.profile, id, _paint_cfg) if owned else null
+	_model = CarModels.instance_for(id, Config.car_models, badge, col, true, {}, st if st is Color else Color(0, 0, 0, 0))
 	_preview_root.add_child(_model)
 
 
@@ -296,6 +297,18 @@ func _build_paint_row(id: int) -> void:
 		_build_paint_row(id)
 		_show_model(id))
 	_paint_row.add_child(_badge_btn)
+	var stripe_btn := Button.new()
+	stripe_btn.focus_mode = Control.FOCUS_NONE
+	stripe_btn.custom_minimum_size = Vector2(300, 72)
+	var sd: Dictionary = _paint_cfg.stripes[clampi(int(GameState.profile.paint.get(str(id), {}).get("stripe", 0)), 0, _paint_cfg.stripes.size() - 1)]
+	stripe_btn.text = "STRIPE: " + str(sd.name).to_upper()
+	stripe_btn.add_theme_font_size_override("font_size", UiTheme.fs(24))
+	stripe_btn.pressed.connect(func() -> void:
+		Paint.cycle_stripe(GameState.profile, id, _paint_cfg)
+		GameState.save()
+		_build_paint_row(id)
+		_show_model(id))
+	_paint_row.add_child(stripe_btn)
 
 
 func _buy(cur: String) -> void:

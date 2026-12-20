@@ -30,3 +30,14 @@ func test_badge_cycles_and_defaults_to_the_car_name() -> void:
 	assert_eq(Paint.badge_for(p, 1, _cfg, "Tsubame"), "Tsubame")
 	Paint.cycle_badge(p, 1, _cfg)
 	assert_eq(Paint.badge_for(p, 1, _cfg, "Tsubame"), "DRIFT KING")
+
+
+func test_stripe_choice_and_livery_stripe() -> void:
+	var p := Profile.new_game(1)
+	assert_null(Paint.stripe_for(p, 1, _cfg), "no stripe by default")
+	Paint.cycle_stripe(p, 1, _cfg)
+	assert_eq(Paint.stripe_for(p, 1, _cfg), Color.html("#f4f4f4"))
+	var q := Profile.new_game(1)
+	q.liveries.append("king_C")
+	Paint.set_color(q, 1, "livery:king_C", _cfg)
+	assert_eq(Paint.stripe_for(q, 1, _cfg), Color.html("#f2d84a"), "livery brings its stripe")

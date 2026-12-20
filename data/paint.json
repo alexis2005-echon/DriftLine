@@ -1,24 +1,127 @@
 {
   "_comment": "Garage paint (GDM-13): body colour swatches, badge texts and quest-reward liveries. A livery is a body colour that shows up as an extra swatch once the quest reward is owned (profile.liveries).",
   "swatches": [
-    { "id": "stock", "name": "Stock", "color": "" },
-    { "id": "red", "name": "Red", "color": "#d9322b" },
-    { "id": "orange", "name": "Orange", "color": "#f08a24" },
-    { "id": "yellow", "name": "Yellow", "color": "#f2cf2d" },
-    { "id": "green", "name": "Green", "color": "#3aa65a" },
-    { "id": "cyan", "name": "Cyan", "color": "#2fc8d8" },
-    { "id": "blue", "name": "Blue", "color": "#2f64d8" },
-    { "id": "pink", "name": "Pink", "color": "#e8509f" },
-    { "id": "white", "name": "White", "color": "#eceff4" },
-    { "id": "black", "name": "Black", "color": "#1c1d22" }
+    {
+      "id": "stock",
+      "name": "Stock",
+      "color": ""
+    },
+    {
+      "id": "red",
+      "name": "Red",
+      "color": "#d9322b"
+    },
+    {
+      "id": "orange",
+      "name": "Orange",
+      "color": "#f08a24"
+    },
+    {
+      "id": "yellow",
+      "name": "Yellow",
+      "color": "#f2cf2d"
+    },
+    {
+      "id": "green",
+      "name": "Green",
+      "color": "#3aa65a"
+    },
+    {
+      "id": "cyan",
+      "name": "Cyan",
+      "color": "#2fc8d8"
+    },
+    {
+      "id": "blue",
+      "name": "Blue",
+      "color": "#2f64d8"
+    },
+    {
+      "id": "pink",
+      "name": "Pink",
+      "color": "#e8509f"
+    },
+    {
+      "id": "white",
+      "name": "White",
+      "color": "#eceff4"
+    },
+    {
+      "id": "black",
+      "name": "Black",
+      "color": "#1c1d22"
+    }
   ],
-  "badges": ["", "DRIFT KING", "NIGHT OWL", "TOFU", "SIDEWAYS", "LAP 1"],
+  "badges": [
+    "",
+    "DRIFT KING",
+    "NIGHT OWL",
+    "TOFU",
+    "SIDEWAYS",
+    "LAP 1"
+  ],
   "liveries": {
-    "king_F": { "name": "Tier F King", "color": "#7ad06a" },
-    "king_D": { "name": "Tier D King", "color": "#4ab0e0" },
-    "king_C": { "name": "Tier C King", "color": "#a06ae0" },
-    "king_B": { "name": "Tier B King", "color": "#e0a030" },
-    "king_A": { "name": "Tier A King", "color": "#e04a4a" },
-    "king_S": { "name": "Tier S King", "color": "#f0e08a" }
-  }
+    "king_F": {
+      "name": "Tier F King",
+      "color": "#7ad06a",
+      "stripe": "#f4f4f4"
+    },
+    "king_D": {
+      "name": "Tier D King",
+      "color": "#4ab0e0",
+      "stripe": "#f4f4f4"
+    },
+    "king_C": {
+      "name": "Tier C King",
+      "color": "#a06ae0",
+      "stripe": "#f2d84a"
+    },
+    "king_B": {
+      "name": "Tier B King",
+      "color": "#e0a030",
+      "stripe": "#15161a"
+    },
+    "king_A": {
+      "name": "Tier A King",
+      "color": "#e04a4a",
+      "stripe": "#f4f4f4"
+    },
+    "king_S": {
+      "name": "Tier S King",
+      "color": "#f0e08a",
+      "stripe": "#15161a"
+    }
+  },
+  "stripes": [
+    {
+      "id": "none",
+      "name": "No stripe",
+      "color": ""
+    },
+    {
+      "id": "white",
+      "name": "White",
+      "color": "#f4f4f4"
+    },
+    {
+      "id": "black",
+      "name": "Black",
+      "color": "#15161a"
+    },
+    {
+      "id": "cyan",
+      "name": "Cyan",
+      "color": "#25d4e8"
+    },
+    {
+      "id": "pink",
+      "name": "Pink",
+      "color": "#ee4fa6"
+    },
+    {
+      "id": "yellow",
+      "name": "Yellow",
+      "color": "#f6d02f"
+    }
+  ]
 }

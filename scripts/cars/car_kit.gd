@@ -15,9 +15,9 @@ var _st := SurfaceTool.new()
 
 
 ## Returns a Node3D with meta: tail_mat (brake-light material), length, width, tris.
-static func build(base: Dictionary, body_color: Color, badge_text: String = "", vis_scale: float = 1.0) -> Node3D:
+static func build(base: Dictionary, body_color: Color, badge_text: String = "", vis_scale: float = 1.0, stripe: Color = Color(0, 0, 0, 0)) -> Node3D:
 	var kit := CarKit.new()
-	return kit._build(base, body_color, badge_text, vis_scale)
+	return kit._build(base, body_color, badge_text, vis_scale, stripe)
 
 
 static func triangle_count(root: Node) -> int:
@@ -87,7 +87,7 @@ func _hull_ring(z: float, hw: float, y_bot: float, y_top: float) -> PackedVector
 		Vector3(-hw * 0.84, y_top, z), Vector3(-hw, y_belt, z)])
 
 
-func _build(b: Dictionary, body: Color, badge_text: String, vis_scale: float) -> Node3D:
+func _build(b: Dictionary, body: Color, badge_text: String, vis_scale: float, stripe: Color = Color(0, 0, 0, 0)) -> Node3D:
 	var L := float(b.length)
 	var hw := float(b.width) * 0.5
 	var y0 := float(b.clearance)
@@ -142,6 +142,15 @@ func _build(b: Dictionary, body: Color, badge_text: String, vis_scale: float) ->
 		if e == 2:
 			return body.lightened(0.05) if s == 1 else GLASS
 		return GLASS)
+
+	# --- livery stripe (garage paint): a flat centre strip over hood, roof and boot lid -----------------
+	if stripe.a > 0.0:
+		var sw := hw * 0.14
+		var yh0 := lerpf(nose_h, hood_h, 0.55) + 0.02
+		var yh1 := hood_h + 0.02
+		_quad(Vector3(-sw, yh0, -0.455 * L), Vector3(sw, yh0, -0.455 * L), Vector3(-sw, yh1, cf), Vector3(sw, yh1, cf), stripe)
+		_quad(Vector3(-sw, roof_h + 0.012, rf), Vector3(sw, roof_h + 0.012, rf), Vector3(-sw, roof_h + 0.012, rb), Vector3(sw, roof_h + 0.012, rb), stripe)
+		_quad(Vector3(-sw, deck_h + 0.015, cb), Vector3(sw, deck_h + 0.015, cb), Vector3(-sw, deck_h + 0.015, 0.47 * L), Vector3(sw, deck_h + 0.015, 0.47 * L), stripe)
 
 	# --- wheels + dark arch discs --------------------------------------------------
 	for fz in [-0.31, 0.31]:

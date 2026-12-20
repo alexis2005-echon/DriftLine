@@ -40,6 +40,31 @@ static func color_for(p: Profile, car_id: int, cfg: Dictionary) -> Variant:
 	return null
 
 
+## Stripe colour for a car (a centre stripe over hood and roof), or null for none. A quest livery brings its own
+## stripe unless the player picked one.
+static func stripe_for(p: Profile, car_id: int, cfg: Dictionary) -> Variant:
+	var d: Dictionary = p.paint.get(str(car_id), {})
+	var i := int(d.get("stripe", 0))
+	var stripes: Array = cfg.stripes
+	var s: Dictionary = stripes[clampi(i, 0, stripes.size() - 1)]
+	if str(s.color) != "":
+		return Color.html(str(s.color))
+	var cid := str(d.get("color", "stock"))
+	if cid.begins_with("livery:") and p.liveries.has(cid.substr(7)):
+		var lv: Dictionary = cfg.liveries.get(cid.substr(7), {})
+		if lv.has("stripe"):
+			return Color.html(str(lv.stripe))
+	return null
+
+
+## Next stripe choice for a car (cycles through cfg.stripes). Returns the new index.
+static func cycle_stripe(p: Profile, car_id: int, cfg: Dictionary) -> int:
+	var d: Dictionary = p.paint.get_or_add(str(car_id), {})
+	var i := (int(d.get("stripe", 0)) + 1) % (cfg.stripes as Array).size()
+	d["stripe"] = i
+	return i
+
+
 ## Badge text for a car: the chosen text, or the car's name when none is chosen.
 static func badge_for(p: Profile, car_id: int, cfg: Dictionary, car_name: String) -> String:
 	var i := int(p.paint.get(str(car_id), {}).get("badge", 0))
