@@ -26,6 +26,8 @@ var state := State.COUNTDOWN
 var countdown := 0.0
 var race_time := 0.0
 var lap_start := 0.0
+var ghost := GhostLap.new()
+var _ghost_mesh: MeshInstance3D
 var best_lap := INF
 var lap_times: Array[float] = []
 var penalty := 0.0
@@ -331,10 +333,14 @@ func _tick_race(dt: float) -> void:
 		if i == 0:
 			if not _lap_armed and progress[0].armed:
 				_lap_armed = true
+				ghost.begin_lap()
 				lap_start = race_time
 			_player_event(ev)
 		elif progress[i].finished and finish_time[i] == INF:
 			finish_time[i] = race_time
+	if _lap_armed and track.closed:
+		ghost.tick(dt, player.model.pos, player.model.heading)
+		_update_ghost()
 	# Wrong-way warning after 2 s against the racing line.
 	var m := player.model
 	if m.speed() > 3.0 and m.vel.dot(main.tangents[player.sim.main_idx]) < -2.0:
@@ -355,6 +361,7 @@ func _player_event(ev: String) -> void:
 			hud.banner("CHECKPOINT %d/%d" % [rp.next_cp, rp.cps.size()], 0.6)
 		"lap", "finish":
 			var lt := race_time - lap_start
+			ghost.finish_lap(lt)
 			lap_times.append(lt)
 			best_lap = minf(best_lap, lt)
 			lap_start = race_time
@@ -366,6 +373,7 @@ func _player_event(ev: String) -> void:
 			else:
 				hud.banner("LAP %d  %s" % [rp.laps_done, RaceHud.fmt_time(lt)], 1.5)
 		"lap_invalid":
+			ghost.begin_lap()
 			lap_start = race_time
 			hud.banner("LAP NOT COUNTED", 1.5)
 		"missed":
@@ -744,3 +752,27 @@ func _player_respawn() -> void:
 		player._apply_transform())
 	tw.tween_property(_fade, "color:a", 0.0, fade_s)
 	tw.tween_callback(func() -> void: _respawning = false)
+
+
+## Last lap only: a translucent car follows the player's best lap (GDM-07 rule 4).
+func _update_ghost() -> void:
+	var last_lap := _laps > 1 and progress[0].laps_done == _laps - 1
+	if not last_lap or not ghost.has_ghost():
+		if _ghost_mesh:
+			_ghost_mesh.visible = false
+		return
+	if _ghost_mesh == null:
+		_ghost_mesh = MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.9, 1.1, 4.4)
+		_ghost_mesh.mesh = bm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.5, 0.9, 1.0, 0.35)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_ghost_mesh.material_override = m
+		add_child(_ghost_mesh)
+	var pose := ghost.pose_at(race_time - lap_start)
+	_ghost_mesh.visible = true
+	_ghost_mesh.position = Vector3(pose.pos.x, track.height_at(pose.pos) + 0.7, pose.pos.y)
+	_ghost_mesh.rotation.y = -float(pose.heading)
