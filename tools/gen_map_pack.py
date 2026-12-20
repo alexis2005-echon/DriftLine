@@ -343,14 +343,17 @@ def make_maps():
               (520, 1040), (600, 1110), (570, 1190), (470, 1200), (380, 1160), (330, 1080), (300, 980), (280, 880), (270, 790)]
     cc_pts = scale_to_length(cc_pts, True, 1300.0)
     cc_poly = spline(cc_pts, True)
-    d = dist_to_polys([cc_poly])
+    cc2_pts = scale_to_length(cc_pts, True, 1900.0)   # Grand Circuit: the same layout, a longer lap for Tier B and up
+    cc2_poly = spline(cc2_pts, True)
+    d = dist_to_polys([cc_poly, cc2_poly])
     cx, cy = cc_pts.mean(axis=0)
     plateau = 24.0 * np.exp(-(((X - cx) / 330.0) ** 2 + ((Y - cy) / 420.0) ** 2) ** 1.6)
     h = plateau + noise(rng, (GH, GW), 6, 2.5) + 4.0
     maps["closed_circuit"] = dict(
         name="Closed Circuit Track", environment="track", surface="asphalt", modes=["circuit"], night=False,
         heights=h, water=np.zeros((GH, GW), bool),
-        roads=[cc_poly], routes=[dict(id="closed_circuit_lap", name="Closed Circuit", mode="circuit", closed=True, points=cc_pts, laps=3, tiers=["F", "S"])],
+        roads=[cc_poly, cc2_poly], routes=[dict(id="closed_circuit_lap", name="Closed Circuit", mode="circuit", closed=True, points=cc_pts, laps=3, tiers=["F", "S"]),
+                                           dict(id="grand_circuit", name="Grand Circuit", mode="circuit", closed=True, points=cc2_pts, laps=3, tiers=["B", "S"])],
         buildings=[], trees=dict(density_per_km2=180, biome="sparse"), network=None)
 
     # ===== 2. Coastal =================================================================
