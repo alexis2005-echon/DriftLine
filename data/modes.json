@@ -5,19 +5,19 @@
   "wrong_way_s": 2.0,
   "circuit": {
     "title": "CIRCUIT",
-    "track": "circuit_loop",
+    "track": "closed_circuit:closed_circuit_lap",
     "laps": 3,
     "ai_count": 5
   },
   "sprint": {
     "title": "SPRINT",
-    "track": "sprint_run",
+    "track": "city:bridge_run",
     "ai_count": 3,
     "missed_cp_penalty_s": 3.0
   },
   "pursuit": {
     "title": "POLICE PURSUIT",
-    "track": "city_block",
+    "track": "city:pursuit",
     "suspects": 1,
     "time_limit_s": 150.0,
     "bust_radius_m": 12.0,

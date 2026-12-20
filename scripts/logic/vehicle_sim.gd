@@ -89,7 +89,7 @@ func update_roads() -> void:
 			best_lat = lat
 			road_i = r
 			road_idx = idx
-	surface_name = "asphalt" if best_lat <= hw else "dirt"
+	surface_name = track.road_surface if best_lat <= hw else "dirt"
 	surface = Surface.lookup(_surfaces, surface_name)
 
 

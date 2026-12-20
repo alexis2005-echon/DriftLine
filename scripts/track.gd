@@ -19,15 +19,31 @@ var routes: Array[PathSamples] = []   # AI route variants (main first, then one 
 var checkpoints_s := PackedFloat32Array()
 var grid_slots: Array = []            # [[s_offset, lateral_m], ...]
 var player_slot := 0
+# Phase 7 (maps)
+var map_id := ""
+var map_def: Dictionary = {}
+var terrain: TerrainMap                # null on the flat test track
+var road_surface := "asphalt"          # surface of the roads (dirt on Dirt Rally); off-road is always dirt
+var brake_markers := PackedFloat32Array()   # s (m) of AI brake markers
+var laps := 3
+var tiers: Array = ["F", "S"]
+var build_stats := {}                  # triangle counts of the map build (for reports)
 
 
-func load_from(data: Dictionary, with_meshes: bool = true) -> void:
+## with_meshes: build the visible world. load_terrain: load heights (needed for car height and cliff walls);
+## defaults to with_meshes so headless logic tests stay fast unless they ask for it.
+func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = with_meshes) -> void:
+	var t0 := Time.get_ticks_msec()
 	track_id = str(data.get("id", ""))
 	display_name = str(data.get("name", track_id))
 	road_width = float(data.get("road_width", 14.0))
 	closed = bool(data.get("closed", true))
 	modes = data.get("modes", [])
 	night = bool(data.get("night", false))
+	road_surface = str(data.get("surface", "asphalt"))
+	map_id = str(data.get("map_id", ""))
+	laps = int(data.get("laps", 3))
+	tiers = data.get("tiers", ["F", "S"])
 	var spacing := float(data.get("sample_spacing_m", 2.0))
 	main = PathSamples.new()
 	main.build(data.get("control_points", []), spacing, closed)
@@ -40,14 +56,40 @@ func load_from(data: Dictionary, with_meshes: bool = true) -> void:
 		var route := _make_route(br)
 		if route:
 			routes.append(route)
+	# Police Pursuit: the whole road network is drivable and the suspect follows a walk over it.
+	if data.has("network"):
+		var nodes: Array = data.network.nodes
+		for e: Array in data.network.edges:
+			var ep := PathSamples.new()
+			ep.build([nodes[int(e[0])], nodes[int(e[1])]], 12.0, false)
+			roads.append(ep)
+		if data.has("suspect_walk"):
+			var walk := PathSamples.new()
+			walk.build(data.suspect_walk, spacing, false)
+			routes = [walk]
+	brake_markers = TrackGen.brake_markers(main)
 	checkpoints_s.clear()
 	for f in data.get("checkpoints", []):
 		checkpoints_s.append(float(f) * main.length)
 	var grid: Dictionary = data.get("grid", {})
 	grid_slots = grid.get("slots", [[0.0, 0.0]])
 	player_slot = int(grid.get("player_slot", 0))
+	if map_id != "" and MapPack.exists(map_id):
+		map_def = MapPack.definition(map_id)
+		if load_terrain:
+			terrain = TerrainMap.from_map(map_def)
+			terrain.flatten_under(roads, road_width)
 	if with_meshes:
 		_build_meshes()
+		if terrain != null:
+			build_stats = MapBuilder.build(self, map_def, terrain)
+			build_stats["load_ms"] = Time.get_ticks_msec() - t0
+			print("MAP %s built in %d ms: %s" % [track_id, build_stats.load_ms, str(build_stats)])
+
+
+## Ground height (m) at a plane position; 0 on the flat test track.
+func height_at(p: Vector2) -> float:
+	return terrain.height_at(p.x, p.y) if terrain != null else 0.0
 
 
 func _make_route(branch: PathSamples) -> PathSamples:
@@ -91,7 +133,7 @@ func start_pose() -> Dictionary:
 func _pt(path: PathSamples, i: int, off: float, y: float) -> Vector3:
 	var t := path.tangents[i]
 	var p := path.points[i] + Vector2(-t.y, t.x) * off
-	return Vector3(p.x, y, p.y)
+	return Vector3(p.x, y + height_at(p), p.y)
 
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
@@ -132,8 +174,10 @@ func _build_meshes() -> void:
 	var road := SurfaceTool.new()
 	road.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var lift := 0.0
+	var asphalt := road_surface == "asphalt"
+	var road_col := Color(0.20, 0.21, 0.24) if asphalt else Color(0.58, 0.46, 0.30)
 	for path in roads:
-		_strip(road, path, -hw, hw, ROAD_Y + lift, Color(0.20, 0.21, 0.24), false)
+		_strip(road, path, -hw, hw, ROAD_Y + lift, road_col, false)
 		_strip(road, path, hw - 0.9, hw - 0.5, LINE_Y + lift, Color(0.92, 0.92, 0.88), false)
 		_strip(road, path, -hw + 0.5, -hw + 0.9, LINE_Y + lift, Color(0.92, 0.92, 0.88), false)
 		_strip(road, path, -0.15, 0.15, LINE_Y + lift, Color(0.95, 0.80, 0.25), true)
@@ -150,6 +194,8 @@ func _build_meshes() -> void:
 	road_mi.material_override = _material()
 	add_child(road_mi)
 
+	if terrain != null:
+		return   # the map builder provides the ground, water and props
 	var ground := SurfaceTool.new()
 	ground.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cell := 40.0

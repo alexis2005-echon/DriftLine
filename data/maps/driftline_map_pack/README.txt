@@ -25,7 +25,7 @@ JSON fields (all coordinates are IMAGE PIXELS, x right / y down; metres = px * m
   roads_px           [[ [x,y], ... ], ...] polylines of the whole road network
   routes             [{id, name, mode circuit|sprint, closed, points_px (spline control points), laps, tiers, length_m, min_radius_m}]
   buildings_px       [[x, y, w, h, floors], ...] footprints (city: floors by distance to centre; suburban: houses)
-  trees              {density_per_km2, biome}
+  trees              {density_per_km2, biome (sparse|palm|pine|street|suburb)}
   network            (city, suburban) {nodes, edges, bridges}: the road graph used by Police Pursuit
   pursuit            (city, suburban) {start_node, time_limit_s}
 

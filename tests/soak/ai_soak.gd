@@ -27,10 +27,16 @@ func _init() -> void:
 	var ai_cfg := JsonData.load_file("res://data/ai.json")
 	var car: CarStats = CarDb.load_file("res://data/cars.json").roster[car_id - 1]
 	var failures := 0
-	for entry in [["circuit_loop", false], ["sprint_run", false], ["city_block", true]]:
+	var specs: Array = []
+	for rr in MapPack.all_routes():
+		specs.append([rr.map + ":" + rr.route, false])
+	for m in ["city", "suburban"]:
+		if MapPack.exists(m):
+			specs.append([m + ":pursuit", true])
+	for entry in specs:
 		var t0 := Time.get_ticks_msec()
 		var r := _soak(entry[0], entry[1], physics, surfaces, ai_cfg, car)
-		print("%-13s laps=%d stuck=%d dnf=%d nan=%d | lap min/avg/max %.1f/%.1f/%.1f s | drifting %.0f%% of time, dirt %.1f%%, max|beta| %.0f deg | routes %s | %d ms" % [
+		print("%-26s laps=%d stuck=%d dnf=%d nan=%d | lap min/avg/max %.1f/%.1f/%.1f s | drifting %.0f%% of time, dirt %.1f%%, max|beta| %.0f deg | routes %s | %d ms" % [
 			entry[0], r.laps, r.stuck, r.dnf, r.nan, r.tmin, r.tavg, r.tmax,
 			r.drift_pct, r.dirt_pct, r.max_beta, str(r.variants), Time.get_ticks_msec() - t0])
 		failures += r.stuck + r.dnf + r.nan
@@ -40,7 +46,7 @@ func _init() -> void:
 
 func _soak(track_id: String, flee: bool, physics: Dictionary, surfaces: Dictionary, ai_cfg: Dictionary, car: CarStats) -> Dictionary:
 	var track := Track.new()
-	track.load_from(JsonData.load_file("res://data/tracks/%s.json" % track_id), false)
+	track.load_from(TrackGen.track_data(track_id), false, false)
 	var sim := VehicleSim.new()
 	sim.configure(car, physics, surfaces)
 	sim.attach(track)
@@ -49,6 +55,8 @@ func _soak(track_id: String, flee: bool, physics: Dictionary, surfaces: Dictiona
 	ai.flee = flee
 	if flee:
 		ai.routes = track.routes
+	if flee:
+		return _soak_flee(track, sim, ai, track_id)
 	var res := {"laps": 0, "stuck": 0, "dnf": 0, "nan": 0, "tmin": INF, "tavg": 0.0, "tmax": 0.0,
 		"drift_pct": 0.0, "dirt_pct": 0.0, "max_beta": 0.0, "variants": {}}
 	var times: Array[float] = []
@@ -136,3 +144,31 @@ func _tick_checks(sim: VehicleSim, st: Dictionary, res: Dictionary, t: float, tr
 		st.slow = 0.0
 		st.stuck_flag = false
 	return true
+
+
+## Police Pursuit: the suspect follows a seeded random walk over the whole road network for 150 s, several runs.
+func _soak_flee(track: Track, sim: VehicleSim, ai: AIDriver, track_id: String) -> Dictionary:
+	var res := {"laps": 0, "stuck": 0, "dnf": 0, "nan": 0, "tmin": 150.0, "tavg": 150.0, "tmax": 150.0,
+		"drift_pct": 0.0, "dirt_pct": 0.0, "max_beta": 0.0, "variants": {}}
+	var st := {"ticks": 0, "drift": 0, "dirt": 0, "slow": 0.0, "stuck_flag": false}
+	var km := 0.0
+	for run in mini(laps_target, 5):
+		var pose := track.grid_pose(1)
+		sim.place(pose.pos, pose.heading)
+		ai.set_route(track.routes[0], pose.pos)
+		var t := 0.0
+		st.slow = 0.0
+		st.stuck_flag = false
+		var last := sim.model.pos
+		while t < 150.0:
+			sim.drive_ai(ai, 1000.0, DT)
+			t += DT
+			km += sim.model.pos.distance_to(last) / 1000.0
+			last = sim.model.pos
+			if not _tick_checks(sim, st, res, t, track_id, run):
+				break
+		res.laps += 1
+	res.variants["km driven"] = snappedf(km, 0.1)
+	res.drift_pct = 100.0 * st.drift / maxi(st.ticks, 1)
+	res.dirt_pct = 100.0 * st.dirt / maxi(st.ticks, 1)
+	return res

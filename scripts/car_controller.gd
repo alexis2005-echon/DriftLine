@@ -72,7 +72,7 @@ func _process(dt: float) -> void:
 
 
 func _apply_transform() -> void:
-	position = Vector3(model.pos.x, 0.0, model.pos.y)
+	position = Vector3(model.pos.x, sim.track.height_at(model.pos), model.pos.y)
 	rotation.y = -model.heading
 	if _tail_mat:
 		_tail_mat.emission_energy_multiplier = 4.0 if sim.braking else 0.4

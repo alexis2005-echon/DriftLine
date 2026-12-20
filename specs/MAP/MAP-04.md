@@ -1,7 +1,7 @@
 ---
 id: MAP-04
 title: Terrain from Contour Maps
-status: Draft
+status: Built
 depends_on: [MAP-02, MAP-03]
 ---
 ## Story
@@ -26,4 +26,5 @@ Tunables: data/maps/<map>.json
 (none)
 
 ## Implementation notes
-- Not built. The map pack (data/maps/driftline_map_pack/) was not found in the project when this phase ran, so the heightmap importer, water, drape, cliffs, buildings and trees were not started. No map data was invented.
+- Built: heightmap terrain (296 x 599 cells, 3 px per cell) in chunked meshes with a draw distance from the quality preset, flat water from the water mask, roads draped on terrain with the terrain flattened under them, slope above 35 degrees marked as cliff (used as walls in Phase 7 part C), low-poly buildings (City taller towards the centre, Suburban houses with pitched roofs) and trees in chunked MultiMeshes kept away from roads and water.
+- The map pack is generated procedurally (tools/gen_map_pack.py): the original contour art had no scale or data. Heights are generated to fit the described look.

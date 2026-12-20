@@ -84,6 +84,8 @@ func tier_unlock_level(tier: String) -> int:
 
 
 func track_data(id: String) -> Dictionary:
+	if id.contains(":"):
+		return TrackGen.track_data(id)   # "<map>:<route>" from the map pack
 	return JsonData.load_file("res://data/tracks/%s.json" % id)
 
 

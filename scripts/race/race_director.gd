@@ -527,7 +527,7 @@ func add_marker(pos: Vector2, color: Color, radius: float) -> MeshInstance3D:
 	m.emission = color
 	m.emission_energy_multiplier = 1.2
 	mi.material_override = m
-	mi.position = Vector3(pos.x, 0.12, pos.y)
+	mi.position = Vector3(pos.x, track.height_at(pos) + 0.12, pos.y)
 	add_child(mi)
 	return mi
 
@@ -545,7 +545,7 @@ func add_cone(pos: Vector2) -> MeshInstance3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(1.0, 0.45, 0.05)
 	mi.material_override = m
-	mi.position = Vector3(pos.x, 0.55, pos.y)
+	mi.position = Vector3(pos.x, track.height_at(pos) + 0.55, pos.y)
 	add_child(mi)
 	return mi
 

@@ -38,7 +38,29 @@ func bind(track: Track, p_player: CarController, p_rivals: Array[CarController])
 	var size_m := (hi - lo).max(Vector2.ONE)
 	_scale = minf((sz.x - 16.0) / size_m.x, (sz.y - 16.0) / size_m.y)
 	_origin = lo - ((sz - size_m * _scale) * 0.5) / _scale
+	_side_lines.clear()
+	_prepared = false
 	queue_redraw()
+
+
+var _side_lines := PackedVector2Array()
+var _main_line := PackedVector2Array()
+
+
+var _prepared := false
+
+
+func _prepare_lines() -> void:
+	_prepared = true
+	_main_line.clear()
+	if _roads.size() > 0:
+		for p in _roads[0]:
+			_main_line.append(_to_local_pt(p))
+	for i in range(1, _roads.size()):
+		var r: PackedVector2Array = _roads[i]
+		for k in range(r.size() - 1):
+			_side_lines.append(_to_local_pt(r[k]))
+			_side_lines.append(_to_local_pt(r[k + 1]))
 
 
 func _to_local_pt(p: Vector2) -> Vector2:
@@ -48,12 +70,12 @@ func _to_local_pt(p: Vector2) -> Vector2:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.06, 0.72), true)
 	draw_rect(Rect2(Vector2.ZERO, size), UiTheme.CYAN.darkened(0.5), false, 2.0)
-	for i in _roads.size():
-		var pts := PackedVector2Array()
-		for p in _roads[i]:
-			pts.append(_to_local_pt(p))
-		if pts.size() > 1:
-			draw_polyline(pts, UiTheme.CYAN if i == 0 else UiTheme.CYAN.darkened(0.45), 4.0 if i == 0 else 3.0, true)
+	if not _prepared:
+		_prepare_lines()
+	if _side_lines.size() >= 2:
+		draw_multiline(_side_lines, UiTheme.CYAN.darkened(0.45), 3.0)   # every other road in ONE draw call
+	if _main_line.size() > 1:
+		draw_polyline(_main_line, UiTheme.CYAN, 4.0, true)
 	for r in rivals:
 		draw_circle(_to_local_pt(r.model.pos), 5.0, suspect_color)
 	if player:

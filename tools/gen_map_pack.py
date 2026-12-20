@@ -579,10 +579,7 @@ def minimap(m, hmin, hmax):
 def keep_raw(path):
     """Godot import type 'Keep File': the PNG is shipped byte-for-byte (the heightmap must stay lossless)."""
     with open(path + ".import", "w") as f:
-        f.write('[remap]
-
-importer="keep"
-')
+        f.write("[remap]" + chr(10) + chr(10) + 'importer="keep"' + chr(10))
 
 
 def write_map(mid, m):

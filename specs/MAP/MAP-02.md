@@ -1,7 +1,7 @@
 ---
 id: MAP-02
 title: Track Catalogue
-status: Draft
+status: Built
 depends_on: [MAP-01, GDM-04, SYS-03]
 ---
 ## Story
@@ -24,6 +24,11 @@ Tunables: data/maps/*, data/tracks/*.json
 ## Open questions
 (none)
 
+## Rules added in Phase 7
+6. A route is addressed as `<map id>:<route id>` (for example `city:bridge_run`). Checkpoints are generated from the route: one every 220-320 m, snapped to the nearest curvature peak, never more than 350 m apart and never within 40 m of the start or finish. AI brake markers are generated before every corner tighter than R 40 m.
+7. Police Pursuit on City and Suburban uses the whole road network (`network` in the map JSON); the suspect follows a random walk over the network graph with rounded junction corners.
+8. Route length in the JSON (`length_m`) must match the generated spline within 1%.
+
 ## Implementation notes
-- Built (Phases 2–4): track JSON with spline, checkpoints (fractions), spawn grid, mode tags, shortcut branches; AI soak test on the three placeholder tracks (20 laps, 0 stuck).
-- Not built: the six map routes, AI brake markers, minimap images (map pack missing).
+- Built: map pack (tools/gen_map_pack.py), importer (scripts/maps/), route to track conversion, checkpoint and brake-marker generation, AI soak on every route.
+- The six maps replace the earlier prototype tracks; only the test track circuit_loop (used by Test Drive and the tutorial) is kept, the other two placeholders are archived in data/tracks/archive/.

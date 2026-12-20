@@ -1,0 +1,141 @@
+class_name TerrainMap
+extends RefCounted
+## MAP-04 terrain: heightmap grid in world metres, water mask, cliff mask (slope above 35 degrees).
+## Cell (c, r) is centred at ((c + 0.5) * cell_m, (r + 0.5) * cell_m); world x = column axis, world z = row axis.
+
+var cols := 0
+var rows := 0
+var cell_m := 3.0
+var heights := PackedFloat32Array()     # metres, vertical exaggeration applied
+var water := PackedByteArray()          # 1 = water cell
+var cliff := PackedByteArray()          # 1 = slope above max_slope_deg
+var water_level := 0.0
+var max_slope_deg := 35.0
+var size_m := Vector2.ZERO
+
+
+static func from_map(def: Dictionary, max_slope: float = 35.0) -> TerrainMap:
+	var t := TerrainMap.new()
+	t.cols = int(def.grid.cols)
+	t.rows = int(def.grid.rows)
+	t.cell_m = float(def.grid.cell_px) * MapPack.mpp(def)
+	t.size_m = Vector2(t.cols, t.rows) * t.cell_m
+	t.max_slope_deg = max_slope
+	var ex := float(def.vertical_exaggeration)
+	t.water_level = float(def.water_level_m) * ex
+	t.heights = MapPack.load_heights(def)
+	for i in t.heights.size():
+		t.heights[i] *= ex
+	var wimg := MapPack.load_water(def)
+	t.water.resize(t.cols * t.rows)
+	for i in t.water.size():
+		t.water[i] = 1 if wimg[i] > 127 else 0
+	t.compute_cliffs()
+	return t
+
+
+func _idx(c: int, r: int) -> int:
+	return clampi(r, 0, rows - 1) * cols + clampi(c, 0, cols - 1)
+
+
+## Bilinear height (m) at a world position.
+func height_at(x: float, z: float) -> float:
+	var fx := x / cell_m - 0.5
+	var fz := z / cell_m - 0.5
+	var c := floori(fx)
+	var r := floori(fz)
+	var tx := fx - c
+	var tz := fz - r
+	var h00 := heights[_idx(c, r)]
+	var h10 := heights[_idx(c + 1, r)]
+	var h01 := heights[_idx(c, r + 1)]
+	var h11 := heights[_idx(c + 1, r + 1)]
+	return lerpf(lerpf(h00, h10, tx), lerpf(h01, h11, tx), tz)
+
+
+func height_v(p: Vector2) -> float:
+	return height_at(p.x, p.y)
+
+
+func in_bounds(x: float, z: float) -> bool:
+	return x >= 0.0 and z >= 0.0 and x < size_m.x and z < size_m.y
+
+
+func is_water(x: float, z: float) -> bool:
+	return water[_idx(int(x / cell_m), int(z / cell_m))] == 1
+
+
+func is_cliff(x: float, z: float) -> bool:
+	return cliff[_idx(int(x / cell_m), int(z / cell_m))] == 1
+
+
+## Slope in degrees from central differences of the (possibly flattened) heights.
+func slope_deg(c: int, r: int) -> float:
+	var dx := (heights[_idx(c + 1, r)] - heights[_idx(c - 1, r)]) / (2.0 * cell_m)
+	var dz := (heights[_idx(c, r + 1)] - heights[_idx(c, r - 1)]) / (2.0 * cell_m)
+	return rad_to_deg(atan(sqrt(dx * dx + dz * dz)))
+
+
+func compute_cliffs() -> void:
+	cliff.resize(cols * rows)
+	for r in rows:
+		for c in cols:
+			cliff[r * cols + c] = 1 if slope_deg(c, r) > max_slope_deg else 0
+
+
+## Flattens the terrain under roads. Each road gets a smoothed elevation profile (so the car does not ride
+## every bump), then the cells around it are blended to that profile: full strength inside the road and a
+## short shoulder, fading out over `fade_m`.
+func flatten_under(paths: Array, road_width: float, fade_m: float = 12.0) -> void:
+	var hw := road_width * 0.5 + 2.0
+	var reach := hw + fade_m
+	var best_w := PackedFloat32Array()
+	best_w.resize(cols * rows)
+	var best_h := PackedFloat32Array()
+	best_h.resize(cols * rows)
+	for path: PathSamples in paths:
+		var n := path.count
+		var prof := PackedFloat32Array()
+		prof.resize(n)
+		for i in n:
+			prof[i] = height_at(path.points[i].x, path.points[i].y)
+		var smooth := PackedFloat32Array()
+		smooth.resize(n)
+		var win := maxi(2, int(40.0 / path.ds))   # +-40 m moving average
+		for i in n:
+			var s := 0.0
+			var k := 0
+			for o in range(-win, win + 1):
+				var j := i + o
+				if j < 0 or j >= n:
+					if path.closed:
+						j = posmod(j, n)
+					else:
+						continue
+				s += prof[j]
+				k += 1
+			smooth[i] = s / maxf(k, 1)
+		var stride := maxi(1, int(cell_m * 2.5 / path.ds))
+		var rc := int(ceil(reach / cell_m))
+		for i in range(0, n, stride):
+			var p := path.points[i]
+			var cc := int(p.x / cell_m)
+			var cr := int(p.y / cell_m)
+			for r in range(cr - rc, cr + rc + 1):
+				if r < 0 or r >= rows:
+					continue
+				for c in range(cc - rc, cc + rc + 1):
+					if c < 0 or c >= cols:
+						continue
+					var d := Vector2((c + 0.5) * cell_m, (r + 0.5) * cell_m).distance_to(p)
+					if d > reach:
+						continue
+					var w := 1.0 if d <= hw else smoothstep(1.0, 0.0, (d - hw) / fade_m)
+					var k2 := r * cols + c
+					if w > best_w[k2]:
+						best_w[k2] = w
+						best_h[k2] = smooth[i]
+	for k in heights.size():
+		if best_w[k] > 0.0:
+			heights[k] = lerpf(heights[k], best_h[k], best_w[k])
+	compute_cliffs()

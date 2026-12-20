@@ -54,7 +54,7 @@ func update(car: CarController, dt: float) -> void:
 		var c: Vector2 = rear + right * side * (-1.0 + 2.0 * i)
 		var mi := _pool[_next]
 		_next = (_next + 1) % _cap
-		mi.transform = Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)) * Basis.from_scale(Vector3(float(v.width_m), 1.0, length)), Vector3(c.x, 0.1, c.y))
+		mi.transform = Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)) * Basis.from_scale(Vector3(float(v.width_m), 1.0, length)), Vector3(c.x, car.position.y + 0.1, c.y))
 		mi.visible = true
 	_t = 0.0
 

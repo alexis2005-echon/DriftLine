@@ -38,7 +38,7 @@ func _physics_process(dt: float) -> void:
 	var back := float(cfg.get("back_m", 36.0))
 	var height := float(cfg.get("height_m", 48.0)) * (1.0 + float(cfg.get("height_gain_at_top", 0.10)) * frac)
 	var fwd := Vector3(sin(want_yaw), 0.0, -cos(want_yaw))
-	var car_pos := Vector3(m.pos.x, 0.0, m.pos.y)
+	var car_pos := Vector3(m.pos.x, target.position.y, m.pos.y)
 	var want_pos := car_pos - fwd * back + Vector3.UP * height
 
 	if not _ready_pose:
