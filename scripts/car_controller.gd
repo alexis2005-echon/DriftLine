@@ -9,6 +9,7 @@ var ai: AIDriver               # null for the player
 var is_player := false
 var frozen := false
 var car_id := 1
+var stats_override: CarStats    # player car with installed parts applied (null = stock roster car)
 var body_color: Variant = null  # Color override (suspect red, police white); null = roster colour
 var police := false
 var smoke_max := 40
@@ -33,7 +34,7 @@ func setup(track: Track, p_car_id: int, p_is_player: bool) -> void:
 
 ## Re-reads Config (also called live by the tuning panel). Does not move the car.
 func apply_config() -> void:
-	_stats = Config.car(car_id)
+	_stats = stats_override if stats_override != null else Config.car(car_id)
 	sim.configure(_stats, Config.physics, Config.surfaces)
 	smoke_max = int(Config.physics.get("perf", {}).get("smoke_max", 40))
 	if _smoke:

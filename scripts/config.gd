@@ -9,6 +9,8 @@ var surfaces: Dictionary = {}
 var ai: Dictionary = {}
 var modes: Dictionary = {}
 var economy: Dictionary = {}
+var parts: Dictionary = {}
+var roulette: Dictionary = {}
 var tiers: Dictionary = {}            # cars.json "tiers" (order, unlock_level, ...)
 var roster: Array[CarStats] = []      # 69 cars, sorted by id
 var car_models: Dictionary = {}       # data/car_models.json (body base + colour per car id)
@@ -28,6 +30,8 @@ func reload() -> void:
 	ai = JsonData.load_file("res://data/ai.json")
 	modes = JsonData.load_file("res://data/modes.json")
 	economy = JsonData.load_file("res://data/economy.json")
+	parts = JsonData.load_file("res://data/parts.json")
+	roulette = JsonData.load_file("res://data/roulette.json")
 	car_models = JsonData.load_file("res://data/car_models.json")
 	var db := CarDb.load_file("res://data/cars.json")
 	tiers = db.tiers

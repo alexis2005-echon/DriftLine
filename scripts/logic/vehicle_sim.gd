@@ -38,6 +38,7 @@ func configure(car: CarStats, physics: Dictionary, surfaces: Dictionary) -> void
 	scorer.configure(physics.get("scoring", {}))
 	boost.configure(physics.get("boost", {}))
 	boost.points_for_full /= maxf(float(car.physics_values(physics).boost_fill), 0.1)
+	boost.turbo_tier = car.turbo_tier
 	var ab: Dictionary = physics.get("autobrake", {})
 	_g = float(physics.get("accel", {}).get("g", 9.81))
 	_look_s = float(ab.get("look_ahead_s", 1.5))

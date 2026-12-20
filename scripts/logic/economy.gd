@@ -143,6 +143,9 @@ static func race_award(p: Profile, ev: Dictionary, cfg: Dictionary) -> Dictionar
 		p.first_wins[track] = true
 		first_dd = roundi(purse * float(cfg.get("first_win_purse_mult", 1.5)))
 	var xp := roundi((xp_main + points / maxf(float(xpc.get("drift_divisor", 50.0)), 1.0)) * float(xpc.get("style_multiplier", 1.0)))
+	if p.xp_boost_races > 0:
+		xp = roundi(xp * float(xpc.get("booster_mult", 2.0)))
+		p.xp_boost_races -= 1
 	var total := place_dd + drift_dd + first_dd
 	p.wallet.grant(total, 0, "race %s %s" % [mode, track])
 	var ups := add_xp(p, xp, cfg)

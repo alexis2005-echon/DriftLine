@@ -13,12 +13,22 @@ var last_login_day := -1
 var login_streak := 0
 var parts_packages := 0
 var roulette_tickets := 0
+# Phase 5
+var part_tokens: Array[Dictionary] = []   # {part, tier} parts in the inventory (packages, roulette, uninstalled)
+var installed := {}         # car id (string) -> {slot: tier}
+var kit_tokens := 0
+var pity := 0               # spins since the last Drift Wizard part
+var spins := 0
+var xp_boost_races := 0
+var roulette_log: Array[Dictionary] = []
+var roulette_seed := 1
 
 
 static func new_game(starter_id: int) -> Profile:
 	var p := Profile.new()
 	p.owned = [starter_id]
 	p.active_car = starter_id
+	p.roulette_seed = randi()
 	return p
 
 
@@ -32,6 +42,8 @@ func to_dict() -> Dictionary:
 		"active_car": active_car, "settings": settings.duplicate(true), "first_wins": first_wins.duplicate(),
 		"last_login_day": last_login_day, "login_streak": login_streak,
 		"parts_packages": parts_packages, "roulette_tickets": roulette_tickets,
+		"part_tokens": part_tokens.duplicate(true), "installed": installed.duplicate(true), "kit_tokens": kit_tokens,
+		"roulette_seed": roulette_seed, "pity": pity, "spins": spins, "xp_boost_races": xp_boost_races, "roulette_log": roulette_log.duplicate(true),
 	}
 
 
@@ -67,4 +79,18 @@ static func from_dict(d: Variant) -> Profile:
 	p.login_streak = int(d.get("login_streak", 0))
 	p.parts_packages = int(d.get("parts_packages", 0))
 	p.roulette_tickets = int(d.get("roulette_tickets", 0))
+	for t in d.get("part_tokens", []):
+		if typeof(t) == TYPE_DICTIONARY:
+			p.part_tokens.append({"part": str(t.get("part", "")), "tier": str(t.get("tier", ""))})
+	var inst: Variant = d.get("installed", {})
+	if typeof(inst) == TYPE_DICTIONARY:
+		p.installed = inst.duplicate(true)
+	p.kit_tokens = int(d.get("kit_tokens", 0))
+	p.pity = int(d.get("pity", 0))
+	p.roulette_seed = int(d.get("roulette_seed", 1))
+	p.spins = int(d.get("spins", 0))
+	p.xp_boost_races = int(d.get("xp_boost_races", 0))
+	for e in d.get("roulette_log", []):
+		if typeof(e) == TYPE_DICTIONARY:
+			p.roulette_log.append(e)
 	return p

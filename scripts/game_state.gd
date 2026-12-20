@@ -64,3 +64,58 @@ func award_race(ev: Dictionary) -> Dictionary:
 func reset_progress() -> void:
 	profile = Profile.new_game(int(Config.economy.get("starter_car_id", 1)))
 	save()
+
+
+# --- Phase 5: parts, shop, roulette (PCU-01..04) ---------------------------------
+
+## Roster car with this profile's installed parts applied.
+func effective_car(car_id: int) -> CarStats:
+	return PartsShop.effective_car(profile, Config.car(car_id), Config.parts)
+
+
+func shop_buy(car_id: int, slot: String, tier: String, cur: String) -> Dictionary:
+	var r := PartsShop.buy_and_install(profile, Config.car(car_id), slot, tier, cur, Config.parts)
+	if r.ok:
+		save()
+	return r
+
+
+func install_token(car_id: int, index: int) -> Dictionary:
+	var r := PartsShop.install_token(profile, car_id, index, Config.parts)
+	if r.ok:
+		save()
+	return r
+
+
+func uninstall(car_id: int, slot: String) -> bool:
+	var ok := PartsShop.uninstall(profile, car_id, slot)
+	if ok:
+		save()
+	return ok
+
+
+func _rng() -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = profile.roulette_seed + profile.spins * 7919   # seeded per spin: the audit log is reproducible
+	return r
+
+
+func spin() -> Dictionary:
+	var r := Roulette.spin(profile, Config.roulette, Config.parts, Config.tiers, _rng(), active_car().tier)
+	if r.ok:
+		save()
+	return r
+
+
+func spin_ten() -> Dictionary:
+	var r := Roulette.spin_ten(profile, Config.roulette, Config.parts, Config.tiers, _rng(), active_car().tier)
+	if r.ok:
+		save()
+	return r
+
+
+func open_package() -> Dictionary:
+	var r := Roulette.open_package(profile, Config.roulette, Config.parts, _rng())
+	if r.ok:
+		save()
+	return r

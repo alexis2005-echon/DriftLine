@@ -9,7 +9,8 @@
     "tier_base": { "F": 120, "D": 220, "C": 320, "B": 420, "A": 520, "S": 620 },
     "place_mult": [1.0, 0.8, 0.6, 0.5],
     "drift_divisor": 50.0,
-    "style_multiplier": 1.0
+    "style_multiplier": 1.0,
+    "booster_mult": 2.0
   },
   "purse_dd": { "F": 400, "D": 900, "C": 2000, "B": 4500, "A": 9000, "S": 18000 },
   "place_fractions": [1.0, 0.7, 0.5, 0.3],

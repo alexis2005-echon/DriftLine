@@ -17,6 +17,8 @@ extends Resource
 @export var handling := 0.0
 @export var grip := 0.0
 @export var boost := 0.0
+@export var turbo_tier := 0      # installed Turbo part tier index (0 = none, 4 = Drift Wizard): +0.25 s boost per tier
+@export var pr_bonus := 0        # performance rating added by installed parts
 
 
 static func from_entry(e: Dictionary) -> CarStats:
@@ -66,3 +68,8 @@ func physics_values(physics: Dictionary) -> Dictionary:
 		"boost_fill": 1.0 + float(bo.get("fill_per_point", 0.01)) * (boost - float(bo.get("ref", 31.0))),
 		"boost_thrust": 1.0 + float(bo.get("thrust_per_point", 0.008)) * (boost - float(bo.get("ref", 31.0))),
 	}
+
+
+## Rating including installed parts (PCU-01).
+func total_rating() -> int:
+	return performance_rating + pr_bonus

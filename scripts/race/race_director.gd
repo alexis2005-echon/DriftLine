@@ -63,6 +63,7 @@ func setup(p_mode: String, p_car_id: int = -1) -> void:
 
 	player = CarController.new()
 	player.police = _pursuit
+	player.stats_override = GameState.effective_car(car_id)
 	add_child(player)
 	player.setup(track, car_id, true)
 

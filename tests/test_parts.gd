@@ -1,0 +1,168 @@
+extends GutTest
+## PCU-01..04: part stats, one part per slot, Wizard not for sale, pity, spending rules, PR cap, v1 save migration.
+
+var parts: Dictionary
+var rc: Dictionary
+var eco: Dictionary
+var db: Dictionary
+
+
+func before_all() -> void:
+	parts = JsonData.load_file("res://data/parts.json")
+	rc = JsonData.load_file("res://data/roulette.json")
+	eco = JsonData.load_file("res://data/economy.json")
+	db = CarDb.load_file("res://data/cars.json")
+
+
+func _starter() -> CarStats:
+	return db.roster[0]
+
+
+func test_part_stats_apply_on_top_of_base_and_turbo_lengthens_boost() -> void:
+	var c := _starter()
+	var upgraded := Parts.apply(c, {"engine": "pro", "turbo": "wizard", "tires": "budget"}, parts)
+	assert_eq(upgraded.acceleration, c.acceleration + 13.0, "Pro Engine = base + 13")
+	assert_eq(upgraded.boost, c.boost + 20.0)
+	assert_eq(upgraded.grip, c.grip + 4.0)
+	assert_eq(upgraded.top_speed, c.top_speed, "untouched stat unchanged")
+	assert_eq(c.acceleration, 27.0, "the roster car itself is never modified")
+	assert_eq(upgraded.turbo_tier, 4)
+	var b := BoostMeter.new()
+	b.turbo_tier = upgraded.turbo_tier
+	b.add_points(b.points_for_full)
+	b.try_fire()
+	assert_almost_eq(b.active_left, 3.5, 0.001, "+20 Turbo: 2.5 s + 4 x 0.25 s")
+	var maxed := CarStats.from_entry({"id": 9, "stats": {"top_speed": 95}})
+	assert_eq(Parts.apply(maxed, {"drivetrain": "wizard"}, parts).top_speed, 100.0, "stats cap at 100")
+	var phys := JsonData.load_physics()
+	var base_top: float = c.physics_values(phys).top_speed
+	var pro_top: float = Parts.apply(c, {"drivetrain": "pro"}, parts).physics_values(phys).top_speed
+	assert_gt(pro_top, base_top, "+13 drivetrain raises the physics top speed")
+
+
+func test_one_part_per_slot_and_replacements_return_to_inventory() -> void:
+	var p := Profile.new_game(1)
+	p.part_tokens.append({"part": "engine", "tier": "budget"})
+	p.part_tokens.append({"part": "engine", "tier": "sport"})
+	assert_true(PartsShop.install_token(p, 1, 0, parts).ok)
+	assert_eq(PartsShop.installed_tier(p, 1, "engine"), "budget")
+	assert_true(PartsShop.install_token(p, 1, 0, parts).ok, "higher tier replaces the lower one")
+	assert_eq(PartsShop.installed_tier(p, 1, "engine"), "sport")
+	assert_eq(p.part_tokens.size(), 1, "the replaced Budget part is back in the inventory")
+	assert_eq(p.part_tokens[0].tier, "budget")
+	assert_eq(PartsShop.install_token(p, 1, 0, parts).reason, "not_upgrade", "no downgrade")
+	assert_eq((p.installed["1"] as Dictionary).size(), 1, "one entry per slot")
+	assert_true(PartsShop.uninstall(p, 1, "engine"))
+	assert_eq(p.part_tokens.size(), 2)
+
+
+func test_wizard_is_roulette_only_and_shop_gates_and_spending() -> void:
+	var p := Profile.new_game(1)
+	var car := _starter()
+	p.wallet.grant(1000000, 1000, "test")
+	assert_eq(PartsShop.can_buy(p, car, "engine", "wizard", "dd", parts).reason, "roulette_only")
+	assert_eq(Parts.price_dd("F", "wizard", parts), -1)
+	assert_eq(PartsShop.can_buy(p, car, "engine", "sport", "dd", parts).reason, "level", "Sport needs Lv 8")
+	assert_eq(PartsShop.can_buy(p, car, "engine", "sport", "dd", parts).need, 8)
+	p.level = 7
+	assert_eq(PartsShop.can_buy(p, car, "engine", "sport", "dd", parts).reason, "level", "Lv 7: Sport locked with Lv 8")
+	p.level = 8
+	var dd_before := p.wallet.dd
+	assert_true(PartsShop.buy_and_install(p, car, "engine", "sport", "dd", parts).ok)
+	assert_eq(p.wallet.dd, dd_before - 625, "Tier F Sport part costs 625 DD")
+	assert_eq(PartsShop.can_buy(p, car, "engine", "budget", "dd", parts).reason, "not_upgrade")
+	var poor := Profile.new_game(1)
+	var r := PartsShop.buy_and_install(poor, car, "tires", "budget", "dd", parts)
+	assert_eq(r.reason, "funds")
+	assert_eq(r.need, 250, "need X more")
+	assert_eq(Parts.price_gold("F", "budget", parts), 5, "250 DD / 200 rounded to 5")
+	assert_eq(poor.wallet.dd, 0, "a blocked purchase costs nothing")
+	assert_eq(PartsShop.can_buy(poor, db.roster[5], "tires", "budget", "dd", parts).reason, "not_owned")
+
+
+func test_pity_guarantees_wizard_on_spin_50_and_resets_only_on_wizard() -> void:
+	var tiers: Dictionary = db.tiers
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var p := Profile.new_game(1)
+	p.pity = 49
+	var r := Roulette.roll_one(p, rc, parts, tiers, rng, "F")
+	assert_eq(r.id, "wizard", "spin 50 after 49 misses yields a Wizard")
+	assert_true(r.forced)
+	assert_eq(p.pity, 0)
+	p.pity = 10
+	for i in 5:
+		var x := Roulette.roll_one(p, rc, parts, tiers, rng, "F")
+		if x.id == "wizard":
+			p.pity = 99   # not reachable at 0.1% for 5 spins; keeps the test deterministic
+	assert_gte(p.pity, 15, "pity counts up on non-Wizard spins")
+	assert_eq(p.roulette_log.size(), 6, "every spin is in the audit log")
+
+
+func test_roulette_costs_ticket_first_then_gold_and_published_odds_sum_to_one() -> void:
+	var tiers: Dictionary = db.tiers
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var p := Profile.new_game(1)
+	assert_eq(Roulette.spin(p, rc, parts, tiers, rng).reason, "funds")
+	assert_eq(Roulette.spin(p, rc, parts, tiers, rng).need, 60)
+	p.roulette_tickets = 1
+	assert_true(Roulette.spin(p, rc, parts, tiers, rng).ok)
+	assert_eq(p.roulette_tickets, 0, "ticket used before Gold")
+	p.wallet.add("gold", 60, "t")
+	assert_true(Roulette.spin(p, rc, parts, tiers, rng).ok)
+	assert_eq(p.wallet.gold, 0 + _gold_gained(p), "60 Gold spent")
+	var sum := 0.0
+	for o: Dictionary in rc.outcomes:
+		sum += float(o.odds)
+	assert_almost_eq(sum, 1.0, 0.0001)
+	var nat := 0.0
+	for e in Roulette.natural_table(rc):
+		nat += float(e.p)
+	assert_almost_eq(nat, 1.0, 0.0001, "natural roll table is a full distribution")
+	var pk := Profile.new_game(1)
+	pk.parts_packages = 200
+	for i in 200:
+		for t: Dictionary in Roulette.open_package(pk, rc, parts, rng).tokens:
+			assert_ne(t.tier, "wizard", "packages never hold a Drift Wizard part")
+	assert_eq(pk.part_tokens.size(), 600)
+
+
+func _gold_gained(p: Profile) -> int:
+	var g := 0
+	for e in p.wallet.ledger:
+		if e.cur == "gold" and e.amount > 0 and e.source != "t":
+			g += e.amount
+	return g
+
+
+func test_fully_upgraded_car_stays_within_next_tier_floor_plus_20() -> void:
+	var order: Array = db.tiers.order
+	var full := {}
+	for slot: String in parts.slots:
+		full[slot] = "wizard"
+	var worst := 0
+	for c: CarStats in db.roster:
+		var ti := order.find(c.tier)
+		if ti >= order.size() - 1:
+			continue
+		var next_floor := int(db.tiers.pr_base[order[ti + 1]])
+		var pr := Parts.apply(c, full, parts).total_rating()
+		worst = maxi(worst, pr - next_floor)
+		assert_lte(pr, next_floor + 20, "%s fully upgraded PR %d" % [c.display_name, pr])
+
+
+func test_v1_save_migrates_to_v2_with_parts_fields() -> void:
+	var path := "user://test_v1.json"
+	var p := Profile.new_game(1)
+	var d := p.to_dict()
+	for k in ["part_tokens", "installed", "kit_tokens", "pity", "spins", "xp_boost_races", "roulette_log", "roulette_seed"]:
+		d.erase(k)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": 1, "data": d}))
+	f.close()
+	var r := SaveSystem.load_profile(path, 1)
+	assert_eq(r.source, "main", "a v1 save still loads")
+	assert_eq(r.profile.pity, 0)
+	assert_eq(r.profile.part_tokens.size(), 0)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

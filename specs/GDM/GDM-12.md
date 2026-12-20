@@ -24,4 +24,4 @@ As a player, tiers tell me which events a car can enter.
 (none)
 
 ## Phase 3 implementation notes
-- Upgrades arrive in Phase 5, so the second criterion is not testable yet. The first is met by construction (event tier = active car's tier).
+- Phase 5: the PR cap is checked in tests/test_parts.gd (all 69 cars fully upgraded stay within next tier floor +20). The first criterion is met by construction (event tier = active car tier).

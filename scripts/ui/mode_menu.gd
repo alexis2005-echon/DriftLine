@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal mode_chosen(mode_id: String)
 signal garage
+signal shop
 
 
 func _ready() -> void:
@@ -54,6 +55,7 @@ func _ready() -> void:
 	for id in ["circuit", "sprint", "pursuit"]:
 		box.add_child(_button(str(Config.modes.get(id, {}).get("title", id.to_upper())), func() -> void: mode_chosen.emit(id)))
 	box.add_child(_button("GARAGE", func() -> void: garage.emit()))
+	box.add_child(_button("SHOP", func() -> void: shop.emit()))
 
 
 func _button(text: String, cb: Callable) -> Button:

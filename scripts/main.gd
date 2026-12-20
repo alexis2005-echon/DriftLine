@@ -4,6 +4,7 @@ extends Node
 
 var _menu: ModeMenu
 var _garage: CarSelect
+var _shop: ShopScreen
 var _director: RaceDirector
 var _mode := ""
 var _car := -1
@@ -22,6 +23,9 @@ func _ready() -> void:
 		if a.begins_with("mode="):
 			_start(a.substr(5), car)
 			return
+	if args.has("shop=1"):
+		_show_shop()
+		return
 	if args.has("garage=1"):
 		_show_garage()
 		return
@@ -29,11 +33,12 @@ func _ready() -> void:
 
 
 func _clear() -> void:
-	for n in [_menu, _garage, _director]:
+	for n in [_menu, _garage, _shop, _director]:
 		if n:
 			n.queue_free()
 	_menu = null
 	_garage = null
+	_shop = null
 	_director = null
 
 
@@ -43,6 +48,7 @@ func _show_menu() -> void:
 	add_child(_menu)
 	_menu.mode_chosen.connect(func(id: String) -> void: _start(id, -1))
 	_menu.garage.connect(_show_garage)
+	_menu.shop.connect(_show_shop)
 
 
 func _show_garage() -> void:
@@ -71,3 +77,10 @@ func _after_drive() -> void:
 		_show_garage()
 	else:
 		_show_menu()
+
+
+func _show_shop() -> void:
+	_clear()
+	_shop = ShopScreen.new()
+	add_child(_shop)
+	_shop.back.connect(_show_menu)

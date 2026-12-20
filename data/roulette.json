@@ -1,0 +1,28 @@
+{
+  "_comment": "PCU-04. 'odds' are the PUBLISHED odds shown on screen (sum 1.0). natural_wizard is the chance of a Wizard on a normal roll; with the pity timer (guaranteed on spin pity_spin) the effective Wizard rate equals the published 2%. Other outcomes are scaled so their effective rates also match.",
+  "spin_cost_gold": 60,
+  "ten_spin_cost_gold": 540,
+  "pity_spin": 50,
+  "natural_wizard": 0.001,
+  "audit_log_max": 50,
+  "outcomes": [
+    { "id": "dd_small",    "label": "Drift Dollars (small)",   "odds": 0.28, "dd_pct_of_tier_base": 0.05 },
+    { "id": "sport_part",  "label": "Sport part",              "odds": 0.18, "tier": "sport" },
+    { "id": "pro_part",    "label": "Pro part",                "odds": 0.16, "tier": "pro" },
+    { "id": "dd_large",    "label": "Drift Dollars (large)",   "odds": 0.12, "dd_pct_of_tier_base": 0.20 },
+    { "id": "gold_refund", "label": "Gold refund (20)",        "odds": 0.10, "gold": 20 },
+    { "id": "kit",         "label": "Customization kit",       "odds": 0.10 },
+    { "id": "xp_booster",  "label": "XP x2 booster (3 races)", "odds": 0.04, "races": 3 },
+    { "id": "wizard",      "label": "DRIFT WIZARD part",       "odds": 0.02, "tier": "wizard" }
+  ],
+  "duplicate_gold": { "budget": 5, "sport": 15, "pro": 30, "wizard": 100 },
+  "packages": {
+    "parts_per_package": 3,
+    "by_level": [ { "min_level": 1, "kind": "budget" }, { "min_level": 8, "kind": "sport" }, { "min_level": 18, "kind": "pro" } ],
+    "kinds": {
+      "budget": { "budget": 70, "sport": 25, "pro": 5 },
+      "sport":  { "budget": 30, "sport": 55, "pro": 15 },
+      "pro":    { "budget": 10, "sport": 40, "pro": 50 }
+    }
+  }
+}
