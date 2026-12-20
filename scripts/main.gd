@@ -87,6 +87,7 @@ func _go(action: Callable) -> void:
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(_fade, "color:a", 1.0, 0.09)
 	tw.tween_callback(action)
+	tw.tween_callback(_enter_anim)
 	tw.tween_property(_fade, "color:a", 0.0, 0.11)
 	tw.tween_callback(func() -> void: _busy = false)
 
@@ -122,7 +123,24 @@ func _clear() -> void:
 	_director = null
 	get_tree().paused = false
 	AudioManager.engine_stop()
-	AudioManager.music("music_menu")
+
+
+## Entrance animation per screen (data/feedback.json -> screen_anim): the new screen slides in while the fade clears.
+## Skipped with Reduced motion.
+func _enter_anim() -> void:
+	if bool(Prefs.get_s("reduced_motion")):
+		return
+	var nodes := {"menu": _menu, "garage": _garage, "shop": _shop, "quests": _quests, "events": _events, "settings": _settings}
+	var node: CanvasLayer = nodes.get(_screen)
+	if node == null:
+		return
+	var from := ScreenAnim.offset_for(str(Config.feedback.get("screen_anim", {}).get(_screen, "")), get_viewport().get_visible_rect().size)
+	if from == Vector2.ZERO:
+		return
+	node.offset = from
+	var tw := create_tween()
+	tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(node, "offset", Vector2.ZERO, 0.22)
 
 
 func _show_menu() -> void:

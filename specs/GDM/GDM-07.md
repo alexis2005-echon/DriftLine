@@ -28,3 +28,4 @@ Tunables: data/modes.json → circuit.*, gate_half_m, wrong_way_s; track data/tr
 ## Phase 2 implementation notes
 - Built: laps, checkpoints with a gate (lateral limit) and a cut rule (a jump of more than 30 m in one tick counts as a cut), lap timer, best lap, position, Final Lap banner, wrong-way banner, results with Drift Dollars and XP (placeholder values in data/modes.json).
 - Not built: ghost line, PR-based rival matching (rivals use the event tier), wall hits, car-to-car collisions.
+- Built (Phase 7 part E): ghost of the best lap on the final lap (GhostLap, a translucent car); tier variants: B and A circuits run one extra lap, S runs two extra laps at night (data/modes.json tier_variants).

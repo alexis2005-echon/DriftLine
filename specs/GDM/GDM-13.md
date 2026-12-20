@@ -21,3 +21,4 @@ As a player, I unlock cars with Drift Dollars or Gold.
 
 ## Open questions
 (none)
+- Built (Phase 7 part E): garage paint row (10 body colours, owned quest liveries as extra colours) and a badge text button, saved per car (profile.paint). Data: data/paint.json.

@@ -28,3 +28,4 @@ Tunables: data/feedback.json, data/settings.json
 
 ## Implementation notes
 - Wall kisses and collisions do not exist yet: sparks and impact shake trigger on road-edge kisses and boost instead.
+- Built (Phase 7 part E): wall-hit and respawn sounds, glowing Drift Wizard smoke, screen-specific menu music (garage, shop, quests), per-screen entrance slide (skipped with Reduced motion), Test haptics button in Settings.

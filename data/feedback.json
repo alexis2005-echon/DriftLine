@@ -8,6 +8,7 @@
     "music_db": -10.0,
     "screen_music": { "menu": "music_menu", "events": "music_menu", "settings": "music_menu", "garage": "music_garage", "shop": "music_shop", "quests": "music_quests" }
   },
+  "screen_anim": { "menu": "rise", "events": "slide_right", "garage": "slide_right", "shop": "slide_left", "quests": "drop", "settings": "rise" },
   "haptics": {
     "min_interval_s": 0.08,
     "patterns": {

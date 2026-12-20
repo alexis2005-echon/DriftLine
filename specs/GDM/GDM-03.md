@@ -22,3 +22,4 @@ Tunables: data/physics.json → steering.*
 
 ## Open questions
 (none)
+- Built (Phase 7 part E): faint touch circle and a steer dot while a finger is down (TouchGuide).

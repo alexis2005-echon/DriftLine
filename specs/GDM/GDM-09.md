@@ -29,3 +29,4 @@ Tunables: data/modes.json → pursuit.*; suspect behaviour data/ai.json → flee
 ## Phase 2 implementation notes
 - Built: lightbar livery, suspect(s) fleeing along the loop and taking shortcut alleys, one boost per cooldown, bust and escape meters, 2:30 timer, results.
 - Not built: Slam, traffic, wall hits.
+- Built (Phase 7 part E): civilian traffic, 5 slow cars on seeded walks over the street network (data/modes.json pursuit.traffic). Touching one is a wall hit for the player. Suspects do not yet use traffic on purpose.
