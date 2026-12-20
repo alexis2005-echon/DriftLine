@@ -17,6 +17,8 @@ extends Resource
 @export var handling := 0.0
 @export var grip := 0.0
 @export var boost := 0.0
+@export var special := false         # GDM-10 special vehicle: fixed stats, no upgrades, never in career events
+@export var key := ""
 @export var turbo_tier := 0      # installed Turbo part tier index (0 = none, 4 = Drift Wizard): +0.25 s boost per tier
 @export var pr_bonus := 0        # performance rating added by installed parts
 

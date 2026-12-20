@@ -13,8 +13,10 @@ var parts: Dictionary = {}
 var roulette: Dictionary = {}
 var style: Dictionary = {}
 var access: Dictionary = {}
+var quests: Dictionary = {}
 var kits: Array = []              # data/kits.json kit dictionaries
 var kits_by_id := {}
+var specials: Array[CarStats] = []   # GDM-10 special vehicles (ids 101+), not in the roster
 var tiers: Dictionary = {}            # cars.json "tiers" (order, unlock_level, ...)
 var roster: Array[CarStats] = []      # 69 cars, sorted by id
 var car_models: Dictionary = {}       # data/car_models.json (body base + colour per car id)
@@ -38,6 +40,7 @@ func reload() -> void:
 	roulette = JsonData.load_file("res://data/roulette.json")
 	style = JsonData.load_file("res://data/style.json")
 	access = JsonData.load_file("res://data/access.json")
+	quests = JsonData.load_file("res://data/quests.json")
 	kits = JsonData.load_file("res://data/kits.json").get("kits", [])
 	kits_by_id.clear()
 	for k: Dictionary in kits:
@@ -49,6 +52,14 @@ func reload() -> void:
 	_by_id.clear()
 	for c in roster:
 		_by_id[c.id] = c
+	specials.clear()
+	for e: Dictionary in JsonData.load_file("res://data/special_vehicles.json").get("vehicles", []):
+		var sc := CarStats.from_entry(e)
+		sc.special = true
+		sc.key = str(e.get("key", ""))
+		specials.append(sc)
+		_by_id[sc.id] = sc
+		car_models["cars"][str(sc.id)] = e.get("model", {})
 	_merge(physics, overrides.get("physics", {}))
 	_merge(surfaces, overrides.get("surfaces", {}))
 
@@ -125,3 +136,10 @@ static func _merge(base: Dictionary, over: Dictionary) -> void:
 			_merge(base[k], over[k])
 		else:
 			base[k] = over[k]
+
+
+func special_by_key(key: String) -> CarStats:
+	for s in specials:
+		if s.key == key:
+			return s
+	return null

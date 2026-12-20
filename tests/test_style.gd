@@ -84,7 +84,7 @@ func test_kits_are_cosmetic_and_equip_rules() -> void:
 
 func test_every_kit_fits_every_body_base() -> void:
 	var bases: Dictionary = models.bases
-	assert_eq(bases.size(), 5)
+	assert_gte(bases.size(), 5)
 	for base_id: String in bases:
 		var b: Dictionary = bases[base_id]
 		var hw := float(b.width) * 0.5

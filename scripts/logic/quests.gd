@@ -1,0 +1,133 @@
+class_name Quests
+extends RefCounted
+## GDM-10 quest rules over a Profile. Pure. `cfg` = data/quests.json.
+
+static func by_id(cfg: Dictionary, id: String) -> Dictionary:
+	for q: Dictionary in cfg.quests:
+		if q.id == id:
+			return q
+	return {}
+
+
+static func clears(p: Profile, id: String) -> int:
+	return int(p.quests.get(id, {}).get("clears", 0))
+
+
+## {ok, reason ("", "level", "requires"), need}
+static func availability(p: Profile, q: Dictionary, cfg: Dictionary) -> Dictionary:
+	var ch_level := int(cfg.chapters[str(int(q.chapter))].min_level)
+	var need_level := maxi(int(q.min_level), ch_level)
+	if p.level < need_level:
+		return {"ok": false, "reason": "level", "need": need_level}
+	for r: String in q.requires:
+		if clears(p, r) <= 0:
+			return {"ok": false, "reason": "requires", "need": r}
+	return {"ok": true, "reason": "", "need": 0}
+
+
+## The car the quest is driven in: its special vehicle, or the player's active car.
+## Special vehicles are never selectable for career events (checked by `career_allowed`).
+static func vehicle_for(p: Profile, q: Dictionary) -> CarStats:
+	if str(q.vehicle) == "active":
+		return Config.car(p.active_car)
+	return Config.special_by_key(str(q.vehicle))
+
+
+## GDM-10: special vehicles cannot enter career events.
+static func career_allowed(car: CarStats) -> bool:
+	return not car.special
+
+
+## Tier King duels need a car of the quest's tier.
+static func vehicle_ok(p: Profile, q: Dictionary) -> Dictionary:
+	if q.mode == "tier_king_duel":
+		var c := Config.car(p.active_car)
+		if c.tier != str(q.tier):
+			return {"ok": false, "reason": "Drive a Tier %s car for this duel (your active car is Tier %s)." % [q.tier, c.tier]}
+	return {"ok": true, "reason": ""}
+
+
+## Records a finished attempt and grants the reward. Returns
+## {first, dd, gold, items: Array[String]}. Items (package, ticket, kit, vehicle unlock, livery) are
+## first clear only; DD and Gold repeat at replay_fraction.
+static func complete(p: Profile, q: Dictionary, success: bool, medal: String, cfg: Dictionary, kits: Array, rng: RandomNumberGenerator) -> Dictionary:
+	var out := {"first": false, "dd": 0, "gold": 0, "items": []}
+	if not success:
+		return out
+	var rec: Dictionary = p.quests.get_or_add(q.id, {"clears": 0, "best": "", "claimed": false})
+	rec["clears"] = int(rec.clears) + 1
+	if medal != "" and _medal_rank(medal) > _medal_rank(str(rec.get("best", ""))):
+		rec["best"] = medal
+	var rw: Dictionary = q.reward
+	var first := not bool(rec.claimed)
+	var frac := 1.0 if first else float(cfg.replay_fraction)
+	out.first = first
+	out.dd = roundi(float(rw.get("dd", 0)) * frac)
+	out.gold = roundi(float(rw.get("gold", 0)) * frac)
+	if float(rw.get("dd", 0)) > 0 and out.dd == 0:
+		out.dd = 1
+	if float(rw.get("gold", 0)) > 0 and out.gold == 0:
+		out.gold = 1
+	p.wallet.grant(out.dd, out.gold, "quest " + str(q.id))
+	if first:
+		rec["claimed"] = true
+		if rw.has("parts_package"):
+			p.parts_packages += int(rw.parts_package)
+			out.items.append("%d Parts Package" % int(rw.parts_package))
+		if rw.has("roulette_ticket"):
+			p.roulette_tickets += int(rw.roulette_ticket)
+			out.items.append("%d Roulette ticket" % int(rw.roulette_ticket))
+		if rw.has("unlock_vehicle") and not p.unlocked_vehicles.has(str(rw.unlock_vehicle)):
+			p.unlocked_vehicles.append(str(rw.unlock_vehicle))
+			out.items.append("%s unlocked" % str(rw.unlock_vehicle).capitalize())
+		if rw.has("livery") and not p.liveries.has(str(rw.livery)):
+			p.liveries.append(str(rw.livery))
+			out.items.append("Livery %s" % rw.livery)
+		var kit := _pick_kit(p, rw, kits, rng)
+		if not kit.is_empty():
+			p.owned_kits.append(kit.id)
+			out.items.append("Kit: %s" % kit.name)
+	return out
+
+
+static func _pick_kit(p: Profile, rw: Dictionary, kits: Array, rng: RandomNumberGenerator) -> Dictionary:
+	if not rw.has("kit") and not rw.has("kit_slot"):
+		return {}
+	var pool: Array = []
+	for k: Dictionary in kits:
+		if p.owned_kits.has(k.id):
+			continue
+		if rw.has("kit") and k.rarity != rw.kit:
+			continue
+		if rw.has("kit_slot") and k.slot != rw.kit_slot:
+			continue
+		pool.append(k)
+	if pool.is_empty():
+		return {}
+	return pool[rng.randi() % pool.size()]
+
+
+static func _medal_rank(m: String) -> int:
+	return ["", "bronze", "silver", "gold"].find(m)
+
+
+static func reward_text(q: Dictionary) -> String:
+	var parts: Array[String] = []
+	var rw: Dictionary = q.reward
+	if rw.has("gold"):
+		parts.append("%d Gold" % int(rw.gold))
+	if rw.has("dd"):
+		parts.append("%d DD" % int(rw.dd))
+	if rw.has("parts_package"):
+		parts.append("Parts Package")
+	if rw.has("roulette_ticket"):
+		parts.append("Roulette ticket")
+	if rw.has("kit"):
+		parts.append("%s kit" % str(rw.kit).capitalize())
+	if rw.has("kit_slot"):
+		parts.append("%s kit" % str(rw.kit_slot).capitalize())
+	if rw.has("unlock_vehicle"):
+		parts.append("%s unlock" % str(rw.unlock_vehicle).capitalize())
+	if rw.has("livery"):
+		parts.append("Livery")
+	return ", ".join(parts)

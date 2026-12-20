@@ -38,24 +38,42 @@ var _lap_armed := false
 var _hud_acc := 0.0
 var _last_count := -1
 var _slot_s: Array[float] = []
+var _perf_printed := false
 var _free := false          # test drive: free driving, no rivals, no results
 var _tier := "F"
+var _quest: Dictionary = {}     # GDM-10 side quest being played (empty = normal event)
+var _rule: QuestRule            # special mode rule script (null for Tier King Duel / normal events)
+var _duel := false
+var _scripted := false
+var _night := false
+var quest_result: Dictionary = {}
 var bot_enabled := false   # test hook: AI drives the player car (headless end-to-end runs)
 
 
-func setup(p_mode: String, p_car_id: int = -1) -> void:
+func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}) -> void:
 	mode_id = p_mode
 	_pursuit = mode_id == "pursuit"
 	_free = mode_id == "testdrive"
 	var car_id := p_car_id if p_car_id > 0 else GameState.profile.active_car
-	_tier = Config.car(car_id).tier
+	if not p_quest.is_empty():
+		_quest = p_quest
+		_duel = str(p_quest.mode) == "tier_king_duel"
+		_scripted = not _duel
+		_night = bool(p_quest.get("night", false))
+		if str(p_quest.vehicle) != "active":
+			car_id = Config.special_by_key(str(p_quest.vehicle)).id
+		mode_id = "circuit" if _duel else "quest"
+	_tier = str(_quest.tier) if _duel else Config.car(car_id).tier
 	cfg = Config.modes.get(mode_id, {})
+	if not _quest.is_empty():
+		cfg = {"track": _quest.track, "laps": int(_quest.params.get("laps", 1)), "ai_count": 1 if _duel else 0}
 	_laps = int(cfg.get("laps", 1))
 
-	_setup_world()
+	_setup_world(_night)
 	track = Track.new()
 	add_child(track)
 	track.load_from(Config.track_data(str(cfg.get("track", ""))))
+	track.night = track.night or _night
 
 	swipe = SwipeInput.new()
 	add_child(swipe)
@@ -64,11 +82,11 @@ func setup(p_mode: String, p_car_id: int = -1) -> void:
 	player = CarController.new()
 	player.police = _pursuit
 	player.stats_override = GameState.effective_car(car_id)
-	player.kits = GameState.equipped_kits(car_id)
+	player.kits = GameState.equipped_kits(car_id if not Config.car(car_id).special else (GameState.profile.active_car if Config.car(car_id).key == "lumen" else -1))
 	add_child(player)
 	player.setup(track, car_id, true)
 
-	var n := 0 if _free else int(cfg.get("suspects", cfg.get("ai_count", 1)))
+	var n := 0 if (_free or _scripted) else int(cfg.get("suspects", cfg.get("ai_count", 1)))
 	var rival_ids := _rival_car_ids(n, car_id)
 	for i in n:
 		var c := CarController.new()
@@ -78,6 +96,10 @@ func setup(p_mode: String, p_car_id: int = -1) -> void:
 		c.setup(track, rival_ids[i], false)
 		var ai := AIDriver.new()
 		ai.configure(Config.ai, _tier, int(Config.ai.get("seed", 1)) + i * 7919, c.model.top_speed)
+		if _duel:   # the boss: faster than a tier rival and never makes a mistake
+			ai.speed_scale += float(_quest.params.get("boss_speed_bonus", 0.1))
+			ai.mistake_per_s = 0.0
+			c.body_color = Color(0.9, 0.75, 0.15)
 		if _pursuit:
 			ai.flee = true
 			ai.routes = track.routes
@@ -110,23 +132,26 @@ func setup(p_mode: String, p_car_id: int = -1) -> void:
 	_place_all()
 	if bot_enabled:
 		player.ai.set_route(track.routes[0], player.model.pos)
+	if _scripted:
+		_rule = QuestRules.create(str(_quest.mode))
+		_rule.setup(self, _quest)
 	_begin_countdown()
 	print("DRIFTLINE %s: track %s %.0f m, %d cars" % [mode_id, track.track_id, track.main.length, rivals.size() + 1])
 
 
-func _setup_world() -> void:
+func _setup_world(night: bool = false) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.62, 0.78, 0.92)
+	env.background_color = Color(0.03, 0.04, 0.09) if night else Color(0.62, 0.78, 0.92)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.75, 0.80, 0.90)
-	env.ambient_light_energy = 0.4
+	env.ambient_light_energy = 0.12 if night else 0.4
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color(1.0, 0.92, 0.78)
-	sun.light_energy = 0.8
+	sun.light_energy = 0.12 if night else 0.8
 	sun.shadow_enabled = false  # perf first; one soft shadow light is a later polish step
 	sun.rotation_degrees = Vector3(-55.0, 35.0, 0.0)
 	add_child(sun)
@@ -208,12 +233,24 @@ func _physics_process(dt: float) -> void:
 
 
 func _tick_racing(dt: float) -> void:
+	if bot_enabled and race_time > 6.0 and not _perf_printed:   # perf probe for headless-with-renderer runs
+		_perf_printed = true
+		print("PERF: %d draw calls, %d primitives, %d objects" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)])
 	race_time += dt
 	if bot_enabled:
 		player.tick_ai(0.0, dt)
 	else:
 		player.tick_player(swipe.poll(dt), swipe.consume_boost(), dt)
 	if _free:
+		return
+	if _scripted:
+		_rule.tick(dt)
+		_hud_acc += dt
+		if _hud_acc >= 0.1:
+			_hud_acc = 0.0
+			hud.set_text(_rule.hud_text())
+		if _rule.finished and state == State.RACING:
+			_finish_quest(_rule.success, _rule.medal, _rule.lines, _rule.bonus_dd)
 		return
 	if _pursuit:
 		_tick_pursuit(dt)
@@ -298,6 +335,9 @@ func _finish_race() -> void:
 	state = State.FINISHED
 	player.sim.scorer.break_chain()   # bank pending drift points
 	var place := _place_of_player()
+	if _duel:   # Tier King Duel: beating the boss clears the quest (no race payout)
+		_finish_quest(place == 1, "", ["You finished %s." % _ord(place)], 0)
+		return
 	var banked := player.sim.scorer.banked
 	var res := _award({"mode": mode_id, "track": track.track_id, "tier": _tier, "place": place, "points": banked, "night": track.night})
 	var lines: Array[String] = []
@@ -338,6 +378,12 @@ func _award_lines(res: Dictionary) -> Array[String]:
 
 ## Rivals / suspects drive other roster cars of the event tier (never the player's own car).
 func _rival_car_ids(n: int, player_id: int) -> Array[int]:
+	if _duel:
+		var boss: CarStats = null
+		for c in Config.roster:
+			if c.tier == _tier and c.id != player_id and (boss == null or c.performance_rating > boss.performance_rating):
+				boss = c
+		return [boss.id] as Array[int]
 	var pool: Array[int] = []
 	for c in Config.roster:
 		if c.tier == _tier and c.id != player_id:
@@ -411,3 +457,67 @@ static func _ord(n: int) -> String:
 		2: return "2nd"
 		3: return "3rd"
 	return "%dth" % n
+
+
+# --- GDM-10 side quests ---------------------------------------------------------------
+
+## Flat glowing disc on the ground (zones, drop points, pickups). Placeholder art.
+func add_marker(pos: Vector2, color: Color, radius: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = radius
+	cyl.bottom_radius = radius
+	cyl.height = 0.12
+	cyl.radial_segments = 16
+	cyl.rings = 1
+	mi.mesh = cyl
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(color.r, color.g, color.b, 0.45)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = 1.2
+	mi.material_override = m
+	mi.position = Vector3(pos.x, 0.12, pos.y)
+	add_child(mi)
+	return mi
+
+
+## Small orange traffic cone (low-poly).
+func add_cone(pos: Vector2) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.05
+	cyl.bottom_radius = 0.5
+	cyl.height = 1.1
+	cyl.radial_segments = 6
+	cyl.rings = 1
+	mi.mesh = cyl
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.45, 0.05)
+	mi.material_override = m
+	mi.position = Vector3(pos.x, 0.55, pos.y)
+	add_child(mi)
+	return mi
+
+
+## Pays the quest through GameState (autosave). Bots never touch the save.
+func _finish_quest(success: bool, medal: String, extra: Array[String], bonus_dd: int) -> void:
+	state = State.FINISHED
+	var out := {"first": false, "dd": 0, "gold": 0, "items": []}
+	if success:
+		if bot_enabled:
+			out = Quests.complete(Profile.new_game(1), _quest, true, medal, Config.quests, Config.kits, RandomNumberGenerator.new())
+		else:
+			out = GameState.complete_quest(_quest, true, medal, bonus_dd)
+	var lines: Array[String] = []
+	lines.append_array(extra)
+	lines.append("")
+	if success:
+		lines.append("QUEST COMPLETE%s" % ("  (%s)" % medal.to_upper() if medal != "" else ""))
+		lines.append("%s clear: +%d DD  +%d Gold" % ["First" if out.first else "Replay (25%)", out.dd + bonus_dd, out.gold])
+		for it in out.items:
+			lines.append("REWARD: %s" % it)
+	else:
+		lines.append("QUEST FAILED. Try again!")
+	_show_results(str(_quest.title).to_upper(), lines)

@@ -24,6 +24,11 @@ func _ready() -> void:
 	sun.rotation_degrees = Vector3(-50, 30, 0)
 	add_child(sun)
 	var ids: Array = BASE_IDS if fam != "" else IDS
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("ids="):
+			ids = []
+			for s in a.substr(4).split(","):
+				ids.append(int(s))
 	for i in ids.size():
 		var id: int = ids[i]
 		var c := Config.car(id)
@@ -33,7 +38,7 @@ func _ready() -> void:
 				if k.family == fam:
 					kits[k.slot] = k
 		var m := CarModels.instance_for(id, Config.car_models, c.display_name, null, fam == "", kits)
-		var cols := 5
+		var cols := 3
 		m.position = Vector3((i % cols - 2) * 5.6, 0, (i / cols - 0.5) * 9.0)
 		m.rotation_degrees.y = -35
 		add_child(m)

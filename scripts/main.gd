@@ -5,6 +5,8 @@ extends Node
 var _menu: ModeMenu
 var _garage: CarSelect
 var _shop: ShopScreen
+var _quests: QuestBoard
+var _quest_id := ""
 var _director: RaceDirector
 var _mode := ""
 var _car := -1
@@ -23,6 +25,13 @@ func _ready() -> void:
 		if a.begins_with("mode="):
 			_start(a.substr(5), car)
 			return
+	for a in args:
+		if a.begins_with("quest="):
+			_start_quest(a.substr(6))
+			return
+	if args.has("quests=1"):
+		_show_quests()
+		return
 	if args.has("shop=1"):
 		_show_shop()
 		return
@@ -33,12 +42,13 @@ func _ready() -> void:
 
 
 func _clear() -> void:
-	for n in [_menu, _garage, _shop, _director]:
+	for n in [_menu, _garage, _shop, _quests, _director]:
 		if n:
 			n.queue_free()
 	_menu = null
 	_garage = null
 	_shop = null
+	_quests = null
 	_director = null
 
 
@@ -49,6 +59,7 @@ func _show_menu() -> void:
 	_menu.mode_chosen.connect(func(id: String) -> void: _start(id, -1))
 	_menu.garage.connect(_show_garage)
 	_menu.shop.connect(_show_shop)
+	_menu.quests.connect(_show_quests)
 
 
 func _show_garage() -> void:
@@ -84,3 +95,24 @@ func _show_shop() -> void:
 	_shop = ShopScreen.new()
 	add_child(_shop)
 	_shop.back.connect(_show_menu)
+
+
+func _show_quests() -> void:
+	_clear()
+	_quests = QuestBoard.new()
+	add_child(_quests)
+	_quests.back.connect(_show_menu)
+	_quests.start_quest.connect(_start_quest)
+
+
+func _start_quest(quest_id: String) -> void:
+	_clear()
+	_mode = "quest"
+	_quest_id = quest_id
+	Config.reload()
+	_director = RaceDirector.new()
+	_director.bot_enabled = OS.get_cmdline_user_args().has("bot=1")
+	add_child(_director)
+	_director.setup("quest", -1, Quests.by_id(Config.quests, quest_id))
+	_director.request_retry.connect(func() -> void: call_deferred("_start_quest", _quest_id))
+	_director.request_menu.connect(func() -> void: call_deferred("_show_quests"))

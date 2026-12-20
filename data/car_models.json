@@ -33,6 +33,22 @@
       "wheel_w": 0.22,
       "width": 1.72
     },
+    "kart": {
+      "cabin_back": 0.25,
+      "cabin_front": -0.05,
+      "clearance": 0.12,
+      "deck_h": 0.56,
+      "hood_h": 0.46,
+      "length": 2.4,
+      "nose_h": 0.36,
+      "roof_back": 0.15,
+      "roof_front": 0.05,
+      "roof_h": 0.95,
+      "spoiler": 0,
+      "wheel_r": 0.22,
+      "wheel_w": 0.2,
+      "width": 1.4
+    },
     "sedan": {
       "cabin_back": 0.33,
       "cabin_front": -0.14,
@@ -80,6 +96,38 @@
       "wheel_r": 0.4,
       "wheel_w": 0.3,
       "width": 1.96
+    },
+    "truck": {
+      "cabin_back": 0.5,
+      "cabin_front": -0.3,
+      "clearance": 0.5,
+      "deck_h": 1.9,
+      "hood_h": 1.5,
+      "length": 6.2,
+      "nose_h": 1.2,
+      "roof_back": 0.45,
+      "roof_front": -0.25,
+      "roof_h": 2.8,
+      "spoiler": 0,
+      "wheel_r": 0.55,
+      "wheel_w": 0.4,
+      "width": 2.3
+    },
+    "van": {
+      "cabin_back": 0.48,
+      "cabin_front": -0.28,
+      "clearance": 0.22,
+      "deck_h": 1.4,
+      "hood_h": 0.86,
+      "length": 3.4,
+      "nose_h": 0.7,
+      "roof_back": 0.42,
+      "roof_front": -0.22,
+      "roof_h": 1.8,
+      "spoiler": 0,
+      "wheel_r": 0.27,
+      "wheel_w": 0.2,
+      "width": 1.5
     }
   },
   "cars": {

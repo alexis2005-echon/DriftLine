@@ -15,6 +15,13 @@ const BASES := {
 		"cabin_front": -0.18, "roof_front": -0.12, "roof_back": 0.40, "cabin_back": 0.47, "wheel_r": 0.40, "wheel_w": 0.30, "spoiler": 0},
 	"supercar": {"length": 4.5, "width": 2.02, "clearance": 0.14, "nose_h": 0.42, "hood_h": 0.62, "deck_h": 0.80, "roof_h": 1.10,
 		"cabin_front": -0.02, "roof_front": 0.10, "roof_back": 0.22, "cabin_back": 0.34, "wheel_r": 0.35, "wheel_w": 0.30, "spoiler": 1},
+	# special-vehicle bodies (GDM-10); not used by roster cars
+	"kart": {"length": 2.4, "width": 1.4, "clearance": 0.12, "nose_h": 0.36, "hood_h": 0.46, "deck_h": 0.56, "roof_h": 0.95,
+		"cabin_front": -0.05, "roof_front": 0.05, "roof_back": 0.15, "cabin_back": 0.25, "wheel_r": 0.22, "wheel_w": 0.2, "spoiler": 0},
+	"van": {"length": 3.4, "width": 1.5, "clearance": 0.22, "nose_h": 0.7, "hood_h": 0.86, "deck_h": 1.4, "roof_h": 1.8,
+		"cabin_front": -0.28, "roof_front": -0.22, "roof_back": 0.42, "cabin_back": 0.48, "wheel_r": 0.27, "wheel_w": 0.2, "spoiler": 0},
+	"truck": {"length": 6.2, "width": 2.3, "clearance": 0.5, "nose_h": 1.2, "hood_h": 1.5, "deck_h": 1.9, "roof_h": 2.8,
+		"cabin_front": -0.3, "roof_front": -0.25, "roof_back": 0.45, "cabin_back": 0.5, "wheel_r": 0.55, "wheel_w": 0.4, "spoiler": 0},
 }
 
 const BODY_BY_ID := {

@@ -81,6 +81,10 @@ func _process(dt: float) -> void:
 			_big.text = ""
 
 
+func set_text(t: String) -> void:
+	_info.text = t
+
+
 func set_pursuit(on: bool) -> void:
 	_pursuit = on
 	_bust.visible = on

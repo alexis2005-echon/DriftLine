@@ -172,3 +172,13 @@ func open_kit_token() -> Dictionary:
 	if r.ok:
 		save()
 	return r
+
+
+# --- Phase 8: side quests (GDM-10) -------------------------------------------------
+
+func complete_quest(q: Dictionary, success: bool, medal: String, bonus_dd: int) -> Dictionary:
+	var r := Quests.complete(profile, q, success, medal, Config.quests, Config.kits, _rng())
+	if bonus_dd > 0:
+		profile.wallet.add("dd", bonus_dd, "quest tips")
+	save()
+	return r

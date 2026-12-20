@@ -65,6 +65,8 @@ static func highest_unlocked_tier(level: int, tiers: Dictionary) -> String:
 
 ## {ok, reason ("", "owned", "level", "funds"), need (levels or currency still missing)}
 static func can_buy(p: Profile, car: CarStats, cur: String, cfg: Dictionary) -> Dictionary:
+	if car.special:   # GDM-10: special vehicles are never sold
+		return {"ok": false, "reason": "special", "need": 0}
 	if p.is_owned(car.id):
 		return {"ok": false, "reason": "owned", "need": 0}
 	var skip_gate := cur == "gold" and bool(cfg.get("gold_skips_level_gate", true))

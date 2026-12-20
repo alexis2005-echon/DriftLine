@@ -45,3 +45,9 @@ JSON in `data/` is packed into the build, so changes need a re-deploy. For fast 
 - Progress is saved to `user://save.json` after every reward and purchase (backup: `save.json.bak`). On Android it is app-private; read it with `adb shell run-as <your.package.name> cat files/save.json` on a debug build. Uninstalling the app resets progress.
 - The export filter `data/*.json, data/tracks/*.json` already covers economy.json, stat_mapping.json, car_models.json and ai.json.
 - Headless checks: `--script res://tests/validate/validate_roster.gd` (roster), `res://tests/sim/economy_sim.gd` (economy), `res://tests/soak/ai_soak.gd -- car=<id>` (AI).
+
+## Phase 5-8 notes
+- New data files to keep in the export filter (already covered by `data/*.json`): parts, roulette, kits, style, access, quests, special_vehicles.
+- Headless checks added: `tests/sim/roulette_sim.gd` (100k spins), `tests/validate/validate_roster.gd`.
+- Quest board: `godot --path . -- quests=1`; run one quest: `-- quest=q_delivery_1`; shop: `-- shop=1`.
+- The Phase 7 map importer is not built (map pack missing); `data/maps/driftline_map_pack/` should hold the pack when you add it.
