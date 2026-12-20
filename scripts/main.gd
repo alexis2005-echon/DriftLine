@@ -126,6 +126,7 @@ func _clear() -> void:
 
 
 func _show_menu() -> void:
+	AudioManager.music_for("menu")
 	_clear()
 	_screen = "menu"
 	_menu = ModeMenu.new()
@@ -139,6 +140,7 @@ func _show_menu() -> void:
 
 
 func _show_events() -> void:
+	AudioManager.music_for("events")
 	_clear()
 	_screen = "events"
 	_events = EventSelect.new()
@@ -148,6 +150,7 @@ func _show_events() -> void:
 
 
 func _show_garage() -> void:
+	AudioManager.music_for("garage")
 	_clear()
 	_screen = "garage"
 	_garage = CarSelect.new()
@@ -157,6 +160,7 @@ func _show_garage() -> void:
 
 
 func _show_shop() -> void:
+	AudioManager.music_for("shop")
 	_clear()
 	_screen = "shop"
 	_shop = ShopScreen.new()
@@ -165,6 +169,7 @@ func _show_shop() -> void:
 
 
 func _show_quests() -> void:
+	AudioManager.music_for("quests")
 	_clear()
 	_screen = "quests"
 	_quests = QuestBoard.new()
@@ -174,6 +179,7 @@ func _show_quests() -> void:
 
 
 func _show_settings() -> void:
+	AudioManager.music_for("settings")
 	_clear()
 	_screen = "settings"
 	_settings = SettingsScreen.new()

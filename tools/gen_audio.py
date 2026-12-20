@@ -161,21 +161,36 @@ def chord_pad(freqs, dur, vol):
     return y * vol * env(len(x), 0.4, 0.5)
 
 
-def music_menu():
-    bar = 2.0
-    chords = [(220.0, 261.63, 329.63), (174.61, 220.0, 261.63), (261.63, 329.63, 392.0), (196.0, 246.94, 293.66)]
+def menu_track(name, chords, bar=2.0, arp_gain=0.35, arp_octave=2):
     seq = []
     for i in range(8):
         c = chords[i % 4]
         pad = chord_pad(c, bar, 0.5)
         bass = tone(c[0] / 2, bar, 1.5) * 0.6
         arp = np.zeros_like(pad)
+        step = bar / 8.0
         for q in range(8):   # eighth-note arpeggio
-            seg = tone(c[q % 3] * 2, 0.25, 6) * 0.35
-            a = int(q * 0.25 * SR)
+            seg = tone(c[q % 3] * arp_octave, step, 6) * arp_gain
+            a = int(q * step * SR)
             arp[a : a + len(seg)] += seg[: len(arp) - a]
         seq.append(pad + bass + arp)
-    save("music_menu", np.concatenate(seq), 0.45)
+    save(name, np.concatenate(seq), 0.45)
+
+
+def music_menu():
+    menu_track("music_menu", [(220.0, 261.63, 329.63), (174.61, 220.0, 261.63), (261.63, 329.63, 392.0), (196.0, 246.94, 293.66)])
+
+
+def music_garage():   # slow, warm, few notes
+    menu_track("music_garage", [(196.0, 246.94, 293.66), (164.81, 207.65, 246.94), (220.0, 261.63, 329.63), (146.83, 185.0, 220.0)], bar=2.8, arp_gain=0.22)
+
+
+def music_shop():   # bright and bouncy
+    menu_track("music_shop", [(261.63, 329.63, 392.0), (293.66, 369.99, 440.0), (349.23, 440.0, 523.25), (392.0, 493.88, 587.33)], bar=1.6, arp_gain=0.4, arp_octave=3)
+
+
+def music_quests():   # darker, tense
+    menu_track("music_quests", [(185.0, 220.0, 277.18), (164.81, 196.0, 246.94), (174.61, 207.65, 261.63), (155.56, 185.0, 233.08)], bar=2.2, arp_gain=0.3)
 
 
 def music_race():
@@ -221,4 +236,7 @@ if __name__ == "__main__":
     roulette_tick()
     roulette_win()
     music_menu()
+    music_garage()
+    music_shop()
+    music_quests()
     music_race()

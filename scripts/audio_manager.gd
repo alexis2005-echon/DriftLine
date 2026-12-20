@@ -4,7 +4,7 @@ extends Node
 ## Every sound is a FILE looked up by name in assets/audio (ogg, mp3, then wav): drop final audio in under the same name.
 
 const DIR := "res://assets/audio/"
-const LOOPS := ["engine_loop", "skid_loop", "music_menu", "music_race"]
+const LOOPS := ["engine_loop", "skid_loop", "music_menu", "music_race", "music_garage", "music_shop", "music_quests"]
 const POOL := 8
 
 var _cache := {}
@@ -99,6 +99,13 @@ func sfx(sound: String, pitch: float = 1.0, bus: String = "SFX") -> void:
 
 func ui(sound: String) -> void:
 	sfx(sound, 1.0, "UI")
+
+
+## Music for a menu screen (data/feedback.json -> audio.screen_music); falls back to the menu track.
+func music_for(screen: String) -> void:
+	var m: Dictionary = Config.feedback.audio.get("screen_music", {})
+	var track_name := str(m.get(screen, "music_menu"))
+	music(track_name if load_sound(track_name) != null else "music_menu")
 
 
 func music(sound: String) -> void:
