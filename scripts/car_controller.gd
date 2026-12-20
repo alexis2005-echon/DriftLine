@@ -80,6 +80,12 @@ func _apply_transform() -> void:
 		_smoke.emitting = model.drifting and smoke_max > 0
 	if _flame:
 		_flame.emitting = sim.boost.is_active() and _flame_cap > 0
+	# MAP-03: dirt throws dust and gravel while the car is moving; both emitters are capped by the quality preset.
+	var on_dirt := sim.surface_name == "dirt" and model.speed() > 6.0
+	if _dust:
+		_dust.emitting = on_dirt and _dust_cap > 0
+	if _gravel:
+		_gravel.emitting = on_dirt and model.drifting and _gravel_cap > 0
 
 
 # --- model (placeholder kit, replaceable per car id) -----------------------------
@@ -161,6 +167,10 @@ var _flame: CPUParticles3D
 var _sparks: CPUParticles3D
 var _flame_cap := 20
 var _spark_cap := 12
+var _dust: CPUParticles3D
+var _gravel: CPUParticles3D
+var _dust_cap := 0
+var _gravel_cap := 0
 
 
 func _build_fx() -> void:
@@ -216,13 +226,56 @@ func _build_fx() -> void:
 	bm.material = smat
 	_sparks.mesh = bm
 	add_child(_sparks)
+	_dust = _make_burst_emitter(Color(0.62, 0.5, 0.36, 0.55), 0.9, 0.9, 2.2, Vector3(0, 0.6, 0), 0.7, 1.5, true)
+	_gravel = _make_burst_emitter(Color(0.5, 0.45, 0.4, 1.0), 0.5, 3.0, 6.0, Vector3(0, -12.0, 0), 0.05, 0.1, false)
 	_apply_fx_caps()
+
+
+## Pooled, capped emitter used for dirt dust (soft puffs) and gravel spray (small flecks). Amount is the hard cap.
+func _make_burst_emitter(col: Color, life: float, v_min: float, v_max: float, grav: Vector3, s_min: float, s_max: float, soft: bool) -> CPUParticles3D:
+	var e := CPUParticles3D.new()
+	e.emitting = false
+	e.local_coords = false
+	e.lifetime = life
+	e.position = Vector3(0, 0.3, _length * 0.4)
+	e.direction = Vector3(0, 1, 0.6)
+	e.spread = 40.0
+	e.initial_velocity_min = v_min
+	e.initial_velocity_max = v_max
+	e.gravity = grav
+	e.scale_amount_min = s_min
+	e.scale_amount_max = s_max
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = col
+	if soft:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var sm := SphereMesh.new()
+		sm.radius = 0.5
+		sm.height = 1.0
+		sm.radial_segments = 5
+		sm.rings = 2
+		sm.material = m
+		e.mesh = sm
+	else:
+		var bm := BoxMesh.new()
+		bm.size = Vector3.ONE
+		bm.material = m
+		e.mesh = bm
+	add_child(e)
+	return e
 
 
 func _apply_fx_caps() -> void:
 	var perf: Dictionary = Config.physics.get("perf", {})
 	_flame_cap = int(perf.get("flame_max", 20))
 	_spark_cap = int(perf.get("spark_max", 12))
+	_dust_cap = int(perf.get("dust_max", 0))
+	_gravel_cap = int(perf.get("gravel_max", 0))
+	if _dust:
+		_dust.amount = maxi(_dust_cap, 1)
+	if _gravel:
+		_gravel.amount = maxi(_gravel_cap, 1)
 	if _flame:
 		_flame.amount = maxi(_flame_cap, 1)
 	if _sparks:

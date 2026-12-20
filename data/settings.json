@@ -31,9 +31,9 @@
   },
   "text_scales": [0.85, 1.0, 1.2],
   "quality": {
-    "low":    { "shadows": false, "smoke_max": 14, "skid_max": 0,   "flame_max": 10, "spark_max": 0,  "speed_lines": false, "camera_far": 320.0, "terrain_step": 2, "tree_density": 0.35 },
-    "medium": { "shadows": false, "smoke_max": 28, "skid_max": 48,  "flame_max": 20, "spark_max": 12, "speed_lines": true,  "camera_far": 500.0, "terrain_step": 1, "tree_density": 0.7 },
-    "high":   { "shadows": true,  "smoke_max": 44, "skid_max": 120, "flame_max": 32, "spark_max": 24, "speed_lines": true,  "camera_far": 800.0, "terrain_step": 1, "tree_density": 1.0 }
+    "low":    { "shadows": false, "smoke_max": 14, "skid_max": 0,   "flame_max": 10, "spark_max": 0,  "dust_max": 0,  "gravel_max": 0,  "speed_lines": false, "camera_far": 320.0, "terrain_step": 2, "tree_density": 0.35 },
+    "medium": { "shadows": false, "smoke_max": 28, "skid_max": 48,  "flame_max": 20, "spark_max": 12, "dust_max": 16, "gravel_max": 10, "speed_lines": true,  "camera_far": 500.0, "terrain_step": 1, "tree_density": 0.7 },
+    "high":   { "shadows": true,  "smoke_max": 44, "skid_max": 120, "flame_max": 32, "spark_max": 24, "dust_max": 32, "gravel_max": 20, "speed_lines": true,  "camera_far": 800.0, "terrain_step": 1, "tree_density": 1.0 }
   },
   "autobrake": {
     "full":  { "k_b_mult": 1.0, "allowance_add": 0.0 },

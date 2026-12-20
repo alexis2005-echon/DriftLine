@@ -68,7 +68,7 @@ func apply_config() -> void:
 	p.get_or_add("steering", {})["sensitivity"] = float(s.steer_sensitivity)
 	var q := Settings.quality(str(s.quality), cfg())
 	var perf: Dictionary = p.get_or_add("perf", {})
-	for k in ["smoke_max", "skid_max", "flame_max", "spark_max", "terrain_step", "tree_density"]:
+	for k in ["smoke_max", "skid_max", "flame_max", "spark_max", "dust_max", "gravel_max", "terrain_step", "tree_density"]:
 		perf[k] = float(q[k]) if k == "tree_density" else int(q[k])
 	perf["speed_lines"] = bool(q.speed_lines) and not bool(s.reduced_motion)
 	perf["shadows"] = bool(q.shadows)

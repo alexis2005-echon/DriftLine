@@ -21,6 +21,20 @@ var brake_decel := 0.0
 var braking := false
 var last_points := 0.0
 
+var wall_event := ""         # "hit" | "kiss" set by the last tick; consume_wall_event() clears it
+var wall_hits := 0
+var wall_kisses := 0
+var respawns := 0
+var respawn_reason := ""     # set when the car should be put back on the road (the player waits for a fade)
+var auto_respawn := false    # AI cars respawn at once
+var racing := true           # false during the countdown / after the finish: no stuck timer
+
+var road_lat := 0.0          # distance to the nearest road (m)
+var _walls: Dictionary = {}
+var _free_pos := Vector2.ZERO
+var _since_hit := 99.0
+var _kiss_cd := 0.0
+var _slow_t := 0.0
 var _hints := PackedInt32Array()
 var _surfaces: Dictionary = {}
 var _g := 9.81
@@ -39,6 +53,7 @@ func configure(car: CarStats, physics: Dictionary, surfaces: Dictionary) -> void
 	boost.configure(physics.get("boost", {}))
 	boost.points_for_full /= maxf(float(car.physics_values(physics).boost_fill), 0.1)
 	boost.turbo_tier = car.turbo_tier
+	_walls = physics.get("walls", {})
 	var ab: Dictionary = physics.get("autobrake", {})
 	_g = float(physics.get("accel", {}).get("g", 9.81))
 	_look_s = float(ab.get("look_ahead_s", 1.5))
@@ -66,7 +81,13 @@ func place(pos: Vector2, heading: float) -> void:
 	brake_decel = 0.0
 	braking = false
 	v_safe = INF
+	wall_event = ""
+	respawn_reason = ""
+	_since_hit = 99.0
+	_kiss_cd = 0.0
+	_slow_t = 0.0
 	update_roads()
+	_free_pos = model.pos
 
 
 ## Finds the nearest road sample on every road near the car; sets surface and main progress index.
@@ -89,6 +110,7 @@ func update_roads() -> void:
 			best_lat = lat
 			road_i = r
 			road_idx = idx
+	road_lat = best_lat
 	surface_name = track.road_surface if best_lat <= hw else "dirt"
 	surface = Surface.lookup(_surfaces, surface_name)
 
@@ -131,9 +153,81 @@ func drive_ai(ai: AIDriver, other_gap_m: float, dt: float) -> void:
 
 func _step(p_steer: float, throttle: float, brake: float, fire_boost: bool, dt: float) -> void:
 	steer = p_steer
+	_since_hit += dt
+	_kiss_cd -= dt
+	if not _walls.is_empty():
+		throttle *= Walls.throttle_ramp(_since_hit, _walls)   # GDM-02: 0 -> 100% over 0.4 s after a wall hit
 	if fire_boost:
 		boost.try_fire()
 	model.step(steer, throttle, brake, boost.is_active(), surface, dt)
+	_wall_pass()
+	_respawn_check(dt)
 	last_points = scorer.tick(rad_to_deg(absf(model.beta)), model.speed(), model.drifting, dt)
 	boost.add_points(last_points)
 	boost.tick(dt)
+
+
+func consume_wall_event() -> String:
+	var e := wall_event
+	wall_event = ""
+	return e
+
+
+## Wall contact (cliff, shore, building, guardrail). A shallow contact while drifting is a kiss; anything else is a hit.
+func _wall_pass() -> void:
+	if _walls.is_empty() or track.terrain == null:
+		_free_pos = model.pos
+		return
+	var path: PathSamples = track.roads[road_i]
+	var edge_ok := path.closed or (road_idx > 0 and road_idx < path.count - 1)
+	if not track.wall_at(model.pos, road_lat, edge_ok):
+		_free_pos = model.pos
+		return
+	var road_pt := path.points[road_idx]
+	var n := track.wall_normal(model.pos, road_pt, road_lat, edge_ok)
+	var r := Walls.resolve(model.vel, n, model.drifting, _walls)
+	model.pos = _free_pos + n * 0.1          # back out of the wall
+	if r.kind == "none":
+		return
+	model.vel = r.vel
+	if r.kind == "hit":
+		_since_hit = 0.0
+		wall_hits += 1
+		wall_event = "hit"
+		scorer.on_wall_hit()
+	elif _kiss_cd <= 0.0:
+		_kiss_cd = float(_walls.kiss.cooldown_s)
+		wall_kisses += 1
+		wall_event = "kiss"
+		var pts := float(_walls.kiss.points_per_combo) * maxi(scorer.combo, 1)
+		scorer.pending += pts
+		boost.meter = minf(1.0, boost.meter + float(_walls.kiss.boost_fraction))
+
+
+func _respawn_check(dt: float) -> void:
+	if _walls.is_empty() or not racing:
+		_slow_t = 0.0
+		return
+	var rc: Dictionary = _walls.respawn
+	_slow_t = _slow_t + dt if model.speed() < float(rc.slow_speed_mps) else 0.0
+	var in_water := track.terrain != null and track.terrain.is_water(model.pos.x, model.pos.y) and road_lat > track.road_width * 0.5 + 1.0
+	var why := Respawn.reason(road_lat, in_water, false, _slow_t, rc)
+	if why == "":
+		return
+	respawn_reason = why
+	if auto_respawn:
+		respawn_to_road()
+
+
+## Puts the car on the nearest road point facing forward and counts the respawn.
+func respawn_to_road() -> void:
+	var path: PathSamples = track.roads[road_i]
+	var pose := Respawn.pose_on_path(path, road_idx, model.heading, road_i == 0)
+	model.reset(pose.pos, pose.heading)
+	scorer.break_chain()
+	respawns += 1
+	respawn_reason = ""
+	_slow_t = 0.0
+	_since_hit = 0.0
+	_free_pos = model.pos
+	update_roads()

@@ -9,7 +9,7 @@ As a player, dirt feels loose and asphalt feels grippy.
 
 ## Rules
 1. Asphalt μ 1.0; Dirt μ 0.75 with drift entry at |β| > 9°; puddles μ 0.5 for 0.4 s.
-2. Dirt adds dust particles and gravel spray; asphalt adds smoke and skids.
+2. Dirt adds dust particles and gravel spray; asphalt adds smoke and skids. Dust and gravel are pooled particles capped by the quality preset (dust_max, gravel_max).
 3. Tires part reduces the dirt grip penalty by up to 40%.
 Tunables: data/surfaces.json
 
@@ -21,3 +21,5 @@ Tunables: data/surfaces.json
 
 ## Open questions
 (none)
+
+- Built (Phase 7): dirt dust and gravel spray emitters, capped by dust_max / gravel_max in data/settings.json.

@@ -15,7 +15,7 @@ As a player, I race rivals that drive like me, at a fair level, so races stay cl
 5. Rubber-banding changes target speed by at most ±8% within 80 m of the player and can be turned off in data/ai.json (rubber_band.enabled).
 6. Drift behaviour: a short full-lock kick into tight corners; afterwards the path-following error counter-steers the slide.
 7. Flee behaviour (Pursuit suspects): same driver, picks the main route or a shortcut alley each lap, fires one boost per cooldown when the police are close.
-8. Auto-respawn on the racing line if stuck for 3 s (plan section 11 "Collision recovery").
+8. Auto-respawn (plan section 11 "Collision recovery"): when a car is off the track (far from every road, or in water), upside down, or below 2 m/s for 5 s, it is put back on the nearest track point facing forward after a short fade. Respawns are counted on the results screen and in the telemetry log. Tunables: data/walls.json → respawn.
 Tunables: data/ai.json
 
 ## Acceptance
@@ -31,4 +31,5 @@ Tunables: data/ai.json
 
 ## Phase 2 implementation notes
 - Built: rules 1–7. Soak test: tests/soak/ai_soak.gd.
-- Not built: rule 8 (auto-respawn), PR-based matching, traffic.
+- Built (Phase 7): rule 8. "Upside down" cannot happen in the arcade model; the rule is kept in the code for later physics.
+- Not built: traffic.

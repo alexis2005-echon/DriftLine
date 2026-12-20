@@ -27,7 +27,9 @@ var road_surface := "asphalt"          # surface of the roads (dirt on Dirt Rall
 var brake_markers := PackedFloat32Array()   # s (m) of AI brake markers
 var laps := 3
 var tiers: Array = ["F", "S"]
-var build_stats := {}                  # triangle counts of the map build (for reports)
+var build_stats := {}
+var edge_walls := false                # guardrails along the road edge (data/walls.json per map)
+var guardrail_offset := 2.5                  # triangle counts of the map build (for reports)
 
 
 ## with_meshes: build the visible world. load_terrain: load heights (needed for car height and cliff walls);
@@ -79,12 +81,52 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 		if load_terrain:
 			terrain = TerrainMap.from_map(map_def)
 			terrain.flatten_under(roads, road_width)
+			var wc := JsonData.load_file("res://data/walls.json")
+			edge_walls = bool(wc.road_edge_walls.get(map_id, false))
+			guardrail_offset = float(wc.guardrail_offset_m)
+			var m := MapPack.mpp(map_def)
+			var rects: Array = []
+			for b: Array in map_def.buildings_px:
+				rects.append([float(b[0]) * m, float(b[1]) * m, float(b[2]) * m, float(b[3]) * m])
+			terrain.stamp_buildings(rects)
 	if with_meshes:
 		_build_meshes()
 		if terrain != null:
 			build_stats = MapBuilder.build(self, map_def, terrain)
 			build_stats["load_ms"] = Time.get_ticks_msec() - t0
 			print("MAP %s built in %d ms: %s" % [track_id, build_stats.load_ms, str(build_stats)])
+
+
+## True if the plane position is inside a wall. edge_ok = false near the ends of an open route (start grid, finish run-off). road_lat = distance to the nearest road. Roads are never walls
+## (so a bridge over water is fine); beyond the guardrail offset the road edge is a wall on flagged maps.
+func wall_at(p: Vector2, road_lat: float, edge_ok: bool = true) -> bool:
+	if terrain == null:
+		return false
+	var hw := road_width * 0.5
+	if road_lat <= hw + 1.0:
+		return false
+	if not terrain.in_bounds(p.x, p.y):
+		return true
+	if terrain.is_cliff(p.x, p.y) or terrain.is_water(p.x, p.y) or terrain.is_building(p.x, p.y):
+		return true
+	return edge_ok and edge_walls and road_lat > hw + guardrail_offset
+
+
+## Direction from the wall into free space at p (unit vector). road_pt = nearest point on the road.
+func wall_normal(p: Vector2, road_pt: Vector2, road_lat: float, edge_ok: bool = true) -> Vector2:
+	var hw := road_width * 0.5
+	if edge_ok and edge_walls and road_lat > hw + guardrail_offset and not (terrain.is_cliff(p.x, p.y) or terrain.is_water(p.x, p.y) or terrain.is_building(p.x, p.y)):
+		return (road_pt - p).normalized()
+	var n := Vector2.ZERO
+	for i in 8:
+		var a := TAU * i / 8.0
+		var d := Vector2(cos(a), sin(a))
+		var q := p + d * 3.5
+		if not (terrain.is_cliff(q.x, q.y) or terrain.is_water(q.x, q.y) or terrain.is_building(q.x, q.y)) and terrain.in_bounds(q.x, q.y):
+			n += d
+	if n.length() < 0.01:
+		n = (road_pt - p)
+	return n.normalized() if n.length() > 0.001 else Vector2.UP
 
 
 ## Ground height (m) at a plane position; 0 on the flat test track.

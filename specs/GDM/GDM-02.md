@@ -9,7 +9,7 @@ As a player, I never press gas; the car always drives.
 
 ## Rules
 1. Throttle = 100% unless auto-brake or wall recovery is active.
-2. After a wall hit, throttle ramps 0 → 100% over 0.4 s.
+2. After a wall hit, throttle ramps 0 → 100% over 0.4 s (data/walls.json → throttle_ramp_s).
 3. Acceleration curve from Engine stat; top speed from Drivetrain stat.
 Tunables: data/physics.json → accel.*, data/cars.json → stats.
 

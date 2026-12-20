@@ -49,7 +49,8 @@ var _stuck_logged := false
 var _skid: SkidMarks
 var _prev_drift := false
 var _prev_boost := false
-var _kiss_cd := 0.0
+var _respawning := false
+var _fade: ColorRect
 var _levelup := false
 var _free := false          # test drive: free driving, no rivals, no results
 var _tier := "F"
@@ -154,6 +155,8 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		bot.rubber_enabled = false
 		bot.mistake_per_s = 0.0
 		player.ai = bot
+	for c in rivals:
+		c.sim.auto_respawn = true
 	_place_all()
 	if bot_enabled:
 		player.ai.set_route(track.routes[0], player.model.pos)
@@ -396,6 +399,8 @@ func _finish_race() -> void:
 	if best_lap < INF and _laps > 1:
 		lines.append("BEST LAP  %s" % RaceHud.fmt_time(best_lap))
 	lines.append("DRIFT SCORE  %d" % int(banked))
+	if player.sim.respawns > 0:
+		lines.append("RESPAWNS  %d" % player.sim.respawns)
 	lines.append("")
 	lines.append_array(_award_lines(res))
 	_show_results("%s of %d" % [_ord(place), progress.size()], lines)
@@ -493,7 +498,7 @@ func _show_results(title: String, lines: Array[String]) -> void:
 	swipe.enabled = false
 	hud.show_hint("")
 	print("RESULT: %s | %s" % [title, " | ".join(lines)])
-	Telemetry.event("race_finish", {"mode": mode_id, "track": track.track_id, "result": title, "time": snappedf(race_time, 0.1), "quest": str(_quest.get("id", ""))})
+	Telemetry.event("race_finish", {"mode": mode_id, "track": track.track_id, "result": title, "time": snappedf(race_time, 0.1), "respawns": player.sim.respawns, "wall_hits": player.sim.wall_hits, "quest": str(_quest.get("id", ""))})
 	var r := ResultsScreen.new()
 	add_child(r)
 	r.show_results(title, lines, _levelup)
@@ -659,7 +664,7 @@ func _setup_feedback() -> void:
 	_skid.set_cap(int(Config.physics.get("perf", {}).get("skid_max", 0)))
 
 
-## Per tick: edge-triggered effects (drift start, boost, road-edge kiss) + engine/skid sound + skid marks.
+## Per tick: edge-triggered effects (drift start, boost, wall hit / kiss, respawn) + engine/skid sound + skid marks.
 func _feedback(dt: float) -> void:
 	var sim := player.sim
 	var drifting := sim.model.drifting
@@ -674,15 +679,60 @@ func _feedback(dt: float) -> void:
 	_prev_drift = drifting
 	_prev_boost = boosting
 	hud.set_speed_lines(boosting)
-	# Road-edge kiss stands in for the wall kiss until walls exist: sparks + a small shake.
-	_kiss_cd -= dt
-	if drifting and _kiss_cd <= 0.0:
-		var k: Dictionary = Config.feedback.vfx.kiss
-		var edge := track.road_width * 0.5
-		if absf(sim.main_lat - edge) < float(k.edge_margin_m) and sim.surface_name == "asphalt":
-			_kiss_cd = float(k.cooldown_s)
-			player.spark_burst()
-			cam.shake(float(k.shake_amp), float(k.shake_dur_s))
-			Haptics.pulse("kiss")
+	_wall_feedback()
+	_player_respawn()
 	_skid.update(player, dt)
 	AudioManager.drive_update(player)
+
+
+## Wall hit / kiss reactions for the player (GDM-05): shake + haptic (+ sparks and sound).
+func _wall_feedback() -> void:
+	var ev := player.sim.consume_wall_event()
+	if ev == "":
+		return
+	var w: Dictionary = Config.physics.walls
+	if ev == "hit":
+		cam.shake(float(w.shake.hit_amp), float(w.shake.hit_dur_s))
+		Haptics.pulse("collision")
+		player.spark_burst()
+	else:
+		var k: Dictionary = Config.feedback.vfx.kiss
+		cam.shake(float(k.shake_amp), float(k.shake_dur_s))
+		Haptics.pulse("kiss")
+		player.spark_burst()
+		hud.banner("WALL KISS +%d" % int(w.kiss.points_per_combo * maxi(player.sim.scorer.combo, 1)), 0.6)
+
+
+## The player is put back on the road after a short fade (SYS-03 rule 8). Rivals respawn at once inside VehicleSim.
+func _player_respawn() -> void:
+	for c in rivals:
+		c.sim.racing = state == State.RACING
+	player.sim.racing = state == State.RACING and not _respawning
+	if _respawning or player.sim.respawn_reason == "":
+		return
+	if state != State.RACING or race_time < float(Config.physics.walls.respawn.min_race_time_s):
+		player.sim.respawn_reason = ""
+		return
+	if bot_enabled:   # headless soak: no fade, just count it
+		Telemetry.event("respawn", {"reason": player.sim.respawn_reason, "track": track.track_id})
+		player.sim.respawn_to_road()
+		return
+	_respawning = true
+	var fade_s := float(Config.physics.walls.respawn.fade_s)
+	Telemetry.event("respawn", {"reason": player.sim.respawn_reason, "track": track.track_id, "mode": mode_id})
+	if _fade == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 30
+		add_child(layer)
+		_fade = ColorRect.new()
+		_fade.color = Color(0, 0, 0, 0)
+		_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+		layer.add_child(_fade)
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 1.0, fade_s)
+	tw.tween_callback(func() -> void:
+		player.sim.respawn_to_road()
+		player._apply_transform())
+	tw.tween_property(_fade, "color:a", 0.0, fade_s)
+	tw.tween_callback(func() -> void: _respawning = false)

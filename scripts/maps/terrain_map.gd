@@ -9,6 +9,7 @@ var cell_m := 3.0
 var heights := PackedFloat32Array()     # metres, vertical exaggeration applied
 var water := PackedByteArray()          # 1 = water cell
 var cliff := PackedByteArray()          # 1 = slope above max_slope_deg
+var building := PackedByteArray()       # 1 = inside a building footprint (a wall)
 var water_level := 0.0
 var max_slope_deg := 35.0
 var size_m := Vector2.ZERO
@@ -63,6 +64,19 @@ func in_bounds(x: float, z: float) -> bool:
 
 func is_water(x: float, z: float) -> bool:
 	return water[_idx(int(x / cell_m), int(z / cell_m))] == 1
+
+
+func is_building(x: float, z: float) -> bool:
+	return building.size() > 0 and building[_idx(int(x / cell_m), int(z / cell_m))] == 1
+
+
+## Marks building footprints (metres: x, z, w, d) as walls.
+func stamp_buildings(rects: Array) -> void:
+	building.resize(cols * rows)
+	for r: Array in rects:
+		for row in range(maxi(int(r[1] / cell_m), 0), mini(int((r[1] + r[3]) / cell_m) + 1, rows)):
+			for col in range(maxi(int(r[0] / cell_m), 0), mini(int((r[0] + r[2]) / cell_m) + 1, cols)):
+				building[row * cols + col] = 1
 
 
 func is_cliff(x: float, z: float) -> bool:
