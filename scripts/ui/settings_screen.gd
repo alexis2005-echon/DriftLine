@@ -59,6 +59,7 @@ func _build() -> void:
 	_slider("SFX volume", "sfx_vol", 0.0, 1.0, 0.05)
 	_toggle("Haptics (vibration)", "haptics_on")
 	_slider("Haptics strength", "haptics_strength", 0.2, 1.0, 0.1)
+	_haptics_test()
 	_section("GRAPHICS")
 	_choice("Quality", "quality", [["low", "LOW"], ["medium", "MEDIUM"], ["high", "HIGH"]])
 	_choice("FPS cap", "fps_cap", [[30, "30"], [60, "60"]])
@@ -111,6 +112,20 @@ func _slider(text: String, key: String, lo: float, hi: float, step: float) -> vo
 	s.focus_mode = Control.FOCUS_NONE
 	s.value_changed.connect(func(v: float) -> void: Prefs.set_s(key, v))
 	r.add_child(s)
+
+
+func _haptics_test() -> void:
+	var r := _row("Feel every vibration pattern")
+	var b := Button.new()
+	b.text = "TEST HAPTICS"
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(300, 90)
+	b.add_theme_font_size_override("font_size", UiTheme.fs(30))
+	b.pressed.connect(func() -> void:
+		b.text = "PLAYING..." if Haptics.test_all() else "HAPTICS OFF OR NOT A PHONE"
+		await get_tree().create_timer(2.5).timeout
+		b.text = "TEST HAPTICS")
+	r.add_child(b)
 
 
 func _toggle(text: String, key: String) -> void:

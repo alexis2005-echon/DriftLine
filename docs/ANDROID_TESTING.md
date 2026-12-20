@@ -59,3 +59,12 @@ JSON in `data/` is packed into the build, so changes need a re-deploy. For fast 
 - Dev launch args: `-- tutorial=1`, `-- events=1`, `-- settings=1`, `-- dev=1`, `-- quality=low|medium|high` (with `bot=1`).
 - Android back button: menu = quit, race = pause menu, other screens = back to the menu.
 - The export filter must also include the audio: add `assets/audio/*` to the non-resource filter only if you ship ogg files Godot does not import (wav/ogg imported normally need nothing).
+
+## Automated checks (local and CI)
+
+CI (`.github/workflows/tests.yml`) runs these two commands on every push and pull request, in one job. Run the same commands locally from the project folder (use your Godot console executable instead of `godot`):
+
+1. Unit tests: `godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
+2. AI soak on every map route, 10 laps or sprints each: `godot --headless --path . --script res://tests/soak/ai_soak.gd -- laps=10`
+
+Run `godot --headless --path . --import` once first on a fresh checkout. The soak exits with code 1 on any stuck event, did-not-finish or NaN, and prints respawn and wall-hit counts per route. Add `cars=all` to the soak command for the per-car lap-time check against the tier targets.

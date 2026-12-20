@@ -36,3 +36,28 @@ static func pulse(kind: String) -> void:
 			else:
 				Engine.get_main_loop().create_timer(delay).timeout.connect(func() -> void: Input.vibrate_handheld(s.ms, s.amp))
 		delay += s.ms / 1000.0
+
+
+## Settings "Test haptics": every pattern one after another, 0.5 s apart. Pure: [{kind, at_s, ms, amp}].
+static func test_sequence(strength: float, cfg: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var t := 0.0
+	for kind: String in cfg.patterns:
+		for step in pattern(kind, strength, cfg):
+			if step.amp > 0.0:
+				out.append({"kind": kind, "at_s": t, "ms": step.ms, "amp": step.amp})
+			t += step.ms / 1000.0
+		t += 0.5
+	return out
+
+
+## Plays test_sequence on the device. Returns false when this device cannot vibrate (desktop) or haptics are off.
+static func test_all() -> bool:
+	if not should_vibrate(bool(Prefs.get_s("haptics_on")), OS.has_feature("mobile")):
+		return false
+	for e in test_sequence(float(Prefs.get_s("haptics_strength")), Config.feedback.haptics):
+		if e.at_s <= 0.0:
+			Input.vibrate_handheld(e.ms, e.amp)
+		else:
+			Engine.get_main_loop().create_timer(e.at_s).timeout.connect(func() -> void: Input.vibrate_handheld(e.ms, e.amp))
+	return true

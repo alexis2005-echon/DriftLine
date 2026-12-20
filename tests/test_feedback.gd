@@ -31,3 +31,15 @@ func test_engine_pitch_screech_and_haptics_rules() -> void:
 		assert_gt(Haptics.pattern(kind, 1.0, cfg.haptics).size(), 0, "pattern %s exists" % kind)
 	for sound in ["engine_loop", "skid_loop", "boost", "ui_click", "ui_confirm", "ui_back", "coin", "finish", "roulette_tick", "roulette_win", "music_menu", "music_race"]:
 		assert_true(FileAccess.file_exists("res://assets/audio/%s.wav" % sound) or FileAccess.file_exists("res://assets/audio/%s.ogg" % sound), "sound file %s" % sound)
+
+
+func test_haptics_test_sequence_covers_every_pattern_in_order() -> void:
+	var cfg: Dictionary = JsonData.load_file("res://data/feedback.json").haptics
+	var seq := Haptics.test_sequence(1.0, cfg)
+	var kinds := {}
+	var last := -1.0
+	for e in seq:
+		kinds[e.kind] = true
+		assert_gt(e.at_s, last - 0.0001, "events are in time order")
+		last = e.at_s
+	assert_eq(kinds.size(), cfg.patterns.size())
