@@ -64,6 +64,7 @@ func setup(p_mode: String, p_car_id: int = -1) -> void:
 	player = CarController.new()
 	player.police = _pursuit
 	player.stats_override = GameState.effective_car(car_id)
+	player.kits = GameState.equipped_kits(car_id)
 	add_child(player)
 	player.setup(track, car_id, true)
 
@@ -298,7 +299,7 @@ func _finish_race() -> void:
 	player.sim.scorer.break_chain()   # bank pending drift points
 	var place := _place_of_player()
 	var banked := player.sim.scorer.banked
-	var res := _award({"mode": mode_id, "track": track.track_id, "tier": _tier, "place": place, "points": banked})
+	var res := _award({"mode": mode_id, "track": track.track_id, "tier": _tier, "place": place, "points": banked, "night": track.night})
 	var lines: Array[String] = []
 	lines.append("TIME  %s" % RaceHud.fmt_time(finish_time[0]))
 	if penalty > 0.0:
@@ -323,7 +324,7 @@ func _award_lines(res: Dictionary) -> Array[String]:
 	lines.append("DRIFT DOLLARS  +%d" % res.dd)
 	if res.drift_dd > 0 or res.first_win_dd > 0:
 		lines.append("   place %d + drift %d + first win %d" % [res.place_dd, res.drift_dd, res.first_win_dd])
-	lines.append("XP  +%d" % res.xp)
+	lines.append("XP  +%d%s" % [res.xp, ("   (style x%.2f)" % res.style_mult) if res.get("style_mult", 1.0) > 1.001 else ""])
 	for up: Dictionary in res.levels:
 		var t := "LEVEL UP!  Lv %d  +%d DD  +1 parts package" % [up.level, up.dd]
 		if up.gold > 0:

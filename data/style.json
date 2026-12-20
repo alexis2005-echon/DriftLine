@@ -1,0 +1,16 @@
+{
+  "_comment": "PCU-05/06. Style = sum(slot points x rarity) x (1 + set bonus) + neon night bonus. XP multiplier = 1 + Style / xp_divisor, capped.",
+  "slots": ["front_bumper", "rear_bumper", "side_skirts", "wide_body", "spoiler", "hood_roof", "neon"],
+  "slot_names": { "front_bumper": "Front bumper", "rear_bumper": "Rear bumper", "side_skirts": "Side skirts", "wide_body": "Wide body", "spoiler": "Spoiler", "hood_roof": "Hood / roof", "neon": "Neon underglow" },
+  "slot_points": { "front_bumper": 10, "rear_bumper": 10, "side_skirts": 8, "wide_body": 20, "spoiler": 12, "hood_roof": 10, "neon": 15 },
+  "rarity_mult": { "common": 1.0, "rare": 1.3, "epic": 1.6 },
+  "set_bonus": [ { "min_kits": 5, "bonus": 0.30 }, { "min_kits": 3, "bonus": 0.15 } ],
+  "neon_night_bonus": 15,
+  "xp_divisor": 250.0,
+  "xp_cap": 1.5,
+  "kit_price_pct_of_tier_base": { "common": 0.04, "rare": 0.10, "epic": 0.25 },
+  "gold_divisor": 200,
+  "families": ["street", "track", "rally", "showboat"],
+  "family_names": { "street": "Street", "track": "Track", "rally": "Rally", "showboat": "Showboat" },
+  "family_colors": { "street": "#3fa8e0", "track": "#e8e8ee", "rally": "#d98a2b", "showboat": "#e03fb0" }
+}

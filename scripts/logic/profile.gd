@@ -22,6 +22,9 @@ var spins := 0
 var xp_boost_races := 0
 var roulette_log: Array[Dictionary] = []
 var roulette_seed := 1
+# Phase 6
+var owned_kits: Array[String] = []
+var equipped := {}          # car id (string) -> {slot: kit id}
 
 
 static func new_game(starter_id: int) -> Profile:
@@ -43,7 +46,7 @@ func to_dict() -> Dictionary:
 		"last_login_day": last_login_day, "login_streak": login_streak,
 		"parts_packages": parts_packages, "roulette_tickets": roulette_tickets,
 		"part_tokens": part_tokens.duplicate(true), "installed": installed.duplicate(true), "kit_tokens": kit_tokens,
-		"roulette_seed": roulette_seed, "pity": pity, "spins": spins, "xp_boost_races": xp_boost_races, "roulette_log": roulette_log.duplicate(true),
+		"owned_kits": owned_kits.duplicate(), "equipped": equipped.duplicate(true), "roulette_seed": roulette_seed, "pity": pity, "spins": spins, "xp_boost_races": xp_boost_races, "roulette_log": roulette_log.duplicate(true),
 	}
 
 
@@ -86,6 +89,11 @@ static func from_dict(d: Variant) -> Profile:
 	if typeof(inst) == TYPE_DICTIONARY:
 		p.installed = inst.duplicate(true)
 	p.kit_tokens = int(d.get("kit_tokens", 0))
+	for k in d.get("owned_kits", []):
+		p.owned_kits.append(str(k))
+	var eq: Variant = d.get("equipped", {})
+	if typeof(eq) == TYPE_DICTIONARY:
+		p.equipped = eq.duplicate(true)
 	p.pity = int(d.get("pity", 0))
 	p.roulette_seed = int(d.get("roulette_seed", 1))
 	p.spins = int(d.get("spins", 0))

@@ -33,7 +33,7 @@ func _ready() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 6)
 	root.add_child(tabs)
-	for t in ["upgrades", "roulette"]:
+	for t in ["upgrades", "roulette", "customize"]:
 		var b := Button.new()
 		b.text = t.to_upper()
 		b.toggle_mode = true
@@ -99,8 +99,10 @@ func _render() -> void:
 	_head.text = "SHOP    Lv %d    %s DD    %d Gold    %d tickets    %d packages" % [p.level, CarSelect._num(p.wallet.dd), p.wallet.gold, p.roulette_tickets, p.parts_packages]
 	if _tab == "upgrades":
 		_render_upgrades(p, car, eff)
-	else:
+	elif _tab == "roulette":
 		_render_roulette(p)
+	else:
+		_render_customize(p, car)
 
 
 func _render_upgrades(p: Profile, car: CarStats, eff: CarStats) -> void:
@@ -242,4 +244,140 @@ func _open_package() -> void:
 		for t: Dictionary in r.tokens:
 			lines.append("  %s %s +%d" % [str(t.part).to_upper(), t.tier, Parts.bonus(t.tier, Config.parts)])
 		_msg.text = "\n".join(lines)
+	_render()
+
+
+# --- Customize tab (PCU-05/06) ------------------------------------------------------
+
+var _cust_slot := "front_bumper"
+var _orbit_yaw := 0.6
+var _orbit_pitch := 0.0
+var _preview_root: Node3D
+
+
+func _render_customize(p: Profile, car: CarStats) -> void:
+	var st := Config.style
+	var eq := KitShop.equipped_on(p, car.id)
+	var score := GameState.style_score(car.id)
+	var mult := GameState.style_multiplier(car.id)
+	var info := Style.set_info(eq, Config.kits_by_id, st)
+	var nav := HBoxContainer.new()
+	_body.add_child(nav)
+	_btn(nav, "< PREV CAR", func() -> void: _cycle(-1))
+	var l := _label(nav, 28)
+	l.text = "%s  (Tier %s)\nSTYLE SCORE %d    XP MULTIPLIER x%.2f%s" % [car.display_name.to_upper(), car.tier, roundi(score), mult, "  (cap)" if mult >= float(st.xp_cap) else ""]
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_btn(nav, "NEXT CAR >", func() -> void: _cycle(1))
+	if info.count >= 3:
+		var s := _label(_body, 24)
+		s.text = "%s set %d/7: +%d%% set bonus" % [st.family_names[info.family], info.count, roundi(float(info.bonus) * 100.0)]
+	_build_customize_preview(car, eq)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	_body.add_child(grid)
+	for slot: String in st.slots:
+		var b := _btn(grid, "%s%s" % [str(st.slot_names[slot]).to_upper(), " *" if eq.has(slot) else ""], func() -> void:
+			_cust_slot = slot
+			_render())
+		b.toggle_mode = true
+		b.set_pressed_no_signal(slot == _cust_slot)
+		b.add_theme_font_size_override("font_size", 20)
+	var cap := _label(_body, 26)
+	cap.text = "%s  (%d base points)" % [str(st.slot_names[_cust_slot]).to_upper(), int(st.slot_points[_cust_slot])]
+	for k: Dictionary in Config.kits:
+		if k.slot != _cust_slot:
+			continue
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		_body.add_child(row)
+		var kl := _label(row, 24)
+		kl.text = "%s  [%s %s]" % [k.name, str(st.family_names[k.family]), str(k.rarity).to_upper()]
+		kl.add_theme_color_override("font_color", Color.html(str(st.family_colors[k.family])))
+		var owned := p.owned_kits.has(k.id)
+		if eq.get(_cust_slot, "") == k.id:
+			_btn(row, "REMOVE", func() -> void: _kit_unequip(car.id, k.slot))
+		elif owned:
+			_btn(row, "EQUIP", func() -> void: _kit_equip(car.id, k.id))
+		else:
+			_btn(row, "BUY %s DD" % CarSelect._num(KitShop.price_dd(k, car.tier, st, Config.tiers)), func() -> void: _kit_buy(k.id, "dd"))
+			_btn(row, "%d GOLD" % KitShop.price_gold(k, car.tier, st, Config.tiers), func() -> void: _kit_buy(k.id, "gold"))
+	_btn(_body, "OPEN KIT TOKEN  (%d owned, from roulette)" % p.kit_tokens, _open_kit_token, p.kit_tokens <= 0)
+
+
+func _build_customize_preview(car: CarStats, eq: Dictionary) -> void:
+	var cont := SubViewportContainer.new()
+	cont.stretch = true
+	cont.custom_minimum_size = Vector2(0, 360)
+	_body.add_child(cont)
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.size = Vector2i(1032, 360)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	cont.add_child(vp)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.16, 0.19, 0.27)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.8, 0.85, 0.95)
+	env.ambient_light_energy = 0.5
+	var we := WorldEnvironment.new()
+	we.environment = env
+	vp.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, 30, 0)
+	sun.light_energy = 0.9
+	vp.add_child(sun)
+	var cam := Camera3D.new()
+	cam.fov = 38.0
+	cam.position = Vector3(0, 3.4, 7.2)
+	vp.add_child(cam)
+	cam.look_at(Vector3(0, 0.7, 0), Vector3.UP)
+	_preview_root = Node3D.new()
+	_preview_root.rotation = Vector3(_orbit_pitch, _orbit_yaw, 0)
+	vp.add_child(_preview_root)
+	var kits := {}
+	for slot: String in eq:
+		if Config.kits_by_id.has(eq[slot]):
+			kits[slot] = Config.kits_by_id[eq[slot]]
+	_preview_root.add_child(CarModels.instance_for(car.id, Config.car_models, car.display_name, null, false, kits))
+	cont.gui_input.connect(_orbit_input)   # swipe on the preview to orbit
+
+
+func _orbit_input(ev: InputEvent) -> void:
+	var rel := Vector2.ZERO
+	if ev is InputEventScreenDrag:
+		rel = (ev as InputEventScreenDrag).relative
+	elif ev is InputEventMouseMotion and ((ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		rel = (ev as InputEventMouseMotion).relative
+	if rel != Vector2.ZERO and _preview_root:
+		_orbit_yaw += rel.x * 0.012
+		_orbit_pitch = clampf(_orbit_pitch + rel.y * 0.006, -0.1, 0.5)
+		_preview_root.rotation = Vector3(_orbit_pitch, _orbit_yaw, 0)
+
+
+func _kit_equip(car_id: int, kit_id: String) -> void:
+	GameState.equip_kit(car_id, kit_id)
+	_render()
+
+
+func _kit_unequip(car_id: int, slot: String) -> void:
+	GameState.unequip_kit(car_id, slot)
+	_render()
+
+
+func _kit_buy(kit_id: String, cur: String) -> void:
+	var r := GameState.buy_kit(kit_id, cur)
+	if r.ok:
+		_msg.text = "Kit bought. Equip it to see it."
+	elif r.reason == "funds":
+		_msg.text = "Need %s more %s." % [CarSelect._num(r.need), "Drift Dollars" if cur == "dd" else "Gold"]
+	_render()
+
+
+func _open_kit_token() -> void:
+	var r := GameState.open_kit_token()
+	if r.ok:
+		_msg.text = ("You got: %s" % r.kit.name) if r.has("kit") else "All kits owned: +20 Gold"
 	_render()

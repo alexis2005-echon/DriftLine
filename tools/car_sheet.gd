@@ -1,10 +1,16 @@
 extends Node3D
-## Dev tool: contact sheet of placeholder models. Run: godot --path . res://tools/car_sheet.tscn
+## Dev tool: contact sheet of placeholder models. Run: godot --path . res://tools/car_sheet.tscn [-- fam=showboat]
+## Without fam= it shows 10 stock cars; with fam= it shows the 5 body bases wearing that family's 7 kits.
 
 const IDS := [1, 2, 6, 26, 46, 64, 44, 69, 43, 12]
+const BASE_IDS := [6, 1, 2, 26, 46]   # hatch, sedan, coupe, suv, supercar
 
 
 func _ready() -> void:
+	var fam := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("fam="):
+			fam = a.substr(4)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.2, 0.24, 0.3)
@@ -17,15 +23,22 @@ func _ready() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, 30, 0)
 	add_child(sun)
-	for i in IDS.size():
-		var id: int = IDS[i]
+	var ids: Array = BASE_IDS if fam != "" else IDS
+	for i in ids.size():
+		var id: int = ids[i]
 		var c := Config.car(id)
-		var m := CarModels.instance_for(id, Config.car_models, c.display_name, null, true)
-		m.position = Vector3((i % 5 - 2) * 4.6, 0, (i / 5 - 0.5) * 9.0)
+		var kits := {}
+		if fam != "":
+			for k: Dictionary in Config.kits:
+				if k.family == fam:
+					kits[k.slot] = k
+		var m := CarModels.instance_for(id, Config.car_models, c.display_name, null, fam == "", kits)
+		var cols := 5
+		m.position = Vector3((i % cols - 2) * 5.6, 0, (i / cols - 0.5) * 9.0)
 		m.rotation_degrees.y = -35
 		add_child(m)
 	var cam := Camera3D.new()
-	cam.fov = 40
-	cam.position = Vector3(0, 24, 20)
+	cam.fov = 48
+	cam.position = Vector3(0, 30, 24)
 	add_child(cam)
 	cam.look_at(Vector3(0, 0, 0), Vector3.UP)

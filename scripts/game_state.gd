@@ -56,6 +56,7 @@ func set_active(car_id: int) -> bool:
 
 ## Applies a finished race to the profile and autosaves. See Economy.race_award.
 func award_race(ev: Dictionary) -> Dictionary:
+	ev["style_mult"] = style_multiplier(profile.active_car, bool(ev.get("night", false)))
 	var r := Economy.race_award(profile, ev, Config.economy)
 	save()
 	return r
@@ -116,6 +117,58 @@ func spin_ten() -> Dictionary:
 
 func open_package() -> Dictionary:
 	var r := Roulette.open_package(profile, Config.roulette, Config.parts, _rng())
+	if r.ok:
+		save()
+	return r
+
+
+# --- Phase 6: body kits and Style Score (PCU-05/06) ----------------------------------
+
+## {slot: kit dict} equipped on a car (empty for unowned cars).
+func equipped_kits(car_id: int) -> Dictionary:
+	var out := {}
+	var eq := KitShop.equipped_on(profile, car_id)
+	for slot: String in eq:
+		if Config.kits_by_id.has(eq[slot]):
+			out[slot] = Config.kits_by_id[eq[slot]]
+	return out
+
+
+func style_score(car_id: int, night: bool = false) -> float:
+	return Style.score(KitShop.equipped_on(profile, car_id), Config.kits_by_id, Config.style, night)
+
+
+func style_multiplier(car_id: int, night: bool = false) -> float:
+	return Style.xp_multiplier(style_score(car_id, night), Config.style)
+
+
+func buy_kit(kit_id: String, cur: String) -> Dictionary:
+	var r := KitShop.buy(profile, Config.kits_by_id[kit_id], active_car_tier_for_kits(), cur, Config.style, Config.tiers)
+	if r.ok:
+		save()
+	return r
+
+
+func active_car_tier_for_kits() -> String:
+	return active_car().tier
+
+
+func equip_kit(car_id: int, kit_id: String) -> bool:
+	var ok := KitShop.equip(profile, car_id, Config.kits_by_id[kit_id])
+	if ok:
+		save()
+	return ok
+
+
+func unequip_kit(car_id: int, slot: String) -> bool:
+	var ok := KitShop.unequip(profile, car_id, slot)
+	if ok:
+		save()
+	return ok
+
+
+func open_kit_token() -> Dictionary:
+	var r := KitShop.open_token(profile, Config.kits, _rng())
 	if r.ok:
 		save()
 	return r

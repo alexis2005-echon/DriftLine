@@ -12,6 +12,7 @@ var display_name := ""
 var road_width := 14.0
 var closed := true
 var modes: Array = []
+var night := false
 var main: PathSamples
 var roads: Array[PathSamples] = []    # main first, then branch roads
 var routes: Array[PathSamples] = []   # AI route variants (main first, then one per branch)
@@ -26,6 +27,7 @@ func load_from(data: Dictionary, with_meshes: bool = true) -> void:
 	road_width = float(data.get("road_width", 14.0))
 	closed = bool(data.get("closed", true))
 	modes = data.get("modes", [])
+	night = bool(data.get("night", false))
 	var spacing := float(data.get("sample_spacing_m", 2.0))
 	main = PathSamples.new()
 	main.build(data.get("control_points", []), spacing, closed)
