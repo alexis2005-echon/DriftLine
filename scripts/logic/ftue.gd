@@ -1,0 +1,48 @@
+class_name Ftue
+extends RefCounted
+## SYS-04 first-10-minutes guide: exactly one next step, derived from the profile (no extra flags).
+## tutorial -> upgrade -> earn -> buy_car -> done. Pure.
+
+static func next_step(p: Profile, parts_cfg: Dictionary, roster: Array, eco: Dictionary) -> String:
+	if not p.tutorial_done:
+		return "tutorial"
+	var has_part := false
+	for k in p.installed:
+		if not (p.installed[k] as Dictionary).is_empty():
+			has_part = true
+	if not has_part:
+		var can := p.part_tokens.size() > 0
+		if not can:
+			var car_tier := "F"
+			for c in roster:
+				if c.id == p.active_car:
+					car_tier = c.tier
+			can = p.wallet.dd >= Parts.price_dd(car_tier, "budget", parts_cfg)
+		if can:
+			return "upgrade"
+	if p.owned.size() <= 1:
+		var cheapest := 1 << 60
+		for c in roster:
+			if not p.is_owned(c.id) and not c.special and c.unlock_level <= p.level:
+				cheapest = mini(cheapest, c.price_dd)
+		return "buy_car" if p.wallet.dd >= cheapest else "earn"
+	return "done"
+
+
+## Which main-menu button to highlight for a step.
+static func menu_target(step: String) -> String:
+	match step:
+		"tutorial": return "tutorial"
+		"upgrade": return "shop"
+		"earn": return "events"
+		"buy_car": return "garage"
+	return ""
+
+
+static func hint_text(step: String) -> String:
+	match step:
+		"tutorial": return "New here? A short guided race teaches the controls."
+		"upgrade": return "Open the SHOP and install your first upgrade."
+		"earn": return "Race an event to earn Drift Dollars for your next car."
+		"buy_car": return "You can afford a new car. Open the GARAGE and buy one."
+	return ""

@@ -24,13 +24,13 @@ func show_results(title: String, lines: Array[String]) -> void:
 	var t := Label.new()
 	t.text = title
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 84)
+	t.add_theme_font_size_override("font_size", UiTheme.fs(84))
 	box.add_child(t)
 
 	var body := Label.new()
 	body.text = "\n".join(lines)
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_theme_font_size_override("font_size", 40)
+	body.add_theme_font_size_override("font_size", UiTheme.fs(40))
 	box.add_child(body)
 
 	var row := HBoxContainer.new()
@@ -39,12 +39,13 @@ func show_results(title: String, lines: Array[String]) -> void:
 	box.add_child(row)
 	row.add_child(_button("RETRY", func() -> void: retry.emit()))
 	row.add_child(_button("MENU", func() -> void: menu.emit()))
+	UiTheme.setup(box)
 
 
 func _button(text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(320, 130)
-	b.add_theme_font_size_override("font_size", 52)
+	b.add_theme_font_size_override("font_size", UiTheme.fs(52))
 	b.pressed.connect(cb)
 	return b

@@ -1,19 +1,40 @@
 extends Node
-## Flow: menu -> (Garage | RaceDirector: Circuit / Sprint / Pursuit / Test drive) -> results -> retry or menu.
-## Launch directly for testing: godot --path . -- mode=circuit|sprint|pursuit [car=<id>] [bot=1] | garage=1
+## Flow: menu -> (Events | Garage | Shop | Quest board | Settings) -> RaceDirector -> results.
+## Short fade transitions (<= 220 ms) between screens; Android back button handled per screen.
+## Launch directly for testing:
+##   godot --path . -- mode=circuit|sprint|pursuit [car=<id>] [bot=1] | garage=1 | shop=1 | quests=1 | quest=<id> | settings=1 | events=1
 
 var _menu: ModeMenu
 var _garage: CarSelect
 var _shop: ShopScreen
 var _quests: QuestBoard
-var _quest_id := ""
+var _events: EventSelect
+var _settings: SettingsScreen
 var _director: RaceDirector
+var _screen := ""
 var _mode := ""
 var _car := -1
+var _quest_id := ""
+var _fade: ColorRect
+var _busy := false
 
 
 func _ready() -> void:
+	get_tree().set_auto_accept_quit(true)
+	var fade_layer := CanvasLayer.new()
+	fade_layer.layer = 100
+	add_child(fade_layer)
+	_fade = ColorRect.new()
+	_fade.color = Color(0.02, 0.03, 0.06, 0.0)
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade_layer.add_child(_fade)
+
 	var args := OS.get_cmdline_user_args()
+	for a in args:   # dev: winsize=540x1200 resizes the window to test other aspect ratios
+		if a.begins_with("winsize="):
+			var wh := a.substr(8).split("x")
+			get_window().size = Vector2i(int(wh[0]), int(wh[1]))
 	if args.has("bot=1"):
 		GameState.save_path = "user://save_bot.json"   # headless bot runs never touch the real save
 		GameState.reset_progress()
@@ -25,53 +46,128 @@ func _ready() -> void:
 		if a.begins_with("mode="):
 			_start(a.substr(5), car)
 			return
-	for a in args:
 		if a.begins_with("quest="):
 			_start_quest(a.substr(6))
 			return
 	if args.has("quests=1"):
 		_show_quests()
-		return
-	if args.has("shop=1"):
+	elif args.has("shop=1"):
 		_show_shop()
-		return
-	if args.has("garage=1"):
+	elif args.has("garage=1"):
 		_show_garage()
+	elif args.has("events=1"):
+		_show_events()
+	elif args.has("settings=1"):
+		_show_settings()
+	else:
+		_show_menu()
+
+
+## Fade out, swap the screen, fade in (about 200 ms in total).
+func _go(action: Callable) -> void:
+	if _busy:
 		return
-	_show_menu()
+	if UiTheme.reduced_motion:
+		action.call()
+		return
+	_busy = true
+	get_tree().paused = false
+	var tw := create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(_fade, "color:a", 1.0, 0.09)
+	tw.tween_callback(action)
+	tw.tween_property(_fade, "color:a", 0.0, 0.11)
+	tw.tween_callback(func() -> void: _busy = false)
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
+		return
+	match _screen:
+		"menu":
+			get_tree().quit()
+		"race":
+			if _director:
+				_director.toggle_pause()
+		"garage_drive":
+			_go(_show_garage)
+		_:
+			_go(_show_menu)
 
 
 func _clear() -> void:
-	for n in [_menu, _garage, _shop, _quests, _director]:
+	for n in [_menu, _garage, _shop, _quests, _events, _settings, _director]:
 		if n:
 			n.queue_free()
 	_menu = null
 	_garage = null
 	_shop = null
 	_quests = null
+	_events = null
+	_settings = null
 	_director = null
+	get_tree().paused = false
 
 
 func _show_menu() -> void:
 	_clear()
+	_screen = "menu"
 	_menu = ModeMenu.new()
 	add_child(_menu)
-	_menu.mode_chosen.connect(func(id: String) -> void: _start(id, -1))
-	_menu.garage.connect(_show_garage)
-	_menu.shop.connect(_show_shop)
-	_menu.quests.connect(_show_quests)
+	_menu.events.connect(func() -> void: _go(_show_events))
+	_menu.garage.connect(func() -> void: _go(_show_garage))
+	_menu.shop.connect(func() -> void: _go(_show_shop))
+	_menu.quests.connect(func() -> void: _go(_show_quests))
+	_menu.settings.connect(func() -> void: _go(_show_settings))
+	_menu.tutorial.connect(func() -> void: _go(func() -> void: _start("tutorial", -1)))
+
+
+func _show_events() -> void:
+	_clear()
+	_screen = "events"
+	_events = EventSelect.new()
+	add_child(_events)
+	_events.back.connect(func() -> void: _go(_show_menu))
+	_events.chosen.connect(func(id: String) -> void: _go(func() -> void: _start(id, -1)))
 
 
 func _show_garage() -> void:
 	_clear()
+	_screen = "garage"
 	_garage = CarSelect.new()
 	add_child(_garage)
-	_garage.back.connect(_show_menu)
-	_garage.test_drive.connect(func(id: int) -> void: _start("testdrive", id))
+	_garage.back.connect(func() -> void: _go(_show_menu))
+	_garage.test_drive.connect(func(id: int) -> void: _go(func() -> void: _start("testdrive", id)))
+
+
+func _show_shop() -> void:
+	_clear()
+	_screen = "shop"
+	_shop = ShopScreen.new()
+	add_child(_shop)
+	_shop.back.connect(func() -> void: _go(_show_menu))
+
+
+func _show_quests() -> void:
+	_clear()
+	_screen = "quests"
+	_quests = QuestBoard.new()
+	add_child(_quests)
+	_quests.back.connect(func() -> void: _go(_show_menu))
+	_quests.start_quest.connect(func(id: String) -> void: _go(func() -> void: _start_quest(id)))
+
+
+func _show_settings() -> void:
+	_clear()
+	_screen = "settings"
+	_settings = SettingsScreen.new()
+	add_child(_settings)
+	_settings.back.connect(func() -> void: _go(_show_menu))
 
 
 func _start(mode_id: String, car_id: int) -> void:
 	_clear()
+	_screen = "garage_drive" if mode_id == "testdrive" else "race"
 	_mode = mode_id
 	_car = car_id
 	Config.reload()   # picks up edited data/*.json (and saved tuning) on every start/retry
@@ -85,28 +181,18 @@ func _start(mode_id: String, car_id: int) -> void:
 
 func _after_drive() -> void:
 	if _mode == "testdrive":
-		_show_garage()
+		_go(_show_garage)
+	elif _mode == "quest":
+		_go(_show_quests)
+	elif _mode == "tutorial":
+		_go(_show_menu)
 	else:
-		_show_menu()
-
-
-func _show_shop() -> void:
-	_clear()
-	_shop = ShopScreen.new()
-	add_child(_shop)
-	_shop.back.connect(_show_menu)
-
-
-func _show_quests() -> void:
-	_clear()
-	_quests = QuestBoard.new()
-	add_child(_quests)
-	_quests.back.connect(_show_menu)
-	_quests.start_quest.connect(_start_quest)
+		_go(_show_events)
 
 
 func _start_quest(quest_id: String) -> void:
 	_clear()
+	_screen = "race"
 	_mode = "quest"
 	_quest_id = quest_id
 	Config.reload()
@@ -115,4 +201,4 @@ func _start_quest(quest_id: String) -> void:
 	add_child(_director)
 	_director.setup("quest", -1, Quests.by_id(Config.quests, quest_id))
 	_director.request_retry.connect(func() -> void: call_deferred("_start_quest", _quest_id))
-	_director.request_menu.connect(func() -> void: call_deferred("_show_quests"))
+	_director.request_menu.connect(func() -> void: call_deferred("_after_drive"))

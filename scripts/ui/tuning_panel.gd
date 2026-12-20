@@ -37,7 +37,7 @@ func _ready() -> void:
 	add_child(box)
 	for i in ROWS.size():
 		var lab := Label.new()
-		lab.add_theme_font_size_override("font_size", 28)
+		lab.add_theme_font_size_override("font_size", UiTheme.fs(28))
 		box.add_child(lab)
 		_labels.append(lab)
 		var s := HSlider.new()
@@ -55,7 +55,7 @@ func _ready() -> void:
 	row.add_child(_button("SAVE", _on_save))
 	row.add_child(_button("CLEAR", _on_clear))
 	_info = Label.new()
-	_info.add_theme_font_size_override("font_size", 22)
+	_info.add_theme_font_size_override("font_size", UiTheme.fs(22))
 	_info.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	box.add_child(_info)
 	refresh()
@@ -67,7 +67,7 @@ func _button(text: String, cb: Callable) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(200, 80)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_font_size_override("font_size", 32)
+	b.add_theme_font_size_override("font_size", UiTheme.fs(32))
 	b.pressed.connect(cb)
 	return b
 

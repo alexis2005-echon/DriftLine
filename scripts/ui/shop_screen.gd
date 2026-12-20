@@ -40,7 +40,7 @@ func _ready() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 80)
-		b.add_theme_font_size_override("font_size", 28)
+		b.add_theme_font_size_override("font_size", UiTheme.fs(28))
 		b.pressed.connect(func() -> void:
 			_tab = t
 			_msg.text = ""
@@ -50,7 +50,7 @@ func _ready() -> void:
 	var bk := Button.new()
 	bk.text = "BACK"
 	bk.custom_minimum_size = Vector2(200, 80)
-	bk.add_theme_font_size_override("font_size", 28)
+	bk.add_theme_font_size_override("font_size", UiTheme.fs(28))
 	bk.pressed.connect(func() -> void: back.emit())
 	tabs.add_child(bk)
 	_msg = _label(root, 26)
@@ -63,6 +63,7 @@ func _ready() -> void:
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 8)
 	scroll.add_child(_body)
+	UiTheme.setup(root)
 	_render()
 
 
@@ -82,13 +83,18 @@ func _btn(parent: Control, text: String, cb: Callable, disabled: bool = false) -
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, 80)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_font_size_override("font_size", 24)
+	b.add_theme_font_size_override("font_size", UiTheme.fs(24))
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
 
 
 func _render() -> void:
+	_render_inner()
+	UiTheme.finalize(_body)
+
+
+func _render_inner() -> void:
 	for k in _tab_buttons:
 		_tab_buttons[k].set_pressed_no_signal(k == _tab)
 	for ch in _body.get_children():
@@ -283,7 +289,7 @@ func _render_customize(p: Profile, car: CarStats) -> void:
 			_render())
 		b.toggle_mode = true
 		b.set_pressed_no_signal(slot == _cust_slot)
-		b.add_theme_font_size_override("font_size", 20)
+		b.add_theme_font_size_override("font_size", UiTheme.fs(20))
 	var cap := _label(_body, 26)
 	cap.text = "%s  (%d base points)" % [str(st.slot_names[_cust_slot]).to_upper(), int(st.slot_points[_cust_slot])]
 	for k: Dictionary in Config.kits:

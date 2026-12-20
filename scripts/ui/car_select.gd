@@ -6,10 +6,6 @@ extends CanvasLayer
 signal back
 signal test_drive(car_id: int)
 
-const TIER_COLORS := {
-	"F": Color(0.62, 0.62, 0.66), "D": Color(0.35, 0.78, 0.40), "C": Color(0.35, 0.6, 0.95),
-	"B": Color(0.7, 0.45, 0.95), "A": Color(0.97, 0.6, 0.2), "S": Color(1.0, 0.84, 0.25),
-}
 const FILTERS := ["All", "Import", "Powerhouse", "Touring", "Electric"]
 const STATS := [["ACC", "acceleration"], ["TOP", "top_speed"], ["HDL", "handling"], ["GRIP", "grip"], ["BOOST", "boost"]]
 
@@ -59,7 +55,7 @@ func _ready() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 70)
-		b.add_theme_font_size_override("font_size", 24)
+		b.add_theme_font_size_override("font_size", UiTheme.fs(24))
 		b.pressed.connect(_on_filter.bind(f))
 		frow.add_child(b)
 		_filter_buttons.append(b)
@@ -74,7 +70,7 @@ func _ready() -> void:
 		var l := Label.new()
 		l.text = s[0]
 		l.custom_minimum_size = Vector2(110, 0)
-		l.add_theme_font_size_override("font_size", 26)
+		l.add_theme_font_size_override("font_size", UiTheme.fs(26))
 		row.add_child(l)
 		var pb := ProgressBar.new()
 		pb.max_value = 100.0
@@ -85,7 +81,7 @@ func _ready() -> void:
 		_bars.append(pb)
 		var v := Label.new()
 		v.custom_minimum_size = Vector2(60, 0)
-		v.add_theme_font_size_override("font_size", 26)
+		v.add_theme_font_size_override("font_size", UiTheme.fs(26))
 		row.add_child(v)
 		_vals.append(v)
 	_status = _label(root, 30)
@@ -110,6 +106,7 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", 4)
 	scroll.add_child(_list)
 
+	UiTheme.setup(root)
 	_rebuild()
 
 
@@ -127,7 +124,7 @@ func _action(parent: Control, text: String, cb: Callable) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.custom_minimum_size = Vector2(0, 90)
-	b.add_theme_font_size_override("font_size", 24)
+	b.add_theme_font_size_override("font_size", UiTheme.fs(24))
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
@@ -189,14 +186,14 @@ func _rebuild() -> void:
 			last_tier = c.tier
 			var h := Label.new()
 			h.text = "TIER %s   (unlocks at level %d)" % [c.tier, Config.tier_unlock_level(c.tier)]
-			h.add_theme_font_size_override("font_size", 26)
-			h.add_theme_color_override("font_color", TIER_COLORS[c.tier])
+			h.add_theme_font_size_override("font_size", UiTheme.fs(26))
+			h.add_theme_color_override("font_color", UiTheme.tier_color(c.tier))
 			_list.add_child(h)
 		var b := Button.new()
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(0, 78)
-		b.add_theme_font_size_override("font_size", 26)
+		b.add_theme_font_size_override("font_size", UiTheme.fs(26))
 		var locked := not p.is_owned(c.id) and p.level < c.unlock_level
 		var state := ""
 		if c.id == p.active_car:
@@ -208,10 +205,11 @@ func _rebuild() -> void:
 		else:
 			state = "%s DD / %d Gold" % [_num(c.price_dd), c.price_gold]
 		b.text = "  %02d  %s   %s   PR %d      %s" % [c.id, c.display_name.to_upper(), c.category, c.performance_rating, state]
-		b.modulate = Color(0.5, 0.5, 0.55) if locked else TIER_COLORS[c.tier].lightened(0.45)
+		b.modulate = Color(0.5, 0.5, 0.55) if locked else UiTheme.tier_color(c.tier).lightened(0.45)
 		b.pressed.connect(_select.bind(c.id))
 		_list.add_child(b)
 	_select(_selected)
+	UiTheme.finalize(_list)
 
 
 func _select(id: int) -> void:
@@ -220,7 +218,7 @@ func _select(id: int) -> void:
 	var p := GameState.profile
 	_head.text = "GARAGE     Lv %d   %s DD   %d Gold" % [p.level, _num(p.wallet.dd), p.wallet.gold]
 	_title.text = "%s    %s %s    PR %d" % [c.display_name.to_upper(), c.tier, c.category.to_upper(), c.performance_rating]
-	_title.add_theme_color_override("font_color", TIER_COLORS[c.tier])
+	_title.add_theme_color_override("font_color", UiTheme.tier_color(c.tier))
 	var vals := [c.acceleration, c.top_speed, c.handling, c.grip, c.boost]
 	for i in 5:
 		_bars[i].value = vals[i]

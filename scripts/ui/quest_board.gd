@@ -26,12 +26,12 @@ func _ready() -> void:
 	var title := Label.new()
 	title.text = "QUEST BOARD     Lv %d" % GameState.profile.level
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 40)
+	title.add_theme_font_size_override("font_size", UiTheme.fs(40))
 	head.add_child(title)
 	var bk := Button.new()
 	bk.text = "BACK"
 	bk.custom_minimum_size = Vector2(220, 90)
-	bk.add_theme_font_size_override("font_size", 32)
+	bk.add_theme_font_size_override("font_size", UiTheme.fs(32))
 	bk.pressed.connect(func() -> void: back.emit())
 	head.add_child(bk)
 	var scroll := ScrollContainer.new()
@@ -42,6 +42,7 @@ func _ready() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 10)
 	scroll.add_child(list)
+	UiTheme.setup(root)
 	var p := GameState.profile
 	var cfg := Config.quests
 	var last_ch := ""
@@ -51,7 +52,7 @@ func _ready() -> void:
 			var h := Label.new()
 			var ch: Dictionary = cfg.chapters[last_ch]
 			h.text = "CHAPTER %s: %s   (Lv %d+)" % [last_ch, str(ch.name).to_upper(), int(ch.min_level)]
-			h.add_theme_font_size_override("font_size", 30)
+			h.add_theme_font_size_override("font_size", UiTheme.fs(30))
 			h.add_theme_color_override("font_color", Color(1.0, 0.84, 0.25))
 			list.add_child(h)
 		list.add_child(_card(p, q, cfg))
@@ -84,7 +85,7 @@ func _card(p: Profile, q: Dictionary, cfg: Dictionary) -> Control:
 	b.text = "START"
 	b.disabled = not av.ok or not vok.ok
 	b.custom_minimum_size = Vector2(0, 80)
-	b.add_theme_font_size_override("font_size", 32)
+	b.add_theme_font_size_override("font_size", UiTheme.fs(32))
 	b.pressed.connect(func() -> void: start_quest.emit(q.id))
 	box.add_child(b)
 	if b.disabled:

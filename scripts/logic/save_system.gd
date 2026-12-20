@@ -2,7 +2,7 @@ class_name SaveSystem
 extends RefCounted
 ## SYS-01 local save: versioned JSON, atomic write, backup fallback, migration stub.
 
-const VERSION := 4
+const VERSION := 5
 
 
 ## Write path.tmp, keep the old file as path.bak, then move the temp file into place.
@@ -54,6 +54,11 @@ static func _read(path: String) -> Profile:
 ## Migration stub: add `if from_version < N:` steps that upgrade `data` one version at a time.
 static func migrate(data: Dictionary, from_version: int) -> Dictionary:
 	var d := data
+	if from_version < 5:
+		# v4 -> v5 (Phase 9): tutorial flags and settings. Profile.from_dict defaults them.
+		for k in ["tutorial_done", "tutorial_skipped", "first_run_measured"]:
+			if not d.has(k):
+				d[k] = false
 	if from_version < 4:
 		# v3 -> v4 (Phase 8): quests, unlocked vehicles, liveries. Profile.from_dict defaults them.
 		for k in ["quests", "unlocked_vehicles", "liveries"]:

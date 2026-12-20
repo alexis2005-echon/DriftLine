@@ -39,6 +39,7 @@ var _hud_acc := 0.0
 var _last_count := -1
 var _slot_s: Array[float] = []
 var _perf_printed := false
+var _pause_menu: PauseMenu
 var _free := false          # test drive: free driving, no rivals, no results
 var _tier := "F"
 var _quest: Dictionary = {}     # GDM-10 side quest being played (empty = normal event)
@@ -114,11 +115,14 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}) -> void
 	hud = RaceHud.new()
 	add_child(hud)
 	hud.set_pursuit(_pursuit)
+	hud.bind(player, track, rivals, _pursuit)
+	hud.pause_pressed.connect(toggle_pause)
 
 	overlay = DebugOverlay.new()
 	add_child(overlay)
 	overlay.car = player
 	overlay.swipe = swipe
+	overlay.visible = OS.get_cmdline_user_args().has("dev=1")   # developer overlay (FPS, tuning) is off by default
 	overlay.reset_pressed.connect(func() -> void: request_retry.emit())
 	overlay.menu_pressed.connect(func() -> void: request_menu.emit())
 	overlay.tuning_changed.connect(apply_config)
@@ -443,6 +447,7 @@ func _update_hud() -> void:
 
 func _show_results(title: String, lines: Array[String]) -> void:
 	swipe.enabled = false
+	hud.show_hint("")
 	print("RESULT: %s | %s" % [title, " | ".join(lines)])
 	var r := ResultsScreen.new()
 	add_child(r)
@@ -521,3 +526,29 @@ func _finish_quest(success: bool, medal: String, extra: Array[String], bonus_dd:
 	else:
 		lines.append("QUEST FAILED. Try again!")
 	_show_results(str(_quest.title).to_upper(), lines)
+
+
+# --- pause (HUD button, Android back) ---------------------------------------------------
+
+func toggle_pause() -> void:
+	if state == State.FINISHED:
+		return
+	if _pause_menu:
+		_resume()
+	else:
+		get_tree().paused = true
+		_pause_menu = PauseMenu.new()
+		add_child(_pause_menu)
+		_pause_menu.resume.connect(_resume)
+		_pause_menu.retry.connect(func() -> void: request_retry.emit())
+		_pause_menu.quit.connect(func() -> void: request_menu.emit())
+		_pause_menu.dev_tools.connect(func() -> void:
+			overlay.visible = not overlay.visible
+			_resume())
+
+
+func _resume() -> void:
+	get_tree().paused = false
+	if _pause_menu:
+		_pause_menu.queue_free()
+		_pause_menu = null

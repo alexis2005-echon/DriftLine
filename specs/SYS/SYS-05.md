@@ -1,0 +1,30 @@
+---
+id: SYS-05
+title: Audio, Haptics, VFX
+status: Ready
+depends_on: [SYS-02, GDM-05, GDM-06]
+---
+## Story
+As a player, every swipe produces smoke, sound and a little buzz.
+
+## Rules
+1. Audio buses: Master, Music, SFX, UI; volumes come from the settings. Every sound is a file in assets/audio/ looked up by name (ogg, then wav) so final audio can replace the generated placeholders without code changes. Sounds are generated placeholders only; no third-party audio.
+2. Engine loop with pitch tied to speed and load; tyre screech tied to slip angle; boost whoosh; UI click / confirm / back; coin and reward; lap / finish; roulette tick and win; one looped music track for menus and one for races.
+3. Haptics use short Input.vibrate_handheld patterns: drift start, boost, collision, reward, UI confirm. They respect the haptics settings and never fire on desktop.
+4. VFX: low-poly tyre smoke (capped), skid marks (pooled, capped), boost flame and speed lines, drift sparks on wall kisses, camera shake on impact and boost, screen flash on level-up. All pooled, no per-frame allocation; caps come from the quality preset; reduced motion disables shake, flash and speed lines.
+5. Engine sound family per category (V8 rumble, inline-6, rotary/4-cyl scream, EV whine): one placeholder loop with a per-category pitch offset until real families exist.
+Tunables: data/feedback.json, data/settings.json
+
+## Acceptance
+- GIVEN haptics off
+  THEN nothing vibrates
+- GIVEN quality Low
+  THEN skid marks and sparks are off and particle caps are smaller
+- GIVEN a file assets/audio/<name>.ogg
+  THEN it is played instead of the generated <name>.wav
+
+## Open questions
+(none)
+
+## Implementation notes
+- Wall kisses and collisions do not exist yet: sparks and impact shake trigger on road-edge kisses and boost instead.
