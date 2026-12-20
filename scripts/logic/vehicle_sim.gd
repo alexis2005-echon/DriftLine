@@ -140,6 +140,8 @@ func drive_ai(ai: AIDriver, other_gap_m: float, dt: float) -> void:
 	update_roads()
 	ai.drive(model, float(surface.get("mu", 1.0)), _g, other_gap_m, dt)
 	var spd := model.speed()
+	if _wall_ahead(spd):
+		ai.target_speed = minf(ai.target_speed, spd * float(_walls.ai_lookahead.speed_mult))   # brake before a cliff / guardrail
 	v_safe = ai.target_speed
 	brake_decel = AutoBrake.brake_decel(spd, ai.target_speed, _k_b, _max_brake, false)
 	braking = brake_decel > 0.0
@@ -149,6 +151,17 @@ func drive_ai(ai: AIDriver, other_gap_m: float, dt: float) -> void:
 			boost.meter = 1.0
 		fire = true
 	_step(ai.steer, 0.0 if braking else 1.0, brake_decel, fire, dt)
+
+
+## True when the car, going straight on for ai_lookahead.seconds, would end up inside a wall.
+func _wall_ahead(spd: float) -> bool:
+	if _walls.is_empty() or track.terrain == null or spd < 8.0:
+		return false
+	var p := model.pos + model.vel * float(_walls.ai_lookahead.seconds)
+	var path: PathSamples = track.roads[road_i]
+	var idx := path.nearest_index(p, road_idx)
+	var edge_ok := path.closed or (idx > 0 and idx < path.count - 1)
+	return track.wall_at(p, path.lateral_distance(p, idx), edge_ok)
 
 
 func _step(p_steer: float, throttle: float, brake: float, fire_boost: bool, dt: float) -> void:

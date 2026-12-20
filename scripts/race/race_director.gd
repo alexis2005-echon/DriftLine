@@ -694,6 +694,7 @@ func _wall_feedback() -> void:
 	if ev == "hit":
 		cam.shake(float(w.shake.hit_amp), float(w.shake.hit_dur_s))
 		Haptics.pulse("collision")
+		AudioManager.sfx("wall_hit")
 		player.spark_burst()
 	else:
 		var k: Dictionary = Config.feedback.vfx.kiss
@@ -718,6 +719,7 @@ func _player_respawn() -> void:
 		player.sim.respawn_to_road()
 		return
 	_respawning = true
+	AudioManager.sfx("respawn")
 	var fade_s := float(Config.physics.walls.respawn.fade_s)
 	Telemetry.event("respawn", {"reason": player.sim.respawn_reason, "track": track.track_id, "mode": mode_id})
 	if _fade == null:

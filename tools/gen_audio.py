@@ -124,6 +124,21 @@ def finish():
     save("finish", x, 0.7)
 
 
+def wall_hit():
+    n = int(SR * 0.35)
+    x = t(0.35)
+    thud = np.sin(2 * np.pi * np.cumsum(np.linspace(140, 45, n)) / SR) * np.exp(-14 * x)
+    crunch = lowpass_noise(n, 5000, 400) * np.exp(-18 * x) * 0.7
+    save("wall_hit", (thud + crunch) * env(n, 0.002, 0.08), 0.85)
+
+
+def respawn():
+    n = int(SR * 0.4)
+    x = t(0.4)
+    sweep = np.sin(2 * np.pi * np.cumsum(np.linspace(300, 1200, n)) / SR) * np.exp(-5 * x) * 0.6
+    save("respawn", sweep * env(n, 0.01, 0.12), 0.6)
+
+
 def roulette_tick():
     save("roulette_tick", tone(1100, 0.035, 90, "saw") * 0.5 + tone(550, 0.035, 90), 0.6)
 
@@ -196,6 +211,8 @@ if __name__ == "__main__":
     engine_loop()
     skid_loop()
     boost()
+    wall_hit()
+    respawn()
     ui_click()
     ui_confirm()
     ui_back()

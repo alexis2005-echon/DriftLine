@@ -203,6 +203,25 @@ func _bar(st: SurfaceTool, path: PathSamples, s: float, samples: int, col: Color
 	_quad(st, _pt(path, i0, -hw, LINE_Y + 0.01), _pt(path, i0, hw, LINE_Y + 0.01), _pt(path, i1, -hw, LINE_Y + 0.01), _pt(path, i1, hw, LINE_Y + 0.01), col)
 
 
+## Visible guardrail on both sides of the main road (same place as the invisible wall, data/walls.json): a low
+## ribbon with a lighter top rail, one segment per 2 samples. Skipped near the ends of an open route (no wall there).
+func _guardrails(st: SurfaceTool) -> void:
+	var off := road_width * 0.5 + guardrail_offset
+	var rail := Color(0.72, 0.74, 0.78)
+	var top := Color(0.95, 0.95, 0.97)
+	var step := 2
+	var first := 0 if main.closed else 8
+	var last := main.count if main.closed else main.count - 9
+	var i := first
+	while i + step <= last:
+		var j := main.wrap_i(i + step)
+		for side in [-1.0, 1.0]:
+			var o: float = off * side
+			_quad(st, _pt(main, i, o, 0.15), _pt(main, i, o, 0.85), _pt(main, j, o, 0.15), _pt(main, j, o, 0.85), rail)
+			_quad(st, _pt(main, i, o - 0.12, 0.88), _pt(main, i, o + 0.12, 0.88), _pt(main, j, o - 0.12, 0.88), _pt(main, j, o + 0.12, 0.88), top)
+		i += step
+
+
 func _material() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
@@ -231,6 +250,8 @@ func _build_meshes() -> void:
 	else:
 		_bar(road, main, 0.0, 3, Color(0.25, 0.9, 0.35))             # A pad
 		_bar(road, main, main.length - 6.0, 3, Color(0.95, 0.35, 0.7))  # B pad
+	if edge_walls:
+		_guardrails(road)
 	var road_mi := MeshInstance3D.new()
 	road_mi.mesh = road.commit()
 	road_mi.material_override = _material()
