@@ -77,8 +77,10 @@ func apply_config() -> void:
 		_base_autobrake = p.get("autobrake", {}).duplicate()
 	var ab: Dictionary = p.get_or_add("autobrake", {})
 	var preset: Dictionary = cfg().autobrake[str(s.autobrake)]
-	ab["k_b"] = float(_base_autobrake.get("k_b", 3.0)) * float(preset.k_b_mult)
-	ab["drift_allowance"] = float(_base_autobrake.get("drift_allowance", 0.15)) + float(preset.allowance_add)
+	var cal := AutoBrake.calibrate(float(get_s("autobrake_assist")), float(_base_autobrake.get("k_b", 3.0)) * float(preset.k_b_mult),
+		float(_base_autobrake.get("drift_allowance", 0.15)) + float(preset.allowance_add), cfg().assist)
+	ab["k_b"] = cal.k_b
+	ab["drift_allowance"] = cal.allowance
 
 
 ## First run: measure frame time for about 2 s, pick Low on slow devices.

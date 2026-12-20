@@ -32,3 +32,4 @@ Tunables: data/maps/*, data/tracks/*.json
 ## Implementation notes
 - Built: map pack (tools/gen_map_pack.py), importer (scripts/maps/), route to track conversion, checkpoint and brake-marker generation, AI soak on every route.
 - The six maps replace the earlier prototype tracks; only the test track circuit_loop (used by Test Drive and the tutorial) is kept, the other two placeholders are archived in data/tracks/archive/.
+- Built (Phase 7 part F): Grand Circuit, a 1900 m Tier B to S circuit on the Closed Circuit map.

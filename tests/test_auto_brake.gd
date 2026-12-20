@@ -66,3 +66,17 @@ func test_swipe_28_percent_is_full_lock_deadzone_zero_release_eases() -> void:
 	for i in 8:   # 0.12 s at 60 Hz = 7.2 ticks
 		s = SwipeSteer.ease_release(s, 1.0, 1.0 / 60.0, 0.12)
 	assert_eq(s, 0.0)
+
+
+func test_assist_calibrator_less_and_more() -> void:
+	var cfg: Dictionary = JsonData.load_file("res://data/settings.json").assist
+	var mid := AutoBrake.calibrate(0.0, 3.0, 0.15, cfg)
+	assert_eq(mid.brake_pct, 100)
+	assert_eq(mid.corner_pct, 100)
+	var more := AutoBrake.calibrate(1.0, 3.0, 0.15, cfg)
+	var less := AutoBrake.calibrate(-1.0, 3.0, 0.15, cfg)
+	assert_gt(more.k_b, mid.k_b, "more assist brakes harder")
+	assert_lt(more.allowance, mid.allowance, "more assist takes corners slower")
+	assert_lt(less.k_b, mid.k_b)
+	assert_gt(less.allowance, mid.allowance)
+	assert_eq(AutoBrake.calibrate(5.0, 3.0, 0.15, cfg).k_b, more.k_b, "level is clamped")

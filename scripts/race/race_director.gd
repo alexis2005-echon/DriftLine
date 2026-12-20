@@ -158,6 +158,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	add_child(guide_layer)
 	var guide := TouchGuide.new()
 	guide.swipe = swipe
+	guide.visible = bool(Prefs.get_s("touch_guide"))
 	guide_layer.add_child(guide)
 	hud.pause_pressed.connect(toggle_pause)
 	hud.apply_handedness(bool(Prefs.get_s("left_handed")))
@@ -796,7 +797,7 @@ func _player_respawn() -> void:
 
 ## Last lap only: a translucent car follows the player's best lap (GDM-07 rule 4).
 func _update_ghost() -> void:
-	var last_lap := _laps > 1 and progress[0].laps_done == _laps - 1
+	var last_lap := _laps > 1 and progress[0].laps_done == _laps - 1 and bool(Prefs.get_s("ghost_car"))
 	if not last_lap or not ghost.has_ghost():
 		if _ghost_mesh:
 			_ghost_mesh.visible = false

@@ -66,6 +66,9 @@ func _build() -> void:
 	_section("CONTROLS")
 	_slider("Steering sensitivity", "steer_sensitivity", 0.6, 1.6, 0.05)
 	_choice("Auto-brake", "autobrake", [["full", "FULL"], ["light", "LIGHT"]])
+	_calibrator()
+	_toggle("Touch circle and steer dot", "touch_guide")
+	_toggle("Ghost car of your best lap", "ghost_car")
 	_section("ACCESSIBILITY")
 	_toggle("Camera shake", "camera_shake")
 	_toggle("Reduced motion", "reduced_motion")
@@ -112,6 +115,37 @@ func _slider(text: String, key: String, lo: float, hi: float, step: float) -> vo
 	s.focus_mode = Control.FOCUS_NONE
 	s.value_changed.connect(func(v: float) -> void: Prefs.set_s(key, v))
 	r.add_child(s)
+
+
+## Auto-brake calibrator: one slider from less to more assist with a plain read-out of what it changes.
+func _calibrator() -> void:
+	var r := _row("Auto-brake assist: less  <->  more")
+	var info := Label.new()
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.theme_type_variation = &"Muted"
+	info.add_theme_font_size_override("font_size", UiTheme.fs(24))
+	var s := HSlider.new()
+	s.min_value = -1.0
+	s.max_value = 1.0
+	s.step = 0.1
+	s.value = float(Prefs.get_s("autobrake_assist"))
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.focus_mode = Control.FOCUS_NONE
+	var show := func(v: float) -> void:
+		var c := AutoBrake.calibrate(v, 1.0, 0.0, Prefs.cfg().assist)
+		var word := "Standard" if absf(v) < 0.05 else ("More assist" if v > 0.0 else "Less assist")
+		info.text = "%s: brakes %d%% as hard, corner speed %d%% of the standard limit." % [word, c.brake_pct, c.corner_pct]
+	show.call(s.value)
+	s.value_changed.connect(func(v: float) -> void:
+		Prefs.set_s("autobrake_assist", v)
+		show.call(v))
+	r.add_child(s)
+	var reset := Button.new()
+	reset.text = "RESET"
+	reset.focus_mode = Control.FOCUS_NONE
+	reset.pressed.connect(func() -> void: s.value = 0.0)
+	r.add_child(reset)
+	_list.add_child(info)
 
 
 func _haptics_test() -> void:

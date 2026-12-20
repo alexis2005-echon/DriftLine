@@ -28,3 +28,4 @@ Tunables: data/settings.json
 
 ## Open questions
 (none)
+- Built (Phase 7 part F): Settings toggles for the touch circle and steer dot (touch_guide) and the best-lap ghost car (ghost_car); auto-brake assist slider (autobrake_assist).

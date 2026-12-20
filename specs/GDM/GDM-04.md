@@ -22,3 +22,4 @@ Tunables: data/physics.json → autobrake.*
 
 ## Open questions
 (none; MAP-02 racing-line spline is Phase 7, Phase 1 uses the test-track spline as a stand-in)
+- Built (Phase 7 part F): assist calibrator in Settings, a slider from less to more assist on top of the Full / Light preset (data/settings.json assist). More assist brakes up to 50% harder and takes corners 10% slower; less assist brakes up to 50% softer and allows 20% more corner speed.
