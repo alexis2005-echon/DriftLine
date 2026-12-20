@@ -157,6 +157,14 @@ func _build_smoke() -> void:
 	mat.albedo_color = Color(0.92, 0.92, 0.92, 0.6)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if _stats != null and _stats.turbo_tier >= 4:   # Drift Wizard: glowing cyan to violet smoke (additive, same particle cap)
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.vertex_color_use_as_albedo = true
+		mat.albedo_color = Color.WHITE
+		var g := Gradient.new()
+		g.set_color(0, Color(0.55, 0.95, 1.0, 0.85))
+		g.set_color(1, Color(0.65, 0.3, 1.0, 0.0))
+		_smoke.color_ramp = g
 	puff.material = mat
 	_smoke.mesh = puff
 	add_child(_smoke)
