@@ -54,6 +54,7 @@
     "max_brake_mps2": 18.0,
     "straight_kappa": 0.002
   },
+  "perf": { "_note": "Hard particle cap per smoke emitter (GDM-05 smoke).", "smoke_max": 40 },
   "camera": {
     "fov": 42.0,
     "back_m": 36.0,

@@ -1,0 +1,20 @@
+{
+  "_comment": "Placeholder point-to-point sprint. closed=false: A pad at s=0 (green), B pad at the end (pink).",
+  "id": "sprint_run",
+  "name": "Sprint Run",
+  "modes": ["sprint"],
+  "closed": false,
+  "road_width": 14.0,
+  "sample_spacing_m": 2.0,
+  "control_points": [
+    [0, 0], [100, 0], [200, 10], [280, 50], [310, 120], [280, 190],
+    [210, 230], [130, 220], [70, 260], [55, 330], [100, 390], [190, 410],
+    [290, 400], [370, 430], [420, 500], [410, 580], [350, 640], [260, 660],
+    [170, 640], [110, 690], [100, 770], [150, 840], [240, 870], [340, 860]
+  ],
+  "checkpoints": [0.2, 0.4, 0.6, 0.8],
+  "grid": {
+    "slots": [[-4, -3.5], [-4, 3.5], [-14, -3.5], [-14, 3.5]],
+    "player_slot": 3
+  }
+}

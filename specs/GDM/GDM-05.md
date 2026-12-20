@@ -15,7 +15,7 @@ As a player, a big swipe breaks traction into a slide I can hold and score.
 5. Scoring: points per tick = |β| (deg) × speed (m/s) × dt × combo. Combo +1 every 1.5 s of continuous drift, max ×5. Linked drifts (gap < 0.8 s) keep the combo. Combo breaks on wall hit, or no drift for 2 s; points bank at break.
 6. Wall Kiss (ADDED): drifting within 0.5 m of a wall without touching: +500 × combo.
 7. Payout: drift bonus DD = banked points ÷ 20 (tier-scaled).
-8. Smoke, skid marks and tire squeal start at drift entry.
+8. Smoke, skid marks and tire squeal start at drift entry. Smoke is a capped low-poly particle emitter (data/physics.json → perf.smoke_max); skid marks and squeal are not built yet.
 9. Each category has its own grip/handling curve (CAR-01).
 All constants in data/physics.json.
 

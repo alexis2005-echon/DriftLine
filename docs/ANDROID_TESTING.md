@@ -30,3 +30,13 @@ Project > Export > Add > **Android**.
 
 ## Tweaking on the phone
 JSON in `data/` is packed into the build, so changes need a re-deploy. For fast tuning, edit `data/physics.json` in the editor, then run the desktop build and press RESET (RESET reloads all JSON).
+
+## On-phone tuning panel
+- TUNE (top right) opens sliders: drift grip, normal grip, slip entry angle, steer sensitivity, brake look-ahead, boost fill cost. Changes apply to all cars immediately and survive RETRY (kept in memory).
+- SAVE writes `user://tuning.json` and prints its content on screen. It is layered over `data/*.json` at every start. CLEAR deletes it.
+- To copy it off a debug build: `adb shell run-as <your.package.name> cat files/tuning.json` (the exact folder is shown on screen after SAVE; on Android `user://` is app-private). Then paste the values into `data/physics.json` / `data/surfaces.json`.
+- Export filter must include all data JSON: `data/*.json, data/tracks/*.json` (modes.json and ai.json are new in Phase 2).
+
+## Editor shortcuts
+- Run a mode directly: `godot --path . -- mode=circuit` (or `sprint`, `pursuit`). Add `bot=1` to let the AI drive your car (headless end-to-end checks), `tune=1` to open the tuning panel at start.
+- Keyboard: A/D or arrows steer, Space fires boost.

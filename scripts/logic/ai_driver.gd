@@ -1,0 +1,158 @@
+class_name AIDriver
+extends RefCounted
+## SYS-03 AI driver. Follows a route (racing line), takes a target speed from look-ahead
+## curvature, scaled by tier skill; occasional mistakes; optional rubber-banding; flee mode
+## for Pursuit suspects (shortcut routes, one boost per cooldown). Steering output is fed to
+## the same CarModel as the player, so slides/drifts use the player's physics.
+
+var route: PathSamples
+var routes: Array[PathSamples] = []   # variants a flee driver may pick at each lap start
+var idx := 0
+var steer := 0.0
+var target_speed := 0.0
+var want_boost := false
+var free_boost := false               # suspects: boost is granted, not earned
+
+# skill (tier)
+var speed_scale := 0.85
+var mistake_per_s := 0.03
+var mistake_len_s := 0.5
+var mistake_speed_mult := 1.25
+# driving
+var steer_gain := 1.2
+var look_min := 10.0
+var look_max := 30.0
+var look_speed_s := 0.6
+var brake_look_s := 1.5
+var min_brake_look := 12.0
+var allowance := 0.25
+var straight_kappa := 0.002
+var drift_kappa := 0.03
+var drift_push := 0.5
+var drift_min_speed := 16.0
+var top_speed := 27.0
+# rubber band
+var rubber_enabled := true
+var rubber_range := 80.0
+var rubber_effect := 0.08
+# flee
+var flee := false
+var shortcut_chance := 0.6
+var boost_cooldown_s := 45.0
+var boost_trigger_m := 35.0
+var flee_speed_bonus := 0.0
+
+var rng := RandomNumberGenerator.new()
+var laps := 0
+var _mistake_left := 0.0
+var _boost_cd := 0.0
+var _prev_idx := 0
+var _kick_left := 0.0
+var _kick_cd := 0.0
+var _kick_dir := 0.0
+
+
+func configure(ai_cfg: Dictionary, tier: String, seed_value: int, p_top_speed: float) -> void:
+	var skill: Dictionary = ai_cfg.get("tiers", {}).get(tier, {})
+	var variance := float(ai_cfg.get("skill_variance", 0.0))
+	rng.seed = seed_value
+	speed_scale = float(skill.get("speed_scale", speed_scale)) + rng.randf_range(-variance, variance)
+	mistake_per_s = float(skill.get("mistake_per_s", mistake_per_s))
+	mistake_len_s = float(skill.get("mistake_len_s", mistake_len_s))
+	mistake_speed_mult = float(skill.get("mistake_speed_mult", mistake_speed_mult))
+	var d: Dictionary = ai_cfg.get("driving", {})
+	steer_gain = float(d.get("steer_gain", steer_gain))
+	look_min = float(d.get("look_min_m", look_min))
+	look_max = float(d.get("look_max_m", look_max))
+	look_speed_s = float(d.get("look_speed_s", look_speed_s))
+	brake_look_s = float(d.get("brake_look_s", brake_look_s))
+	min_brake_look = float(d.get("min_brake_look_m", min_brake_look))
+	allowance = float(d.get("allowance", allowance))
+	straight_kappa = float(d.get("straight_kappa", straight_kappa))
+	drift_kappa = float(d.get("drift_kappa", drift_kappa))
+	drift_push = float(d.get("drift_push", drift_push))
+	drift_min_speed = float(d.get("drift_min_speed", drift_min_speed))
+	var rb: Dictionary = ai_cfg.get("rubber_band", {})
+	rubber_enabled = bool(rb.get("enabled", rubber_enabled))
+	rubber_range = float(rb.get("range_m", rubber_range))
+	rubber_effect = float(rb.get("max_effect", rubber_effect))
+	var f: Dictionary = ai_cfg.get("flee", {})
+	shortcut_chance = float(f.get("shortcut_chance", shortcut_chance))
+	boost_cooldown_s = float(f.get("boost_cooldown_s", boost_cooldown_s))
+	boost_trigger_m = float(f.get("boost_trigger_m", boost_trigger_m))
+	flee_speed_bonus = float(f.get("speed_bonus", flee_speed_bonus))
+	top_speed = p_top_speed
+
+
+func set_route(r: PathSamples, pos: Vector2) -> void:
+	route = r
+	idx = route.nearest_index(pos, -1)
+	_prev_idx = idx
+
+
+## Pure helper: min(v_safe, top) * skill scale.
+static func target_speed_for(kappa: float, mu: float, allowance_v: float, top: float, scale: float, g: float = 9.81, straight_k: float = 0.002) -> float:
+	return minf(AutoBrake.v_safe(kappa, mu, allowance_v, g, straight_k), top) * scale
+
+
+## Pure helper: speed multiplier from the gap to the player (+ = this car is ahead).
+static func rubber_mult(gap_m: float, range_m: float, effect: float) -> float:
+	return 1.0 - clampf(gap_m / maxf(range_m, 1.0), -1.0, 1.0) * effect
+
+
+## other_gap_m: for rivals, own progress minus player progress; for suspects, distance to the police.
+func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) -> void:
+	idx = route.nearest_index(model.pos, idx)
+	# Suspects pick a (possibly shortcut) route variant each time they pass the start.
+	if flee and routes.size() > 1 and _prev_idx > route.count * 0.9 and idx < route.count * 0.1:
+		laps += 1
+		var pick := 0
+		if rng.randf() < shortcut_chance:
+			pick = 1 + rng.randi() % (routes.size() - 1)
+		route = routes[pick]
+		idx = route.nearest_index(model.pos, -1)
+	_prev_idx = idx
+
+	var spd := model.speed()
+	var ld := clampf(spd * look_speed_s, look_min, look_max)
+	var ti := route.wrap_i(idx + ceili(ld / route.ds))
+	var to := route.points[ti] - model.pos
+	var err := wrapf(atan2(to.x, -to.y) - model.heading, -PI, PI)
+	var look := maxf(spd * brake_look_s, min_brake_look)
+	var peak := route.peak_curvature_ahead(idx, look, 1)
+	var kappa := absf(peak)
+	# Drift behaviour: a short full-lock kick into tight corners (same physics as the player);
+	# afterwards the pursuit error counter-steers the slide.
+	_kick_cd -= dt
+	if _kick_left <= 0.0 and _kick_cd <= 0.0 and spd > drift_min_speed and not model.drifting:
+		var near := route.peak_curvature_ahead(idx, 14.0, 1)
+		if absf(near) > drift_kappa:
+			_kick_left = 0.35
+			_kick_cd = 3.0
+			_kick_dir = signf(near)
+	if _kick_left > 0.0:
+		_kick_left -= dt
+		steer = _kick_dir * drift_push
+	else:
+		steer = clampf(err * steer_gain, -1.0, 1.0)
+	var scale := speed_scale + (flee_speed_bonus if flee else 0.0)
+	var mult := 1.0
+	if rubber_enabled and not flee:
+		mult = rubber_mult(other_gap_m, rubber_range, rubber_effect)
+	if _mistake_left > 0.0:
+		_mistake_left -= dt
+		mult *= mistake_speed_mult
+	elif rng.randf() < mistake_per_s * dt:
+		_mistake_left = mistake_len_s
+	target_speed = target_speed_for(kappa, mu, allowance, top_speed, scale * mult, g, straight_kappa)
+
+	# Boost: rivals fire a full meter on a straight; suspects fire when the police close in.
+	want_boost = false
+	if flee:
+		free_boost = true
+		_boost_cd -= dt
+		if _boost_cd <= 0.0 and other_gap_m < boost_trigger_m and kappa < 0.01:
+			want_boost = true
+			_boost_cd = boost_cooldown_s
+	elif kappa < 0.005:
+		want_boost = true   # VehicleSim only fires if the meter is actually full (try_fire)

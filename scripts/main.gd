@@ -1,54 +1,43 @@
-extends Node3D
-## Phase 1 vertical slice: test loop + Tsubame + swipe steering + debug overlay.
+extends Node
+## Flow: mode menu -> RaceDirector (Circuit / Sprint / Pursuit) -> results -> retry or menu.
+## Launch a mode directly for testing: godot --path . -- mode=circuit|sprint|pursuit
 
-@export var car_id := "tsubame"
-@export var track_id := "test_oval"
+var _menu: ModeMenu
+var _director: RaceDirector
+var _mode := ""
 
 
 func _ready() -> void:
-	_setup_world()
-
-	var track := Track.new()
-	add_child(track)
-	track.load_from(Config.track_data(track_id))
-
-	var swipe := SwipeInput.new()
-	add_child(swipe)
-
-	var car := CarController.new()
-	add_child(car)
-	car.setup(track, swipe, car_id)
-
-	var cam := CameraRig.new()
-	add_child(cam)
-	cam.target = car
-	cam.apply_config(Config.physics.get("camera", {}))
-
-	var hud := DebugOverlay.new()
-	add_child(hud)
-	hud.car = car
-	hud.swipe = swipe
-	hud.reset_pressed.connect(func() -> void:
-		car.reset_to_start()
-		cam.apply_config(Config.physics.get("camera", {})))
-
-	print("DRIFTLINE: track %d samples, %.0f m, min radius %.1f m" % [track.count, track.length, track.min_radius()])
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("mode="):
+			_start(a.substr(5))
+			return
+	_show_menu()
 
 
-func _setup_world() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.62, 0.78, 0.92)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.75, 0.80, 0.90)
-	env.ambient_light_energy = 0.4
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
+func _clear() -> void:
+	if _menu:
+		_menu.queue_free()
+		_menu = null
+	if _director:
+		_director.queue_free()
+		_director = null
 
-	var sun := DirectionalLight3D.new()
-	sun.light_color = Color(1.0, 0.92, 0.78)
-	sun.light_energy = 0.8
-	sun.shadow_enabled = false  # perf first; one soft shadow light is a later polish step
-	sun.rotation_degrees = Vector3(-55.0, 35.0, 0.0)
-	add_child(sun)
+
+func _show_menu() -> void:
+	_clear()
+	_menu = ModeMenu.new()
+	add_child(_menu)
+	_menu.mode_chosen.connect(_start)
+
+
+func _start(mode_id: String) -> void:
+	_clear()
+	_mode = mode_id
+	Config.reload()   # picks up edited data/*.json (and saved tuning) on every start/retry
+	_director = RaceDirector.new()
+	_director.bot_enabled = OS.get_cmdline_user_args().has("bot=1")
+	add_child(_director)
+	_director.setup(mode_id)
+	_director.request_retry.connect(func() -> void: call_deferred("_start", _mode))
+	_director.request_menu.connect(func() -> void: call_deferred("_show_menu"))

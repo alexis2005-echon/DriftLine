@@ -17,12 +17,18 @@ static func brake_decel(v: float, v_safe_value: float, k_b: float, max_brake: fl
 	return minf(k_b * (v - v_safe_value), max_brake)
 
 
-## Max |kappa| over `count` samples starting at `start`, wrapping (closed track).
-static func max_abs_curvature(kappas: PackedFloat32Array, start: int, count: int) -> float:
+## Max |kappa| over `count` samples starting at `start`. Closed paths wrap, open paths clamp
+## at the ends. dir = +1 looks along the sample order, -1 looks against it.
+static func max_abs_curvature(kappas: PackedFloat32Array, start: int, count: int, closed: bool = true, dir: int = 1) -> float:
 	var n := kappas.size()
 	if n == 0:
 		return 0.0
 	var m := 0.0
 	for i in mini(count, n):
-		m = maxf(m, absf(kappas[(start + i) % n]))
+		var j := start + i * dir
+		if closed:
+			j = posmod(j, n)
+		elif j < 0 or j >= n:
+			break
+		m = maxf(m, absf(kappas[j]))
 	return m

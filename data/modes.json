@@ -1,0 +1,49 @@
+{
+  "_comment": "Phase 2 modes. All payout numbers are PLACEHOLDERS (tier F purse 400 per plan GDM-14 purse chart; XP base F 120). place fractions = [1st, 2nd, 3rd, others] (GDM-07).",
+  "countdown_s": 3.0,
+  "gate_half_m": 14.0,
+  "wrong_way_s": 2.0,
+  "circuit": {
+    "title": "CIRCUIT",
+    "track": "circuit_loop",
+    "tier": "F",
+    "laps": 3,
+    "ai_count": 5,
+    "purse_dd": 400,
+    "place_fractions": [1.0, 0.7, 0.5, 0.3],
+    "xp_tier_base": 120,
+    "xp_place_mult": [1.0, 0.8, 0.6, 0.5],
+    "xp_drift_divisor": 50
+  },
+  "sprint": {
+    "title": "SPRINT",
+    "track": "sprint_run",
+    "tier": "F",
+    "ai_count": 3,
+    "purse_dd": 400,
+    "place_fractions": [1.0, 0.7, 0.5, 0.3],
+    "xp_tier_base": 120,
+    "xp_place_mult": [1.0, 0.8, 0.6, 0.5],
+    "xp_drift_divisor": 50,
+    "missed_cp_penalty_s": 3.0
+  },
+  "pursuit": {
+    "title": "POLICE PURSUIT",
+    "track": "city_block",
+    "tier": "F",
+    "suspects": 1,
+    "time_limit_s": 150.0,
+    "bust_radius_m": 12.0,
+    "escape_radius_m": 40.0,
+    "cone_deg": 40.0,
+    "fill_rate": 0.25,
+    "close_bonus": 1.0,
+    "drain_rate": 0.15,
+    "escape_fill_rate": 0.10,
+    "escape_drain_rate": 0.25,
+    "bounty_dd": 800,
+    "consolation_dd": 100,
+    "xp_bust": 150,
+    "xp_escape": 40
+  }
+}

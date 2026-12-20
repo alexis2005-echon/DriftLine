@@ -10,6 +10,7 @@ var blocked_rects: Array[Rect2] = []
 var touch_origin := Vector2.ZERO
 var touch_pos := Vector2.ZERO
 var touching := false
+var enabled := true
 
 var _finger := -1
 var _release_from := 0.0
@@ -31,6 +32,8 @@ func consume_boost() -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	if not enabled:
+		return
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
 		if t.pressed:
@@ -62,6 +65,9 @@ func _blocked(p: Vector2) -> bool:
 
 ## Called once per physics tick by the car. Returns steer s in [-1, 1].
 func poll(dt: float) -> float:
+	if not enabled:
+		steer = 0.0
+		return 0.0
 	var kb := 0.0
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		kb -= 1.0

@@ -1,126 +1,94 @@
 class_name Track
 extends Node3D
-## Phase 1 placeholder track: closed Catmull-Rom spline sampled at uniform spacing,
-## flat road + checker ground built from vertex-coloured quads (flat shaded, no textures).
-## The same samples drive the auto-brake look-ahead (stand-in for the MAP-02 racing line).
+## Track loaded from data/tracks/*.json: main spline (closed or open), optional branch roads
+## (shortcut alleys), AI route variants, checkpoints, spawn grid, mode tags.
+## Meshes are flat vertex-coloured quads (placeholder art, no textures).
 
 const ROAD_Y := 0.05
 const LINE_Y := 0.08
 
-var points := PackedVector2Array()    # sample positions (x, z)
-var tangents := PackedVector2Array()
-var kappas := PackedFloat32Array()    # signed curvature (1/m) per sample
-var ds := 2.0
+var track_id := ""
+var display_name := ""
 var road_width := 14.0
-var count := 0
-var length := 0.0
+var closed := true
+var modes: Array = []
+var main: PathSamples
+var roads: Array[PathSamples] = []    # main first, then branch roads
+var routes: Array[PathSamples] = []   # AI route variants (main first, then one per branch)
+var checkpoints_s := PackedFloat32Array()
+var grid_slots: Array = []            # [[s_offset, lateral_m], ...]
+var player_slot := 0
 
 
-func load_from(data: Dictionary) -> void:
+func load_from(data: Dictionary, with_meshes: bool = true) -> void:
+	track_id = str(data.get("id", ""))
+	display_name = str(data.get("name", track_id))
 	road_width = float(data.get("road_width", 14.0))
-	build_samples(data.get("control_points", []), float(data.get("sample_spacing_m", 2.0)))
-	_build_meshes()
+	closed = bool(data.get("closed", true))
+	modes = data.get("modes", [])
+	var spacing := float(data.get("sample_spacing_m", 2.0))
+	main = PathSamples.new()
+	main.build(data.get("control_points", []), spacing, closed)
+	roads = [main]
+	routes = [main]
+	for b: Dictionary in data.get("branches", []):
+		var br := PathSamples.new()
+		br.build(b.get("control_points", []), spacing, false)
+		roads.append(br)
+		var route := _make_route(br)
+		if route:
+			routes.append(route)
+	checkpoints_s.clear()
+	for f in data.get("checkpoints", []):
+		checkpoints_s.append(float(f) * main.length)
+	var grid: Dictionary = data.get("grid", {})
+	grid_slots = grid.get("slots", [[0.0, 0.0]])
+	player_slot = int(grid.get("player_slot", 0))
+	if with_meshes:
+		_build_meshes()
 
 
-static func catmull_rom(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, t: float) -> Vector2:
-	var t2 := t * t
-	var t3 := t2 * t
-	return 0.5 * ((2.0 * p1) + (p2 - p0) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (3.0 * p1 - p0 - 3.0 * p2 + p3) * t3)
+func _make_route(branch: PathSamples) -> PathSamples:
+	if not closed:
+		return null
+	var i_from := main.nearest_index(branch.points[0], -1)
+	var i_to := main.nearest_index(branch.points[branch.count - 1], -1)
+	if i_to <= i_from + 2:
+		push_warning("Track %s: branch does not run forward along the loop, skipped" % track_id)
+		return null
+	var pts := PackedVector2Array()
+	for i in range(0, i_from + 1):
+		pts.append(main.points[i])
+	for k in range(1, branch.count - 1):
+		pts.append(branch.points[k])
+	for i in range(i_to, main.count):
+		pts.append(main.points[i])
+	var route := PathSamples.new()
+	route.from_points(pts, true)
+	return route
 
 
-func build_samples(ctrl: Array, spacing: float) -> void:
-	var n := ctrl.size()
-	var cp: Array[Vector2] = []
-	for c: Array in ctrl:
-		cp.append(Vector2(c[0], c[1]))
-	var dense := PackedVector2Array()
-	for j in n:
-		var p0 := cp[(j - 1 + n) % n]
-		var p1 := cp[j]
-		var p2 := cp[(j + 1) % n]
-		var p3 := cp[(j + 2) % n]
-		for k in 40:
-			dense.append(catmull_rom(p0, p1, p2, p3, k / 40.0))
-	var m := dense.size()
-	var cum := PackedFloat32Array()
-	cum.resize(m + 1)
-	for i in m:
-		cum[i + 1] = cum[i] + dense[i].distance_to(dense[(i + 1) % m])
-	length = cum[m]
-	count = maxi(8, roundi(length / spacing))
-	ds = length / count
-	points.resize(count)
-	var seg := 0
-	for k in count:
-		var target := k * ds
-		while seg < m - 1 and cum[seg + 1] < target:
-			seg += 1
-		var seg_len := cum[seg + 1] - cum[seg]
-		var f := (target - cum[seg]) / seg_len if seg_len > 0.0 else 0.0
-		points[k] = dense[seg].lerp(dense[(seg + 1) % m], f)
-	tangents.resize(count)
-	for i in count:
-		tangents[i] = (points[(i + 1) % count] - points[(i - 1 + count) % count]).normalized()
-	kappas.resize(count)
-	for i in count:
-		var a := tangents[(i - 2 + count) % count]
-		var b := tangents[(i + 2) % count]
-		kappas[i] = a.angle_to(b) / (4.0 * ds)
+## Pose of a grid slot: s offset along the main path (negative = behind the start), lateral metres (+ = right).
+func grid_pose(slot: int) -> Dictionary:
+	var sl: Array = grid_slots[clampi(slot, 0, grid_slots.size() - 1)]
+	return pose_at_s(float(sl[0]), float(sl[1]))
 
 
-func min_radius() -> float:
-	var k := 0.0
-	for v in kappas:
-		k = maxf(k, absf(v))
-	return INF if k <= 0.0 else 1.0 / k
+func pose_at_s(s: float, lateral: float = 0.0) -> Dictionary:
+	var h := main.heading_at_s(s)
+	var right := Vector2(cos(h), sin(h))
+	return {"pos": main.pos_at_s(s) + right * lateral, "heading": h}
 
 
 func start_pose() -> Dictionary:
-	var t := tangents[0]
-	return {"pos": points[0], "heading": atan2(t.x, -t.y)}
-
-
-func nearest_index(p: Vector2, hint: int = -1, window: int = 40) -> int:
-	if hint < 0:
-		return _nearest_full(p)
-	var best := hint
-	var bd := INF
-	for o in range(-window, window + 1):
-		var i := posmod(hint + o, count)
-		var d := points[i].distance_squared_to(p)
-		if d < bd:
-			bd = d
-			best = i
-	if bd > 3600.0:
-		return _nearest_full(p)
-	return best
-
-
-func _nearest_full(p: Vector2) -> int:
-	var best := 0
-	var bd := INF
-	for i in count:
-		var d := points[i].distance_squared_to(p)
-		if d < bd:
-			bd = d
-			best = i
-	return best
-
-
-func lateral_distance(p: Vector2, idx: int) -> float:
-	return points[idx].distance_to(p)
-
-
-func max_abs_curvature_ahead(idx: int, distance: float) -> float:
-	return AutoBrake.max_abs_curvature(kappas, idx, ceili(distance / ds) + 1)
+	return pose_at_s(0.0)
 
 
 # --- mesh -------------------------------------------------------------------
 
-func _pt(i: int, off: float, y: float) -> Vector3:
-	var t := tangents[i]
-	var n := Vector2(-t.y, t.x)
-	var p := points[i] + n * off
+func _pt(path: PathSamples, i: int, off: float, y: float) -> Vector3:
+	var t := path.tangents[i]
+	var p := path.points[i] + Vector2(-t.y, t.x) * off
 	return Vector3(p.x, y, p.y)
 
 
@@ -131,12 +99,22 @@ func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col:
 		st.add_vertex(v)
 
 
-func _strip(st: SurfaceTool, off_a: float, off_b: float, y: float, col: Color, dash: bool) -> void:
-	for i in count:
+func _strip(st: SurfaceTool, path: PathSamples, off_a: float, off_b: float, y: float, col: Color, dash: bool) -> void:
+	var edges := path.count if path.closed else path.count - 1
+	for i in edges:
 		if dash and (i / 3) % 2 == 1:
 			continue
-		var j := (i + 1) % count
-		_quad(st, _pt(i, off_a, y), _pt(i, off_b, y), _pt(j, off_a, y), _pt(j, off_b, y), col)
+		var j := path.wrap_i(i + 1)
+		_quad(st, _pt(path, i, off_a, y), _pt(path, i, off_b, y), _pt(path, j, off_a, y), _pt(path, j, off_b, y), col)
+
+
+func _bar(st: SurfaceTool, path: PathSamples, s: float, samples: int, col: Color) -> void:
+	var hw := road_width * 0.5
+	var i0 := path.index_at_s(s)
+	var i1 := path.wrap_i(i0 + samples)
+	if i1 == i0:
+		i0 = maxi(i0 - samples, 0)
+	_quad(st, _pt(path, i0, -hw, LINE_Y + 0.01), _pt(path, i0, hw, LINE_Y + 0.01), _pt(path, i1, -hw, LINE_Y + 0.01), _pt(path, i1, hw, LINE_Y + 0.01), col)
 
 
 func _material() -> StandardMaterial3D:
@@ -151,12 +129,20 @@ func _build_meshes() -> void:
 	var hw := road_width * 0.5
 	var road := SurfaceTool.new()
 	road.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_strip(road, -hw, hw, ROAD_Y, Color(0.20, 0.21, 0.24), false)
-	_strip(road, hw - 0.9, hw - 0.5, LINE_Y, Color(0.92, 0.92, 0.88), false)
-	_strip(road, -hw + 0.5, -hw + 0.9, LINE_Y, Color(0.92, 0.92, 0.88), false)
-	_strip(road, -0.15, 0.15, LINE_Y, Color(0.95, 0.80, 0.25), true)
-	# start line across the road at sample 0..1
-	_quad(road, _pt(0, -hw, LINE_Y), _pt(0, hw, LINE_Y), _pt(1, -hw, LINE_Y), _pt(1, hw, LINE_Y), Color(1, 1, 1))
+	var lift := 0.0
+	for path in roads:
+		_strip(road, path, -hw, hw, ROAD_Y + lift, Color(0.20, 0.21, 0.24), false)
+		_strip(road, path, hw - 0.9, hw - 0.5, LINE_Y + lift, Color(0.92, 0.92, 0.88), false)
+		_strip(road, path, -hw + 0.5, -hw + 0.9, LINE_Y + lift, Color(0.92, 0.92, 0.88), false)
+		_strip(road, path, -0.15, 0.15, LINE_Y + lift, Color(0.95, 0.80, 0.25), true)
+		lift += 0.01
+	for s in checkpoints_s:
+		_bar(road, main, s, 1, Color(0.25, 0.85, 0.95))
+	if closed:
+		_bar(road, main, 0.0, 2, Color(1, 1, 1))
+	else:
+		_bar(road, main, 0.0, 3, Color(0.25, 0.9, 0.35))             # A pad
+		_bar(road, main, main.length - 6.0, 3, Color(0.95, 0.35, 0.7))  # B pad
 	var road_mi := MeshInstance3D.new()
 	road_mi.mesh = road.commit()
 	road_mi.material_override = _material()
@@ -164,13 +150,15 @@ func _build_meshes() -> void:
 
 	var ground := SurfaceTool.new()
 	ground.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var cell := 30.0
-	var half := 24
-	for gx in range(-half, half):
-		for gz in range(-half, half):
+	var cell := 40.0
+	var area := main.bounds.grow(360.0)
+	var nx := ceili(area.size.x / cell)
+	var nz := ceili(area.size.y / cell)
+	for gx in nx:
+		for gz in nz:
 			var col := Color(0.38, 0.56, 0.31) if (gx + gz) % 2 == 0 else Color(0.34, 0.51, 0.28)
-			var x0 := gx * cell + 40.0
-			var z0 := gz * cell + 120.0
+			var x0 := area.position.x + gx * cell
+			var z0 := area.position.y + gz * cell
 			_quad(ground, Vector3(x0, 0, z0), Vector3(x0 + cell, 0, z0), Vector3(x0, 0, z0 + cell), Vector3(x0 + cell, 0, z0 + cell), col)
 	var ground_mi := MeshInstance3D.new()
 	ground_mi.mesh = ground.commit()

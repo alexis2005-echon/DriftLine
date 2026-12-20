@@ -1,0 +1,30 @@
+{
+  "_comment": "Placeholder city-block loop for Police Pursuit. Branches are shortcut alleys: first and last control point coincide with main-loop control points; AI suspects may take them. Grid: slot 0 = police (behind), slot 1 = suspect (ahead).",
+  "id": "city_block",
+  "name": "City Block",
+  "modes": ["pursuit"],
+  "closed": true,
+  "road_width": 14.0,
+  "sample_spacing_m": 2.0,
+  "control_points": [
+    [60, 0], [100, 0], [140, 0], [180, 0], [220, 0], [260, 0], [300, 0], [325, 0],
+    [349.7, 10.3], [360, 35],
+    [360, 75], [360, 125], [360, 170], [360, 205],
+    [349.7, 229.7], [325, 240],
+    [300, 240], [260, 240], [220, 240], [180, 240], [140, 240], [100, 240], [60, 240], [35, 240],
+    [10.3, 229.7], [0, 205],
+    [0, 165], [0, 125], [0, 85], [0, 50],
+    [10.3, 10.3], [35, 0]
+  ],
+  "branches": [
+    { "name": "cross alley",
+      "control_points": [[140, 0], [165, 3], [180, 22], [180, 60], [180, 110], [180, 160], [180, 195], [176, 224], [158, 237], [140, 240]] },
+    { "name": "diagonal alley",
+      "control_points": [[220, 0], [255, 6], [300, 35], [335, 90], [352, 135], [360, 170]] }
+  ],
+  "checkpoints": [],
+  "grid": {
+    "slots": [[-12, 0], [28, 0]],
+    "player_slot": 0
+  }
+}

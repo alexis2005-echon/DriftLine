@@ -1,0 +1,28 @@
+{
+  "_comment": "SYS-03 AI tuning. speed_scale multiplies the curvature-based target speed. mistake_*: chance per second of carrying extra speed for a short time. rubber_band.enabled=false turns catch-up off. seed fixes the rival random streams.",
+  "seed": 20261220,
+  "skill_variance": 0.03,
+  "tiers": {
+    "F": { "speed_scale": 0.80, "mistake_per_s": 0.03, "mistake_len_s": 0.5, "mistake_speed_mult": 1.25 },
+    "D": { "speed_scale": 0.85, "mistake_per_s": 0.025, "mistake_len_s": 0.5, "mistake_speed_mult": 1.22 },
+    "C": { "speed_scale": 0.89, "mistake_per_s": 0.02, "mistake_len_s": 0.45, "mistake_speed_mult": 1.2 },
+    "B": { "speed_scale": 0.93, "mistake_per_s": 0.015, "mistake_len_s": 0.4, "mistake_speed_mult": 1.18 },
+    "A": { "speed_scale": 0.96, "mistake_per_s": 0.01, "mistake_len_s": 0.35, "mistake_speed_mult": 1.15 },
+    "S": { "speed_scale": 0.99, "mistake_per_s": 0.005, "mistake_len_s": 0.3, "mistake_speed_mult": 1.1 }
+  },
+  "driving": {
+    "steer_gain": 1.2,
+    "look_min_m": 10.0,
+    "look_max_m": 30.0,
+    "look_speed_s": 0.6,
+    "brake_look_s": 1.5,
+    "min_brake_look_m": 12.0,
+    "allowance": 0.25,
+    "straight_kappa": 0.002,
+    "drift_kappa": 0.025,
+    "drift_push": 1.0,
+    "drift_min_speed": 12.0
+  },
+  "rubber_band": { "enabled": true, "range_m": 80.0, "max_effect": 0.08 },
+  "flee": { "shortcut_chance": 0.6, "boost_cooldown_s": 45.0, "boost_trigger_m": 35.0, "speed_bonus": 0.08 }
+}

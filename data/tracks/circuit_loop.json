@@ -1,0 +1,19 @@
+{
+  "_comment": "Placeholder lap circuit (stand-in for MAP-02). Control points are x,z metres. closed=true: s=0 (first point) is the start/finish line. checkpoints are fractions of the loop length. grid slots are [s_offset_m (negative = behind the line), lateral_m (+ = right)].",
+  "id": "circuit_loop",
+  "name": "Circuit Loop",
+  "modes": ["circuit"],
+  "closed": true,
+  "road_width": 14.0,
+  "sample_spacing_m": 2.0,
+  "control_points": [
+    [-130, 0], [-10, 0], [110, 0], [190, 15], [225, 70],
+    [220, 125], [175, 155], [120, 140], [85, 170], [60, 225],
+    [0, 255], [-80, 235], [-140, 180], [-185, 110], [-175, 40]
+  ],
+  "checkpoints": [0.2, 0.4, 0.6, 0.8],
+  "grid": {
+    "slots": [[-6, -3.5], [-6, 3.5], [-16, -3.5], [-16, 3.5], [-26, -3.5], [-26, 3.5]],
+    "player_slot": 4
+  }
+}

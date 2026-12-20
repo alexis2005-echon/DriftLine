@@ -1,12 +1,19 @@
 extends Node
-## Autoload "Config". Loads data/*.json. Call reload() to pick up edits.
+## Autoload "Config". Loads data/*.json, then layers user://tuning.json (saved from the
+## on-screen tuning panel) on top. reload() re-reads everything.
+
+const TUNING_PATH := "user://tuning.json"
 
 var physics: Dictionary = {}
 var surfaces: Dictionary = {}
 var cars: Dictionary = {}
+var ai: Dictionary = {}
+var modes: Dictionary = {}
+var overrides: Dictionary = {}   # {"physics": {...}, "surfaces": {...}} partial, nested like the files
 
 
 func _ready() -> void:
+	overrides = _read_tuning()
 	reload()
 
 
@@ -14,6 +21,10 @@ func reload() -> void:
 	physics = JsonData.load_file("res://data/physics.json")
 	surfaces = JsonData.load_file("res://data/surfaces.json")
 	cars = JsonData.load_file("res://data/cars.json")
+	ai = JsonData.load_file("res://data/ai.json")
+	modes = JsonData.load_file("res://data/modes.json")
+	_merge(physics, overrides.get("physics", {}))
+	_merge(surfaces, overrides.get("surfaces", {}))
 
 
 func car(id: String) -> Dictionary:
@@ -26,3 +37,62 @@ func car(id: String) -> Dictionary:
 
 func track_data(id: String) -> Dictionary:
 	return JsonData.load_file("res://data/tracks/%s.json" % id)
+
+
+## Live edit from the tuning panel: file is "physics" or "surfaces"; path e.g. ["drift", "grip_drift"].
+func set_value(file: String, path: Array, value: float) -> void:
+	var live: Dictionary = physics if file == "physics" else surfaces
+	_set_path(live, path, value)
+	_set_path(overrides.get_or_add(file, {}), path, value)
+
+
+func get_value(file: String, path: Array, default_value: float = 0.0) -> float:
+	var node: Variant = physics if file == "physics" else surfaces
+	for k in path:
+		if typeof(node) != TYPE_DICTIONARY or not (node as Dictionary).has(k):
+			return default_value
+		node = (node as Dictionary)[k]
+	return float(node)
+
+
+## Writes the overrides to user://tuning.json and returns the file text (for on-screen display).
+func save_tuning() -> String:
+	var text := JSON.stringify(overrides, "  ")
+	var f := FileAccess.open(TUNING_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(text)
+	else:
+		push_error("Config: cannot write %s" % TUNING_PATH)
+	return text
+
+
+func clear_tuning() -> void:
+	overrides = {}
+	if FileAccess.file_exists(TUNING_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TUNING_PATH))
+	reload()
+
+
+func tuning_path() -> String:
+	return ProjectSettings.globalize_path(TUNING_PATH)
+
+
+func _read_tuning() -> Dictionary:
+	if not FileAccess.file_exists(TUNING_PATH):
+		return {}
+	return JsonData.load_file(TUNING_PATH)
+
+
+static func _set_path(d: Dictionary, path: Array, value: Variant) -> void:
+	var node := d
+	for i in path.size() - 1:
+		node = node.get_or_add(path[i], {})
+	node[path[path.size() - 1]] = value
+
+
+static func _merge(base: Dictionary, over: Dictionary) -> void:
+	for k in over:
+		if typeof(over[k]) == TYPE_DICTIONARY and typeof(base.get(k)) == TYPE_DICTIONARY:
+			_merge(base[k], over[k])
+		else:
+			base[k] = over[k]
