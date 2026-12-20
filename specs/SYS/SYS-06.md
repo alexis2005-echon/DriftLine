@@ -1,7 +1,7 @@
 ---
 id: SYS-06
 title: Telemetry & Remote Config
-status: Ready
+status: Built
 depends_on: [SYS-01, SYS-02]
 ---
 ## Story

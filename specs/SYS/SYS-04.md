@@ -1,7 +1,7 @@
 ---
 id: SYS-04
 title: Onboarding (FTUE)
-status: Ready
+status: Built
 depends_on: [GDM-03, GDM-04, GDM-05, GDM-06, SYS-01]
 ---
 ## Story

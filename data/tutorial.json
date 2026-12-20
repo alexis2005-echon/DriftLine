@@ -1,0 +1,20 @@
+{
+  "_comment": "SYS-04 guided first race on the starter car. A step ends when its condition is met or its timeout passes (so the tutorial can never stall). est_s = nominal time for a new player; timeout_s = hard cap. The sum of the timeouts plus the countdown stays under 180 s (tested).",
+  "track": "circuit_loop",
+  "car_id": 1,
+  "reward": { "dd": 500, "parts_package": 1 },
+  "steps": [
+    { "id": "steer", "cond": "steer_both", "est_s": 12, "timeout_s": 15,
+      "text": "Swipe left and right to steer. The car drives and brakes itself." },
+    { "id": "drift", "cond": "drift_time", "need": 1.5, "est_s": 18, "timeout_s": 25,
+      "text": "A SHORT swipe holds your line. A BIG swipe throws the tail out: swipe wide and hold it to drift!" },
+    { "id": "combo", "cond": "combo", "need": 2, "est_s": 20, "timeout_s": 30,
+      "text": "Keep the slide going to build a COMBO. Drift points fill your boost." },
+    { "id": "brake", "cond": "braked", "est_s": 15, "timeout_s": 20,
+      "text": "See AUTO-BRAKE? The car slows itself for tight corners. Just steer." },
+    { "id": "boost", "cond": "boost", "est_s": 15, "timeout_s": 20,
+      "text": "Your BOOST is full. Tap with TWO FINGERS to fire it on a straight!" },
+    { "id": "finish", "cond": "lap", "est_s": 45, "timeout_s": 60,
+      "text": "Finish the lap to claim your reward." }
+  ]
+}

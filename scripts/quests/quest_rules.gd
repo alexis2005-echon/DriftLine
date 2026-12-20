@@ -11,4 +11,5 @@ static func create(mode: String) -> QuestRule:
 		"drift_king_zones": return DriftKingZones.new()
 		"neon_night_run": return NeonNightRun.new()
 		"truck_drift": return TruckDrift.new()
+		"tutorial": return TutorialRule.new()
 	return null

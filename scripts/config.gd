@@ -14,6 +14,7 @@ var roulette: Dictionary = {}
 var style: Dictionary = {}
 var access: Dictionary = {}
 var settings: Dictionary = {}
+var tutorial: Dictionary = {}
 signal reloaded
 var quests: Dictionary = {}
 var kits: Array = []              # data/kits.json kit dictionaries
@@ -43,6 +44,7 @@ func reload() -> void:
 	style = JsonData.load_file("res://data/style.json")
 	access = JsonData.load_file("res://data/access.json")
 	settings = JsonData.load_file("res://data/settings.json")
+	tutorial = JsonData.load_file("res://data/tutorial.json")
 	quests = JsonData.load_file("res://data/quests.json")
 	kits = JsonData.load_file("res://data/kits.json").get("kits", [])
 	kits_by_id.clear()

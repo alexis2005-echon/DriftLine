@@ -46,3 +46,19 @@ static func hint_text(step: String) -> String:
 		"earn": return "Race an event to earn Drift Dollars for your next car."
 		"buy_car": return "You can afford a new car. Open the GARAGE and buy one."
 	return ""
+
+
+## Finishing or skipping the tutorial: sets the flag (never shown again) and pays the reward once, finish only.
+static func complete_tutorial(p: Profile, cfg: Dictionary, skipped: bool) -> Dictionary:
+	if p.tutorial_done:
+		return {"granted": false, "dd": 0, "packages": 0}
+	p.tutorial_done = true
+	p.tutorial_skipped = skipped
+	if skipped:
+		return {"granted": false, "dd": 0, "packages": 0}
+	var rw: Dictionary = cfg.reward
+	var dd := int(rw.get("dd", 0))
+	var pk := int(rw.get("parts_package", 0))
+	p.wallet.grant(dd, 0, "tutorial reward")
+	p.parts_packages += pk
+	return {"granted": true, "dd": dd, "packages": pk}

@@ -49,6 +49,9 @@ func _ready() -> void:
 		if a.begins_with("quest="):
 			_start_quest(a.substr(6))
 			return
+		if a == "tutorial=1":
+			_start_tutorial()
+			return
 	if args.has("quests=1"):
 		_show_quests()
 	elif args.has("shop=1"):
@@ -59,6 +62,8 @@ func _ready() -> void:
 		_show_events()
 	elif args.has("settings=1"):
 		_show_settings()
+	elif not GameState.profile.tutorial_done and args.is_empty():
+		_start_tutorial()   # first launch: the guided first race (skippable)
 	else:
 		_show_menu()
 
@@ -119,7 +124,7 @@ func _show_menu() -> void:
 	_menu.shop.connect(func() -> void: _go(_show_shop))
 	_menu.quests.connect(func() -> void: _go(_show_quests))
 	_menu.settings.connect(func() -> void: _go(_show_settings))
-	_menu.tutorial.connect(func() -> void: _go(func() -> void: _start("tutorial", -1)))
+	_menu.tutorial.connect(func() -> void: _go(_start_tutorial))
 
 
 func _show_events() -> void:
@@ -201,4 +206,19 @@ func _start_quest(quest_id: String) -> void:
 	add_child(_director)
 	_director.setup("quest", -1, Quests.by_id(Config.quests, quest_id))
 	_director.request_retry.connect(func() -> void: call_deferred("_start_quest", _quest_id))
+	_director.request_menu.connect(func() -> void: call_deferred("_after_drive"))
+
+
+func _start_tutorial() -> void:
+	_clear()
+	_screen = "race"
+	_mode = "tutorial"
+	Config.reload()
+	_director = RaceDirector.new()
+	_director.bot_enabled = OS.get_cmdline_user_args().has("bot=1")
+	add_child(_director)
+	var t: Dictionary = Config.tutorial
+	_director.setup("quest", -1, {"id": "tutorial", "title": "Tutorial", "mode": "tutorial", "vehicle": "starter", "track": t.track,
+		"params": {"steps": t.steps, "time_limit_s": 300.0}})
+	_director.request_retry.connect(func() -> void: call_deferred("_start_tutorial"))
 	_director.request_menu.connect(func() -> void: call_deferred("_after_drive"))

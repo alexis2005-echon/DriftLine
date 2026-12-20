@@ -46,6 +46,7 @@ func buy(car_id: int, cur: String) -> Dictionary:
 	var r := Economy.buy(profile, Config.car(car_id), cur, Config.economy)
 	if r.ok:
 		save()
+		Telemetry.event("purchase", {"kind": "car", "id": car_id, "cur": cur})
 	return r
 
 
@@ -81,6 +82,7 @@ func shop_buy(car_id: int, slot: String, tier: String, cur: String) -> Dictionar
 	var r := PartsShop.buy_and_install(profile, Config.car(car_id), slot, tier, cur, Config.parts)
 	if r.ok:
 		save()
+		Telemetry.event("purchase", {"kind": "part", "slot": slot, "tier": tier, "cur": cur})
 	return r
 
 
@@ -108,6 +110,7 @@ func spin() -> Dictionary:
 	var r := Roulette.spin(profile, Config.roulette, Config.parts, Config.tiers, _rng(), active_car().tier)
 	if r.ok:
 		save()
+		Telemetry.event("roulette_spin", {"n": 1, "outcome": r.results[0].id, "pity": profile.pity})
 	return r
 
 
@@ -115,6 +118,7 @@ func spin_ten() -> Dictionary:
 	var r := Roulette.spin_ten(profile, Config.roulette, Config.parts, Config.tiers, _rng(), active_car().tier)
 	if r.ok:
 		save()
+		Telemetry.event("roulette_spin", {"n": 10, "pity": profile.pity})
 	return r
 
 
@@ -149,6 +153,7 @@ func buy_kit(kit_id: String, cur: String) -> Dictionary:
 	var r := KitShop.buy(profile, Config.kits_by_id[kit_id], active_car_tier_for_kits(), cur, Config.style, Config.tiers)
 	if r.ok:
 		save()
+		Telemetry.event("purchase", {"kind": "kit", "id": kit_id, "cur": cur})
 	return r
 
 
@@ -183,5 +188,13 @@ func complete_quest(q: Dictionary, success: bool, medal: String, bonus_dd: int) 
 	var r := Quests.complete(profile, q, success, medal, Config.quests, Config.kits, _rng())
 	if bonus_dd > 0:
 		profile.wallet.add("dd", bonus_dd, "quest tips")
+	save()
+	return r
+
+
+# --- Phase 9: onboarding ---------------------------------------------------------------
+
+func complete_tutorial(skipped: bool) -> Dictionary:
+	var r := Ftue.complete_tutorial(profile, Config.tutorial, skipped)
 	save()
 	return r

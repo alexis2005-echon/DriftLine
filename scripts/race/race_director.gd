@@ -40,6 +40,8 @@ var _last_count := -1
 var _slot_s: Array[float] = []
 var _perf_printed := false
 var _pause_menu: PauseMenu
+var _slow_t := 0.0
+var _stuck_logged := false
 var _free := false          # test drive: free driving, no rivals, no results
 var _tier := "F"
 var _quest: Dictionary = {}     # GDM-10 side quest being played (empty = normal event)
@@ -61,7 +63,9 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}) -> void
 		_duel = str(p_quest.mode) == "tier_king_duel"
 		_scripted = not _duel
 		_night = bool(p_quest.get("night", false))
-		if str(p_quest.vehicle) != "active":
+		if str(p_quest.vehicle) == "starter":
+			car_id = int(Config.economy.get("starter_car_id", 1))
+		elif str(p_quest.vehicle) != "active":
 			car_id = Config.special_by_key(str(p_quest.vehicle)).id
 		mode_id = "circuit" if _duel else "quest"
 	_tier = str(_quest.tier) if _duel else Config.car(car_id).tier
@@ -141,6 +145,8 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}) -> void
 	if _scripted:
 		_rule = QuestRules.create(str(_quest.mode))
 		_rule.setup(self, _quest)
+		if _rule is TutorialRule:
+			hud.skip_pressed.connect((_rule as TutorialRule).skip)
 	_begin_countdown()
 	print("DRIFTLINE %s: track %s %.0f m, %d cars" % [mode_id, track.track_id, track.main.length, rivals.size() + 1])
 
@@ -235,6 +241,7 @@ func _physics_process(dt: float) -> void:
 				for c in rivals:
 					c.frozen = false
 				hud.banner("GO!", 0.8)
+				Telemetry.event("race_start", {"mode": mode_id, "track": track.track_id, "car": player.car_id, "tier": _tier, "quest": str(_quest.get("id", ""))})
 		State.RACING:
 			_tick_racing(dt)
 
@@ -244,6 +251,15 @@ func _tick_racing(dt: float) -> void:
 		_perf_printed = true
 		print("PERF: %d draw calls, %d primitives, %d objects" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)])
 	race_time += dt
+	if not bot_enabled:   # SYS-06: log a stuck event once per episode (under 2 m/s for 5 s)
+		if player.model.speed() < 2.0:
+			_slow_t += dt
+			if _slow_t >= 5.0 and not _stuck_logged:
+				_stuck_logged = true
+				Telemetry.event("stuck", {"mode": mode_id, "track": track.track_id, "pos": [snappedf(player.model.pos.x, 0.1), snappedf(player.model.pos.y, 0.1)]})
+		else:
+			_slow_t = 0.0
+			_stuck_logged = false
 	if bot_enabled:
 		player.tick_ai(0.0, dt)
 	else:
@@ -452,6 +468,7 @@ func _show_results(title: String, lines: Array[String]) -> void:
 	swipe.enabled = false
 	hud.show_hint("")
 	print("RESULT: %s | %s" % [title, " | ".join(lines)])
+	Telemetry.event("race_finish", {"mode": mode_id, "track": track.track_id, "result": title, "time": snappedf(race_time, 0.1), "quest": str(_quest.get("id", ""))})
 	var r := ResultsScreen.new()
 	add_child(r)
 	r.show_results(title, lines)
@@ -511,6 +528,9 @@ func add_cone(pos: Vector2) -> MeshInstance3D:
 
 ## Pays the quest through GameState (autosave). Bots never touch the save.
 func _finish_quest(success: bool, medal: String, extra: Array[String], bonus_dd: int) -> void:
+	if str(_quest.id) == "tutorial":
+		_finish_tutorial()
+		return
 	state = State.FINISHED
 	var out := {"first": false, "dd": 0, "gold": 0, "items": []}
 	if success:
@@ -573,3 +593,26 @@ func _on_pref_changed(key: String) -> void:
 func _exit_tree() -> void:
 	if Prefs.changed.is_connected(_on_pref_changed):
 		Prefs.changed.disconnect(_on_pref_changed)
+
+
+func _finish_tutorial() -> void:
+	state = State.FINISHED
+	var skipped := (_rule as TutorialRule).skipped
+	var r: Dictionary
+	if bot_enabled:
+		r = Ftue.complete_tutorial(Profile.new_game(1), Config.tutorial, skipped)   # bot runs never touch the save
+	else:
+		r = GameState.complete_tutorial(skipped)
+	var lines: Array[String] = []
+	if skipped:
+		lines.append("You skipped the tutorial.")
+		lines.append("Every event is open to you.")
+	else:
+		lines.append("You can steer, drift, boost and trust the auto-brake.")
+		lines.append("")
+		if r.granted:
+			lines.append("REWARD: +%d Drift Dollars" % r.dd)
+			lines.append("REWARD: %d Parts Package" % r.packages)
+		lines.append("")
+		lines.append("Next: open the SHOP and install your first upgrade.")
+	_show_results("TUTORIAL SKIPPED" if skipped else "TUTORIAL COMPLETE", lines)
