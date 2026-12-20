@@ -51,3 +51,11 @@ JSON in `data/` is packed into the build, so changes need a re-deploy. For fast 
 - Headless checks added: `tests/sim/roulette_sim.gd` (100k spins), `tests/validate/validate_roster.gd`.
 - Quest board: `godot --path . -- quests=1`; run one quest: `-- quest=q_delivery_1`; shop: `-- shop=1`.
 - The Phase 7 map importer is not built (map pack missing); `data/maps/driftline_map_pack/` should hold the pack when you add it.
+
+## Phase 9 notes
+- Placeholder audio is generated: `python tools/gen_audio.py` (numpy + wave only) writes `assets/audio/*.wav`. To use real audio, drop `<name>.ogg` into `assets/audio/` with the same file name (e.g. `engine_loop.ogg`); ogg wins over wav, no code change.
+- Settings are in the SETTINGS screen and saved with the game. The developer overlay (FPS, tuning panel) is off by default: Settings > Developer overlay, or Pause > DEV TOOLS.
+- Telemetry is local only and off until the player ticks the consent box; the file is `user://telemetry.log` (rotating). The Phase 10 backend plugs in at `TelemetryLog.remote_sink`.
+- Dev launch args: `-- tutorial=1`, `-- events=1`, `-- settings=1`, `-- dev=1`, `-- quality=low|medium|high` (with `bot=1`).
+- Android back button: menu = quit, race = pause menu, other screens = back to the menu.
+- The export filter must also include the audio: add `assets/audio/*` to the non-resource filter only if you ship ogg files Godot does not import (wav/ogg imported normally need nothing).

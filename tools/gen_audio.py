@@ -1,0 +1,207 @@
+"""Generates DRIFTLINE's placeholder sounds into assets/audio/*.wav (numpy + wave only, no other dependencies).
+Everything is synthesised here: no third-party or copyrighted audio. The game looks sounds up by file name
+(ogg first, then wav), so final audio can be dropped in under the same names without code changes.
+
+Run:  python tools/gen_audio.py
+"""
+import os
+import wave
+
+import numpy as np
+
+SR = 22050
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "audio")
+RNG = np.random.default_rng(20261220)
+
+
+def t(seconds):
+    return np.arange(int(SR * seconds)) / SR
+
+
+def save(name, x, peak=0.8):
+    x = np.asarray(x, dtype=np.float64)
+    m = np.max(np.abs(x))
+    if m > 0:
+        x = x / m * peak
+    pcm = (np.clip(x, -1, 1) * 32767).astype(np.int16)
+    with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(pcm.tobytes())
+    print("wrote %-16s %5.2f s  %4d KB" % (name + ".wav", len(x) / SR, len(pcm) * 2 // 1024))
+
+
+def env(n, attack=0.005, release=0.05):
+    e = np.ones(n)
+    a = max(1, int(SR * attack))
+    r = max(1, int(SR * release))
+    e[:a] = np.linspace(0, 1, a)
+    e[-r:] = np.minimum(e[-r:], np.linspace(1, 0, r))
+    return e
+
+
+def tone(freq, dur, decay=8.0, kind="sine"):
+    x = t(dur)
+    ph = 2 * np.pi * freq * x
+    w = np.sin(ph) if kind == "sine" else (2 * ((freq * x) % 1.0) - 1)
+    return w * np.exp(-decay * x) * env(len(x), 0.002, 0.01)
+
+
+def lowpass_noise(n, cutoff_start, cutoff_end):
+    noise = RNG.standard_normal(n)
+    spec = np.fft.rfft(noise)
+    freqs = np.fft.rfftfreq(n, 1 / SR)
+    cut = np.linspace(cutoff_start, cutoff_end, len(freqs))
+    spec *= 1.0 / (1.0 + (freqs / np.maximum(cut, 1.0)) ** 4)
+    return np.fft.irfft(spec, n)
+
+
+def bandpass_noise(n, lo, hi):
+    noise = RNG.standard_normal(n)
+    spec = np.fft.rfft(noise)
+    freqs = np.fft.rfftfreq(n, 1 / SR)
+    spec[(freqs < lo) | (freqs > hi)] = 0
+    return np.fft.irfft(spec, n)
+
+
+# --- loops -------------------------------------------------------------------------
+
+def engine_loop():
+    # 1.0 s, 70 Hz fundamental = exactly 70 cycles, so the loop is seamless. Pitch is changed at run time.
+    x = t(1.0)
+    f0 = 70.0
+    y = np.zeros_like(x)
+    for k in range(1, 10):
+        y += np.sin(2 * np.pi * f0 * k * x + 0.3 * k) / k ** 1.1
+    y *= 0.75 + 0.25 * np.sin(2 * np.pi * 35.0 * x)       # firing pulses (35 whole cycles)
+    y += 0.05 * np.sin(2 * np.pi * 140.0 * x * 1.5)
+    save("engine_loop", y, 0.7)
+
+
+def skid_loop():
+    n = SR
+    base = bandpass_noise(n + SR // 4, 1500, 5200)
+    fade = SR // 4
+    # crossfade the tail into the head so the loop has no click
+    out = base[:n].copy()
+    out[:fade] = out[:fade] * np.linspace(0, 1, fade) + base[n:n + fade] * np.linspace(1, 0, fade)
+    out *= 0.8 + 0.2 * np.sin(2 * np.pi * 11.0 * t(1.0))
+    save("skid_loop", out, 0.6)
+
+
+# --- one-shots -----------------------------------------------------------------------
+
+def boost():
+    n = int(SR * 0.9)
+    x = t(0.9)
+    wind = lowpass_noise(n, 300, 6000) * np.linspace(0.2, 1.0, n) ** 1.5
+    sweep = np.sin(2 * np.pi * np.cumsum(np.linspace(180, 900, n)) / SR) * 0.4
+    save("boost", (wind + sweep) * np.exp(-1.8 * x) * env(n, 0.03, 0.2), 0.8)
+
+
+def ui_click():
+    save("ui_click", tone(1900, 0.06, 55) + 0.4 * tone(950, 0.06, 55), 0.6)
+
+
+def ui_confirm():
+    save("ui_confirm", np.concatenate([tone(660, 0.09, 12), tone(990, 0.14, 10)]), 0.65)
+
+
+def ui_back():
+    save("ui_back", np.concatenate([tone(880, 0.07, 14), tone(587, 0.12, 11)]), 0.6)
+
+
+def coin():
+    a = tone(1320, 0.07, 6, "sine")
+    b = tone(1760, 0.3, 7, "sine")
+    save("coin", np.concatenate([a, b]), 0.65)
+
+
+def finish():
+    notes = [523.25, 659.25, 783.99, 1046.5]
+    x = np.concatenate([tone(f, 0.16, 5) for f in notes] + [tone(1046.5, 0.5, 3.5) + 0.5 * tone(1318.5, 0.5, 3.5)])
+    save("finish", x, 0.7)
+
+
+def roulette_tick():
+    save("roulette_tick", tone(1100, 0.035, 90, "saw") * 0.5 + tone(550, 0.035, 90), 0.6)
+
+
+def roulette_win():
+    notes = [392.0, 493.88, 587.33, 783.99, 987.77, 1174.66]
+    x = np.concatenate([tone(f, 0.11, 6) for f in notes])
+    shimmer = tone(2349, 0.7, 4) * 0.35
+    tail = np.zeros(len(x) + len(shimmer))
+    tail[: len(x)] += x
+    tail[len(x) - SR // 10 : len(x) - SR // 10 + len(shimmer)] += shimmer
+    save("roulette_win", tail, 0.7)
+
+
+# --- music loops: 16 s each at 120 BPM (8 bars) so the loop point is on a bar line ----------
+
+def chord_pad(freqs, dur, vol):
+    x = t(dur)
+    y = sum(np.sin(2 * np.pi * f * x) + 0.4 * np.sin(2 * np.pi * 2 * f * x + 0.7) for f in freqs) / len(freqs)
+    return y * vol * env(len(x), 0.4, 0.5)
+
+
+def music_menu():
+    bar = 2.0
+    chords = [(220.0, 261.63, 329.63), (174.61, 220.0, 261.63), (261.63, 329.63, 392.0), (196.0, 246.94, 293.66)]
+    seq = []
+    for i in range(8):
+        c = chords[i % 4]
+        pad = chord_pad(c, bar, 0.5)
+        bass = tone(c[0] / 2, bar, 1.5) * 0.6
+        arp = np.zeros_like(pad)
+        for q in range(8):   # eighth-note arpeggio
+            seg = tone(c[q % 3] * 2, 0.25, 6) * 0.35
+            a = int(q * 0.25 * SR)
+            arp[a : a + len(seg)] += seg[: len(arp) - a]
+        seq.append(pad + bass + arp)
+    save("music_menu", np.concatenate(seq), 0.45)
+
+
+def music_race():
+    beat = 0.5
+    bars = 8
+    n = int(SR * beat * 4 * bars)
+    y = np.zeros(n)
+    kick_t = t(0.22)
+    kick = np.sin(2 * np.pi * (45 + 120 * np.exp(-30 * kick_t)) * kick_t) * np.exp(-12 * kick_t)
+    hat = bandpass_noise(int(SR * 0.05), 6000, 9500) * np.exp(-60 * t(0.05)[: int(SR * 0.05)]) * 0.25
+    roots = [110.0, 110.0, 130.81, 98.0]
+    for b in range(bars * 4):
+        s = int(b * beat * SR)
+        y[s : s + len(kick)] += kick * 0.9
+        h = s + int(beat * SR / 2)
+        y[h : h + len(hat)] += hat
+    for bar in range(bars):
+        root = roots[bar % 4]
+        for e in range(8):   # driving bass eighths
+            s = int((bar * 2.0 + e * 0.25) * SR)
+            seg = tone(root, 0.24, 7, "saw") * 0.28
+            y[s : s + len(seg)] += seg[: n - s]
+        for q in range(4):   # lead stabs on the off-beats
+            s = int((bar * 2.0 + q * 0.5 + 0.25) * SR)
+            f = root * 4 * (1.0 if q % 2 == 0 else 1.5)
+            seg = tone(f, 0.18, 9) * 0.22
+            y[s : s + len(seg)] += seg[: n - s]
+    save("music_race", y, 0.5)
+
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    engine_loop()
+    skid_loop()
+    boost()
+    ui_click()
+    ui_confirm()
+    ui_back()
+    coin()
+    finish()
+    roulette_tick()
+    roulette_win()
+    music_menu()
+    music_race()

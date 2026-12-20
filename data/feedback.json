@@ -1,0 +1,29 @@
+{
+  "_comment": "SYS-05 tuning: audio mapping, haptic patterns, VFX and camera shake. Quality caps live in settings.json. Sound files are looked up by name in assets/audio (ogg, then wav).",
+  "audio": {
+    "engine": { "pitch_min": 0.55, "pitch_max": 2.4, "load_pitch": 0.15, "vol_idle_db": -16.0, "vol_full_db": -7.0,
+      "category_pitch": { "Import": 1.15, "Powerhouse": 0.8, "Touring": 1.0, "Electric": 1.6, "Special": 0.9 } },
+    "skid": { "slip_start_deg": 10.0, "slip_full_deg": 40.0, "vol_min_db": -40.0, "vol_max_db": -5.0, "pitch_min": 0.9, "pitch_max": 1.3 },
+    "level_db": { "ui_click": -8.0, "ui_confirm": -6.0, "ui_back": -8.0, "coin": -6.0, "finish": -4.0, "boost": -3.0, "roulette_tick": -10.0, "roulette_win": -4.0 },
+    "music_db": -10.0
+  },
+  "haptics": {
+    "min_interval_s": 0.08,
+    "patterns": {
+      "drift_start": [[25, 0.4]],
+      "boost": [[60, 0.8]],
+      "collision": [[90, 1.0]],
+      "kiss": [[30, 0.5]],
+      "reward": [[40, 0.6], [0, 0.0], [60, 0.8]],
+      "ui_confirm": [[15, 0.3]]
+    }
+  },
+  "vfx": {
+    "skid": { "interval_s": 0.07, "width_m": 0.34, "min_speed_mps": 8.0, "rear_offset_m": 1.5 },
+    "kiss": { "edge_margin_m": 0.8, "cooldown_s": 0.6, "shake_amp": 0.25, "shake_dur_s": 0.2 },
+    "boost": { "shake_amp": 0.35, "shake_dur_s": 0.35 },
+    "levelup_flash_s": 0.5,
+    "speed_lines": 14
+  },
+  "camera_shake_max_m": 0.6
+}

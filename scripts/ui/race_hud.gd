@@ -267,3 +267,14 @@ func update_pursuit(time_left: float, bust: float, escape: float, dist: float) -
 static func fmt_time(s: float) -> String:
 	var m := int(s / 60.0)
 	return "%d:%04.1f" % [m, s - m * 60.0]
+
+
+var _lines: SpeedLines
+
+
+func set_speed_lines(on: bool) -> void:
+	if _lines == null:
+		_lines = SpeedLines.new()
+		_root.add_child(_lines)
+		_root.move_child(_lines, 0)
+	_lines.active = on

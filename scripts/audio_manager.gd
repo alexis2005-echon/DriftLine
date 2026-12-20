@@ -1,0 +1,169 @@
+extends Node
+## Autoload "AudioManager" (SYS-05): buses (Master, Music, SFX, UI), pooled one-shots, looped music,
+## engine loop (pitch from speed + load) and tyre screech (volume from slip angle).
+## Every sound is a FILE looked up by name in assets/audio (ogg, mp3, then wav): drop final audio in under the same name.
+
+const DIR := "res://assets/audio/"
+const LOOPS := ["engine_loop", "skid_loop", "music_menu", "music_race"]
+const POOL := 8
+
+var _cache := {}
+var _pool: Array[AudioStreamPlayer] = []
+var _pool_i := 0
+var _music: AudioStreamPlayer
+var _music_name := ""
+var _engine: AudioStreamPlayer
+var _skid: AudioStreamPlayer
+var _category := "Import"
+var _race_paused := false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for b in ["Music", "SFX", "UI"]:
+		if AudioServer.get_bus_index(b) < 0:
+			AudioServer.add_bus()
+			var i := AudioServer.get_bus_count() - 1
+			AudioServer.set_bus_name(i, b)
+			AudioServer.set_bus_send(i, "Master")
+	for i in POOL:
+		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
+		add_child(p)
+		_pool.append(p)
+	_music = AudioStreamPlayer.new()
+	_music.bus = "Music"
+	add_child(_music)
+	_engine = AudioStreamPlayer.new()
+	_engine.bus = "SFX"
+	add_child(_engine)
+	_skid = AudioStreamPlayer.new()
+	_skid.bus = "SFX"
+	add_child(_skid)
+	Prefs.changed.connect(func(k: String) -> void:
+		if k in ["music_vol", "sfx_vol"]:
+			apply_volumes())
+	apply_volumes()
+	get_tree().node_added.connect(_on_node_added)
+
+
+func apply_volumes() -> void:
+	_set_bus("Music", float(Prefs.get_s("music_vol")))
+	_set_bus("SFX", float(Prefs.get_s("sfx_vol")))
+	_set_bus("UI", float(Prefs.get_s("sfx_vol")))
+
+
+func _set_bus(bus: String, linear: float) -> void:
+	var i := AudioServer.get_bus_index(bus)
+	if i >= 0:
+		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(linear, 0.0001)))
+		AudioServer.set_bus_mute(i, linear <= 0.001)
+
+
+## Replaceable by file name: assets/audio/<name>.ogg, .mp3 or .wav (generated placeholder).
+func load_sound(sound: String) -> AudioStream:
+	if _cache.has(sound):
+		return _cache[sound]
+	var s: AudioStream = null
+	for ext in [".ogg", ".mp3", ".wav"]:
+		if ResourceLoader.exists(DIR + sound + ext):
+			s = load(DIR + sound + ext)
+			break
+	if s != null and sound in LOOPS:
+		if s is AudioStreamWAV:
+			var w := (s as AudioStreamWAV).duplicate() as AudioStreamWAV   # never touch the shared imported resource
+			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			w.loop_begin = 0
+			w.loop_end = w.data.size() / (2 if w.format == AudioStreamWAV.FORMAT_16_BITS else 1)
+			s = w
+		elif s is AudioStreamOggVorbis:
+			(s as AudioStreamOggVorbis).loop = true
+		elif s is AudioStreamMP3:
+			(s as AudioStreamMP3).loop = true
+	_cache[sound] = s
+	return s
+
+
+func sfx(sound: String, pitch: float = 1.0, bus: String = "SFX") -> void:
+	var s := load_sound(sound)
+	if s == null:
+		return
+	var p := _pool[_pool_i]
+	_pool_i = (_pool_i + 1) % POOL
+	p.stream = s
+	p.bus = bus
+	p.pitch_scale = pitch
+	p.volume_db = float(Config.feedback.audio.level_db.get(sound, 0.0))
+	p.play()
+
+
+func ui(sound: String) -> void:
+	sfx(sound, 1.0, "UI")
+
+
+func music(sound: String) -> void:
+	if sound == _music_name and _music.playing:
+		return
+	_music_name = sound
+	var s := load_sound(sound)
+	if s == null:
+		_music.stop()
+		return
+	_music.stream = s
+	_music.volume_db = float(Config.feedback.audio.music_db)
+	_music.play()
+
+
+# --- race loops ------------------------------------------------------------------------
+
+func engine_start(category: String) -> void:
+	_category = category
+	_race_paused = false
+	for pair in [[_engine, "engine_loop"], [_skid, "skid_loop"]]:
+		var p: AudioStreamPlayer = pair[0]
+		var s := load_sound(pair[1])
+		if s:
+			p.stream = s
+			p.volume_db = -80.0
+			p.play()
+
+
+func engine_stop() -> void:
+	_engine.stop()
+	_skid.stop()
+
+
+func set_race_paused(paused: bool) -> void:
+	_race_paused = paused
+	if paused:
+		_engine.volume_db = -80.0
+		_skid.volume_db = -80.0
+
+
+## Called every physics tick by the race director with the player's car.
+func drive_update(car: CarController) -> void:
+	if _race_paused or not _engine.playing:
+		return
+	var m := car.model
+	var a: Dictionary = Config.feedback.audio
+	var frac := m.speed() / maxf(m.top_speed * 1.12, 1.0)
+	var throttle := 0.15 if car.sim.braking else 1.0
+	_engine.pitch_scale = AudioMap.engine_pitch(frac, throttle, _category, a)
+	_engine.volume_db = AudioMap.engine_volume_db(throttle, a)
+	_skid.volume_db = AudioMap.skid_volume_db(m.slip_deg(), a) if m.speed() > 3.0 else -80.0
+	_skid.pitch_scale = AudioMap.skid_pitch(m.slip_deg(), a)
+
+
+# --- every button clicks (no per-screen wiring) ------------------------------------------
+
+func _on_node_added(n: Node) -> void:
+	if n is BaseButton and not (n as BaseButton).pressed.is_connected(_on_button):
+		(n as BaseButton).pressed.connect(_on_button.bind(n))
+
+
+func _on_button(b: BaseButton) -> void:
+	var primary := b is Button and (b as Button).theme_type_variation == &"PrimaryButton"
+	var back := b is Button and (b as Button).text in ["BACK", "RESUME", "SKIP"]
+	ui("ui_back" if back else ("ui_confirm" if primary else "ui_click"))
+	if primary:
+		Haptics.pulse("ui_confirm")

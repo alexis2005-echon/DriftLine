@@ -225,6 +225,16 @@ func _describe(res: Dictionary) -> String:
 
 
 func _show_spin(r: Dictionary) -> void:
+	AudioManager.sfx("roulette_tick")
+	if r.ok:
+		for x: Dictionary in r.results:
+			if x.id in ["sport_part", "pro_part", "wizard", "kit"]:
+				get_tree().create_timer(0.35).timeout.connect(func() -> void:
+					AudioManager.sfx("roulette_win")
+					Haptics.pulse("reward"))
+				break
+			elif x.id in ["dd_small", "dd_large", "gold_refund"]:
+				AudioManager.sfx("coin")
 	if not r.ok:
 		_msg.text = "Need %d more Gold." % int(r.need)
 	else:

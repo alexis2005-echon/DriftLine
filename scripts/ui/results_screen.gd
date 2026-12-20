@@ -6,7 +6,7 @@ signal retry
 signal menu
 
 
-func show_results(title: String, lines: Array[String]) -> void:
+func show_results(title: String, lines: Array[String], flash: bool = false) -> void:
 	layer = 30
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.72)
@@ -40,6 +40,15 @@ func show_results(title: String, lines: Array[String]) -> void:
 	row.add_child(_button("RETRY", func() -> void: retry.emit()))
 	row.add_child(_button("MENU", func() -> void: menu.emit()))
 	UiTheme.setup(box)
+	if flash and not UiTheme.reduced_motion:   # level-up screen flash
+		var fl := ColorRect.new()
+		fl.color = Color(1, 1, 1, 0.85)
+		fl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(fl)
+		var tw := fl.create_tween()
+		tw.tween_property(fl, "color:a", 0.0, float(Config.feedback.vfx.levelup_flash_s))
+		tw.tween_callback(fl.queue_free)
 
 
 func _button(text: String, cb: Callable) -> Button:

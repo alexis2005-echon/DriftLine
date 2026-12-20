@@ -55,3 +55,33 @@ func _physics_process(dt: float) -> void:
 	var aim := car_pos + cam_fwd * ahead
 	global_position = _pos
 	look_at(aim, Vector3.UP)
+
+
+# --- SYS-05 camera shake (impact, boost). Respects the setting and reduced motion; no allocation. ---
+
+var _shake_amp := 0.0
+var _shake_left := 0.0
+var _shake_dur := 0.0
+var _shake_t := 0.0
+
+
+func shake(amp: float, dur: float) -> void:
+	if not bool(Prefs.get_s("camera_shake")) or UiTheme.reduced_motion:
+		return
+	var cap := float(Config.feedback.get("camera_shake_max_m", 0.6))
+	_shake_amp = minf(maxf(_shake_amp * (_shake_left / maxf(_shake_dur, 0.001)), amp), cap)
+	_shake_dur = dur
+	_shake_left = dur
+
+
+func _process(dt: float) -> void:
+	if _shake_left <= 0.0:
+		if h_offset != 0.0 or v_offset != 0.0:
+			h_offset = 0.0
+			v_offset = 0.0
+		return
+	_shake_left -= dt
+	_shake_t += dt
+	var k := clampf(_shake_left / maxf(_shake_dur, 0.001), 0.0, 1.0)
+	h_offset = sin(_shake_t * 61.0) * _shake_amp * k
+	v_offset = cos(_shake_t * 73.0) * _shake_amp * k

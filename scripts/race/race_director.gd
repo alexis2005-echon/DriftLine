@@ -39,9 +39,18 @@ var _hud_acc := 0.0
 var _last_count := -1
 var _slot_s: Array[float] = []
 var _perf_printed := false
+var _perf_n := 0
+var _perf_proc := 0.0
+var _perf_phys := 0.0
+var _perf_done := false
 var _pause_menu: PauseMenu
 var _slow_t := 0.0
 var _stuck_logged := false
+var _skid: SkidMarks
+var _prev_drift := false
+var _prev_boost := false
+var _kiss_cd := 0.0
+var _levelup := false
 var _free := false          # test drive: free driving, no rivals, no results
 var _tier := "F"
 var _quest: Dictionary = {}     # GDM-10 side quest being played (empty = normal event)
@@ -147,6 +156,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}) -> void
 		_rule.setup(self, _quest)
 		if _rule is TutorialRule:
 			hud.skip_pressed.connect((_rule as TutorialRule).skip)
+	_setup_feedback()
 	_begin_countdown()
 	print("DRIFTLINE %s: track %s %.0f m, %d cars" % [mode_id, track.track_id, track.main.length, rivals.size() + 1])
 
@@ -247,9 +257,17 @@ func _physics_process(dt: float) -> void:
 
 
 func _tick_racing(dt: float) -> void:
-	if bot_enabled and race_time > 6.0 and not _perf_printed:   # perf probe for headless-with-renderer runs
+	if bot_enabled and race_time > 4.0:   # perf probe for runs with a renderer: averages over the race
+		_perf_n += 1
+		_perf_proc += Performance.get_monitor(Performance.TIME_PROCESS)
+		_perf_phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
+		if race_time > 58.0 and not _perf_done:
+			_perf_done = true
+			print("PERF60: avg process %.2f ms, avg physics %.2f ms over %d frames, fps %d" % [_perf_proc / _perf_n * 1000.0, _perf_phys / _perf_n * 1000.0, _perf_n, Engine.get_frames_per_second()])
+	if bot_enabled and race_time > 6.0 and not _perf_printed:
 		_perf_printed = true
-		print("PERF: %d draw calls, %d primitives, %d objects" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)])
+		var perf: Dictionary = Config.physics.get("perf", {})
+		print("PERF: %d draw calls, %d primitives, %d objects; caps smoke %d skid %d flame %d spark %d, quality %s, fps %d" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), int(perf.get("smoke_max", 0)), int(perf.get("skid_max", 0)), int(perf.get("flame_max", 0)), int(perf.get("spark_max", 0)), str(Prefs.get_s("quality")), Engine.get_frames_per_second()])
 	race_time += dt
 	if not bot_enabled:   # SYS-06: log a stuck event once per episode (under 2 m/s for 5 s)
 		if player.model.speed() < 2.0:
@@ -264,6 +282,7 @@ func _tick_racing(dt: float) -> void:
 		player.tick_ai(0.0, dt)
 	else:
 		player.tick_player(swipe.poll(dt), swipe.consume_boost(), dt)
+	_feedback(dt)
 	if _free:
 		return
 	if _scripted:
@@ -317,6 +336,7 @@ func _player_event(ev: String) -> void:
 	var rp := progress[0]
 	match ev:
 		"checkpoint":
+			AudioManager.sfx("roulette_tick", 1.4)
 			hud.banner("CHECKPOINT %d/%d" % [rp.next_cp, rp.cps.size()], 0.6)
 		"lap", "finish":
 			var lt := race_time - lap_start
@@ -388,6 +408,7 @@ func _award_lines(res: Dictionary) -> Array[String]:
 	if res.drift_dd > 0 or res.first_win_dd > 0:
 		lines.append("   place %d + drift %d + first win %d" % [res.place_dd, res.drift_dd, res.first_win_dd])
 	lines.append("XP  +%d%s" % [res.xp, ("   (style x%.2f)" % res.style_mult) if res.get("style_mult", 1.0) > 1.001 else ""])
+	_levelup = _levelup or res.levels.size() > 0
 	for up: Dictionary in res.levels:
 		var t := "LEVEL UP!  Lv %d  +%d DD  +1 parts package" % [up.level, up.dd]
 		if up.gold > 0:
@@ -471,7 +492,10 @@ func _show_results(title: String, lines: Array[String]) -> void:
 	Telemetry.event("race_finish", {"mode": mode_id, "track": track.track_id, "result": title, "time": snappedf(race_time, 0.1), "quest": str(_quest.get("id", ""))})
 	var r := ResultsScreen.new()
 	add_child(r)
-	r.show_results(title, lines)
+	r.show_results(title, lines, _levelup)
+	AudioManager.engine_stop()
+	AudioManager.sfx("finish" if _levelup else "coin")
+	Haptics.pulse("reward")
 	r.retry.connect(func() -> void: request_retry.emit())
 	r.menu.connect(func() -> void: request_menu.emit())
 
@@ -560,6 +584,7 @@ func toggle_pause() -> void:
 		_resume()
 	else:
 		get_tree().paused = true
+		AudioManager.set_race_paused(true)
 		_pause_menu = PauseMenu.new()
 		add_child(_pause_menu)
 		_pause_menu.resume.connect(_resume)
@@ -571,6 +596,7 @@ func toggle_pause() -> void:
 
 
 func _resume() -> void:
+	AudioManager.set_race_paused(false)
 	get_tree().paused = false
 	if _pause_menu:
 		_pause_menu.queue_free()
@@ -591,6 +617,7 @@ func _on_pref_changed(key: String) -> void:
 
 
 func _exit_tree() -> void:
+	AudioManager.engine_stop()
 	if Prefs.changed.is_connected(_on_pref_changed):
 		Prefs.changed.disconnect(_on_pref_changed)
 
@@ -616,3 +643,42 @@ func _finish_tutorial() -> void:
 		lines.append("")
 		lines.append("Next: open the SHOP and install your first upgrade.")
 	_show_results("TUTORIAL SKIPPED" if skipped else "TUTORIAL COMPLETE", lines)
+
+
+# --- SYS-05 audio / haptics / VFX hooks -----------------------------------------------------
+
+func _setup_feedback() -> void:
+	AudioManager.music("music_race")
+	AudioManager.engine_start(Config.car(player.car_id).category)
+	_skid = SkidMarks.new()
+	add_child(_skid)
+	_skid.set_cap(int(Config.physics.get("perf", {}).get("skid_max", 0)))
+
+
+## Per tick: edge-triggered effects (drift start, boost, road-edge kiss) + engine/skid sound + skid marks.
+func _feedback(dt: float) -> void:
+	var sim := player.sim
+	var drifting := sim.model.drifting
+	var boosting := sim.boost.is_active()
+	if drifting and not _prev_drift:
+		Haptics.pulse("drift_start")
+	if boosting and not _prev_boost:
+		var b: Dictionary = Config.feedback.vfx.boost
+		AudioManager.sfx("boost")
+		Haptics.pulse("boost")
+		cam.shake(float(b.shake_amp), float(b.shake_dur_s))
+	_prev_drift = drifting
+	_prev_boost = boosting
+	hud.set_speed_lines(boosting)
+	# Road-edge kiss stands in for the wall kiss until walls exist: sparks + a small shake.
+	_kiss_cd -= dt
+	if drifting and _kiss_cd <= 0.0:
+		var k: Dictionary = Config.feedback.vfx.kiss
+		var edge := track.road_width * 0.5
+		if absf(sim.main_lat - edge) < float(k.edge_margin_m) and sim.surface_name == "asphalt":
+			_kiss_cd = float(k.cooldown_s)
+			player.spark_burst()
+			cam.shake(float(k.shake_amp), float(k.shake_dur_s))
+			Haptics.pulse("kiss")
+	_skid.update(player, dt)
+	AudioManager.drive_update(player)

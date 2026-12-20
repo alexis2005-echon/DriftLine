@@ -38,6 +38,9 @@ func _ready() -> void:
 	if args.has("bot=1"):
 		GameState.save_path = "user://save_bot.json"   # headless bot runs never touch the real save
 		GameState.reset_progress()
+		for a in args:
+			if a.begins_with("quality="):
+				Prefs.set_s("quality", a.substr(8))
 	var car := -1
 	for a in args:
 		if a.begins_with("car="):
@@ -77,6 +80,8 @@ func _go(action: Callable) -> void:
 		return
 	_busy = true
 	get_tree().paused = false
+	AudioManager.engine_stop()
+	AudioManager.music("music_menu")
 	var tw := create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(_fade, "color:a", 1.0, 0.09)
@@ -112,6 +117,8 @@ func _clear() -> void:
 	_settings = null
 	_director = null
 	get_tree().paused = false
+	AudioManager.engine_stop()
+	AudioManager.music("music_menu")
 
 
 func _show_menu() -> void:

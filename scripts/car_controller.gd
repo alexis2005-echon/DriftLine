@@ -39,7 +39,8 @@ func apply_config() -> void:
 	sim.configure(_stats, Config.physics, Config.surfaces)
 	smoke_max = int(Config.physics.get("perf", {}).get("smoke_max", 40))
 	if _smoke:
-		_smoke.amount = smoke_max
+		_smoke.amount = maxi(smoke_max, 1)
+		_apply_fx_caps()
 
 
 func place(pose: Dictionary) -> void:
@@ -76,7 +77,9 @@ func _apply_transform() -> void:
 	if _tail_mat:
 		_tail_mat.emission_energy_multiplier = 4.0 if sim.braking else 0.4
 	if _smoke:
-		_smoke.emitting = model.drifting
+		_smoke.emitting = model.drifting and smoke_max > 0
+	if _flame:
+		_flame.emitting = sim.boost.is_active() and _flame_cap > 0
 
 
 # --- model (placeholder kit, replaceable per car id) -----------------------------
@@ -105,6 +108,7 @@ func _build_visual() -> void:
 	set_process(police)
 	if is_player:
 		_build_smoke()
+		_build_fx()
 
 
 func _light_box(pos: Vector3, mat: Material) -> void:
@@ -149,3 +153,84 @@ func _build_smoke() -> void:
 	puff.material = mat
 	_smoke.mesh = puff
 	add_child(_smoke)
+
+
+# --- SYS-05 VFX: boost flame and spark bursts (player car only, pooled emitters, caps from the quality preset) ---
+
+var _flame: CPUParticles3D
+var _sparks: CPUParticles3D
+var _flame_cap := 20
+var _spark_cap := 12
+
+
+func _build_fx() -> void:
+	_flame = CPUParticles3D.new()
+	_flame.emitting = false
+	_flame.local_coords = false
+	_flame.lifetime = 0.35
+	_flame.position = Vector3(0, 0.55, _length * 0.5)
+	_flame.direction = Vector3(0, 0.05, 1)
+	_flame.spread = 9.0
+	_flame.initial_velocity_min = 7.0
+	_flame.initial_velocity_max = 11.0
+	_flame.gravity = Vector3.ZERO
+	_flame.scale_amount_min = 0.35
+	_flame.scale_amount_max = 0.6
+	var g := Gradient.new()
+	var blue := _stats != null and _stats.turbo_tier >= 4   # Drift Wizard turbo: blue flame
+	g.set_color(0, Color(0.5, 0.8, 1.0, 1.0) if blue else Color(1.0, 0.85, 0.3, 1.0))
+	g.set_color(1, Color(0.2, 0.3, 1.0, 0.0) if blue else Color(1.0, 0.25, 0.05, 0.0))
+	_flame.color_ramp = g
+	var fm := SphereMesh.new()
+	fm.radius = 1.0
+	fm.height = 2.0
+	fm.radial_segments = 5
+	fm.rings = 2
+	var fmat := StandardMaterial3D.new()
+	fmat.vertex_color_use_as_albedo = true
+	fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.material = fmat
+	_flame.mesh = fm
+	add_child(_flame)
+
+	_sparks = CPUParticles3D.new()
+	_sparks.emitting = false
+	_sparks.one_shot = true
+	_sparks.explosiveness = 1.0
+	_sparks.local_coords = false
+	_sparks.lifetime = 0.4
+	_sparks.position = Vector3(0, 0.4, 0)
+	_sparks.direction = Vector3(0, 1, 0)
+	_sparks.spread = 70.0
+	_sparks.initial_velocity_min = 4.0
+	_sparks.initial_velocity_max = 8.0
+	_sparks.gravity = Vector3(0, -14.0, 0)
+	_sparks.scale_amount_min = 0.08
+	_sparks.scale_amount_max = 0.16
+	var bm := BoxMesh.new()
+	bm.size = Vector3.ONE
+	var smat := StandardMaterial3D.new()
+	smat.albedo_color = Color(1.0, 0.85, 0.4)
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.material = smat
+	_sparks.mesh = bm
+	add_child(_sparks)
+	_apply_fx_caps()
+
+
+func _apply_fx_caps() -> void:
+	var perf: Dictionary = Config.physics.get("perf", {})
+	_flame_cap = int(perf.get("flame_max", 20))
+	_spark_cap = int(perf.get("spark_max", 12))
+	if _flame:
+		_flame.amount = maxi(_flame_cap, 1)
+	if _sparks:
+		_sparks.amount = maxi(_spark_cap, 1)
+
+
+## Drift sparks (wall kiss / road-edge kiss). Does nothing when the preset has no sparks (Low).
+func spark_burst() -> void:
+	if _sparks and _spark_cap > 0:
+		_sparks.restart()
+		_sparks.emitting = true

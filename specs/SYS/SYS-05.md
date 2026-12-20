@@ -1,7 +1,7 @@
 ---
 id: SYS-05
 title: Audio, Haptics, VFX
-status: Ready
+status: Built
 depends_on: [SYS-02, GDM-05, GDM-06]
 ---
 ## Story
