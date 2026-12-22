@@ -154,7 +154,7 @@ func drive_ai(ai: AIDriver, other_gap_m: float, dt: float) -> void:
 			boost.turbo_tier = maxi(boost.turbo_tier, 1)
 			boost.meter = 1.0
 		fire = true
-	_step(ai.steer, 0.0 if braking else 1.0, brake_decel, fire, dt)
+	_step(ai.steer, 0.0 if braking or ai.coast else 1.0, brake_decel, fire, dt)
 
 
 ## True when the car, going straight on for ai_lookahead.seconds, would end up inside a wall.
@@ -206,6 +206,10 @@ func _wall_pass() -> void:
 	var road_pt := path.points[road_idx]
 	var n := track.wall_normal(model.pos, road_pt, road_lat, edge_ok)
 	var r := Walls.resolve(model.vel, n, model.drifting, _walls)
+	# road_lat was measured before this tick's move, so a fast car can leave its "free" spot just past a guardrail (and
+	# one grid slot touches a wall). Such a spot would pin it for good: walk the spot back towards the road instead.
+	if track.wall_at(_free_pos, road_lat, edge_ok):
+		_free_pos += n * 0.1
 	model.pos = _free_pos + n * 0.1          # back out of the wall
 	if r.kind == "none":
 		return

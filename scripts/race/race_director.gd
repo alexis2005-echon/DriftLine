@@ -44,6 +44,7 @@ var _last_count := -1
 var _slot_s: Array[float] = []
 var _sims: Array[VehicleSim] = []
 var _bumped: Array[int] = []
+var _field := AiField.new()   # what the rivals see of each other and of the player (SYS-03)
 var _perf_printed := false
 var _perf_n := 0
 var _perf_proc := 0.0
@@ -252,6 +253,11 @@ func _place_all() -> void:
 		rivals[k].ai.set_route(track.routes[0], pose.pos)
 		_slot_s.append(float(track.grid_slots[s][0]))
 		k += 1
+	if not _pursuit:
+		_field.setup(rivals.size() + 1, main.length, track.closed)
+		for i in rivals.size():
+			rivals[i].ai.field = _field
+			rivals[i].ai.me = i + 1
 	progress.clear()
 	finish_time.clear()
 	busts.clear()
@@ -377,6 +383,9 @@ func _tick_racing(dt: float) -> void:
 # --- Circuit / Sprint ---------------------------------------------------------
 
 func _tick_race(dt: float) -> void:
+	for i in rivals.size() + 1:
+		var sim := _car(i).sim
+		_field.set_car(i, track.main, sim.model.pos, sim.main_idx, sim.model.speed())
 	for i in rivals.size():
 		rivals[i].tick_ai(progress[i + 1].unwrapped - progress[0].unwrapped, dt)
 	var main := track.main

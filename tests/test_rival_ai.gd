@@ -45,3 +45,42 @@ func test_the_same_seed_gives_the_same_grid_and_the_grid_is_mixed() -> void:
 		assert_lte(absf(a.lane_bias), 2.5)
 		types[a.archetype] = true
 	assert_eq(types.size(), 5, "five rivals, five archetypes")
+
+
+func test_a_pass_takes_the_inside_of_the_next_corner_else_the_side_with_room() -> void:
+	assert_eq(AiRacecraft.choose_side(0.0, 5.5, 3.2, 1), 1, "right-hander: go right")
+	assert_eq(AiRacecraft.choose_side(0.0, 5.5, 3.2, -1), -1)
+	assert_eq(AiRacecraft.choose_side(3.5, 5.5, 3.2, 1), -1, "no room inside: go round the other side")
+	assert_eq(AiRacecraft.choose_side(2.0, 5.5, 3.2, 0), -1, "straight: the side with more space")
+	assert_eq(AiRacecraft.choose_side(0.0, 2.0, 3.2, 0), 0, "a narrow road: no pass")
+
+
+func test_following_never_closes_to_contact() -> void:
+	var walls: Dictionary = Config.physics.walls.collision
+	var contact := 2.0 * (float(walls.offset_m) + float(walls.radius_m))   # nose to tail
+	var craft := AiRacecraft.new()
+	craft.configure(Config.ai.racecraft)
+	craft.aggression = 1.0   # the shortest following gap
+	var k_b := float(Config.physics.autobrake.k_b)
+	var max_brake := float(Config.physics.autobrake.max_brake_mps2)
+	var field := AiField.new()
+	field.setup(2, 1000.0, false)
+	var me := 0.0
+	var v := 40.0
+	var other := 40.0
+	var other_v := 22.0
+	var least := INF
+	for tick in 600:
+		field.s[0] = me
+		field.s[1] = other
+		field.speed[0] = v
+		field.speed[1] = other_v
+		craft.plan(field, 0, 0.0, 0.0, 0.0, 1.0 / 60.0)   # limit 0: no room to pass
+		var target := minf(40.0, craft.speed_cap)
+		var brake := AutoBrake.brake_decel(v, target, k_b, max_brake, false)
+		v = maxf(v + (-brake if brake > 0.0 else (4.0 if v < target else 0.0)) / 60.0, 0.0)
+		me += v / 60.0
+		other += other_v / 60.0
+		least = minf(least, other - me)
+	assert_gt(least, contact, "closest %.2f m" % least)
+	assert_almost_eq(v, other_v, 1.0, "matches its speed")

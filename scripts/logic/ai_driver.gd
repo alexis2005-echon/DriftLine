@@ -56,6 +56,13 @@ var consistency := 0.75
 var kick_lead := 14.0
 var kick_s := 0.35
 
+# awareness (racers in a race)
+var field: AiField               # null: drives as if alone
+var me := 0                      # this car's place in the field
+var craft := AiRacecraft.new()
+var coast := false               # no throttle yet (launch reaction)
+var lane_rate := 4.0
+
 var rng := RandomNumberGenerator.new()
 var laps := 0
 var _mistake_left := 0.0
@@ -64,6 +71,16 @@ var _prev_idx := 0
 var _edge_margin := 1.5
 var _racer_cfg: Dictionary = {}
 var _personality: Dictionary = {}
+var _racecraft: Dictionary = {}
+var _tier := "F"
+var _extra := 0.0             # sideways offset from the racing line, moved at lane_rate
+var _start_lat := 0.0
+var _start_hold := 0.0
+var _start_blend := 40.0
+var _travel := 0.0
+var _react := 0.0
+var _wide_left := 0.0
+var _wide_m := 2.5
 var _kick_left := 0.0
 var _kick_cd := 0.0
 var _kick_dir := 0.0
@@ -103,6 +120,11 @@ func configure(ai_cfg: Dictionary, tier: String, seed_value: int, p_top_speed: f
 	line_sweeps = int(ln.get("sweeps", line_sweeps))
 	_racer_cfg = ai_cfg.get("racer", {})
 	_personality = ai_cfg.get("personality", {})
+	_racecraft = ai_cfg.get("racecraft", {})
+	_tier = tier
+	craft.configure(_racecraft)
+	lane_rate = float(_racecraft.get("lane_rate", lane_rate))
+	_wide_m = float(_racecraft.get("wide_m", _wide_m))
 	top_speed = p_top_speed
 
 
@@ -150,6 +172,12 @@ func set_personality(race_seed: int, slot: int) -> void:
 	drift_kappa *= float(a.drift_kappa) * vary.call()
 	kick_lead = float(a.kick_lead_m) * vary.call()
 	kick_s = float(a.kick_s) * vary.call()
+	craft.aggression = aggression
+	craft.may_defend = _racecraft.get("defend_tiers", []).has(_tier) and aggression >= 0.5
+	var hold: Array = _racecraft.get("start_hold_m", [60.0, 80.0])
+	_start_hold = rng.randf_range(float(hold[0]), float(hold[1]))
+	_start_blend = float(_racecraft.get("start_blend_m", _start_blend))
+	_react = rng.randf() * float(_racecraft.get("reaction_s", 0.35)) * (1.3 - consistency)
 
 
 func set_route(r: PathSamples, pos: Vector2) -> void:
@@ -158,6 +186,10 @@ func set_route(r: PathSamples, pos: Vector2) -> void:
 		route.build_line(lat_limit, line_sweeps)
 	idx = route.nearest_index(pos, -1)
 	_prev_idx = idx
+	if racer:   # the grid lane, held for the first metres
+		_start_lat = clampf((pos - route.points[idx]).dot(route.right_of(idx)), -lat_limit, lat_limit)
+		_extra = _start_lat - route.line_offsets[idx] if _start_hold > 0.0 else lane_bias
+		_travel = 0.0
 
 
 ## Pure helper: min(v_safe, top) * skill scale.
@@ -168,6 +200,43 @@ static func target_speed_for(kappa: float, mu: float, allowance_v: float, top: f
 ## Pure helper: speed multiplier from the gap to the player (+ = this car is ahead).
 static func rubber_mult(gap_m: float, range_m: float, effect: float) -> float:
 	return 1.0 - clampf(gap_m / maxf(range_m, 1.0), -1.0, 1.0) * effect
+
+
+## Where to sit across the road at sample ti: the racing line plus this car's preference, the start lane, the cars
+## around it and a run-wide mistake, moved no faster than lane_rate and never past lat_limit.
+func _racer_lat(ti: int, spd: float, dt: float) -> float:
+	var line := route.line_offsets[ti]
+	var want := clampf(line + lane_bias, -lat_limit, lat_limit)
+	_travel += spd * dt
+	if _travel < _start_hold + _start_blend:
+		want = lerpf(_start_lat, want, clampf((_travel - _start_hold) / maxf(_start_blend, 1.0), 0.0, 1.0))
+	craft.speed_cap = INF
+	if field != null:
+		want = craft.plan(field, me, want, route.peak_curvature_ahead(idx, maxf(spd * brake_look_s, min_brake_look), 1, route.line_kappas), lat_limit, dt)
+	if _travel < _start_hold:
+		want = _start_lat   # the grid lane: only the speed cap of the plan applies yet
+	if _wide_left > 0.0:
+		_wide_left -= dt
+		var bend := route.peak_curvature_ahead(idx, 30.0, 1, route.line_kappas)
+		want -= signf(bend) * _wide_m   # away from the apex
+	_extra = move_toward(_extra, clampf(want, -lat_limit, lat_limit) - line, lane_rate * dt)
+	return clampf(line + _extra, -lat_limit, lat_limit)
+
+
+## A mistake the player can see: run wide, brake late or slide too much.
+func _mistake(bend: float, spd: float) -> void:
+	match rng.randi() % 3:
+		0:
+			_wide_left = mistake_len_s * 3.0
+		1:
+			_mistake_left = mistake_len_s
+		2:
+			if spd > drift_min_speed and absf(bend) > straight_kappa:
+				_kick_left = kick_s * 1.6
+				_kick_cd = 3.0
+				_kick_dir = signf(bend)
+			else:
+				_mistake_left = mistake_len_s
 
 
 ## other_gap_m: for rivals, own progress minus player progress; for suspects, distance to the police.
@@ -188,16 +257,22 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 	var ti := route.wrap_i(idx + ceili(ld / route.ds))
 	var goal := route.points[ti]
 	var ks := PackedFloat32Array()   # empty = the centreline's curvature
+	var cap := INF
+	coast = false
 	if racer:
-		goal += route.right_of(ti) * clampf(route.line_offsets[ti] + lane_bias, -lat_limit, lat_limit)
 		ks = route.line_kappas
+		goal += route.right_of(ti) * _racer_lat(ti, spd, dt)
+		cap = craft.speed_cap
+		if _react > 0.0:
+			_react -= dt
+			coast = true
 	var to := goal - model.pos
 	var err := wrapf(atan2(to.x, -to.y) - model.heading, -PI, PI)
 	var look := maxf(spd * brake_look_s, min_brake_look)
 	var peak := route.peak_curvature_ahead(idx, look, 1, ks)
 	var kappa := absf(peak)
 	if racer:   # off the line the radius changes: tighter on the inside of a corner, wider outside
-		var extra := clampf(route.line_offsets[idx] + lane_bias, -lat_limit, lat_limit) - route.line_offsets[idx]
+		var extra := clampf(route.line_offsets[idx] + _extra, -lat_limit, lat_limit) - route.line_offsets[idx]
 		kappa = absf(peak / clampf(1.0 - peak * extra, 0.7, 1.3))
 	# Drift behaviour: a short full-lock kick into tight corners (same physics as the player);
 	# afterwards the pursuit error counter-steers the slide.
@@ -221,8 +296,11 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 		_mistake_left -= dt
 		mult *= mistake_speed_mult
 	elif rng.randf() < mistake_per_s * dt:
-		_mistake_left = mistake_len_s
-	target_speed = target_speed_for(kappa, mu, allowance, top_speed, scale * mult * corner_speed, g, straight_kappa)
+		if racer:
+			_mistake(peak, spd)
+		else:
+			_mistake_left = mistake_len_s
+	target_speed = minf(target_speed_for(kappa, mu, allowance, top_speed, scale * mult * corner_speed, g, straight_kappa), cap)
 
 	# Boost: rivals fire a full meter on a straight; suspects fire when the police close in.
 	want_boost = false
@@ -232,5 +310,5 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 		if _boost_cd <= 0.0 and other_gap_m < boost_trigger_m and kappa < 0.01:
 			want_boost = true
 			_boost_cd = boost_cooldown_s
-	elif kappa < 0.005:
+	elif kappa < 0.005 and cap == INF:
 		want_boost = true   # VehicleSim only fires if the meter is actually full (try_fire)

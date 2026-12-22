@@ -331,6 +331,11 @@ func _pack_race(track_id: String, tier: String, physics: Dictionary, surfaces: D
 		sims.append(sim)
 		ais.append(ai)
 		prog.append(rp)
+	var field := AiField.new()
+	field.setup(n, track.main.length, track.closed)
+	for i in n:
+		ais[i].field = field
+		ais[i].me = i
 	var cc: Dictionary = physics.walls.collision
 	var bumped: Array[int] = []
 	var live: Array[VehicleSim] = []
@@ -346,6 +351,8 @@ func _pack_race(track_id: String, tier: String, physics: Dictionary, surfaces: D
 	while finish.size() < n and t < MAX_RUN_S * laps:
 		t += DT
 		live.clear()
+		for i in n:
+			field.set_car(i, track.main, sims[i].model.pos, sims[i].main_idx, sims[i].model.speed())
 		for i in n:
 			if prog[i].finished:
 				continue
@@ -409,5 +416,9 @@ func _pack_race(track_id: String, tier: String, physics: Dictionary, surfaces: D
 	if finish.size() < n:
 		sum.dnf += n - finish.size()
 		print("  DNF %s %s: %d cars" % [track_id, tier, n - finish.size()])
+		for i in n:
+			if not prog[i].finished:
+				var m := sims[i].model
+				print("    car %d laps %d next_cp %d armed %s at %s speed %.1f road_lat %.1f in wall %s main_idx %d" % [i, prog[i].laps_done, prog[i].next_cp, prog[i].armed, str(m.pos), m.speed(), sims[i].road_lat, track.wall_at(m.pos + m.vel / 60.0, sims[i].road_lat), sims[i].main_idx])
 	if finish.size() > 1:
 		sum.gap += finish[finish.size() - 1] - finish[0]
