@@ -61,7 +61,7 @@ func test_terrain_import_flattens_roads_and_marks_cliffs_and_water() -> void:
 	var def := MapPack.definition("mountain_pass")
 	var t := TerrainMap.from_map(def)
 	assert_eq(t.heights.size(), 296 * 599)
-	assert_almost_eq(t.cell_m, 3.0, 0.001)
+	assert_almost_eq(t.cell_m, 3.0 * MapPack.mpp(def), 0.001)
 	var lo := float(def.height_range_m[0]) * float(def.vertical_exaggeration)
 	var hi := float(def.height_range_m[1]) * float(def.vertical_exaggeration)
 	for h in t.heights:
@@ -91,3 +91,27 @@ func test_terrain_import_flattens_roads_and_marks_cliffs_and_water() -> void:
 	assert_gt(water, 5000, "Coastal has a sea")
 	assert_true(coast.is_water(20.0, 900.0), "the sea is on the left")
 	assert_false(coast.is_water(coast.size_m.x - 20.0, 900.0))
+
+
+func test_buildings_never_overlap_a_road_on_city_and_suburban() -> void:
+	for id in ["city", "suburban"]:
+		var def := MapPack.definition(id)
+		var m := MapPack.mpp(def)
+		var half := float(def.road_width_m) * 0.5
+		var segs: Array = []
+		for road: Array in def.roads_px:
+			for i in range(road.size() - 1):
+				segs.append([Vector2(road[i][0], road[i][1]) * m, Vector2(road[i + 1][0], road[i + 1][1]) * m])
+		assert_gt(def.buildings_px.size(), 100, "%s has buildings" % id)
+		var worst := INF
+		for b: Array in def.buildings_px:
+			var rect := Rect2(float(b[0]) * m, float(b[1]) * m, float(b[2]) * m, float(b[3]) * m)
+			var c := rect.get_center()
+			for s: Array in segs:
+				if c.distance_squared_to(s[0]) > 90000.0:
+					continue   # cheap reject: more than 300 m from this segment's end
+				var q := Geometry2D.get_closest_point_to_segment(c, s[0], s[1])
+				# closest point of the footprint to the road: clamp the road point into the rectangle
+				var inside := Vector2(clampf(q.x, rect.position.x, rect.end.x), clampf(q.y, rect.position.y, rect.end.y))
+				worst = minf(worst, inside.distance_to(q))
+		assert_gt(worst, half, "%s: every building clears the road edge (closest %.1f m, half width %.1f m)" % [id, worst, half])

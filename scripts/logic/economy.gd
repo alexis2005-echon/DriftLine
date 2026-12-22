@@ -148,7 +148,10 @@ static func race_award(p: Profile, ev: Dictionary, cfg: Dictionary) -> Dictionar
 	if p.xp_boost_races > 0:
 		xp = roundi(xp * float(xpc.get("booster_mult", 2.0)))
 		p.xp_boost_races -= 1
-	var total := place_dd + drift_dd + first_dd
+	var clean_dd := 0
+	if mode != "pursuit" and bool(ev.get("clean", false)):   # UI-06: no wall hit and no bump in a Circuit or Sprint
+		clean_dd = ResultsCalc.clean_bonus(place_dd + drift_dd + first_dd, float(cfg.get("clean_bonus_pct", 0.1)))
+	var total := place_dd + drift_dd + first_dd + clean_dd
 	p.wallet.grant(total, 0, "race %s %s" % [mode, track])
 	var ups := add_xp(p, xp, cfg)
-	return {"dd": total, "place_dd": place_dd, "drift_dd": drift_dd, "first_win_dd": first_dd, "xp": xp, "levels": ups, "style_mult": float(ev.get("style_mult", 1.0))}
+	return {"dd": total, "place_dd": place_dd, "drift_dd": drift_dd, "first_win_dd": first_dd, "clean_dd": clean_dd, "xp": xp, "levels": ups, "style_mult": float(ev.get("style_mult", 1.0))}

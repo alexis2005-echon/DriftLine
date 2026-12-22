@@ -13,7 +13,7 @@
     { "id": "brake", "cond": "braked", "est_s": 15, "timeout_s": 20,
       "text": "See AUTO-BRAKE? The car slows itself for tight corners. Just steer." },
     { "id": "boost", "cond": "boost", "est_s": 15, "timeout_s": 20,
-      "text": "Your BOOST is full. Tap with TWO FINGERS to fire it on a straight!" },
+      "text": "Your loaner TURBO is full (boost needs a Turbo part). Tap with TWO FINGERS to fire it on a straight!" },
     { "id": "finish", "cond": "lap", "est_s": 45, "timeout_s": 60,
       "text": "Finish the lap to claim your reward." }
   ]

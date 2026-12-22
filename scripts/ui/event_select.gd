@@ -1,75 +1,45 @@
 class_name EventSelect
 extends CanvasLayer
-## Event Select (MAP-01/02): pick a map, then a route. Each route shows its minimap with the route drawn on it,
-## length, mode, turns and tier access. The tier picker is limited to the tiers the player's level unlocks (and the
-## route's tier range), so rival and payout tier no longer have to follow the active car. Events the car cannot
-## enter are greyed with the reason.
+## Event Select (UI mockup, screen 2): one screen with a swipeable map carousel on top, the routes of the chosen map below,
+## a tier picker (locked tiers show a lock and their level), the best payout, and START. START emits
+## chosen(mode_id, track_spec, tier). Cars that cannot enter a map get a lock overlay on its card (MAP-01 access rules).
 
 signal back
 signal chosen(mode_id: String, track_spec: String, tier: String)
 
-var _margin: MarginContainer
+const CARD_W := 760
+const CARD_H := 400
+
 var _body: VBoxContainer
-var _title: Label
+var _scroll: ScrollContainer
+var _cards := {}
+var _dots: HBoxContainer
+var _below: VBoxContainer
 var _map_id := ""
+var _route := 0
 var _tier := "F"
+var _snapping := false
 
 
 func _ready() -> void:
 	layer = 20
-	var bg := ColorRect.new()
-	bg.color = UiTheme.BG
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var inset := SafeArea.insets(get_viewport())
-	_margin = MarginContainer.new()
-	_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_margin.add_theme_constant_override("margin_left", 24 + int(inset.x))
-	_margin.add_theme_constant_override("margin_right", 24 + int(inset.z))
-	_margin.add_theme_constant_override("margin_top", 20 + int(inset.y))
-	_margin.add_theme_constant_override("margin_bottom", 20 + int(inset.w))
-	add_child(_margin)
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 12)
-	_margin.add_child(root)
-	var head := HBoxContainer.new()
-	root.add_child(head)
-	_title = Label.new()
-	_title.theme_type_variation = &"Heading"
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title.add_theme_font_size_override("font_size", UiTheme.fs(56))
-	head.add_child(_title)
-	var bk := Button.new()
-	bk.text = "BACK"
-	bk.custom_minimum_size = Vector2(220, 100)
-	bk.add_theme_font_size_override("font_size", UiTheme.fs(34))
-	bk.pressed.connect(_on_back)
-	head.add_child(bk)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scroll)
-	_body = VBoxContainer.new()
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", 14)
-	scroll.add_child(_body)
+	_body = UiWidgets.shell(self, "Choose event", func() -> void: back.emit(), [UiWidgets.chip("1  Map", UiTheme.TEXT, UiTheme.INK), UiWidgets.chip("2  Route", UiTheme.INK, UiTheme.ORANGE)])
 	_tier = _default_tier()
-	_show_maps()
+	_build_carousel()
+	_below = VBoxContainer.new()
+	_below.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_below.add_theme_constant_override("separation", 24)
+	_body.add_child(_below)
+	var first := ""
+	for id in MapPack.MAP_IDS:
+		if MapPack.exists(id):
+			first = id
+			break
+	_select_map(first, false)
 
 
-func _on_back() -> void:
-	if _map_id != "":
-		_map_id = ""
-		_show_maps()
-	else:
-		back.emit()
-
-
-## Called by Main for the Android back button: true if it stepped back inside this screen.
+## Called by Main for the Android back button: this screen has one step, so it never steps back inside itself.
 func step_back() -> bool:
-	if _map_id != "":
-		_on_back()
-		return true
 	return false
 
 
@@ -88,208 +58,314 @@ func _allowed_tiers() -> Array:
 	return out
 
 
-func _clear_body() -> void:
-	for ch in _body.get_children():
-		ch.queue_free()
+# --- map carousel ---------------------------------------------------------------------------------------------
 
-
-func _finish() -> void:
-	UiTheme.finalize(_margin)
-	_margin.theme = UiTheme.get_theme()
-
-
-# --- step 1: maps -------------------------------------------------------------------------
-
-func _show_maps() -> void:
-	_clear_body()
-	_title.text = "EVENTS"
+func _build_carousel() -> void:
+	_scroll = ScrollContainer.new()
+	_scroll.custom_minimum_size = Vector2(0, CARD_H + 16)
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_scroll.scroll_ended.connect(_on_scroll_ended)
+	_body.add_child(_scroll)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	_scroll.add_child(row)
 	var car := GameState.active_car()
-	var who := Label.new()
-	who.text = "Your car: %s (Tier %s %s). Pick a map." % [car.display_name, car.tier, car.category]
-	who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	who.theme_type_variation = &"Muted"
-	who.add_theme_font_size_override("font_size", UiTheme.fs(28))
-	_body.add_child(who)
 	for id in MapPack.MAP_IDS:
 		if MapPack.exists(id):
-			_body.add_child(_map_card(id, car))
-	_finish.call_deferred()
+			var card := _map_card(id, car)
+			row.add_child(card)
+			_cards[id] = card
+	_dots = HBoxContainer.new()
+	_dots.alignment = BoxContainer.ALIGNMENT_CENTER
+	_dots.add_theme_constant_override("separation", 12)
+	_body.add_child(_dots)
 
 
 func _map_card(id: String, car: CarStats) -> Control:
 	var def := MapPack.definition(id)
 	var chk := Access.can_enter(car, str(def.environment), Config.access)
-	var panel := PanelContainer.new()
-	panel.theme_type_variation = &"CardPanel"
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	panel.add_child(row)
-	var th := MapThumb.new()
-	th.show_map(def)
-	th.custom_minimum_size = Vector2(150, 300)
-	row.add_child(th)
-	var box := VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(box)
-	var t := Label.new()
-	t.text = str(def.name)
-	t.theme_type_variation = &"Heading"
-	t.add_theme_font_size_override("font_size", UiTheme.fs(40))
-	box.add_child(t)
-	var modes: Array[String] = []
-	for r: Dictionary in def.routes:
-		modes.append("%s %s" % [str(r.mode).capitalize(), r.name])
-	if def.has("network"):
-		modes.append("Police Pursuit (whole network)")
-	var d := Label.new()
-	d.text = "%s\n%s" % [str(def.environment).capitalize(), "\n".join(modes)]
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.add_theme_font_size_override("font_size", UiTheme.fs(24))
-	box.add_child(d)
+	var card := Button.new()
+	card.name = "Map_" + id
+	card.flat = true
+	card.focus_mode = Control.FOCUS_NONE
+	card.custom_minimum_size = Vector2(CARD_W, CARD_H)
+	card.clip_contents = true
+	card.set_meta("map_id", id)
+	card.pressed.connect(func() -> void: _select_map(id, true))
+	var art := TextureRect.new()
+	art.texture = MapPack.minimap_texture(def)
+	art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(art)
+	var band := ColorRect.new()   # dark band so the title always passes contrast
+	band.color = UiTheme.DIM
+	band.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	band.offset_top = -128
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(band)
+	var info := HBoxContainer.new()
+	info.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	info.offset_left = 32
+	info.offset_right = -32
+	info.offset_top = -108
+	info.offset_bottom = -20
+	info.add_theme_constant_override("separation", 20)
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(info)
+	info.add_child(UiWidgets.label(str(def.name), 48, &"Hero"))
+	var sky := EnvPreset.variant_for(EnvPreset.load_config(), id, false).capitalize()
+	info.add_child(UiWidgets.chip("%s · %d routes" % [sky, (def.routes as Array).size()], UiTheme.TEXT, UiTheme.INK, 22))
+	var edge := Panel.new()   # selected = orange 4 px edge, others a quiet line
+	edge.name = "Edge"
+	edge.set_anchors_preset(Control.PRESET_FULL_RECT)
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(edge)
 	if not chk.ok:
-		var w := Label.new()
-		w.text = chk.reason
-		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		w.add_theme_color_override("font_color", UiTheme.WARN)
-		w.add_theme_font_size_override("font_size", UiTheme.fs(24))
-		box.add_child(w)
-	var b := Button.new()
-	b.text = "CHOOSE ROUTE"
-	b.disabled = not chk.ok
-	b.theme_type_variation = &"PrimaryButton"
-	b.custom_minimum_size = Vector2(0, 100)
-	b.add_theme_font_size_override("font_size", UiTheme.fs(34))
-	b.pressed.connect(func() -> void:
-		_map_id = id
-		_show_routes())
-	box.add_child(b)
-	if not chk.ok:
-		panel.modulate = Color(0.6, 0.6, 0.65)
-	return panel
+		UiWidgets.lock_overlay(card, chk.reason)
+	return card
 
 
-# --- step 2: routes -------------------------------------------------------------------------
+func _edge_style(selected: bool) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color.TRANSPARENT
+	sb.border_color = UiTheme.ORANGE if selected else UiTheme.LINE
+	sb.set_border_width_all(4)
+	sb.set_corner_radius_all(UiTheme.RADIUS)
+	return sb
 
-func _show_routes() -> void:
-	_clear_body()
-	var def := MapPack.definition(_map_id)
-	_title.text = str(def.name).to_upper()
-	_body.add_child(_tier_picker(def))
-	var car := GameState.active_car()
+
+func _on_scroll_ended() -> void:
+	if _snapping:
+		return
+	var mid := _scroll.scroll_horizontal + _scroll.size.x * 0.5
+	var best := ""
+	var best_d := INF
+	for id: String in _cards:
+		var c: Control = _cards[id]
+		var d := absf(c.position.x + c.size.x * 0.5 - mid)
+		if d < best_d:
+			best_d = d
+			best = id
+	if best != "" and best != _map_id:
+		_select_map(best, true)
+	elif best != "":
+		_scroll_to(best)
+
+
+func _scroll_to(id: String) -> void:
+	var c: Control = _cards[id]
+	var target := int(c.position.x + c.size.x * 0.5 - _scroll.size.x * 0.5)
+	_snapping = true
+	if UiTheme.reduced_motion:
+		_scroll.scroll_horizontal = target
+		_snapping = false
+		return
+	var tw := create_tween()
+	tw.tween_property(_scroll, "scroll_horizontal", target, 0.2)
+	tw.tween_callback(func() -> void: _snapping = false)
+
+
+func _select_map(id: String, animate: bool) -> void:
+	_map_id = id
+	_route = 0
+	for k: String in _cards:
+		((_cards[k] as Control).get_node("Edge") as Panel).add_theme_stylebox_override("panel", _edge_style(k == id))
+		(_cards[k] as Control).modulate.a = 1.0 if k == id else 0.7
+	for ch in _dots.get_children():
+		ch.queue_free()
+	for k: String in _cards:
+		var d := ColorRect.new()
+		d.color = UiTheme.ORANGE if k == id else UiTheme.LINE
+		d.custom_minimum_size = Vector2(56 if k == id else 20, 20)
+		_dots.add_child(d)
+	if animate:
+		_scroll_to(id)
+	else:
+		_center_first.call_deferred(id)
+	_refresh()
+
+
+func _center_first(id: String) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not _cards.has(id) or not is_instance_valid(_scroll):
+		return
+	var c: Control = _cards[id]
+	_scroll.scroll_horizontal = int(c.position.x + c.size.x * 0.5 - _scroll.size.x * 0.5)
+
+
+# --- routes, tier, start --------------------------------------------------------------------------------------
+
+## Route entries of a map: its routes plus Police Pursuit where there is a road network.
+func _routes(def: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	for r: Dictionary in def.routes:
-		_body.add_child(_route_card(def, r, car, r.mode, "%s:%s" % [_map_id, r.id]))
+		out.append(r)
 	if def.has("network"):
 		var first_closed: Dictionary = {}
 		for r: Dictionary in def.routes:
 			if r.closed:
 				first_closed = r
 				break
-		var pr := {"id": "pursuit", "name": "Police Pursuit", "mode": "pursuit", "closed": true, "points_px": first_closed.points_px,
-			"tiers": ["F", "S"], "length_m": 0.0, "network": true}
-		_body.add_child(_route_card(def, pr, car, "pursuit", "%s:pursuit" % _map_id))
-	_finish.call_deferred()
+		out.append({"id": "pursuit", "name": "Police Pursuit", "mode": "pursuit", "closed": true, "points_px": first_closed.get("points_px", []),
+			"tiers": ["F", "S"], "length_m": 0.0, "network": true})
+	return out
 
 
-func _tier_picker(def: Dictionary) -> Control:
-	var box := VBoxContainer.new()
-	var l := Label.new()
-	l.text = "EVENT TIER  (rivals and payout use this tier; unlocked by level)"
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", UiTheme.fs(26))
-	l.theme_type_variation = &"Muted"
-	box.add_child(l)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	box.add_child(row)
-	var allowed := _allowed_tiers()
-	for t: String in Config.tiers.get("order", ["F"]):
-		var b := Button.new()
-		b.text = t
-		b.toggle_mode = true
-		b.focus_mode = Control.FOCUS_NONE
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.disabled = not allowed.has(t)
-		b.button_pressed = t == _tier
-		b.add_theme_font_size_override("font_size", UiTheme.fs(36))
-		b.add_theme_color_override("font_color", UiTheme.tier_color(t))
-		b.add_theme_color_override("font_pressed_color", UiTheme.tier_color(t).lightened(0.4))
-		b.pressed.connect(func() -> void:
-			_tier = t
-			_show_routes())
-		row.add_child(b)
-	return box
-
-
-func _route_card(def: Dictionary, r: Dictionary, car: CarStats, mode: String, spec: String) -> Control:
-	var pts := PathSamples.new()
-	var m := MapPack.mpp(def)
-	var cps: Array = []
-	for p in r.points_px:
-		cps.append([float(p[0]) * m, float(p[1]) * m])
-	pts.build(cps, 4.0, bool(r.closed))
-	var length := float(r.length_m) if not r.get("network", false) else _network_km(def) * 1000.0
-	var turns := TrackGen.count_turns(pts) if not r.get("network", false) else -1
+func _refresh() -> void:
+	for ch in _below.get_children():
+		ch.queue_free()
+	var def := MapPack.definition(_map_id)
+	var car := GameState.active_car()
+	var chk := Access.can_enter(car, str(def.environment), Config.access)
+	var routes := _routes(def)
+	_route = clampi(_route, 0, routes.size() - 1)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 20)
+	_below.add_child(col)
+	for i in routes.size():
+		col.add_child(_route_card(def, routes[i], i))
+	_below.add_child(UiWidgets.label("Tier", 32, &"Bold", UiTheme.MUTED))
+	_below.add_child(_tier_picker(routes[_route]))
+	var sp := Control.new()
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_below.add_child(sp)
+	var r: Dictionary = routes[_route]
 	var tiers: Array = r.tiers
 	var order: Array = Config.tiers.get("order", ["F"])
 	var tier_ok: bool = order.find(_tier) >= order.find(tiers[0]) and order.find(_tier) <= order.find(tiers[1])
-	var chk := Access.can_enter(car, str(def.environment), Config.access)
-	var reason := ""
+	var pay := _payout(_tier, str(r.mode))
+	var prow := HBoxContainer.new()
+	prow.alignment = BoxContainer.ALIGNMENT_CENTER
+	prow.add_theme_constant_override("separation", 24)
+	prow.add_child(UiWidgets.label("Win up to", 32, &"Muted"))
+	prow.add_child(UiWidgets.pill(UiWidgets._num(pay.dd), "dd"))
+	prow.add_child(UiWidgets.pill("+%d XP" % pay.xp, ""))
+	_below.add_child(prow)
+	var start := UiWidgets.button("START  ·  TIER %s" % _tier, "primary", UiTheme.BTN_PRIMARY, 48)
+	start.name = "Start"
+	start.disabled = not chk.ok or not tier_ok
 	if not chk.ok:
-		reason = chk.reason
+		start.text = "NOT AVAILABLE"
 	elif not tier_ok:
-		reason = "This route is for Tier %s to %s events; pick another tier." % [tiers[0], tiers[1]]
-	var panel := PanelContainer.new()
-	panel.theme_type_variation = &"CardPanel"
+		start.text = "TIER %s-%s ONLY" % [tiers[0], tiers[1]]
+	var spec := "%s:%s" % [_map_id, r.id]
+	var mode_id := str(r.mode)
+	start.pressed.connect(func() -> void: chosen.emit(mode_id, spec, _tier))
+	_below.add_child(start)
+	(get_node("Shell") as Control).theme = UiTheme.get_theme()
+	UiTheme.finalize(_below)
+
+
+## Best payout of an event of this tier and mode (first place): Drift Dollars and XP from data/economy.json.
+func _payout(tier: String, mode: String) -> Dictionary:
+	var e := Config.economy
+	var purse := float(e.get("purse_dd", {}).get(tier, 0))
+	var base := float(e.get("xp", {}).get("tier_base", {}).get(tier, 120))
+	if mode == "pursuit":
+		var pc: Dictionary = e.get("pursuit", {})
+		return {"dd": roundi(purse * float(pc.get("bounty_mult", 2.0))), "xp": roundi(base * float(pc.get("xp_bust_mult", 1.25)))}
+	var pf: Array = e.get("place_fractions", [1.0])
+	var xm: Array = e.get("xp", {}).get("place_mult", [1.0])
+	return {"dd": roundi(purse * float(pf[0])), "xp": roundi(base * float(xm[0]))}
+
+
+func _route_card(def: Dictionary, r: Dictionary, idx: int) -> Control:
+	var selected := idx == _route
+	var b := Button.new()
+	b.name = "Route_%d" % idx
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(0, 136)
+	b.pressed.connect(func() -> void:
+		_route = idx
+		_refresh())
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTheme.PANEL_LIGHT if selected else UiTheme.PANEL
+	sb.border_color = UiTheme.ORANGE if selected else UiTheme.LINE
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(UiTheme.RADIUS)
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		b.add_theme_stylebox_override(st, sb)
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 32
+	row.offset_right = -32
+	row.offset_top = 12
+	row.offset_bottom = -12
+	row.add_theme_constant_override("separation", 28)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(row)
+	var mini := RouteMini.new()
+	mini.highlight = selected
+	var m := MapPack.mpp(def)
+	var pts: Array = []
+	for p in r.points_px:
+		pts.append([float(p[0]) * m, float(p[1]) * m])
+	mini.points = pts
+	mini.closed = bool(r.closed)
+	mini.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(mini)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 4)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(col)
+	col.add_child(UiWidgets.label(str(r.name), 48, &"Heading"))
+	var mode := str(r.mode)
+	var length := float(r.length_m)
+	var sub := ""
+	if mode == "pursuit":
+		sub = "Catch the suspect"
+	elif mode == "circuit":
+		var tv: Dictionary = Config.modes.get("tier_variants", {})
+		sub = "%.1f km · %d laps%s" % [length / 1000.0, EventVariants.laps(int(r.get("laps", 3)), _tier, tv), " · night" if EventVariants.night(_tier, tv) else ""]
+	else:
+		sub = "%.1f km · A to B" % (length / 1000.0)
+	col.add_child(UiWidgets.label(sub, 32, &"Muted"))
+	var icon_name := "flag" if mode == "circuit" else ("bolt" if mode == "sprint" else "car")
+	var tint := UiTheme.CYAN_TEXT if mode == "circuit" else (UiTheme.GOLD if mode == "sprint" else UiTheme.WARN_TEXT)
+	var chip := UiWidgets.chip(mode.capitalize(), tint, UiTheme.PANEL_LIGHT, 32, icon_name)
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(chip)
+	return b
+
+
+func _tier_picker(r: Dictionary) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
-	panel.add_child(row)
-	var th := MapThumb.new()
-	th.show_map(def, [] if r.get("network", false) else r.points_px, bool(r.closed))
-	th.custom_minimum_size = Vector2(150, 300)
-	row.add_child(th)
-	var box := VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(box)
-	var t := Label.new()
-	t.text = str(r.name)
-	t.theme_type_variation = &"Heading"
-	t.add_theme_font_size_override("font_size", UiTheme.fs(38))
-	box.add_child(t)
-	var kind := "SPRINT  A to B"
-	if mode == "circuit":
-		var tv: Dictionary = Config.modes.get("tier_variants", {})
-		kind = "CIRCUIT  %d laps%s" % [EventVariants.laps(int(r.get("laps", 3)), _tier, tv), "  (night)" if EventVariants.night(_tier, tv) else ""]
-	elif mode == "pursuit":
-		kind = "POLICE PURSUIT  2:30"
-	var info := Label.new()
-	info.text = "%s\n%.2f km%s\nTier %s to %s\nRivals: Tier %s, matched to your PR" % [kind, length / 1000.0, ("   %d turns" % turns) if turns >= 0 else "   whole street network", tiers[0], tiers[1], _tier]
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.add_theme_font_size_override("font_size", UiTheme.fs(26))
-	box.add_child(info)
-	if reason != "":
-		var w := Label.new()
-		w.text = reason
-		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		w.add_theme_color_override("font_color", UiTheme.WARN)
-		w.add_theme_font_size_override("font_size", UiTheme.fs(24))
-		box.add_child(w)
-	var b := Button.new()
-	b.text = "START"
-	b.disabled = reason != ""
-	b.theme_type_variation = &"PrimaryButton"
-	b.custom_minimum_size = Vector2(0, 100)
-	b.add_theme_font_size_override("font_size", UiTheme.fs(38))
-	b.pressed.connect(func() -> void: chosen.emit(mode, spec, _tier))
-	box.add_child(b)
-	if reason != "":
-		panel.modulate = Color(0.6, 0.6, 0.65)
-	return panel
-
-
-func _network_km(def: Dictionary) -> float:
-	var nodes: Array = def.network.nodes
-	var total := 0.0
-	var m := MapPack.mpp(def)
-	for e: Array in def.network.edges:
-		total += Vector2(nodes[e[0]][0], nodes[e[0]][1]).distance_to(Vector2(nodes[e[1]][0], nodes[e[1]][1])) * m
-	return total / 1000.0
+	var allowed := _allowed_tiers()
+	var order: Array = Config.tiers.get("order", ["F"])
+	var tiers: Array = r.tiers
+	for t: String in order:
+		var b := Button.new()
+		b.name = "Tier_" + t
+		b.text = t
+		b.focus_mode = Control.FOCUS_NONE
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 144)
+		b.add_theme_font_size_override("font_size", UiTheme.fs(48))
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color", "font_hover_pressed_color"]:
+			b.add_theme_color_override(c, UiTheme.INK)
+		var in_range: bool = order.find(t) >= order.find(tiers[0]) and order.find(t) <= order.find(tiers[1])
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = UiTheme.tier_fill(t)
+		sb.set_corner_radius_all(UiTheme.RADIUS)
+		if t == _tier:
+			sb.border_color = UiTheme.TEXT
+			sb.set_border_width_all(8)
+		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			b.add_theme_stylebox_override(st, sb)
+		if not allowed.has(t):
+			b.disabled = true
+			UiWidgets.lock_overlay(b, "Lv %d" % Config.tier_unlock_level(t))
+		elif not in_range:
+			b.modulate.a = 0.45
+		b.pressed.connect(func() -> void:
+			_tier = t
+			_refresh())
+		row.add_child(b)
+	return row

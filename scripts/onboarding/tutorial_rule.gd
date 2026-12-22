@@ -29,6 +29,7 @@ func _begin_step() -> void:
 	d.hud.show_hint(str(s.text))
 	Telemetry.event("tutorial_step", {"step": s.id, "t": snappedf(time, 0.1)})
 	if s.id == "boost":
+		d.player.sim.boost.turbo_tier = maxi(d.player.sim.boost.turbo_tier, 1)   # loaner turbo: the starter car has none
 		d.player.sim.boost.meter = 1.0   # guarantee a full bar for the boost lesson
 
 

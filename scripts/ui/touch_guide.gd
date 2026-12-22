@@ -26,8 +26,8 @@ func _draw() -> void:
 	var cfg: Dictionary = swipe.cfg
 	var r := float(cfg.get("full_lock", 0.28)) * width
 	var c := swipe.touch_origin
-	draw_arc(c, r, 0.0, TAU, 48, Color(1, 1, 1, 0.22), 3.0, true)
-	draw_circle(c, 10.0, Color(1, 1, 1, 0.25))
+	draw_arc(c, r, 0.0, TAU, 48, UiTheme.GUIDE_RING, 3.0, true)
+	draw_circle(c, 10.0, UiTheme.GUIDE_DOT)
 	var dot := c + Vector2(swipe.steer * r, 0.0)
 	var hot := absf(swipe.steer) > 0.95
-	draw_circle(dot, 26.0, Color(1.0, 0.4, 0.75, 0.75) if hot else Color(0.35, 0.95, 1.0, 0.7))
+	draw_circle(dot, 26.0, UiTheme.GUIDE_HOT if hot else UiTheme.GUIDE_COOL)

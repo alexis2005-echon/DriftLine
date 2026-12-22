@@ -1,0 +1,99 @@
+{
+ "_comment": "ENV-04 to ENV-06 landmarks per map. kit: a standing kit from data/prop_kits.json placed off the road on legal ground; builder: a structure across the road (arch, portal, footbridge) built by scripts/props/landmark_meshes.gd, visual only. anchor: bridge | hill | summit | water_edge | start | s_frac | neck (see scripts/props/landmarks.gd). off_m: metres beyond the road edge; footprint_m: clear radius; window_m: how far from the anchor a straight stretch may be. A landmark that cannot be placed on a route is skipped.",
+ "maps": {
+  "city": [
+   {
+    "id": "river_arch",
+    "builder": "arch",
+    "anchor": "bridge",
+    "max_dist_m": 60.0,
+    "window_m": 60.0
+   }
+  ],
+  "suburban": [
+   {
+    "id": "water_tower",
+    "kit": "water_tower",
+    "anchor": "hill",
+    "off_m": [
+     16.0,
+     70.0
+    ],
+    "footprint_m": 6.0
+   }
+  ],
+  "coastal": [
+   {
+    "id": "lighthouse",
+    "kit": "lighthouse",
+    "anchor": "water_edge",
+    "off_m": [
+     16.0,
+     140.0
+    ],
+    "footprint_m": 5.0
+   }
+  ],
+  "mountain_pass": [
+   {
+    "id": "summit_lookout",
+    "kit": "summit_lookout",
+    "anchor": "summit",
+    "off_m": [
+     14.0,
+     90.0
+    ],
+    "footprint_m": 7.0
+   },
+   {
+    "id": "stone_chapel",
+    "kit": "stone_chapel",
+    "anchor": "s_frac",
+    "s_frac": 0.55,
+    "off_m": [
+     16.0,
+     50.0
+    ],
+    "footprint_m": 7.0
+   },
+   {
+    "id": "tunnel_mouth",
+    "builder": "portal",
+    "anchor": "s_frac",
+    "s_frac": 0.35,
+    "window_m": 150.0
+   }
+  ],
+  "dirt_rally": [
+   {
+    "id": "red_barn",
+    "kit": "barn",
+    "anchor": "start",
+    "off_m": [
+     14.0,
+     30.0
+    ],
+    "footprint_m": 9.0,
+    "side": "outside"
+   },
+   {
+    "id": "windmill",
+    "kit": "windmill",
+    "anchor": "hill",
+    "off_m": [
+     20.0,
+     100.0
+    ],
+    "footprint_m": 5.0
+   }
+  ],
+  "closed_circuit": [
+   {
+    "id": "neck_footbridge",
+    "builder": "footbridge",
+    "anchor": "neck",
+    "window_m": 80.0
+   }
+  ]
+ }
+}

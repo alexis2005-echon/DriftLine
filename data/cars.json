@@ -77,11 +77,11 @@
    "price_gold": 15,
    "unlock_level": 1,
    "stats": {
-    "acceleration": 29,
-    "top_speed": 28,
-    "handling": 38,
-    "grip": 36,
-    "boost": 33
+    "acceleration": 28,
+    "top_speed": 27,
+    "handling": 37,
+    "grip": 35,
+    "boost": 32
    },
    "performance_rating": 119,
    "starter": false,
@@ -96,11 +96,11 @@
    "price_gold": 15,
    "unlock_level": 1,
    "stats": {
-    "acceleration": 30,
-    "top_speed": 35,
-    "handling": 24,
-    "grip": 22,
-    "boost": 33
+    "acceleration": 28,
+    "top_speed": 30,
+    "handling": 30,
+    "grip": 28,
+    "boost": 32
    },
    "performance_rating": 131,
    "starter": false,
@@ -115,11 +115,11 @@
    "price_gold": 15,
    "unlock_level": 1,
    "stats": {
-    "acceleration": 32,
-    "top_speed": 38,
-    "handling": 26,
-    "grip": 23,
-    "boost": 35
+    "acceleration": 29,
+    "top_speed": 31,
+    "handling": 31,
+    "grip": 29,
+    "boost": 33
    },
    "performance_rating": 136,
    "starter": false,
@@ -134,11 +134,11 @@
    "price_gold": 20,
    "unlock_level": 1,
    "stats": {
-    "acceleration": 34,
-    "top_speed": 30,
-    "handling": 30,
-    "grip": 30,
-    "boost": 30
+    "acceleration": 30,
+    "top_speed": 28,
+    "handling": 33,
+    "grip": 32,
+    "boost": 31
    },
    "performance_rating": 177,
    "starter": false,
@@ -153,10 +153,10 @@
    "price_gold": 20,
    "unlock_level": 1,
    "stats": {
-    "acceleration": 36,
-    "top_speed": 32,
-    "handling": 32,
-    "grip": 32,
+    "acceleration": 31,
+    "top_speed": 29,
+    "handling": 34,
+    "grip": 33,
     "boost": 32
    },
    "performance_rating": 185,
@@ -172,11 +172,11 @@
    "price_gold": 60,
    "unlock_level": 5,
    "stats": {
-    "acceleration": 36,
-    "top_speed": 34,
-    "handling": 48,
-    "grip": 45,
-    "boost": 42
+    "acceleration": 31,
+    "top_speed": 30,
+    "handling": 42,
+    "grip": 40,
+    "boost": 37
    },
    "performance_rating": 215,
    "starter": false,
@@ -191,11 +191,11 @@
    "price_gold": 60,
    "unlock_level": 5,
    "stats": {
-    "acceleration": 38,
-    "top_speed": 36,
-    "handling": 50,
-    "grip": 47,
-    "boost": 44
+    "acceleration": 32,
+    "top_speed": 31,
+    "handling": 43,
+    "grip": 41,
+    "boost": 38
    },
    "performance_rating": 219,
    "starter": false,
@@ -210,11 +210,11 @@
    "price_gold": 70,
    "unlock_level": 5,
    "stats": {
-    "acceleration": 40,
-    "top_speed": 38,
-    "handling": 53,
-    "grip": 49,
-    "boost": 46
+    "acceleration": 33,
+    "top_speed": 31,
+    "handling": 45,
+    "grip": 42,
+    "boost": 39
    },
    "performance_rating": 227,
    "starter": false,
@@ -229,11 +229,11 @@
    "price_gold": 70,
    "unlock_level": 5,
    "stats": {
-    "acceleration": 41,
-    "top_speed": 40,
-    "handling": 55,
-    "grip": 52,
-    "boost": 48
+    "acceleration": 33,
+    "top_speed": 32,
+    "handling": 46,
+    "grip": 43,
+    "boost": 40
    },
    "performance_rating": 231,
    "starter": false,
@@ -248,11 +248,11 @@
    "price_gold": 70,
    "unlock_level": 5,
    "stats": {
-    "acceleration": 40,
-    "top_speed": 47,
-    "handling": 32,
-    "grip": 29,
-    "boost": 44
+    "acceleration": 33,
+    "top_speed": 35,
+    "handling": 34,
+    "grip": 32,
+    "boost": 38
    },
    "performance_rating": 231,
    "starter": false,
@@ -267,11 +267,11 @@
    "price_gold": 70,
    "unlock_level": 5,
    "stats": {
-    "acceleration": 42,
-    "top_speed": 50,
-    "handling": 34,
-    "grip": 30,
-    "boost": 46
+    "acceleration": 34,
+    "top_speed": 37,
+    "handling": 35,
+    "grip": 32,
+    "boost": 39
    },
    "performance_rating": 236,
    "starter": false,
@@ -286,11 +286,11 @@
    "price_gold": 95,
    "unlock_level": 5,
    "stats": {
-    "acceleration": 45,
-    "top_speed": 40,
-    "handling": 40,
-    "grip": 40,
-    "boost": 40
+    "acceleration": 35,
+    "top_speed": 32,
+    "handling": 38,
+    "grip": 37,
+    "boost": 36
    },
    "performance_rating": 273,
    "starter": false,
@@ -305,11 +305,11 @@
    "price_gold": 100,
    "unlock_level": 5,
    "stats": {
-    "acceleration": 47,
-    "top_speed": 42,
-    "handling": 42,
-    "grip": 42,
-    "boost": 42
+    "acceleration": 36,
+    "top_speed": 33,
+    "handling": 39,
+    "grip": 38,
+    "boost": 37
    },
    "performance_rating": 285,
    "starter": false,
@@ -324,11 +324,11 @@
    "price_gold": 175,
    "unlock_level": 12,
    "stats": {
-    "acceleration": 45,
-    "top_speed": 43,
-    "handling": 60,
-    "grip": 56,
-    "boost": 52
+    "acceleration": 35,
+    "top_speed": 34,
+    "handling": 48,
+    "grip": 45,
+    "boost": 42
    },
    "performance_rating": 315,
    "starter": false,
@@ -343,11 +343,11 @@
    "price_gold": 185,
    "unlock_level": 12,
    "stats": {
-    "acceleration": 47,
-    "top_speed": 45,
-    "handling": 62,
-    "grip": 58,
-    "boost": 54
+    "acceleration": 36,
+    "top_speed": 35,
+    "handling": 49,
+    "grip": 46,
+    "boost": 43
    },
    "performance_rating": 319,
    "starter": false,
@@ -362,11 +362,11 @@
    "price_gold": 195,
    "unlock_level": 12,
    "stats": {
-    "acceleration": 49,
-    "top_speed": 46,
-    "handling": 65,
-    "grip": 60,
-    "boost": 56
+    "acceleration": 37,
+    "top_speed": 35,
+    "handling": 51,
+    "grip": 47,
+    "boost": 44
    },
    "performance_rating": 323,
    "starter": false,
@@ -381,11 +381,11 @@
    "price_gold": 210,
    "unlock_level": 12,
    "stats": {
-    "acceleration": 50,
-    "top_speed": 48,
-    "handling": 67,
-    "grip": 63,
-    "boost": 58
+    "acceleration": 37,
+    "top_speed": 36,
+    "handling": 52,
+    "grip": 49,
+    "boost": 45
    },
    "performance_rating": 328,
    "starter": false,
@@ -400,11 +400,11 @@
    "price_gold": 220,
    "unlock_level": 12,
    "stats": {
-    "acceleration": 52,
-    "top_speed": 50,
-    "handling": 70,
-    "grip": 65,
-    "boost": 60
+    "acceleration": 38,
+    "top_speed": 37,
+    "handling": 53,
+    "grip": 50,
+    "boost": 46
    },
    "performance_rating": 332,
    "starter": false,
@@ -419,11 +419,11 @@
    "price_gold": 230,
    "unlock_level": 12,
    "stats": {
-    "acceleration": 52,
-    "top_speed": 50,
-    "handling": 70,
-    "grip": 65,
-    "boost": 60
+    "acceleration": 38,
+    "top_speed": 37,
+    "handling": 53,
+    "grip": 50,
+    "boost": 46
    },
    "performance_rating": 336,
    "starter": false,
@@ -438,11 +438,11 @@
    "price_gold": 240,
    "unlock_level": 12,
    "stats": {
-    "acceleration": 52,
-    "top_speed": 50,
-    "handling": 70,
-    "grip": 65,
-    "boost": 60
+    "acceleration": 38,
+    "top_speed": 37,
+    "handling": 53,
+    "grip": 50,
+    "boost": 46
    },
    "performance_rating": 340,
    "starter": false,
@@ -457,11 +457,11 @@
    "price_gold": 200,
    "unlock_level": 12,
    "stats": {
-    "acceleration": 50,
-    "top_speed": 59,
-    "handling": 40,
-    "grip": 36,
-    "boost": 55
+    "acceleration": 37,
+    "top_speed": 41,
+    "handling": 38,
+    "grip": 35,
+    "boost": 43
    },
    "performance_rating": 325,
    "starter": false,
@@ -476,11 +476,11 @@
    "price_gold": 210,
    "unlock_level": 12,
    "stats": {
-    "acceleration": 52,
-    "top_speed": 61,
-    "handling": 42,
-    "grip": 37,
-    "boost": 57
+    "acceleration": 38,
+    "top_speed": 42,
+    "handling": 39,
+    "grip": 36,
+    "boost": 44
    },
    "performance_rating": 330,
    "starter": false,
@@ -495,11 +495,11 @@
    "price_gold": 225,
    "unlock_level": 12,
    "stats": {
-    "acceleration": 54,
-    "top_speed": 64,
-    "handling": 43,
-    "grip": 39,
-    "boost": 59
+    "acceleration": 39,
+    "top_speed": 43,
+    "handling": 40,
+    "grip": 37,
+    "boost": 45
    },
    "performance_rating": 335,
    "starter": false,
@@ -514,11 +514,11 @@
    "price_gold": 280,
    "unlock_level": 12,
    "stats": {
-    "acceleration": 56,
-    "top_speed": 50,
-    "handling": 50,
-    "grip": 50,
-    "boost": 50
+    "acceleration": 40,
+    "top_speed": 37,
+    "handling": 43,
+    "grip": 42,
+    "boost": 41
    },
    "performance_rating": 358,
    "starter": false,
@@ -533,11 +533,11 @@
    "price_gold": 300,
    "unlock_level": 12,
    "stats": {
-    "acceleration": 58,
-    "top_speed": 52,
-    "handling": 52,
-    "grip": 52,
-    "boost": 52
+    "acceleration": 41,
+    "top_speed": 38,
+    "handling": 44,
+    "grip": 43,
+    "boost": 42
    },
    "performance_rating": 365,
    "starter": false,
@@ -552,11 +552,11 @@
    "price_gold": 310,
    "unlock_level": 12,
    "stats": {
-    "acceleration": 60,
-    "top_speed": 54,
-    "handling": 54,
-    "grip": 54,
-    "boost": 54
+    "acceleration": 42,
+    "top_speed": 39,
+    "handling": 45,
+    "grip": 44,
+    "boost": 43
    },
    "performance_rating": 371,
    "starter": false,
@@ -571,11 +571,11 @@
    "price_gold": 330,
    "unlock_level": 12,
    "stats": {
-    "acceleration": 63,
-    "top_speed": 56,
-    "handling": 56,
-    "grip": 56,
-    "boost": 56
+    "acceleration": 43,
+    "top_speed": 40,
+    "handling": 46,
+    "grip": 45,
+    "boost": 44
    },
    "performance_rating": 378,
    "starter": false,
@@ -590,11 +590,11 @@
    "price_gold": 350,
    "unlock_level": 12,
    "stats": {
-    "acceleration": 65,
-    "top_speed": 58,
-    "handling": 58,
-    "grip": 58,
-    "boost": 58
+    "acceleration": 44,
+    "top_speed": 40,
+    "handling": 47,
+    "grip": 46,
+    "boost": 45
    },
    "performance_rating": 385,
    "starter": false,
@@ -609,11 +609,11 @@
    "price_gold": 450,
    "unlock_level": 20,
    "stats": {
-    "acceleration": 54,
-    "top_speed": 52,
-    "handling": 72,
-    "grip": 67,
-    "boost": 62
+    "acceleration": 39,
+    "top_speed": 38,
+    "handling": 54,
+    "grip": 51,
+    "boost": 47
    },
    "performance_rating": 415,
    "starter": false,
@@ -628,11 +628,11 @@
    "price_gold": 480,
    "unlock_level": 20,
    "stats": {
-    "acceleration": 56,
-    "top_speed": 53,
-    "handling": 74,
-    "grip": 69,
-    "boost": 64
+    "acceleration": 40,
+    "top_speed": 38,
+    "handling": 55,
+    "grip": 52,
+    "boost": 48
    },
    "performance_rating": 419,
    "starter": false,
@@ -647,11 +647,11 @@
    "price_gold": 505,
    "unlock_level": 20,
    "stats": {
-    "acceleration": 58,
-    "top_speed": 55,
-    "handling": 77,
-    "grip": 72,
-    "boost": 67
+    "acceleration": 41,
+    "top_speed": 39,
+    "handling": 57,
+    "grip": 53,
+    "boost": 49
    },
    "performance_rating": 424,
    "starter": false,
@@ -666,11 +666,11 @@
    "price_gold": 530,
    "unlock_level": 20,
    "stats": {
-    "acceleration": 59,
-    "top_speed": 57,
-    "handling": 79,
-    "grip": 74,
-    "boost": 69
+    "acceleration": 41,
+    "top_speed": 40,
+    "handling": 58,
+    "grip": 54,
+    "boost": 50
    },
    "performance_rating": 428,
    "starter": false,
@@ -685,11 +685,11 @@
    "price_gold": 560,
    "unlock_level": 20,
    "stats": {
-    "acceleration": 61,
-    "top_speed": 58,
-    "handling": 82,
-    "grip": 76,
-    "boost": 71
+    "acceleration": 42,
+    "top_speed": 40,
+    "handling": 59,
+    "grip": 55,
+    "boost": 51
    },
    "performance_rating": 432,
    "starter": false,
@@ -704,11 +704,11 @@
    "price_gold": 585,
    "unlock_level": 20,
    "stats": {
-    "acceleration": 61,
-    "top_speed": 58,
-    "handling": 82,
-    "grip": 76,
-    "boost": 71
+    "acceleration": 42,
+    "top_speed": 40,
+    "handling": 59,
+    "grip": 55,
+    "boost": 51
    },
    "performance_rating": 436,
    "starter": false,
@@ -723,11 +723,11 @@
    "price_gold": 520,
    "unlock_level": 20,
    "stats": {
-    "acceleration": 60,
-    "top_speed": 71,
-    "handling": 48,
-    "grip": 43,
-    "boost": 66
+    "acceleration": 42,
+    "top_speed": 46,
+    "handling": 42,
+    "grip": 39,
+    "boost": 49
    },
    "performance_rating": 426,
    "starter": false,
@@ -742,11 +742,11 @@
    "price_gold": 550,
    "unlock_level": 20,
    "stats": {
-    "acceleration": 62,
-    "top_speed": 73,
-    "handling": 50,
-    "grip": 45,
-    "boost": 68
+    "acceleration": 43,
+    "top_speed": 47,
+    "handling": 43,
+    "grip": 40,
+    "boost": 50
    },
    "performance_rating": 430,
    "starter": false,
@@ -761,11 +761,11 @@
    "price_gold": 720,
    "unlock_level": 20,
    "stats": {
-    "acceleration": 67,
-    "top_speed": 60,
-    "handling": 60,
-    "grip": 60,
-    "boost": 60
+    "acceleration": 45,
+    "top_speed": 41,
+    "handling": 48,
+    "grip": 47,
+    "boost": 46
    },
    "performance_rating": 458,
    "starter": false,
@@ -780,11 +780,11 @@
    "price_gold": 760,
    "unlock_level": 20,
    "stats": {
-    "acceleration": 69,
-    "top_speed": 62,
-    "handling": 62,
-    "grip": 62,
-    "boost": 62
+    "acceleration": 46,
+    "top_speed": 42,
+    "handling": 49,
+    "grip": 48,
+    "boost": 47
    },
    "performance_rating": 464,
    "starter": false,
@@ -799,11 +799,11 @@
    "price_gold": 810,
    "unlock_level": 20,
    "stats": {
-    "acceleration": 72,
-    "top_speed": 64,
-    "handling": 64,
-    "grip": 64,
-    "boost": 64
+    "acceleration": 47,
+    "top_speed": 43,
+    "handling": 50,
+    "grip": 49,
+    "boost": 48
    },
    "performance_rating": 472,
    "starter": false,
@@ -818,11 +818,11 @@
    "price_gold": 850,
    "unlock_level": 20,
    "stats": {
-    "acceleration": 74,
-    "top_speed": 66,
-    "handling": 66,
-    "grip": 66,
-    "boost": 66
+    "acceleration": 48,
+    "top_speed": 44,
+    "handling": 51,
+    "grip": 50,
+    "boost": 49
    },
    "performance_rating": 478,
    "starter": false,
@@ -837,11 +837,11 @@
    "price_gold": 890,
    "unlock_level": 20,
    "stats": {
-    "acceleration": 76,
-    "top_speed": 68,
-    "handling": 68,
-    "grip": 68,
-    "boost": 68
+    "acceleration": 49,
+    "top_speed": 45,
+    "handling": 52,
+    "grip": 51,
+    "boost": 50
    },
    "performance_rating": 485,
    "starter": false,
@@ -856,11 +856,11 @@
    "price_gold": 650,
    "unlock_level": 20,
    "stats": {
-    "acceleration": 77,
-    "top_speed": 43,
-    "handling": 68,
-    "grip": 65,
-    "boost": 54
+    "acceleration": 50,
+    "top_speed": 34,
+    "handling": 52,
+    "grip": 50,
+    "boost": 43
    },
    "performance_rating": 447,
    "starter": false,
@@ -875,11 +875,11 @@
    "price_gold": 1100,
    "unlock_level": 30,
    "stats": {
-    "acceleration": 63,
-    "top_speed": 60,
-    "handling": 84,
-    "grip": 78,
-    "boost": 73
+    "acceleration": 43,
+    "top_speed": 41,
+    "handling": 60,
+    "grip": 56,
+    "boost": 52
    },
    "performance_rating": 515,
    "starter": false,
@@ -894,11 +894,11 @@
    "price_gold": 1165,
    "unlock_level": 30,
    "stats": {
-    "acceleration": 65,
-    "top_speed": 62,
-    "handling": 86,
-    "grip": 81,
-    "boost": 75
+    "acceleration": 44,
+    "top_speed": 42,
+    "handling": 61,
+    "grip": 58,
+    "boost": 53
    },
    "performance_rating": 520,
    "starter": false,
@@ -913,11 +913,11 @@
    "price_gold": 1230,
    "unlock_level": 30,
    "stats": {
-    "acceleration": 67,
-    "top_speed": 64,
-    "handling": 89,
-    "grip": 83,
-    "boost": 77
+    "acceleration": 45,
+    "top_speed": 43,
+    "handling": 63,
+    "grip": 59,
+    "boost": 54
    },
    "performance_rating": 524,
    "starter": false,
@@ -932,11 +932,11 @@
    "price_gold": 1265,
    "unlock_level": 30,
    "stats": {
-    "acceleration": 70,
-    "top_speed": 83,
-    "handling": 56,
-    "grip": 50,
-    "boost": 77
+    "acceleration": 46,
+    "top_speed": 52,
+    "handling": 46,
+    "grip": 42,
+    "boost": 54
    },
    "performance_rating": 527,
    "starter": false,
@@ -951,11 +951,11 @@
    "price_gold": 1340,
    "unlock_level": 30,
    "stats": {
-    "acceleration": 72,
-    "top_speed": 85,
-    "handling": 58,
-    "grip": 52,
-    "boost": 79
+    "acceleration": 47,
+    "top_speed": 53,
+    "handling": 47,
+    "grip": 43,
+    "boost": 55
    },
    "performance_rating": 532,
    "starter": false,
@@ -970,11 +970,11 @@
    "price_gold": 1760,
    "unlock_level": 30,
    "stats": {
-    "acceleration": 78,
-    "top_speed": 70,
-    "handling": 70,
-    "grip": 70,
-    "boost": 70
+    "acceleration": 50,
+    "top_speed": 46,
+    "handling": 53,
+    "grip": 52,
+    "boost": 51
    },
    "performance_rating": 562,
    "starter": false,
@@ -989,11 +989,11 @@
    "price_gold": 1865,
    "unlock_level": 30,
    "stats": {
-    "acceleration": 81,
-    "top_speed": 72,
-    "handling": 72,
-    "grip": 72,
-    "boost": 72
+    "acceleration": 51,
+    "top_speed": 47,
+    "handling": 54,
+    "grip": 53,
+    "boost": 52
    },
    "performance_rating": 570,
    "starter": false,
@@ -1008,11 +1008,11 @@
    "price_gold": 1970,
    "unlock_level": 30,
    "stats": {
-    "acceleration": 83,
-    "top_speed": 74,
-    "handling": 74,
-    "grip": 74,
-    "boost": 74
+    "acceleration": 52,
+    "top_speed": 48,
+    "handling": 55,
+    "grip": 54,
+    "boost": 53
    },
    "performance_rating": 577,
    "starter": false,
@@ -1027,11 +1027,11 @@
    "price_gold": 2080,
    "unlock_level": 30,
    "stats": {
-    "acceleration": 85,
-    "top_speed": 76,
-    "handling": 76,
-    "grip": 76,
-    "boost": 76
+    "acceleration": 53,
+    "top_speed": 49,
+    "handling": 56,
+    "grip": 55,
+    "boost": 54
    },
    "performance_rating": 585,
    "starter": false,
@@ -1046,11 +1046,11 @@
    "price_gold": 2750,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 72,
-    "top_speed": 69,
-    "handling": 96,
-    "grip": 90,
-    "boost": 83
+    "acceleration": 47,
+    "top_speed": 45,
+    "handling": 66,
+    "grip": 62,
+    "boost": 57
    },
    "performance_rating": 615,
    "starter": false,
@@ -1065,11 +1065,11 @@
    "price_gold": 2915,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 74,
-    "top_speed": 71,
-    "handling": 98,
-    "grip": 92,
-    "boost": 85
+    "acceleration": 48,
+    "top_speed": 46,
+    "handling": 67,
+    "grip": 63,
+    "boost": 58
    },
    "performance_rating": 618,
    "starter": false,
@@ -1084,11 +1084,11 @@
    "price_gold": 3080,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 76,
-    "top_speed": 72,
-    "handling": 100,
-    "grip": 94,
-    "boost": 87
+    "acceleration": 49,
+    "top_speed": 47,
+    "handling": 68,
+    "grip": 64,
+    "boost": 59
    },
    "performance_rating": 622,
    "starter": false,
@@ -1103,11 +1103,11 @@
    "price_gold": 3160,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 80,
-    "top_speed": 94,
-    "handling": 64,
-    "grip": 58,
-    "boost": 88
+    "acceleration": 51,
+    "top_speed": 57,
+    "handling": 50,
+    "grip": 46,
+    "boost": 60
    },
    "performance_rating": 623,
    "starter": false,
@@ -1122,11 +1122,11 @@
    "price_gold": 3350,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 82,
-    "top_speed": 97,
-    "handling": 66,
-    "grip": 59,
-    "boost": 90
+    "acceleration": 52,
+    "top_speed": 58,
+    "handling": 51,
+    "grip": 47,
+    "boost": 61
    },
    "performance_rating": 627,
    "starter": false,
@@ -1141,11 +1141,11 @@
    "price_gold": 3540,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 84,
-    "top_speed": 99,
-    "handling": 67,
-    "grip": 60,
-    "boost": 92
+    "acceleration": 53,
+    "top_speed": 59,
+    "handling": 52,
+    "grip": 47,
+    "boost": 62
    },
    "performance_rating": 631,
    "starter": false,
@@ -1160,11 +1160,11 @@
    "price_gold": 3730,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 86,
-    "top_speed": 100,
-    "handling": 69,
-    "grip": 62,
-    "boost": 95
+    "acceleration": 54,
+    "top_speed": 59,
+    "handling": 53,
+    "grip": 48,
+    "boost": 63
    },
    "performance_rating": 635,
    "starter": false,
@@ -1179,11 +1179,11 @@
    "price_gold": 3920,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 88,
-    "top_speed": 100,
-    "handling": 70,
-    "grip": 63,
-    "boost": 97
+    "acceleration": 54,
+    "top_speed": 59,
+    "handling": 53,
+    "grip": 49,
+    "boost": 64
    },
    "performance_rating": 638,
    "starter": false,
@@ -1198,11 +1198,11 @@
    "price_gold": 4400,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 90,
-    "top_speed": 80,
-    "handling": 80,
-    "grip": 80,
-    "boost": 80
+    "acceleration": 55,
+    "top_speed": 50,
+    "handling": 58,
+    "grip": 57,
+    "boost": 56
    },
    "performance_rating": 648,
    "starter": false,
@@ -1217,11 +1217,11 @@
    "price_gold": 4665,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 92,
-    "top_speed": 82,
-    "handling": 82,
-    "grip": 82,
-    "boost": 82
+    "acceleration": 56,
+    "top_speed": 51,
+    "handling": 59,
+    "grip": 58,
+    "boost": 57
    },
    "performance_rating": 653,
    "starter": false,
@@ -1236,11 +1236,11 @@
    "price_gold": 4930,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 94,
-    "top_speed": 84,
-    "handling": 84,
-    "grip": 84,
-    "boost": 84
+    "acceleration": 57,
+    "top_speed": 52,
+    "handling": 60,
+    "grip": 59,
+    "boost": 58
    },
    "performance_rating": 659,
    "starter": false,
@@ -1255,11 +1255,11 @@
    "price_gold": 5190,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 96,
-    "top_speed": 86,
-    "handling": 86,
-    "grip": 86,
-    "boost": 86
+    "acceleration": 58,
+    "top_speed": 53,
+    "handling": 61,
+    "grip": 60,
+    "boost": 59
    },
    "performance_rating": 664,
    "starter": false,
@@ -1274,11 +1274,11 @@
    "price_gold": 5455,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 99,
-    "top_speed": 88,
-    "handling": 88,
-    "grip": 88,
-    "boost": 88
+    "acceleration": 59,
+    "top_speed": 54,
+    "handling": 62,
+    "grip": 61,
+    "boost": 60
    },
    "performance_rating": 669,
    "starter": false,
@@ -1293,11 +1293,11 @@
    "price_gold": 5720,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 99,
-    "top_speed": 88,
-    "handling": 88,
-    "grip": 88,
-    "boost": 88
+    "acceleration": 59,
+    "top_speed": 54,
+    "handling": 62,
+    "grip": 61,
+    "boost": 60
    },
    "performance_rating": 674,
    "starter": false,
@@ -1312,11 +1312,11 @@
    "price_gold": 5985,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 99,
-    "top_speed": 88,
-    "handling": 88,
-    "grip": 88,
-    "boost": 88
+    "acceleration": 59,
+    "top_speed": 54,
+    "handling": 62,
+    "grip": 61,
+    "boost": 60
    },
    "performance_rating": 680,
    "starter": false,
@@ -1331,11 +1331,11 @@
    "price_gold": 6250,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 99,
-    "top_speed": 88,
-    "handling": 88,
-    "grip": 88,
-    "boost": 88
+    "acceleration": 59,
+    "top_speed": 54,
+    "handling": 62,
+    "grip": 61,
+    "boost": 60
    },
    "performance_rating": 685,
    "starter": false,
@@ -1350,11 +1350,11 @@
    "price_gold": 3990,
    "unlock_level": 40,
    "stats": {
-    "acceleration": 100,
-    "top_speed": 58,
-    "handling": 91,
-    "grip": 86,
-    "boost": 72
+    "acceleration": 60,
+    "top_speed": 40,
+    "handling": 64,
+    "grip": 60,
+    "boost": 52
    },
    "performance_rating": 640,
    "starter": false,

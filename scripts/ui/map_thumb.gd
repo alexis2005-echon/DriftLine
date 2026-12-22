@@ -33,6 +33,6 @@ func _draw() -> void:
 		var pts := PackedVector2Array()
 		for p in _route:
 			pts.append(off + p * k)
-		draw_polyline(pts, Color(1.0, 0.2, 0.55), 4.0, true)
-		draw_circle(pts[0], 6.0, Color(0.25, 0.95, 0.4))
-		draw_circle(pts[pts.size() - 1], 6.0, Color(1.0, 0.4, 0.75))
+		draw_polyline(pts, UiTheme.ROUTE_LINE, 4.0, true)
+		draw_circle(pts[0], 6.0, UiTheme.ROUTE_START)
+		draw_circle(pts[pts.size() - 1], 6.0, UiTheme.ROUTE_END)

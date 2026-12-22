@@ -170,7 +170,6 @@ func _on_node_added(n: Node) -> void:
 
 func _on_button(b: BaseButton) -> void:
 	var primary := b is Button and (b as Button).theme_type_variation == &"PrimaryButton"
-	var back := b is Button and (b as Button).text in ["BACK", "RESUME", "SKIP"]
-	ui("ui_back" if back else ("ui_confirm" if primary else "ui_click"))
-	if primary:
-		Haptics.pulse("ui_confirm")
+	var fb := UiFeedback.for_button((b as Button).text if b is Button else "", primary)   # UI-07: every press gets a sound and a haptic
+	ui(fb.sound)
+	Haptics.pulse(fb.haptic)

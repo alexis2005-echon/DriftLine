@@ -221,12 +221,28 @@ def music_race():
     save("music_race", y, 0.5)
 
 
+def crowd_cheer():
+    """ENV-07: a short crowd cheer for a big combo on the Closed Circuit: band-passed noise with a swell, plus clapping."""
+    dur = 1.4
+    n = int(SR * dur)
+    x = t(dur)
+    swell = np.minimum(1.0, x / 0.25) * np.exp(-1.6 * np.maximum(x - 0.35, 0))
+    roar = bandpass_noise(n, 500, 3200) * swell
+    claps = np.zeros(n)
+    for _ in range(26):
+        s0 = int(RNG.uniform(0.1, 1.1) * SR)
+        burst = bandpass_noise(int(SR * 0.03), 1500, 5000) * np.exp(-90 * t(0.03))
+        claps[s0 : s0 + len(burst)] += burst[: n - s0] * RNG.uniform(0.3, 0.8)
+    save("crowd_cheer", (roar + 0.5 * claps) * env(n, 0.02, 0.4), 0.7)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     engine_loop()
     skid_loop()
     boost()
     wall_hit()
+    crowd_cheer()
     respawn()
     ui_click()
     ui_confirm()

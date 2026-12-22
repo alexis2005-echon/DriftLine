@@ -21,9 +21,10 @@ var brake_decel := 0.0
 var braking := false
 var last_points := 0.0
 
-var wall_event := ""         # "hit" | "kiss" set by the last tick; consume_wall_event() clears it
+var wall_graze := false       # the last "hit" was a graze (slide along the wall): smaller shake
+var wall_event := ""         # "hit" (wall) | "bump" (car) set by the last tick; consume_wall_event() clears it
 var wall_hits := 0
-var wall_kisses := 0
+var car_bumps := 0
 var respawns := 0
 var respawn_reason := ""     # set when the car should be put back on the road (the player waits for a fade)
 var auto_respawn := false    # AI cars respawn at once
@@ -33,7 +34,8 @@ var road_lat := 0.0          # distance to the nearest road (m)
 var _walls: Dictionary = {}
 var _free_pos := Vector2.ZERO
 var _since_hit := 99.0
-var _kiss_cd := 0.0
+var _graze_cd := 0.0
+var _bump_cd := 0.0
 var _slow_t := 0.0
 var _hints := PackedInt32Array()
 var _surfaces: Dictionary = {}
@@ -84,7 +86,8 @@ func place(pos: Vector2, heading: float) -> void:
 	wall_event = ""
 	respawn_reason = ""
 	_since_hit = 99.0
-	_kiss_cd = 0.0
+	_graze_cd = 0.0
+	_bump_cd = 0.0
 	_slow_t = 0.0
 	update_roads()
 	_free_pos = model.pos
@@ -147,7 +150,8 @@ func drive_ai(ai: AIDriver, other_gap_m: float, dt: float) -> void:
 	braking = brake_decel > 0.0
 	var fire := false
 	if ai.want_boost:
-		if ai.free_boost:
+		if ai.free_boost:   # Pursuit suspects carry a granted turbo
+			boost.turbo_tier = maxi(boost.turbo_tier, 1)
 			boost.meter = 1.0
 		fire = true
 	_step(ai.steer, 0.0 if braking else 1.0, brake_decel, fire, dt)
@@ -167,7 +171,8 @@ func _wall_ahead(spd: float) -> bool:
 func _step(p_steer: float, throttle: float, brake: float, fire_boost: bool, dt: float) -> void:
 	steer = p_steer
 	_since_hit += dt
-	_kiss_cd -= dt
+	_graze_cd -= dt
+	_bump_cd -= dt
 	if not _walls.is_empty():
 		throttle *= Walls.throttle_ramp(_since_hit, _walls)   # GDM-02: 0 -> 100% over 0.4 s after a wall hit
 	if fire_boost:
@@ -186,7 +191,9 @@ func consume_wall_event() -> String:
 	return e
 
 
-## Wall contact (cliff, shore, building, guardrail). A shallow contact while drifting is a kiss; anything else is a hit.
+## Wall contact (cliff, shore, building, guardrail). Every contact is a slowdown penalty: a graze slides along the wall
+## and loses graze.speed_loss once per graze.cooldown_s, a head-on hit bounces and loses speed_loss. Both break the
+## drift chain and cut the throttle for throttle_ramp_s.
 func _wall_pass() -> void:
 	if _walls.is_empty() or track.terrain == null:
 		_free_pos = model.pos
@@ -202,19 +209,28 @@ func _wall_pass() -> void:
 	model.pos = _free_pos + n * 0.1          # back out of the wall
 	if r.kind == "none":
 		return
+	if r.graze and _graze_cd > 0.0:
+		model.vel -= minf(model.vel.dot(n), 0.0) * n   # still scraping: keep sliding, no second penalty yet
+		return
 	model.vel = r.vel
-	if r.kind == "hit":
-		_since_hit = 0.0
-		wall_hits += 1
-		wall_event = "hit"
-		scorer.on_wall_hit()
-	elif _kiss_cd <= 0.0:
-		_kiss_cd = float(_walls.kiss.cooldown_s)
-		wall_kisses += 1
-		wall_event = "kiss"
-		var pts := float(_walls.kiss.points_per_combo) * maxi(scorer.combo, 1)
-		scorer.pending += pts
-		boost.meter = minf(1.0, boost.meter + float(_walls.kiss.boost_fraction))
+	if r.graze:
+		_graze_cd = float(_walls.graze.get("cooldown_s", 0.6))
+	_since_hit = 0.0
+	wall_hits += 1
+	wall_event = "hit"
+	wall_graze = r.graze
+	scorer.on_wall_hit()
+
+
+## Car-to-car contact (CarCollision). `impulse` = velocity change for this car, `speed_loss` = fraction of speed lost.
+func apply_bump(impulse: Vector2, speed_loss: float, cooldown_s: float) -> void:
+	if _bump_cd > 0.0:
+		return
+	_bump_cd = cooldown_s
+	model.vel = model.vel * (1.0 - speed_loss) + impulse
+	car_bumps += 1
+	wall_event = "bump"
+	scorer.on_wall_hit()
 
 
 func _respawn_check(dt: float) -> void:

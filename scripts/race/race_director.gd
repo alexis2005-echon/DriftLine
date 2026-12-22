@@ -62,6 +62,12 @@ var _rule: QuestRule            # special mode rule script (null for Tier King D
 var _duel := false
 var _scripted := false
 var _night := false
+var _env_map := ""
+var _env_cfg: Dictionary = {}
+var _world_env: WorldEnvironment
+var _sun: DirectionalLight3D
+var _haze: HeatHaze
+var juice := Juice.new()      # ENV-07 hit-stop, boost zoom, combo slow-motion, camera roll
 var quest_result: Dictionary = {}
 var bot_enabled := false   # test hook: AI drives the player car (headless end-to-end runs)
 
@@ -96,6 +102,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	_setup_world(_night)
 	track = Track.new()
 	add_child(track)
+	track.force_night = _night
 	track.load_from(Config.track_data(str(cfg.get("track", ""))))
 	track.night = track.night or _night
 	if mode_id == "circuit" and track.map_id != "":
@@ -150,6 +157,8 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	add_child(cam)
 	cam.target = player
 	cam.apply_config(Config.physics.get("camera", {}))
+	juice.configure(Config.feedback.get("juice", {}))
+	cam.juice = juice
 
 	hud = RaceHud.new()
 	add_child(hud)
@@ -196,23 +205,26 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	print("DRIFTLINE %s: track %s %.0f m, %d cars" % [mode_id, track.track_id, track.main.length, rivals.size() + 1])
 
 
+## ENV-01: sky, fog, tonemap, glow and sun come from the map's preset in data/environments.json (day, dusk or
+## night), then the quality preset trims it. Called again on live setting changes.
 func _setup_world(night: bool = false) -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.03, 0.04, 0.09) if night else Color(0.62, 0.78, 0.92)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.75, 0.80, 0.90)
-	env.ambient_light_energy = 0.12 if night else 0.4
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.light_color = Color(1.0, 0.92, 0.78)
-	sun.light_energy = 0.12 if night else 0.8
-	sun.shadow_enabled = bool(Config.physics.get("perf", {}).get("shadows", false)) and not night   # quality preset
-	sun.add_to_group("sun")
-	sun.rotation_degrees = Vector3(-55.0, 35.0, 0.0)
-	add_child(sun)
+	_env_map = EnvPreset.map_of_track(str(cfg.get("track", "")))
+	_env_cfg = EnvPreset.load_config()
+	_world_env = WorldEnvironment.new()
+	_world_env.environment = Environment.new()
+	add_child(_world_env)
+	_sun = DirectionalLight3D.new()
+	add_child(_sun)
+	_haze = HeatHaze.new()
+	add_child(_haze)
+	_apply_world()
+
+
+func _apply_world() -> void:
+	var p := EnvPreset.for_quality(EnvPreset.get_preset(_env_cfg, _env_map, _night), Config.physics.get("perf", {}))
+	if not p.is_empty():
+		WorldEnv.apply(p, _world_env.environment, _sun)
+		_haze.apply(bool(p.get("haze", false)), bool(Config.physics.get("perf", {}).get("haze", false)))
 
 
 func _car(i: int) -> CarController:
@@ -269,9 +281,17 @@ func apply_config() -> void:
 	for c in rivals:
 		c.apply_config()
 	cam.apply_config(Config.physics.get("camera", {}))
+	if _skid:
+		_skid.set_cap(SkidMarks.cap_for(Config.physics.get("perf", {})))
 
 
 func _physics_process(dt: float) -> void:
+	# ENV-07: timers run on real time (dt / time_scale); slow-motion scales the engine clock, hit-stop skips the tick
+	juice.reduced_motion = UiTheme.reduced_motion
+	juice.tick(dt / maxf(Engine.time_scale, 0.05))
+	Engine.time_scale = juice.time_scale() if state == State.RACING else 1.0
+	if state == State.RACING and juice.hitstop_active():
+		return
 	match state:
 		State.COUNTDOWN:
 			swipe.consume_boost()
@@ -303,6 +323,13 @@ func _tick_racing(dt: float) -> void:
 		_perf_printed = true
 		var perf: Dictionary = Config.physics.get("perf", {})
 		print("PERF: %d draw calls, %d primitives, %d objects; caps smoke %d skid %d flame %d spark %d, quality %s, fps %d" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), int(perf.get("smoke_max", 0)), int(perf.get("skid_max", 0)), int(perf.get("flame_max", 0)), int(perf.get("spark_max", 0)), str(Prefs.get_s("quality")), Engine.get_frames_per_second()])
+		# ENV-08 gate: under 150 draw calls and 400k triangles on screen per map. The headless renderer reports 0, so this
+		# only bites on a run with a renderer (--rendering-driver) and prints PERF_FAIL for the soak log to catch.
+		var calls := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+		var prims := int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+		if calls >= 150 or prims >= 400000:
+			push_error("PERF_FAIL %s: %d draw calls, %d primitives (limits 150 / 400000)" % [track.track_id, calls, prims])
+			print("PERF_FAIL %s" % track.track_id)
 	race_time += dt
 	if not bot_enabled:   # SYS-06: log a stuck event once per episode (under 2 m/s for 5 s)
 		if player.model.speed() < 2.0:
@@ -333,6 +360,7 @@ func _tick_racing(dt: float) -> void:
 		_tick_pursuit(dt)
 	else:
 		_tick_race(dt)
+	_car_collisions()
 	_hud_acc += dt
 	if _hud_acc >= 0.1 and state == State.RACING:
 		_hud_acc = 0.0
@@ -376,7 +404,7 @@ func _player_event(ev: String) -> void:
 	match ev:
 		"checkpoint":
 			AudioManager.sfx("roulette_tick", 1.4)
-			hud.banner("CHECKPOINT %d/%d" % [rp.next_cp, rp.cps.size()], 0.6)
+			hud.banner("CHECKPOINT %d/%d" % [rp.next_cp, rp.cps.size()], 0.6, UiTheme.checkpoint_color())
 		"lap", "finish":
 			var lt := race_time - lap_start
 			ghost.finish_lap(lt)
@@ -423,7 +451,10 @@ func _finish_race() -> void:
 		_finish_quest(place == 1, "", ["You finished %s." % _ord(place)], 0)
 		return
 	var banked := player.sim.scorer.banked
-	var res := _award({"mode": mode_id, "track": track.track_id, "tier": _tier, "place": place, "points": banked, "night": track.night})
+	var lv0: int = 1 if bot_enabled else GameState.profile.level
+	var xp0: int = 0 if bot_enabled else GameState.profile.xp
+	var clean := ResultsCalc.is_clean(player.sim.wall_hits, player.sim.car_bumps)   # UI-06 clean-race bonus
+	var res := _award({"mode": mode_id, "track": track.track_id, "tier": _tier, "place": place, "points": banked, "night": track.night, "clean": clean})
 	var lines: Array[String] = []
 	lines.append("TIME  %s" % RaceHud.fmt_time(finish_time[0]))
 	if penalty > 0.0:
@@ -435,7 +466,25 @@ func _finish_race() -> void:
 		lines.append("RESPAWNS  %d" % player.sim.respawns)
 	lines.append("")
 	lines.append_array(_award_lines(res))
-	_show_results("%s of %d" % [_ord(place), progress.size()], lines)
+	var info: Array[String] = ["TIME  %s" % RaceHud.fmt_time(finish_time[0])]
+	if penalty > 0.0:
+		info.append("includes +%d s penalty" % int(penalty))
+	if best_lap < INF and _laps > 1:
+		info.append("BEST LAP  %s" % RaceHud.fmt_time(best_lap))
+	if player.sim.respawns > 0:
+		info.append("respawns %d" % player.sim.respawns)
+	var unlocks: Array[String] = []
+	for up: Dictionary in res.levels:
+		for tier: String in Config.tiers.get("order", []):
+			if Config.tier_unlock_level(tier) == up.level:
+				unlocks.append(tier)
+	var data := {"title": "%s of %d" % [_ord(place), progress.size()], "place": place, "total": progress.size(), "header": "%s  ·  %s  ·  TIER %s" % [track.display_name.to_upper(), mode_id.to_upper(), _tier],
+		"time_text": RaceHud.fmt_time(finish_time[0]), "best_text": RaceHud.fmt_time(best_lap) if best_lap < INF else "-", "stars": ResultsCalc.stars(place, _tier, Config.economy),
+		"score": int(banked), "dd": int(res.dd), "place_dd": int(res.place_dd), "drift_dd": int(res.drift_dd), "first_win_dd": int(res.first_win_dd),
+		"clean": clean, "clean_dd": int(res.clean_dd), "xp": int(res.xp), "style_mult": float(res.get("style_mult", 1.0)),
+		"level_before": lv0, "xp_before": xp0, "xp_after": int(res.xp) if bot_enabled else GameState.profile.xp,
+		"levels": res.levels, "unlocks": unlocks, "lines": info}
+	_show_results("%s of %d" % [_ord(place), progress.size()], lines, data)
 
 
 ## Pays the result into the profile (autosaves) unless a headless bot is driving.
@@ -486,9 +535,7 @@ func _rival_car_ids(n: int, player_id: int) -> Array[int]:
 func _tick_pursuit(dt: float) -> void:
 	if traffic != null and traffic.tick(dt, player):
 		player.sim.scorer.on_wall_hit()
-		cam.shake(float(Config.physics.walls.shake.hit_amp), float(Config.physics.walls.shake.hit_dur_s))
-		Haptics.pulse("collision")
-		AudioManager.sfx("wall_hit")
+		_impact_fx("hit", false)
 	time_left -= dt
 	var cone := float(cfg.get("cone_deg", 40.0))
 	var all_busted := true
@@ -531,14 +578,17 @@ func _update_hud() -> void:
 		hud.update_race(_place_of_player(), progress.size(), lap, _laps if track.closed else 0, race_time, best_lap, penalty)
 
 
-func _show_results(title: String, lines: Array[String]) -> void:
+func _show_results(title: String, lines: Array[String], data: Dictionary = {}) -> void:
 	swipe.enabled = false
 	hud.show_hint("")
 	print("RESULT: %s | %s" % [title, " | ".join(lines)])
 	Telemetry.event("race_finish", {"mode": mode_id, "track": track.track_id, "result": title, "time": snappedf(race_time, 0.1), "respawns": player.sim.respawns, "wall_hits": player.sim.wall_hits, "quest": str(_quest.get("id", ""))})
 	var r := ResultsScreen.new()
 	add_child(r)
-	r.show_results(title, lines, _levelup)
+	if data.is_empty():
+		r.show_results(title, lines, _levelup)
+	else:
+		r.show_race(data, _levelup)
 	AudioManager.engine_stop()
 	AudioManager.sfx("finish" if _levelup else "coin")
 	Haptics.pulse("reward")
@@ -652,6 +702,10 @@ func toggle_pause() -> void:
 		get_tree().paused = true
 		AudioManager.set_race_paused(true)
 		_pause_menu = PauseMenu.new()
+		_pause_menu.track = track
+		_pause_menu.player = player
+		_pause_menu.rivals = rivals
+		_pause_menu.info = {"route": track.display_name, "lap": (progress[0].laps_done + 1) if not progress.is_empty() else 1, "laps": _laps if track.closed else 0, "place": _place_of_player() if not progress.is_empty() else 0, "time": race_time}
 		add_child(_pause_menu)
 		_pause_menu.resume.connect(_resume)
 		_pause_menu.retry.connect(func() -> void: request_retry.emit())
@@ -678,11 +732,11 @@ func _on_pref_changed(key: String) -> void:
 			overlay.visible = bool(Prefs.get_s("dev_overlay"))
 		_:
 			apply_config()
-			for s in get_tree().get_nodes_in_group("sun"):
-				(s as DirectionalLight3D).shadow_enabled = bool(Config.physics.perf.get("shadows", false)) and not _night
+			_apply_world()
 
 
 func _exit_tree() -> void:
+	Engine.time_scale = 1.0
 	AudioManager.engine_stop()
 	if Prefs.changed.is_connected(_on_pref_changed):
 		Prefs.changed.disconnect(_on_pref_changed)
@@ -718,10 +772,10 @@ func _setup_feedback() -> void:
 	AudioManager.engine_start(Config.car(player.car_id).category)
 	_skid = SkidMarks.new()
 	add_child(_skid)
-	_skid.set_cap(int(Config.physics.get("perf", {}).get("skid_max", 0)))
+	_skid.set_cap(SkidMarks.cap_for(Config.physics.get("perf", {})))
 
 
-## Per tick: edge-triggered effects (drift start, boost, wall hit / kiss, respawn) + engine/skid sound + skid marks.
+## Per tick: edge-triggered effects (drift start, boost, wall hit, car bump, respawn) + engine/skid sound + skid marks.
 func _feedback(dt: float) -> void:
 	var sim := player.sim
 	var drifting := sim.model.drifting
@@ -733,32 +787,77 @@ func _feedback(dt: float) -> void:
 		AudioManager.sfx("boost")
 		Haptics.pulse("boost")
 		cam.shake(float(b.shake_amp), float(b.shake_dur_s))
+		juice.on_boost_start()
 	_prev_drift = drifting
 	_prev_boost = boosting
 	hud.set_speed_lines(boosting)
+	if juice.on_combo(sim.scorer.combo) and track.map_id == "closed_circuit":
+		AudioManager.sfx("crowd_cheer")   # the crowd cheers a big combo on the circuit
+		if track.life != null:
+			track.life.cheer()
 	_wall_feedback()
 	_player_respawn()
 	_skid.update(player, dt)
 	AudioManager.drive_update(player)
 
 
-## Wall hit / kiss reactions for the player (GDM-05): shake + haptic (+ sparks and sound).
+## Wall hit / car bump reactions for the player (GDM-05, ENV-07): shake, haptic, sound, sparks (orange on a wall, white
+## on a bump), the red SLOWED / BUMP popup and tag, a 40 ms hit-stop and a paint flash. A graze shakes less than a hit.
 func _wall_feedback() -> void:
-	var ev := player.sim.consume_wall_event()
+	var sim := player.sim
+	var graze := sim.wall_graze
+	var ev := sim.consume_wall_event()
 	if ev == "":
 		return
+	_impact_fx(ev, graze)
+
+
+func _impact_fx(ev: String, graze: bool) -> void:
 	var w: Dictionary = Config.physics.walls
-	if ev == "hit":
-		cam.shake(float(w.shake.hit_amp), float(w.shake.hit_dur_s))
-		Haptics.pulse("collision")
-		AudioManager.sfx("wall_hit")
-		player.spark_burst()
+	var sp: Dictionary = Config.feedback.get("sparks", {})
+	if ev == "bump":
+		cam.shake(float(w.collision.shake_amp), float(w.collision.shake_dur_s))
+		hud.popup("BUMP", "BUMP")
 	else:
-		var k: Dictionary = Config.feedback.vfx.kiss
-		cam.shake(float(k.shake_amp), float(k.shake_dur_s))
-		Haptics.pulse("kiss")
-		player.spark_burst()
-		hud.banner("WALL KISS +%d" % int(w.kiss.points_per_combo * maxi(player.sim.scorer.combo, 1)), 0.6)
+		var amp := float(w.shake.get("graze_amp", w.shake.hit_amp)) if graze else float(w.shake.hit_amp)
+		var dur := float(w.shake.get("graze_dur_s", w.shake.hit_dur_s)) if graze else float(w.shake.hit_dur_s)
+		cam.shake(amp, dur)
+		hud.popup("SLOWED", "SLOWED")
+		hud.tag_slowed()
+		player.spark_burst(Color.html(str(sp.get("wall", "#FF7A1A"))))
+	Haptics.pulse("collision")
+	AudioManager.sfx("wall_hit")
+	juice.on_impact()
+	player.contact_flash()
+
+
+## Car-to-car contact between the player and every AI car, and between the AI cars themselves (CarCollision).
+func _car_collisions() -> void:
+	if rivals.is_empty() or state != State.RACING or _respawning:
+		return
+	var cc: Dictionary = Config.physics.walls.collision
+	var n := rivals.size() + 1
+	for i in n:
+		for j in range(i + 1, n):
+			var a := _car(i).sim
+			var b := _car(j).sim
+			var c := CarCollision.contact(a.model.pos, a.model.heading, b.model.pos, b.model.heading, cc)
+			if not c.hit:
+				continue
+			var bo := CarCollision.bounce(a.model.vel, b.model.vel, c.normal, c.depth, cc)
+			a.model.pos += c.normal * c.depth * 0.5   # always pull the cars apart
+			b.model.pos -= c.normal * c.depth * 0.5
+			if bo.is_empty():
+				continue
+			a.apply_bump(bo.impulse_a, float(cc.speed_loss), float(cc.cooldown_s))
+			b.apply_bump(bo.impulse_b, float(cc.speed_loss), float(cc.cooldown_s))
+			# white sparks and a paint flash on BOTH cars (also AI against AI); the rival's name tag flashes
+			var white := Color.html(str(Config.feedback.get("sparks", {}).get("bump", "#FFFFFF")))
+			for car in [_car(i), _car(j)]:
+				car.spark_burst(white)
+				car.contact_flash()
+			if _skid != null:   # a paint-scrape streak on the road where they touched
+				_skid.scrape((a.model.pos + b.model.pos) * 0.5, _car(i).position.y, a.model.vel - b.model.vel)
 
 
 ## The player is put back on the road after a short fade (SYS-03 rule 8). Rivals respawn at once inside VehicleSim.

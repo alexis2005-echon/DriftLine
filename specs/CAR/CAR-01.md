@@ -13,6 +13,7 @@ As a player, each category drives differently and I can feel it.
 3. Stats are 0–100 display values mapped to physics constants (e.g. Top Speed 50 ≈ 190 km/h). The mapping table is data/stat_mapping.json.
 4. Powerhouse: low drift grip, long slides. Import: fast steering response. Electric: instant torque, low top-speed cap. Touring: balanced.
 5. Engine sound family per category (V8 rumble, inline-6, rotary/4-cyl scream, EV whine). (Audio is Phase 9, not built.)
+5b. Balance pass (tools/balance_stats.py): every stat of every car and special vehicle is pulled toward the starter car (Tsubame) by new = anchor + (old - anchor) × k (k 0.45 for ACC and TOP, 0.5 for HDL, GRIP and BOOST), so the S tier tops out near 1.9× the starter top speed instead of 2.7×. Tier order and the order inside a tier are unchanged.
 Tunables: data/stat_mapping.json, data/cars.json.
 
 ## Acceptance

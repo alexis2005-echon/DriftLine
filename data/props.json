@@ -1,0 +1,814 @@
+{
+ "_comment": "ENV-03 prop placement per map. rules: road_gap_m = least distance beyond the road edge, inside_clear_m = extra clear radius around the inside of a sharp corner, corner_radius_m = what counts as sharp, cull_m / lod_switch_m = props hide beyond cull_m and switch to a box stand-in beyond lod_switch_m, kit_gap_m = least distance between two props. budget per map: unique kits, instances and triangles at High (prop_density 1.0); Medium and Low scale the counts by prop_density. Layers: see scripts/props/prop_placer.gd. Landmarks and per-map life (ENV-04 to 06) are added as more layers and kits.",
+ "rules": {
+  "road_gap_m": 6.0,
+  "inside_clear_m": 10.0,
+  "corner_radius_m": 25.0,
+  "max_slope_deg": 25.0,
+  "kit_gap_m": 2.5,
+  "cull_m": 250.0,
+  "lod_switch_m": 110.0,
+  "chunk_m": 256.0
+ },
+ "maps": {
+  "city": {
+   "budget": {
+    "unique": 16,
+    "instances": 900,
+    "tris": 90000
+   },
+   "layers": [
+    {
+     "kit": "street_lamp",
+     "type": "roadside",
+     "every_m": 40,
+     "off_m": [
+      6.5,
+      8.0
+     ],
+     "sides": "both",
+     "yaw": "face_road",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "traffic_light",
+     "type": "roadside",
+     "every_m": 150,
+     "off_m": [
+      6.5,
+      8.0
+     ],
+     "sides": "alternate",
+     "yaw": "face_road",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "billboard",
+     "type": "roadside",
+     "every_m": 110,
+     "off_m": [
+      9.0,
+      14.0
+     ],
+     "sides": "alternate",
+     "yaw": "face_road",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "bus_stop",
+     "type": "roadside",
+     "every_m": 160,
+     "off_m": [
+      6.5,
+      7.5
+     ],
+     "sides": "right",
+     "yaw": "face_road",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "concrete_barrier",
+     "type": "roadside",
+     "every_m": 60,
+     "off_m": [
+      6.5,
+      7.5
+     ],
+     "sides": "both",
+     "yaw": "along",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "parked_car",
+     "type": "field",
+     "count": 200,
+     "road_off_m": [
+      6.0,
+      30.0
+     ],
+     "zone": "any",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "hydrant",
+     "type": "field",
+     "count": 90,
+     "road_off_m": [
+      6.0,
+      40.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "bin",
+     "type": "field",
+     "count": 150,
+     "road_off_m": [
+      6.0,
+      40.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "bench",
+     "type": "field",
+     "count": 70,
+     "road_off_m": [
+      6.0,
+      40.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "planter",
+     "type": "field",
+     "count": 100,
+     "road_off_m": [
+      6.0,
+      40.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "crate_stack",
+     "type": "field",
+     "count": 60,
+     "road_off_m": [
+      6.0,
+      60.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "neon_sign",
+     "type": "field",
+     "count": 40,
+     "road_off_m": [
+      6.0,
+      50.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "steam_vent",
+     "type": "field",
+     "count": 10,
+     "road_off_m": [
+      6.0,
+      40.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.1
+     ]
+    }
+   ]
+  },
+  "suburban": {
+   "budget": {
+    "unique": 14,
+    "instances": 700,
+    "tris": 70000
+   },
+   "layers": [
+    {
+     "kit": "mailbox",
+     "type": "roadside",
+     "every_m": 35,
+     "off_m": [
+      6.5,
+      8.0
+     ],
+     "sides": "both",
+     "yaw": "face_road",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "picket_fence",
+     "type": "roadside",
+     "every_m": 25,
+     "off_m": [
+      8.0,
+      10.0
+     ],
+     "sides": "both",
+     "yaw": "along",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "garden_lamp",
+     "type": "roadside",
+     "every_m": 50,
+     "off_m": [
+      7.0,
+      9.0
+     ],
+     "sides": "both",
+     "yaw": "face_road",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "hedge",
+     "type": "roadside",
+     "every_m": 30,
+     "off_m": [
+      9.0,
+      11.0
+     ],
+     "sides": "left",
+     "yaw": "along",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "round_bush",
+     "type": "field",
+     "count": 160,
+     "road_off_m": [
+      8.0,
+      60.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "flower_bed",
+     "type": "field",
+     "count": 80,
+     "road_off_m": [
+      8.0,
+      60.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "sprinkler",
+     "type": "field",
+     "count": 70,
+     "road_off_m": [
+      8.0,
+      60.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "basketball_hoop",
+     "type": "field",
+     "count": 30,
+     "road_off_m": [
+      8.0,
+      60.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "bin",
+     "type": "field",
+     "count": 40,
+     "road_off_m": [
+      6.0,
+      40.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "bench",
+     "type": "field",
+     "count": 30,
+     "road_off_m": [
+      6.0,
+      40.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "pool",
+     "type": "field",
+     "count": 14,
+     "road_off_m": [
+      10.0,
+      60.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.1
+     ]
+    }
+   ]
+  },
+  "coastal": {
+   "budget": {
+    "unique": 10,
+    "instances": 600,
+    "tris": 60000
+   },
+   "layers": [
+    {
+     "kit": "rock_stack",
+     "type": "roadside",
+     "every_m": 120,
+     "off_m": [
+      7.0,
+      12.0
+     ],
+     "sides": "alternate",
+     "yaw": "random",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "beach_hut",
+     "type": "field",
+     "count": 30,
+     "road_off_m": [
+      8.0,
+      120.0
+     ],
+     "zone": "shore",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "surfboard_rack",
+     "type": "field",
+     "count": 25,
+     "road_off_m": [
+      8.0,
+      120.0
+     ],
+     "zone": "shore",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "beach_umbrella",
+     "type": "field",
+     "count": 80,
+     "road_off_m": [
+      8.0,
+      120.0
+     ],
+     "zone": "shore",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "rock_stack",
+     "type": "field",
+     "count": 70,
+     "road_off_m": [
+      6.0,
+      100.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "buoy",
+     "type": "field",
+     "count": 40,
+     "road_off_m": [
+      8.0,
+      150.0
+     ],
+     "zone": "shore",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "lifeguard_tower",
+     "type": "field",
+     "count": 6,
+     "road_off_m": [
+      8.0,
+      150.0
+     ],
+     "zone": "shore",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "dune_tuft",
+     "type": "field",
+     "count": 250,
+     "road_off_m": [
+      6.0,
+      80.0
+     ],
+     "zone": "shore",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    }
+   ]
+  },
+  "mountain_pass": {
+   "budget": {
+    "unique": 9,
+    "instances": 1200,
+    "tris": 80000
+   },
+   "layers": [
+    {
+     "kit": "warning_sign",
+     "type": "roadside",
+     "every_m": 220,
+     "off_m": [
+      6.5,
+      7.5
+     ],
+     "sides": "alternate",
+     "yaw": "face_road",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "snow_post",
+     "type": "roadside",
+     "every_m": 30,
+     "off_m": [
+      6.5,
+      7.5
+     ],
+     "sides": "both",
+     "yaw": "face_road",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "hairpin_barrier",
+     "type": "corner",
+     "per_corner": 6,
+     "off_m": [
+      6.5,
+      7.5
+     ],
+     "yaw": "along",
+     "on_cliff": true,
+     "max_slope_deg": 60
+    },
+    {
+     "kit": "boulder",
+     "type": "field",
+     "count": 700,
+     "road_off_m": [
+      6.0,
+      160.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ],
+     "max_slope_deg": 34
+    },
+    {
+     "kit": "rock_stack",
+     "type": "field",
+     "count": 160,
+     "road_off_m": [
+      6.0,
+      160.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ],
+     "max_slope_deg": 34
+    },
+    {
+     "kit": "cairn",
+     "type": "field",
+     "count": 150,
+     "road_off_m": [
+      6.0,
+      160.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ],
+     "max_slope_deg": 34
+    }
+   ]
+  },
+  "dirt_rally": {
+   "budget": {
+    "unique": 9,
+    "instances": 500,
+    "tris": 50000
+   },
+   "layers": [
+    {
+     "kit": "wooden_fence",
+     "type": "roadside",
+     "every_m": 20,
+     "off_m": [
+      6.5,
+      8.0
+     ],
+     "sides": "both",
+     "yaw": "along",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "sign_arrow",
+     "type": "roadside",
+     "every_m": 150,
+     "off_m": [
+      6.5,
+      7.5
+     ],
+     "sides": "alternate",
+     "yaw": "face_road",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "tyre_stack",
+     "type": "corner",
+     "per_corner": 5,
+     "off_m": [
+      6.5,
+      8.0
+     ],
+     "yaw": "random"
+    },
+    {
+     "kit": "sign_arrow",
+     "type": "corner",
+     "per_corner": 1,
+     "off_m": [
+      6.5,
+      8.0
+     ],
+     "yaw": "face_road"
+    },
+    {
+     "kit": "hay_bale",
+     "type": "field",
+     "count": 160,
+     "road_off_m": [
+      6.0,
+      120.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "scrub_bush",
+     "type": "field",
+     "count": 150,
+     "road_off_m": [
+      6.0,
+      160.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    },
+    {
+     "kit": "barrel",
+     "type": "field",
+     "count": 25,
+     "road_off_m": [
+      6.0,
+      80.0
+     ],
+     "zone": "any",
+     "scale": [
+      0.9,
+      1.2
+     ]
+    }
+   ]
+  },
+  "closed_circuit": {
+   "budget": {
+    "unique": 12,
+    "instances": 400,
+    "tris": 60000
+   },
+   "layers": [
+    {
+     "kit": "pit_box",
+     "type": "at_s",
+     "s": 40.0,
+     "count": 6,
+     "step_m": 8.0,
+     "off_m": [
+      9.0,
+      10.0
+     ],
+     "sides": "right",
+     "yaw": "face_road"
+    },
+    {
+     "kit": "grandstand",
+     "type": "roadside",
+     "every_m": 300,
+     "off_m": [
+      10.0,
+      14.0
+     ],
+     "sides": "alternate",
+     "yaw": "face_road",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "banner",
+     "type": "roadside",
+     "every_m": 60,
+     "off_m": [
+      6.5,
+      8.0
+     ],
+     "sides": "both",
+     "yaw": "face_road",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "light_tower",
+     "type": "roadside",
+     "every_m": 200,
+     "off_m": [
+      8.0,
+      10.0
+     ],
+     "sides": "both",
+     "yaw": "face_road",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "flag_pole",
+     "type": "roadside",
+     "every_m": 120,
+     "off_m": [
+      7.0,
+      9.0
+     ],
+     "sides": "both",
+     "yaw": "face_road",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "concrete_barrier",
+     "type": "roadside",
+     "every_m": 40,
+     "off_m": [
+      6.5,
+      7.5
+     ],
+     "sides": "both",
+     "yaw": "along",
+     "scale": [
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "kit": "marshal_post",
+     "type": "corner",
+     "per_corner": 1,
+     "off_m": [
+      8.0,
+      10.0
+     ],
+     "yaw": "face_road"
+    },
+    {
+     "kit": "tyre_stack",
+     "type": "corner",
+     "per_corner": 10,
+     "off_m": [
+      6.5,
+      8.0
+     ],
+     "yaw": "random"
+    }
+   ]
+  }
+ }
+}

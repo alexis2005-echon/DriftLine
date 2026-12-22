@@ -1,96 +1,166 @@
 class_name QuestBoard
 extends CanvasLayer
-## Quest Board (GDM-10): quest cards with goal, vehicle, reward, requirement and progress.
+## Quest Board (UI mockup, screen 7): filter chips by quest type, then cards sorted available, cleared, locked. Each card has a
+## type icon tile, the title and type, the reward in pills, and one action (GO, or a lock with the requirement). Data comes
+## from Config.quests; start_quest(quest_id) goes through main.gd like an event.
 
 signal back
 signal start_quest(quest_id: String)
 
+var _filter := "All"
+var _list: VBoxContainer
+var _filters: HBoxContainer
+
 
 func _ready() -> void:
 	layer = 20
-	var bg := ColorRect.new()
-	bg.color = Color(0.09, 0.11, 0.16)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var inset := SafeArea.insets(get_viewport())
-	var root := VBoxContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 24 + inset.x
-	root.offset_right = -24 - inset.z
-	root.offset_top = 20 + inset.y
-	root.offset_bottom = -20 - inset.w
-	root.add_theme_constant_override("separation", 10)
-	add_child(root)
-	var head := HBoxContainer.new()
-	root.add_child(head)
-	var title := Label.new()
-	title.text = "QUEST BOARD     Lv %d" % GameState.profile.level
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", UiTheme.fs(40))
-	head.add_child(title)
-	var bk := Button.new()
-	bk.text = "BACK"
-	bk.custom_minimum_size = Vector2(220, 90)
-	bk.add_theme_font_size_override("font_size", UiTheme.fs(32))
-	bk.pressed.connect(func() -> void: back.emit())
-	head.add_child(bk)
+	var body := UiWidgets.shell(self, "Quest Board", func() -> void: back.emit(), [UiWidgets.chip("%d available" % _available_count(), UiTheme.GOLD, UiTheme.PANEL_LIGHT, 32)])
+	body.add_theme_constant_override("separation", 24)
+	_filters = HBoxContainer.new()
+	_filters.add_theme_constant_override("separation", 16)
+	var fscroll := ScrollContainer.new()
+	fscroll.custom_minimum_size = Vector2(0, 136)
+	fscroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	fscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	fscroll.add_child(_filters)
+	body.add_child(fscroll)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 10)
-	scroll.add_child(list)
-	UiTheme.setup(root)
+	body.add_child(scroll)
+	_list = VBoxContainer.new()
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", 24)
+	scroll.add_child(_list)
+	_render()
+
+
+func _available_count() -> int:
+	var n := 0
+	for q: Dictionary in Config.quests.get("quests", []):
+		if Quests.availability(GameState.profile, q, Config.quests).ok and Quests.vehicle_ok(GameState.profile, q).ok:
+			n += 1
+	return n
+
+
+## The type name of a quest for the filter chips ("delivery_run" -> "Delivery run").
+static func kind_of(q: Dictionary) -> String:
+	return str(q.mode).replace("_", " ").capitalize()
+
+
+## Icon and tint for a quest type: delivery = flag, taxi = car, drift zones = star, anything else = bolt.
+static func icon_for(q: Dictionary) -> Array:
+	var m := str(q.mode)
+	if m.contains("deliver") or m.contains("cargo"):
+		return ["flag", UiTheme.tier_fill("D")]
+	if m.contains("taxi"):
+		return ["car", UiTheme.tier_fill("A")]
+	if m.contains("drift") or m.contains("zone") or m.contains("cone"):
+		return ["star", UiTheme.tier_fill("C")]
+	return ["bolt", UiTheme.tier_fill("B")]
+
+
+func _render() -> void:
+	var kinds: Array[String] = ["All"]
+	for q: Dictionary in Config.quests.get("quests", []):
+		var k := kind_of(q)
+		if not kinds.has(k):
+			kinds.append(k)
+	for ch in _filters.get_children():
+		ch.queue_free()
+	for k in kinds:
+		_filters.add_child(UiWidgets.chip_button(k, k == _filter, func() -> void:
+			_filter = k
+			_render()))
+	for ch in _list.get_children():
+		ch.queue_free()
 	var p := GameState.profile
 	var cfg := Config.quests
-	var last_ch := ""
+	var rows: Array[Dictionary] = []
 	for q: Dictionary in cfg.quests:
-		if str(int(q.chapter)) != last_ch:
-			last_ch = str(int(q.chapter))
-			var h := Label.new()
-			var ch: Dictionary = cfg.chapters[last_ch]
-			h.text = "CHAPTER %s: %s   (Lv %d+)" % [last_ch, str(ch.name).to_upper(), int(ch.min_level)]
-			h.add_theme_font_size_override("font_size", UiTheme.fs(30))
-			h.add_theme_color_override("font_color", Color(1.0, 0.84, 0.25))
-			list.add_child(h)
-		list.add_child(_card(p, q, cfg))
+		if _filter != "All" and kind_of(q) != _filter:
+			continue
+		var av := Quests.availability(p, q, cfg)
+		var ok: bool = av.ok and Quests.vehicle_ok(p, q).ok
+		var cleared := Quests.clears(p, q.id)
+		rows.append({"q": q, "rank": 0 if (ok and cleared == 0) else (1 if ok else 2)})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.rank) < int(b.rank))
+	for r in rows:
+		_list.add_child(_card(p, r.q, cfg))
+	(get_node("Shell") as Control).theme = UiTheme.get_theme()
+	UiTheme.finalize(_list)
 
 
 func _card(p: Profile, q: Dictionary, cfg: Dictionary) -> Control:
 	var av := Quests.availability(p, q, cfg)
 	var vok := Quests.vehicle_ok(p, q)
 	var cleared := Quests.clears(p, q.id)
-	var panel := PanelContainer.new()
-	var box := VBoxContainer.new()
-	panel.add_child(box)
-	box.add_child(_line("%s    %s" % [str(q.title).to_upper(), ("CLEARED x%d%s" % [cleared, ("  best " + str(p.quests[q.id].best).to_upper()) if str(p.quests[q.id].get("best", "")) != "" else ""]) if cleared > 0 else ""], 30))
-	box.add_child(_line(str(q.mode).replace("_", " ").capitalize() + "   |   " + _vehicle_name(q), 24))
-	box.add_child(_line(str(q.goal), 26))
-	box.add_child(_line("REWARD: %s%s" % [Quests.reward_text(q), "   (replays pay 25%)" if cleared > 0 else ""], 24))
+	var locked: bool = not av.ok
+	var card := UiWidgets.panel()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 28)
+	card.add_child(row)
+	var ic: Array = icon_for(q)
+	var tile := PanelContainer.new()
+	var tsb := StyleBoxFlat.new()
+	tsb.bg_color = ic[1]
+	tsb.set_corner_radius_all(UiTheme.RADIUS)
+	tile.add_theme_stylebox_override("panel", tsb)
+	tile.custom_minimum_size = Vector2(128, 128)
+	tile.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var tr := TextureRect.new()
+	tr.texture = UiTheme.icon("check" if cleared > 0 else str(ic[0]))
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.custom_minimum_size = Vector2(72, 72)
+	tr.modulate = UiTheme.INK
+	tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tile.add_child(tr)
+	row.add_child(tile)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 12)
+	row.add_child(col)
+	var top := HBoxContainer.new()
+	col.add_child(top)
+	var t := UiWidgets.label(str(q.title), 48, &"Heading")
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	top.add_child(t)
+	if cleared > 0:
+		top.add_child(UiWidgets.label("CLEARED x%d" % cleared, 22, &"Bold", UiTheme.GOLD))
+	col.add_child(UiWidgets.label("%s  ·  %s" % [kind_of(q), _vehicle_name(q)], 32, &"Muted"))
+	var goal := UiWidgets.label(str(q.goal), 22)
+	goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(goal)
+	var prow := HBoxContainer.new()
+	prow.add_theme_constant_override("separation", 16)
+	col.add_child(prow)
+	prow.add_child(UiWidgets.pill(Quests.reward_text(q) + ("  (replays pay 25%)" if cleared > 0 else ""), "", UiTheme.PILL_H, 22))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	prow.add_child(sp)
 	var req := ""
-	if not av.ok:
+	if locked:
 		if av.reason == "level":
-			req = "LOCKED: reach level %d" % int(av.need)
+			req = "Reach Lv %d" % int(av.need)
 		else:
-			req = "LOCKED: clear \"%s\" first" % str(Quests.by_id(cfg, str(av.need)).title)
+			req = "Clear \"%s\" first" % str(Quests.by_id(cfg, str(av.need)).title)
 	elif not vok.ok:
-		req = vok.reason
-	if req != "":
-		var r := _line(req, 24)
-		r.add_theme_color_override("font_color", Color(1.0, 0.5, 0.4))
-		box.add_child(r)
-	var b := Button.new()
-	b.text = "START"
-	b.disabled = not av.ok or not vok.ok
-	b.custom_minimum_size = Vector2(0, 80)
-	b.add_theme_font_size_override("font_size", UiTheme.fs(32))
-	b.pressed.connect(func() -> void: start_quest.emit(q.id))
-	box.add_child(b)
-	if b.disabled:
-		panel.modulate = Color(0.6, 0.6, 0.65)
-	return panel
+		req = str(vok.reason)
+	if req != "" and not locked:
+		var rl := UiWidgets.label(req, 22, &"Bold", UiTheme.WARN_TEXT)
+		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(rl)
+	var go := UiWidgets.button("GO", "primary" if cleared == 0 else "secondary", UiTheme.BTN_SECONDARY, 32)
+	go.disabled = locked or not vok.ok
+	go.name = "Go_" + str(q.id)
+	go.pressed.connect(func() -> void: start_quest.emit(q.id))
+	prow.add_child(go)
+	if locked:
+		UiWidgets.lock_overlay(card, req)
+	return card
 
 
 func _vehicle_name(q: Dictionary) -> String:
@@ -98,11 +168,3 @@ func _vehicle_name(q: Dictionary) -> String:
 		return "your car" + ((" (Tier %s)" % q.tier) if q.has("tier") else "")
 	var v := Config.special_by_key(str(q.vehicle))
 	return v.display_name if v != null else str(q.vehicle)
-
-
-func _line(text: String, size: int) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", size)
-	return l

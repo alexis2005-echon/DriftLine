@@ -1,0 +1,87 @@
+{
+  "_comment": "ENV-02 road dressing. corner_radius_m: corners tighter than this get curbs and a chevron board. chevron_lead_m: board distance before the corner. Colours are hex. runoff: strip beside the road (type grass|sand|gravel|pavement). lanes: faint tyre-wear lanes on asphalt, darker driven line (ruts) on dirt. tyre_walls: striped tyre wall on the outside of every sharp corner (Closed Circuit). Per-map entries override default. crosswalks: zebra bars across the road on straights (City). corner_runoff: a different run-off strip on the outside of every sharp corner (the Closed Circuit's gravel traps).",
+  "default": {
+    "corner_radius_m": 25.0,
+    "chevron_lead_m": 30.0,
+    "chevron_scale": 1.0,
+    "curb_width_m": 1.2,
+    "curb_block_m": 3.0,
+    "curb_a": "#D8453A",
+    "curb_b": "#F4F4F0",
+    "merge_gap_m": 10.0,
+    "min_corner_len_m": 4.0,
+    "road_asphalt": "#1F2024",
+    "road_dirt": "#4D3D2E",
+    "lane_asphalt_mult": 0.82,
+    "lane_dirt": "#33271C",
+    "line": "#EBEBE0",
+    "centre_line": "#F2CC40",
+    "runoff": {
+      "type": "grass",
+      "width_m": 3.5
+    },
+    "tyre_walls": false,
+    "gates": true,
+    "cones": true,
+    "crosswalks": null
+  },
+  "maps": {
+    "city": {
+      "runoff": {
+        "type": "pavement",
+        "width_m": 3.0
+      },
+      "crosswalks": {
+        "every_m": 210.0,
+        "len_m": 3.4,
+        "bar_m": 0.5,
+        "gap_m": 0.5,
+        "colour": "#EBEBE0",
+        "max_curvature": 0.0125
+      }
+    },
+    "suburban": {
+      "runoff": {
+        "type": "grass",
+        "width_m": 3.5
+      }
+    },
+    "coastal": {
+      "runoff": {
+        "type": "sand",
+        "width_m": 4.0
+      }
+    },
+    "mountain_pass": {
+      "runoff": {
+        "type": "gravel",
+        "width_m": 2.5
+      }
+    },
+    "dirt_rally": {
+      "chevron_scale": 1.4,
+      "runoff": {
+        "type": "gravel",
+        "width_m": 3.0
+      }
+    },
+    "closed_circuit": {
+      "tyre_walls": true,
+      "runoff": {
+        "type": "tarmac",
+        "width_m": 3.5
+      },
+      "corner_runoff": {
+        "type": "gravel",
+        "width_m": 3.5
+      }
+    }
+  },
+  "runoff_colors": {
+    "grass": "#4E7A3A",
+    "sand": "#D6C48F",
+    "gravel": "#8C877C",
+    "pavement": "#B4B2AA",
+    "tarmac": "#4A4C52"
+  }
+}

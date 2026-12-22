@@ -128,19 +128,9 @@ func _clear() -> void:
 ## Entrance animation per screen (data/feedback.json -> screen_anim): the new screen slides in while the fade clears.
 ## Skipped with Reduced motion.
 func _enter_anim() -> void:
-	if bool(Prefs.get_s("reduced_motion")):
-		return
 	var nodes := {"menu": _menu, "garage": _garage, "shop": _shop, "quests": _quests, "events": _events, "settings": _settings}
 	var node: CanvasLayer = nodes.get(_screen)
-	if node == null:
-		return
-	var from := ScreenAnim.offset_for(str(Config.feedback.get("screen_anim", {}).get(_screen, "")), get_viewport().get_visible_rect().size)
-	if from == Vector2.ZERO:
-		return
-	node.offset = from
-	var tw := create_tween()
-	tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(node, "offset", Vector2.ZERO, 0.22)
+	ScreenTransition.enter(node, str(Config.feedback.get("screen_anim", {}).get(_screen, "")), bool(Prefs.get_s("reduced_motion")))   # UI-07
 
 
 func _show_menu() -> void:
@@ -203,6 +193,7 @@ func _show_settings() -> void:
 	_settings = SettingsScreen.new()
 	add_child(_settings)
 	_settings.back.connect(func() -> void: _go(_show_menu))
+	_settings.replay_tutorial.connect(func() -> void: _go(_start_tutorial))
 
 
 func _start(mode_id: String, car_id: int, event: Dictionary = {}) -> void:

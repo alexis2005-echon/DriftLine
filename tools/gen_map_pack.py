@@ -1,7 +1,9 @@
 """Generates the DRIFTLINE map pack (six maps) into data/maps/driftline_map_pack/.
 
-The six maps recreate the plan's contour maps procedurally (the original art had no scale and no data):
-Mountain Pass, City (river crossing), Suburban, Closed Circuit, Coastal, Dirt Rally.
+The six maps recreate map-reference/proposed-map.png: roads, routes and water come from tools/traced_routes.json
+(made by tools/trace_reference.py from the red routes and blue water of that image); heights, buildings and trees are
+generated to fit (the art has no elevation data). Maps: Mountain Pass, City (river crossing), Suburban, Closed Circuit,
+Coastal, Dirt Rally.
 Everything is deterministic (fixed seeds). Needs numpy, scipy, Pillow.
 
 Run:  python tools/gen_map_pack.py
@@ -21,32 +23,33 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "ma
 GW, GH = 296, 599            # heightmap grid
 CELL_PX = 3                  # image pixels per grid cell
 IW, IH = GW * CELL_PX, GH * CELL_PX   # 888 x 1797 image pixels
-MPP = 1.0                    # metres per pixel (all six maps; the JSON carries it per map)
+MPP = 1.0                    # metres per pixel of the map being built (MPP_BY_MAP; the JSON carries it per map)
 ROAD_W = 14.0
 SEA = 0.0                    # water level (m)
 
 
 # --------------------------------------------------------------------------- splines / geometry
 def cr(p0, p1, p2, p3, t):
+    t = np.asarray(t, float)
     t2, t3 = t * t, t * t * t
+    t, t2, t3 = t[..., None], t2[..., None], t3[..., None]
     return 0.5 * ((2 * p1) + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3)
 
 
 def spline(points, closed, per=24):
     p = np.asarray(points, dtype=float)
     n = len(p)
-    out = []
     segs = n if closed else n - 1
-    for j in range(segs):
-        p0 = p[(j - 1) % n] if closed else p[max(j - 1, 0)]
-        p1 = p[j]
-        p2 = p[(j + 1) % n] if closed else p[j + 1]
-        p3 = p[(j + 2) % n] if closed else p[min(j + 2, n - 1)]
-        for k in range(per):
-            out.append(cr(p0, p1, p2, p3, k / per))
+    j = np.arange(segs)
+    p1 = p[j % n]
+    p2 = p[(j + 1) % n]
+    p0 = p[(j - 1) % n] if closed else p[np.maximum(j - 1, 0)]
+    p3 = p[(j + 2) % n] if closed else p[np.minimum(j + 2, n - 1)]
+    t = np.arange(per) / per
+    out = cr(p0[:, None, :], p1[:, None, :], p2[:, None, :], p3[:, None, :], t[None, :]).reshape(-1, 2)
     if not closed:
-        out.append(p[-1])
-    return np.array(out)
+        out = np.vstack([out, p[-1]])
+    return out
 
 
 def resample(poly, ds, closed):
@@ -64,14 +67,16 @@ def resample(poly, ds, closed):
 def route_stats(points, closed):
     s, total = resample(spline(points, closed), 2.0, closed)
     n = len(s)
-    d = np.roll(s, -1, axis=0) - np.roll(s, 1, axis=0) if closed else np.gradient(s, axis=0)
+    i = np.arange(n)
+    if closed:
+        d = np.roll(s, -1, axis=0) - np.roll(s, 1, axis=0)
+        ia, ib = (i - 2) % n, (i + 2) % n
+    else:
+        d = np.gradient(s, axis=0)
+        ia, ib = np.maximum(i - 2, 0), np.minimum(i + 2, n - 1)
     ang = np.arctan2(d[:, 1], d[:, 0])
     ds = total / (n if closed else n - 1)
-    k = np.zeros(n)
-    for i in range(n):
-        a = ang[(i - 2) % n] if closed else ang[max(i - 2, 0)]
-        b = ang[(i + 2) % n] if closed else ang[min(i + 2, n - 1)]
-        k[i] = abs((b - a + math.pi) % (2 * math.pi) - math.pi) / (4 * ds)
+    k = np.abs((ang[ib] - ang[ia] + math.pi) % (2 * math.pi) - math.pi) / (4 * ds)
     return total, (1.0 / k.max() if k.max() > 0 else 1e9)
 
 
@@ -174,372 +179,503 @@ def smoothstep(x):
     return x * x * (3 - 2 * x)
 
 
-# --------------------------------------------------------------------------- graph maps (city, suburban)
-class Graph:
-    def __init__(self):
-        self.nodes = {}     # id -> (x,y)
-        self.edges = set()  # (a,b) a<b
-        self.bridges = set()
+# --------------------------------------------------------------------------- traced reference
+# tools/trace_reference.py cuts the red routes and the blue water out of map-reference/proposed-map.png.
+# Everything below builds the six maps FROM that trace, so the road layout is the reference's layout.
+TRACE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "traced_routes.json")))
 
-    def add_edge(self, a, b):
-        self.edges.add((min(a, b), max(a, b)))
+# metres per image pixel per map: sets the map's real size (plan section 9b: about 3.9 / 7.4 / 6.9 / 2.5 / 3.2 / 4.4 km of road)
+MPP_BY_MAP = {"mountain_pass": 0.85, "city": 0.92, "suburban": 0.9, "closed_circuit": 0.55, "coastal": 0.69, "dirt_rally": 0.84}
+MIN_RADIUS = 20.0     # corner radius (m) every traced road chain is first eased to (the plain, smooth layout)
+CORNER_FLOOR = 13.0   # tightest corner (m) left after sharpening; the car and the AI both need this
+SHARPEN = 0.7         # corner sharpening: how far every bend is pushed past its smoothed shape (0 = traced layout), so corners need a drift
+SHARPEN_BY_MAP = {"dirt_rally": 0.3, "coastal": 0.35}   # maps whose routes would leave the MAP-02 lap windows at the full amount
+SHARPEN_SIGMA = 4.5   # samples (8 m apart) of the smoothing that defines "straight": bends tighter than ~25 m scale are exaggerated
 
-    def adj(self):
-        m = {n: [] for n in self.nodes}
-        for a, b in self.edges:
-            m[a].append(b)
-            m[b].append(a)
-        return m
 
-    def length(self, a, b):
-        return float(np.linalg.norm(np.array(self.nodes[a]) - np.array(self.nodes[b])))
+def polylen(p):
+    p = np.asarray(p, float)
+    return float(np.linalg.norm(np.diff(p, axis=0), axis=1).sum()) if len(p) > 1 else 0.0
 
-    def path_between(self, src, dst, forbid=()):
-        adj = self.adj()
+
+class Net:
+    """The traced road graph of one map, in metres. Nodes are junctions and dead ends; edges are the smoothed road chains."""
+
+    def __init__(self, name, mpp):
+        t = TRACE[name]
+        self.mpp = mpp
+        self.nodes = [np.array(p, float) * mpp for p in t["nodes"]]
+        self.edges = []
+        for c in t["chains"]:
+            pts = np.array(c["pts"], float) * mpp
+            if len(pts) < 2:
+                continue
+            pts[0], pts[-1] = self.nodes[c["a"]], self.nodes[c["b"]]
+            if polylen(pts) > 60.0:
+                # ease the chain's own hairpins once, here, so the drawn road and every route on it agree
+                pts = relax_to_radius(pts, c["a"] == c["b"], MIN_RADIUS * 0.9, 8.0)
+                pts = relax_to_radius(sharpen_corners(pts, c["a"] == c["b"], SHARPEN_BY_MAP.get(name, SHARPEN)), c["a"] == c["b"], CORNER_FLOOR, 8.0)
+            self.edges.append(dict(a=c["a"], b=c["b"], pts=pts, len=polylen(pts)))
+        self.adj = {i: [] for i in range(len(self.nodes))}
+        for k, e in enumerate(self.edges):
+            self.adj[e["a"]].append((k, e["b"]))
+            if e["b"] != e["a"]:
+                self.adj[e["b"]].append((k, e["a"]))
+        self.loops = [np.array(l, float) * mpp for l in t["loops"]]
+
+    def total_m(self):
+        return sum(e["len"] for e in self.edges) + sum(polylen(np.vstack([l, l[:1]])) for l in self.loops)
+
+    def edge_poly(self, k, frm):
+        e = self.edges[k]
+        return e["pts"] if e["a"] == frm else e["pts"][::-1]
+
+    def dijkstra(self, src):
         dist = {src: 0.0}
         prev = {}
         pq = [(0.0, src)]
         while pq:
             d, u = heappop(pq)
-            if u == dst:
-                break
             if d > dist.get(u, 1e18):
                 continue
-            for v in adj[u]:
-                if v in forbid:
-                    continue
-                nd = d + self.length(u, v)
+            for k, v in self.adj[u]:
+                nd = d + self.edges[k]["len"]
                 if nd < dist.get(v, 1e18):
                     dist[v] = nd
-                    prev[v] = u
+                    prev[v] = (u, k)
                     heappush(pq, (nd, v))
-        if dst not in prev and src != dst:
+        return dist, prev
+
+    def path(self, src, dst):
+        dist, prev = self.dijkstra(src)
+        if dst not in dist:
             return None
-        path = [dst]
-        while path[-1] != src:
-            path.append(prev[path[-1]])
-        return path[::-1]
+        seq = []
+        cur = dst
+        while cur != src:
+            u, k = prev[cur]
+            seq.append((k, u))
+            cur = u
+        seq.reverse()
+        return self.join(src, seq)
 
-    def path_length(self, path):
-        return sum(self.length(path[i], path[i + 1]) for i in range(len(path) - 1))
+    def join(self, src, seq):
+        """seq = [(edge, from_node)] -> one polyline, plus the node list."""
+        pts = []
+        nodes = [src]
+        for k, frm in seq:
+            seg = self.edge_poly(k, frm)
+            pts.extend(seg if not pts else seg[1:])
+            e = self.edges[k]
+            nodes.append(e["b"] if e["a"] == frm else e["a"])
+        return np.array(pts), nodes
 
-    def points(self, path):
-        return [self.nodes[n] for n in path]
+    def longest_path(self, src, dst):
+        """Longest simple path (no node twice) between two nodes: a small exhaustive search, the graphs have a dozen nodes."""
+        best = [None, -1.0]
+
+        def dfs(u, seq, visited, total):
+            if u == dst:
+                if total > best[1]:
+                    best[0], best[1] = list(seq), total
+                return
+            for k, v in self.adj[u]:
+                if v in visited:
+                    continue
+                dfs(v, seq + [(k, u)], visited | {v}, total + self.edges[k]["len"])
+
+        dfs(src, [], {src}, 0.0)
+        return self.join(src, best[0])[0]
+
+    def cycles(self, lo, hi, cap=250000):
+        """Simple cycles (by node) whose length is in [lo, hi] metres. Returns [(length, [(edge, from_node)])]."""
+        found = {}
+        budget = [cap]
+        for s in range(len(self.nodes)):
+            dist, _ = self.dijkstra(s)
+
+            def dfs(u, seq, visited, used, total):
+                if budget[0] <= 0:
+                    return
+                budget[0] -= 1
+                for k, v in self.adj[u]:
+                    if k in used:
+                        continue
+                    nt = total + self.edges[k]["len"]
+                    if nt > hi:
+                        continue
+                    if v == s:
+                        if nt >= lo and len(used) + 1 >= 2:
+                            key = frozenset(used | {k})
+                            if key not in found:
+                                found[key] = (nt, seq + [(k, u)])
+                        continue
+                    if v < s or v in visited or nt + dist.get(v, 1e18) > hi:
+                        continue
+                    dfs(v, seq + [(k, u)], visited | {v}, used | {k}, nt)
+
+            dfs(s, [], {s}, frozenset(), 0.0)
+            budget[0] = cap
+        return [(L, seq) for L, seq in found.values()]
 
 
-def build_city(rng):
-    g = Graph()
-    cols, rows, sx, sy, x0, y0 = 8, 16, 92.0, 92.0, 80.0, 220.0
-    # river: a diagonal band from the upper left to the lower right
-    ax, ay, bx, by = 0.0, 520.0, 888.0, 1330.0
-    L = math.hypot(bx - ax, by - ay)
+def sharpen_corners(pts, closed, amount=SHARPEN, sigma=SHARPEN_SIGMA, spacing=8.0):
+    """Unsharp mask on a road chain: p + amount * (p - smooth(p)). Straights stay straight, bends get tighter, so the
+    auto-brake speed in a corner drops below what plain steering holds and the player has to drift. The chain ends stay put."""
+    p, _ = resample(np.asarray(pts, float), spacing, closed)
+    mode = "wrap" if closed else "nearest"
+    sm = np.stack([ndimage.gaussian_filter1d(p[:, 0], sigma, mode=mode), ndimage.gaussian_filter1d(p[:, 1], sigma, mode=mode)], axis=1)
+    q = p + amount * (p - sm)
+    if not closed:
+        q[0], q[-1] = p[0], p[-1]
+        w = np.minimum(1.0, np.minimum(np.arange(len(p)), np.arange(len(p))[::-1]) / (2.0 * sigma))[:, None]   # fade out at the ends
+        q = p + w * (q - p)
+    return resample(q, spacing, closed)[0]
 
-    def signed(x, y):
-        return ((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / L
 
-    half = 46.0
-    for j in range(rows):
-        for i in range(cols):
-            x, y = x0 + i * sx, y0 + j * sy
-            if abs(signed(x, y)) > half + 8:
-                g.nodes[j * cols + i] = (x, y)
-    ids = {(i, j): j * cols + i for j in range(rows) for i in range(cols) if j * cols + i in g.nodes}
-    bridge_rows = [-10]
-    for (i, j), n in ids.items():
-        for di, dj in ((1, 0), (0, 1)):
-            m = ids.get((i + di, j + dj))
-            if m is None:
-                continue
-            (xa, ya), (xb, yb) = g.nodes[n], g.nodes[m]
-            crosses = any(abs(signed(xa + (xb - xa) * t, ya + (yb - ya) * t)) < half for t in np.linspace(0, 1, 12))
-            if crosses:
-                if di == 1 and j in bridge_rows:
-                    g.add_edge(n, m)
-                    g.bridges.add((min(n, m), max(n, m)))
-                continue
-            g.add_edge(n, m)
-    # bridges: two-step spans across the river on chosen rows
-    for (i, j), n in ids.items():
-        m = ids.get((i + 2, j))
-        if m is None or len(g.bridges) >= 3 or any(abs(j - bj) < 3 for bj in bridge_rows):
+def relax_to_radius(pts, closed, min_radius, spacing=10.0, iters=3000):
+    """Resample a traced polyline and ease only its too-tight corners until the spline's tightest radius is >= min_radius."""
+    p, _ = resample(np.asarray(pts, float), spacing, closed)
+    n = len(p)
+    # junction nodes sit on the centre of the traced blob, which leaves tiny kinks: smooth them out first
+    mode = "wrap" if closed else "nearest"
+    q = np.stack([ndimage.gaussian_filter1d(p[:, 0], 1.6, mode=mode), ndimage.gaussian_filter1d(p[:, 1], 1.6, mode=mode)], axis=1)
+    if not closed:
+        q[0], q[-1] = p[0], p[-1]
+    p = q
+    for _ in range(iters):
+        total, radius = route_stats(p, closed)
+        if radius >= min_radius:
+            break
+        a, c = np.roll(p, 1, axis=0), np.roll(p, -1, axis=0)
+        u, v = p - a, c - p
+        cross = np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0])
+        ang = np.arctan2(cross, (u * v).sum(axis=1))
+        local_r = spacing / np.maximum(ang, 1e-6)
+        m = local_r < min_radius * 1.6
+        if not closed:
+            m[0] = m[-1] = False
+        # grow the eased zone by one point each side so the fix blends in
+        m = m | np.roll(m, 1) | np.roll(m, -1)
+        if not closed:
+            m[0] = m[-1] = False
+        q = p.copy()
+        q[m] = 0.4 * p[m] + 0.3 * (a[m] + c[m])
+        p, _ = resample(q, spacing, closed)   # keep the control points evenly spaced so the spline cannot overshoot
+    return p
+
+
+def pick_cycle(net, target_m, lo_frac=0.7, hi_frac=1.3, avoid=(), prefer_water=None):
+    cands = net.cycles(target_m * lo_frac, target_m * hi_frac)
+    best, best_score = None, 1e18
+    for L, seq in cands:
+        pts, nodes = net.join(seq[0][1], seq)
+        if any(set(n for _, n in seq) & set(a) for a in avoid):
             continue
-        (xa, ya), (xb, yb) = g.nodes[n], g.nodes[m]
-        if any(abs(signed(xa + (xb - xa) * t, ya + (yb - ya) * t)) < half for t in np.linspace(0, 1, 14)):
-            g.add_edge(n, m)
-            g.bridges.add((min(n, m), max(n, m)))
-            bridge_rows.append(j)
-    used = {n for e in g.edges for n in e}
-    g.nodes = {n: p for n, p in g.nodes.items() if n in used}
-    print('  city graph: %d nodes, %d edges, %d bridges' % (len(g.nodes), len(g.edges), len(g.bridges)))
-    river = np.array([[ax, ay], [bx, by]])
-    return g, river, half, signed, cols
+        # curvature penalty: prefer calm loops (fewer hairpins) on top of matching the target length
+        p, _ = resample(pts, 12.0, True)
+        d = np.roll(p, -1, axis=0) - p
+        ang = np.arctan2(d[:, 1], d[:, 0])
+        turn = np.abs((np.roll(ang, -1) - ang + math.pi) % (2 * math.pi) - math.pi)
+        sharp = float((turn > math.radians(40)).sum())
+        score = abs(L - target_m) / target_m + 0.04 * sharp
+        if score < best_score:
+            best, best_score = (pts, nodes, seq), score
+    return best
 
 
-def build_suburban(rng):
-    g = Graph()
-    cols, rows, sx, sy, x0, y0 = 7, 14, 112.0, 112.0, 110.0, 260.0
-    ponds = [(300.0, 520.0, 70.0), (620.0, 1010.0, 85.0), (260.0, 1290.0, 60.0)]
-    ids = {}
-    for j in range(rows):
-        for i in range(cols):
-            x = x0 + i * sx + rng.uniform(-26, 26)
-            y = y0 + j * sy + rng.uniform(-26, 26)
-            if any(math.hypot(x - px, y - py) < pr + 40 for px, py, pr in ponds):
-                continue
-            n = j * cols + i
-            g.nodes[n] = (x, y)
-            ids[(i, j)] = n
-    for (i, j), n in ids.items():
-        for di, dj in ((1, 0), (0, 1)):
-            m = ids.get((i + di, j + dj))
-            if m is None:
-                continue
-            if rng.random() < 0.12 and 0 < i < cols - 1 and 0 < j < rows - 1:
-                continue    # thin the grid a little: organic streets
-            g.add_edge(n, m)
-    # twisty cul-de-sac loop in the upper right
-    cx, cy, r = 700.0, 380.0, 62.0
-    ring = []
-    for k in range(10):
-        a = math.tau * k / 10
-        nid = 1000 + k
-        g.nodes[nid] = (cx + r * math.cos(a), cy + r * math.sin(a))
-        ring.append(nid)
-    for k in range(10):
-        g.add_edge(ring[k], ring[(k + 1) % 10])
-    # connect the ring to the grid
-    best = min((n for n in ids.values() if n in g.nodes), key=lambda n: math.hypot(g.nodes[n][0] - cx, g.nodes[n][1] - cy))
-    g.add_edge(best, ring[5])
-    used = {n for e in g.edges for n in e}
-    g.nodes = {n: p for n, p in g.nodes.items() if n in used}
-    return g, ponds, cols, (cx, cy, r)
+def edge_midpoints_in(net, mask_fn):
+    return [k for k, e in enumerate(net.edges) if mask_fn(e["pts"][len(e["pts"]) // 2])]
 
 
-def path_ok(g, path, min_radius=15.0):
-    pts = round_corners(g.points(path), 22.0)
-    return route_stats(pts, False)[1] >= min_radius
+def dist_field(polys_m):
+    return dist_to_polys(polys_m)
 
 
-def find_rect_loop(g, cols, i_range, j_range, w, h, avoid=()):
-    """Find a w x h block rectangle (in grid index units) whose whole perimeter exists in graph g."""
-    for j in range(*j_range):
-        for i in range(*i_range):
-            chain = [(i + k, j) for k in range(w)] + [(i + w, j + k) for k in range(h)] + \
-                    [(i + w - k, j + h) for k in range(w)] + [(i, j + h - k) for k in range(h)]
-            ids = [jj * cols + ii for ii, jj in chain]
-            if all(n in g.nodes for n in ids) and not (set(ids) & set(avoid)) and all((min(ids[k], ids[(k + 1) % len(ids)]), max(ids[k], ids[(k + 1) % len(ids)])) in g.edges for k in range(len(ids))):
-                return ids
-    return None
+def sample(field, x, y):
+    cell = CELL_PX * MPP
+    c = int(np.clip(x / cell, 0, GW - 1))
+    r = int(np.clip(y / cell, 0, GH - 1))
+    return float(field[r, c])
+
+
+def traced_water(name):
+    w = np.zeros((GH, GW), bool)
+    for y, s, e in TRACE[name]["water_rle"]:
+        w[y, s:e] = True
+    lab, n = ndimage.label(w)
+    if n:
+        sizes = ndimage.sum(w, lab, range(1, n + 1))
+        for i, s in enumerate(sizes, 1):
+            if s < 120:      # legend boxes, specks
+                w[lab == i] = False
+    return ndimage.binary_closing(w, iterations=2)
+
+
+def subdivide_net(net, water, step=26.0):
+    """Edge-and-node graph for Police Pursuit: every road chain cut into straight pieces about `step` metres long."""
+    nodes = [tuple(map(float, p)) for p in net.nodes]
+    edges, bridges = [], []
+    cell = CELL_PX * MPP
+    for e in net.edges:
+        pts, _ = resample(e["pts"], step, False)
+        prev = e["a"]
+        for i in range(1, len(pts) - 1):
+            nodes.append((float(pts[i][0]), float(pts[i][1])))
+            cur = len(nodes) - 1
+            edges.append((prev, cur))
+            prev = cur
+        edges.append((prev, e["b"]))
+    for a, b in edges:
+        mx, my = (nodes[a][0] + nodes[b][0]) / 2, (nodes[a][1] + nodes[b][1]) / 2
+        if water[int(np.clip(my / cell, 0, GH - 1)), int(np.clip(mx / cell, 0, GW - 1))]:
+            bridges.append((a, b))
+    return nodes, [(min(a, b), max(a, b)) for a, b in edges if a != b], [(min(a, b), max(a, b)) for a, b in bridges]
+
+
+def keep_roads_dry(water, roads, margin_m=11.0):
+    """Roads never sit under water: cut a causeway through the mask along every road (this is how bridges read)."""
+    d = dist_to_polys(roads)
+    return water & (d > margin_m), d
+
+
+def make_route(rid, name, mode, pts, closed, laps=None, tiers=("F", "S")):
+    p = relax_to_radius(pts, closed, CORNER_FLOOR)
+    r = dict(id=rid, name=name, mode=mode, closed=closed, points=p, tiers=list(tiers))
+    if laps:
+        r["laps"] = laps
+    return r
+
+
+def building_field(water, roads, rng, centre, kind):
+    """Footprints from road distance: city = blocks that fill the land beside the roads (taller toward the centre);
+    suburban = small houses on both sides of every road. Nothing overlaps a road or the water."""
+    d = dist_to_polys(roads)
+    dw = ndimage.distance_transform_edt(~water) * CELL_PX * MPP
+    out = []
+    if kind == "city":
+        step = 27.0
+        for y in np.arange(step, GH * CELL_PX * MPP - step, step):
+            for x in np.arange(step, GW * CELL_PX * MPP - step, step):
+                w, hh = rng.uniform(13, 21), rng.uniform(13, 21)
+                half = 0.71 * max(w, hh)
+                dd = sample(d, x, y)
+                if dd < half + ROAD_W / 2 + 3 or dd > 85 or sample(dw, x, y) < half + 4 or rng.random() < 0.18:
+                    continue
+                x0, y0 = x + rng.uniform(-3, 3), y + rng.uniform(-3, 3)
+                if sample(d, x0, y0) < half + ROAD_W / 2 + 2:
+                    continue
+                dist_c = math.hypot(x - centre[0], y - centre[1])
+                floors = int(round(2 + 14 * math.exp(-dist_c / 330.0) + rng.uniform(0, 2)))
+                out.append([round(x0 - w / 2, 1), round(y0 - hh / 2, 1), round(w, 1), round(hh, 1), floors])
+    else:
+        for road in roads:
+            pts, total = resample(road, 34.0, False)
+            for i in range(1, len(pts) - 1):
+                u = pts[i + 1] - pts[i - 1]
+                u /= max(np.linalg.norm(u), 1e-6)
+                nrm = np.array([-u[1], u[0]])
+                for side in (-1, 1):
+                    if rng.random() < 0.25:
+                        continue
+                    c = pts[i] + nrm * side * 22.0
+                    if sample(d, c[0], c[1]) < 17.0 or sample(dw, c[0], c[1]) < 12.0:
+                        continue
+                    ang_w = abs(u[0]) > abs(u[1])
+                    w, hh = (10.0, 8.0) if ang_w else (8.0, 10.0)
+                    out.append([round(c[0] - w / 2, 1), round(c[1] - hh / 2, 1), w, hh, 1])
+    return out
 
 
 # --------------------------------------------------------------------------- the six maps
 def make_maps():
+    global MPP
     rng = np.random.default_rng(20261221)
     maps = {}
-    X, Y = grid_coords()
 
-    # ===== 1. Closed Circuit ==========================================================
-    cc_pts = [(300, 700), (380, 640), (470, 630), (560, 680), (600, 760), (560, 840), (480, 880), (400, 860), (370, 930), (420, 1010),
-              (520, 1040), (600, 1110), (570, 1190), (470, 1200), (380, 1160), (330, 1080), (300, 980), (280, 880), (270, 790)]
-    cc_pts = scale_to_length(cc_pts, True, 1300.0)
-    cc_poly = spline(cc_pts, True)
-    cc2_pts = scale_to_length(cc_pts, True, 1900.0)   # Grand Circuit: the same layout, a longer lap for Tier B and up
-    cc2_poly = spline(cc2_pts, True)
-    d = dist_to_polys([cc_poly, cc2_poly])
-    cx, cy = cc_pts.mean(axis=0)
+    # ===== 1. Closed Circuit: one closed loop, traced as drawn ==========================
+    MPP = MPP_BY_MAP["closed_circuit"]
+    X, Y = grid_coords()
+    net = Net("closed_circuit", MPP)
+    loop = sharpen_corners(relax_to_radius(net.loops[0], True, MIN_RADIUS), True)
+    grand_pts, _ = resample(loop, 10.0, True)
+    # the short layout cuts across the narrow neck between the two lobes with a straight link
+    n = len(grand_pts)
+    total = polylen(np.vstack([grand_pts, grand_pts[:1]]))
+    best = None
+    for i in range(0, n, 3):
+        for j in range(i + n // 4, n, 3):
+            chord = float(np.linalg.norm(grand_pts[i] - grand_pts[j]))
+            arc = polylen(grand_pts[i:j + 1])
+            for part in (arc, total - arc):
+                if 0.6 * total < part + chord < 0.78 * total and (best is None or chord < best[0]):
+                    best = (chord, i, j, arc >= total - arc)
+    _, i, j, keep_arc = best
+    short = grand_pts[i:j + 1] if keep_arc else np.vstack([grand_pts[j:], grand_pts[:i + 1]])
+    short = np.vstack([short, short[:1]])   # closes the link straight back to the first point
+    grand = make_route("grand_circuit", "Grand Circuit", "circuit", grand_pts, True, 3, ("B", "S"))
+    lap = make_route("closed_circuit_lap", "Closed Circuit", "circuit", short[:-1], True, 3, ("F", "S"))
+    roads = [spline(grand["points"], True), spline(lap["points"], True)]
+    d = dist_to_polys(roads)
+    cx, cy = grand_pts.mean(axis=0)
     plateau = 24.0 * np.exp(-(((X - cx) / 330.0) ** 2 + ((Y - cy) / 420.0) ** 2) ** 1.6)
     h = plateau + noise(rng, (GH, GW), 6, 2.5) + 4.0
     maps["closed_circuit"] = dict(
-        name="Closed Circuit Track", environment="track", surface="asphalt", modes=["circuit"], night=False,
-        heights=h, water=np.zeros((GH, GW), bool),
-        roads=[cc_poly, cc2_poly], routes=[dict(id="closed_circuit_lap", name="Closed Circuit", mode="circuit", closed=True, points=cc_pts, laps=3, tiers=["F", "S"]),
-                                           dict(id="grand_circuit", name="Grand Circuit", mode="circuit", closed=True, points=cc2_pts, laps=3, tiers=["B", "S"])],
+        name="Closed Circuit Track", environment="track", surface="asphalt", modes=["circuit"], night=False, mpp=MPP,
+        heights=h, water=np.zeros((GH, GW), bool), roads=roads, routes=[lap, grand],
         buildings=[], trees=dict(density_per_km2=180, biome="sparse"), network=None)
 
-    # ===== 2. Coastal =================================================================
-    co_pts = [(330, 1720), (360, 1600), (330, 1480), (380, 1380), (470, 1330), (520, 1230), (470, 1130), (400, 1080), (420, 980), (520, 930),
-              (600, 860), (570, 760), (500, 690), (520, 590), (600, 500), (640, 400), (600, 300), (540, 220)]
-    co_pts = scale_to_length(co_pts, False, 1800.0)
-    co_poly = spline(co_pts, False)
-    # sea to the left of the road
-    shore = np.full(GH, 0.0)
-    ys = (np.arange(GH) + 0.5) * CELL_PX
-    order = np.argsort(co_poly[:, 1])
-    road_x = np.interp(ys, co_poly[order, 1], co_poly[order, 0])
-    shore = ndimage.gaussian_filter1d(road_x - 85.0, 6)
-    dx = X - shore[:, None]
-    inland = np.clip(dx / 200.0, 0, 1)
-    h = (smoothstep(inland) * 70.0 + noise(rng, (GH, GW), 5, 6.0) * smoothstep(dx / 120.0)) - 6.0 * smoothstep(-dx / 160.0) - 2.0
-    h += 45.0 * smoothstep((dx - 220.0) / 160.0) * (0.6 + 0.4 * np.abs(noise(rng, (GH, GW), 18, 1.0)))   # steep hills inland act as a wall
-    water = h < SEA
+    # ===== 2. Coastal: the shoreline road, sea on the left ============================
+    MPP = MPP_BY_MAP["coastal"]
+    X, Y = grid_coords()
+    net = Net("coastal", MPP)
+    ends = [i for i in net.adj if len(net.adj[i]) == 1]
+    top = min(ends, key=lambda i: net.nodes[i][1])
+    bottom = max(ends, key=lambda i: net.nodes[i][1])
+    # the route is the longest simple path from the top end to the bottom end (it takes the peninsula side-loop)
+    co_route = net.path(top, bottom)[0]
+    co = make_route("coastal_run", "Coastal Run", "sprint", co_route, False, None, ("F", "S"))
+    roads = [e["pts"] for e in net.edges]
+    water = traced_water("coastal")
+    water, d = keep_roads_dry(water, roads)
+    dw = ndimage.distance_transform_edt(~water) * CELL_PX * MPP
+    land = smoothstep(dw / 190.0)
+    h = 2.0 + land * 55.0 + noise(rng, (GH, GW), 5, 4.0) * smoothstep(dw / 80.0) + 38.0 * smoothstep((dw - 260.0) / 200.0) * (0.6 + 0.4 * np.abs(noise(rng, (GH, GW), 18, 1.0)))
+    sea_depth = ndimage.distance_transform_edt(water) * CELL_PX * MPP
+    h = np.where(water, -2.0 - 12.0 * smoothstep(sea_depth / 260.0), h)
+    h = np.where(d < ROAD_W, np.maximum(h, 2.2), h)
     maps["coastal"] = dict(
-        name="Coastal", environment="track", surface="asphalt", modes=["sprint"], night=False,
-        heights=h, water=water, roads=[co_poly],
-        routes=[dict(id="coastal_run", name="Coastal Run", mode="sprint", closed=False, points=co_pts, tiers=["F", "S"])],
+        name="Coastal", environment="track", surface="asphalt", modes=["sprint"], night=False, mpp=MPP,
+        heights=h, water=water, roads=roads, routes=[co],
         buildings=[], trees=dict(density_per_km2=420, biome="palm"), network=None)
 
     # ===== 3. Dirt Rally ==============================================================
-    th = np.linspace(0, math.tau, 30, endpoint=False)
-    rr = 1.0 + 0.20 * np.sin(3 * th + 0.6) + 0.10 * np.sin(5 * th + 1.9) + 0.05 * np.sin(8 * th)
-    dr_pts = np.stack([444 + 230 * rr * np.cos(th), 900 + 340 * rr * np.sin(th)], axis=1)
-    dr_pts = scale_to_length(dr_pts, True, 1400.0)
-    dr_poly = spline(dr_pts, True)
-    cx, cy = dr_pts.mean(axis=0)
-    ridge = 55.0 * np.exp(-(((X - cx) / 150.0) ** 2 + ((Y - cy) / 260.0) ** 2))
+    MPP = MPP_BY_MAP["dirt_rally"]
+    X, Y = grid_coords()
+    net = Net("dirt_rally", MPP)
+    cyc = pick_cycle(net, 1500.0, 0.6, 1.6)
+    dr = make_route("dirt_rally_loop", "Dirt Rally Loop", "circuit", cyc[0], True, 3, ("F", "C"))
+    roads = [e["pts"] for e in net.edges]
+    d = dist_to_polys(roads)
+    allpts = np.vstack(roads)
+    cx, cy = allpts.mean(axis=0)
+    ridge = 55.0 * np.exp(-(((X - cx) / 150.0) ** 2 + ((Y - cy) / 300.0) ** 2))
     h = ridge + 6.0 + noise(rng, (GH, GW), 5, 4.0) + 8.0 * smoothstep((np.hypot((X - cx) / 400.0, (Y - cy) / 620.0) - 0.8) * 2.0)
     maps["dirt_rally"] = dict(
-        name="Dirt Rally Track", environment="dirt", surface="dirt", modes=["circuit"], night=False,
-        heights=h, water=np.zeros((GH, GW), bool), roads=[dr_poly],
-        routes=[dict(id="dirt_rally_loop", name="Dirt Rally Loop", mode="circuit", closed=True, points=dr_pts, laps=3, tiers=["F", "C"])],
+        name="Dirt Rally Track", environment="dirt", surface="dirt", modes=["circuit"], night=False, mpp=MPP,
+        heights=h, water=np.zeros((GH, GW), bool), roads=roads, routes=[dr],
         buildings=[], trees=dict(density_per_km2=480, biome="pine"), network=None)
 
     # ===== 4. Mountain Pass ===========================================================
-    ks = np.arange(15)
-    mp_pts = np.stack([444 + 95 * np.sin(ks * 0.95) + 25 * np.sin(ks * 2.1), 1700 - ks * 112.0], axis=1)
-    mp_pts = scale_to_length(mp_pts, False, 1750.0)
-    mp_poly = spline(mp_pts, False)
-    t24 = np.linspace(0, math.tau, 22, endpoint=False)
-    r2 = 1.0 + 0.22 * np.sin(2 * t24 + 0.4) + 0.12 * np.sin(4 * t24 + 1.2)
-    ml_pts = np.stack([640 + 150 * r2 * np.cos(t24), 520 + 210 * r2 * np.sin(t24)], axis=1)
-    ml_pts = scale_to_length(ml_pts, True, 1300.0)
-    ml_poly = spline(ml_pts, True)
-    spurs = []
-    for (sx0, sy0, ex, ey) in [(mp_poly[60, 0], mp_poly[60, 1], 200, 1450), (mp_poly[170, 0], mp_poly[170, 1], 720, 900), (mp_poly[270, 0], mp_poly[270, 1], 180, 700)]:
-        spurs.append(spline([(sx0, sy0), ((sx0 + ex) / 2 + 20, (sy0 + ey) / 2 - 15), (ex, ey)], False))
-    d = dist_to_polys([mp_poly, ml_poly] + spurs)
+    MPP = MPP_BY_MAP["mountain_pass"]
+    X, Y = grid_coords()
+    net = Net("mountain_pass", MPP)
+    ends = [i for i in net.adj if len(net.adj[i]) == 1]
+    top = min(ends, key=lambda i: net.nodes[i][1])
+    far = max(ends, key=lambda i: float(np.linalg.norm(net.nodes[i] - net.nodes[top])))
+    summit = make_route("summit_run", "Summit Run", "sprint", net.path(top, far)[0], False, None, ("F", "S"))
+    cyc = pick_cycle(net, 1700.0, 0.4, 1.8)
+    ridge = make_route("ridge_loop", "Ridge Loop", "circuit", cyc[0], True, 3, ("F", "S"))
+    roads = [e["pts"] for e in net.edges]
+    d = dist_to_polys(roads)
     h = 150.0 * smoothstep(d / 240.0) + noise(rng, (GH, GW), 5, 10.0) * smoothstep(d / 100.0) + 5.0
     maps["mountain_pass"] = dict(
-        name="Mountain Pass", environment="mountain", surface="asphalt", modes=["sprint", "circuit"], night=False,
-        heights=h, water=np.zeros((GH, GW), bool), roads=[mp_poly, ml_poly] + spurs,
-        routes=[dict(id="summit_run", name="Summit Run", mode="sprint", closed=False, points=mp_pts, tiers=["F", "S"]),
-                dict(id="ridge_loop", name="Ridge Loop", mode="circuit", closed=True, points=ml_pts, laps=3, tiers=["F", "S"])],
+        name="Mountain Pass", environment="mountain", surface="asphalt", modes=["sprint", "circuit"], night=False, mpp=MPP,
+        heights=h, water=np.zeros((GH, GW), bool), roads=roads, routes=[summit, ridge],
         buildings=[], trees=dict(density_per_km2=660, biome="pine"), network=None)
 
     # ===== 5. City (river crossing) ===================================================
-    g, river, half, signed, cols = build_city(rng)
-    ys_ = np.arange(GH)
-    rd = np.abs(((X - river[0][0]) * (river[1][1] - river[0][1]) - (Y - river[0][1]) * (river[1][0] - river[0][0])) / math.hypot(*(river[1] - river[0])))
-    h = 4.0 + noise(rng, (GH, GW), 10, 1.5) - 7.0 * smoothstep(1.0 - rd / (half + 25.0))
-    water = rd < half
-    edges_m = [np.array([g.nodes[a], g.nodes[b]]) for a, b in g.edges]
-    # routes
-    r1 = find_rect_loop(g, cols, (0, 5), (0, 12), 4, 3) or find_rect_loop(g, cols, (0, 6), (0, 13), 3, 3)
-    r2 = find_rect_loop(g, cols, (0, 4), (6, 15), 5, 2, r1 or ()) or find_rect_loop(g, cols, (0, 6), (4, 15), 4, 2, r1 or ()) or find_rect_loop(g, cols, (0, 6), (0, 15), 4, 3, r1 or ())
+    MPP = MPP_BY_MAP["city"]
+    X, Y = grid_coords()
+    net = Net("city", MPP)
+    roads = [e["pts"] for e in net.edges]
+    water = traced_water("city")
+    water, d = keep_roads_dry(water, roads)
+    nodes, edges, bridges = subdivide_net(net, traced_water("city"))
+    # loops: one on each bank, the second must not reuse the first's junctions
+    wfull = traced_water("city")
+    cell = CELL_PX * MPP
+    in_w = lambda pt: bool(wfull[int(np.clip(pt[1] / cell, 0, GH - 1)), int(np.clip(pt[0] / cell, 0, GW - 1))])
+    c1 = pick_cycle(net, 1350.0, 0.5, 1.5)
+    c2 = pick_cycle(net, 1350.0, 0.5, 1.5, avoid=[c1[1]] if c1 else ())
     city_routes = []
-    for rid, nm, ids in (("downtown_loop", "Downtown Loop", r1), ("riverside_loop", "Riverside Loop", r2)):
-        if ids is None:
-            continue
-        pts = round_loop(g.points(ids), 22.0)
-        city_routes.append(dict(id=rid, name=nm, mode="circuit", closed=True, points=pts, laps=3, tiers=["F", "S"], nodes=ids))
-    # sprint over a bridge: far apart nodes on opposite banks
-    srcs = [n for n, (x, y) in g.nodes.items() if signed(x, y) > 0]
-    dsts = [n for n, (x, y) in g.nodes.items() if signed(x, y) < 0]
+    for rid, nm, c in (("downtown_loop", "Downtown Loop", c1), ("riverside_loop", "Riverside Loop", c2)):
+        if c:
+            city_routes.append(make_route(rid, nm, "circuit", c[0], True, 3))
+    # sprint over a bridge: a path between far apart junctions that crosses the river
+    bridge_edges = {k for k in range(len(net.edges)) if any(in_w(p) for p in net.edges[k]["pts"][::4])}
     best = None
-    for s in srcs:
-        for t_ in dsts:
-            p = g.path_between(s, t_)
-            if p and 1300 < g.path_length(p) < 2100 and (best is None or abs(g.path_length(p) - 1700) < abs(g.path_length(best) - 1700)) and path_ok(g, p):
-                best = p
+    for s in net.adj:
+        dist, prev = net.dijkstra(s)
+        for t_ in net.adj:
+            if t_ <= s or t_ not in dist or not (1000 < dist[t_] < 2300):
+                continue
+            seq, cur = [], t_
+            while cur != s:
+                u, k = prev[cur]
+                seq.append((k, u))
+                cur = u
+            if not any(k in bridge_edges for k, _ in seq):
+                continue
+            score = abs(dist[t_] - 1800)
+            if best is None or score < best[0]:
+                best = (score, s, t_)
     if best:
-        pts = round_corners(g.points(best), 22.0)
-        city_routes.append(dict(id="bridge_run", name="Bridge Run", mode="sprint", closed=False, points=pts, tiers=["F", "S"], nodes=best))
-    # buildings: infill blocks, taller toward the centre
-    bld = []
-    cxy = np.array([450.0, 900.0])
-    node_xy = g.nodes
-    for j in range(15):
-        for i in range(cols - 1):
-            ns = [j * cols + i, j * cols + i + 1, (j + 1) * cols + i, (j + 1) * cols + i + 1]
-            if not all(n in node_xy for n in ns):
-                continue
-            (xa, ya), (xb, _), _, (_, yd) = node_xy[ns[0]], node_xy[ns[1]], node_xy[ns[2]], node_xy[ns[3]]
-            bx0, by0, bx1, by1 = xa + 14, ya + 14, xb - 14, yd - 14
-            if bx1 - bx0 < 20 or by1 - by0 < 20:
-                continue
-            mx, my = (bx0 + bx1) / 2, (by0 + by1) / 2
-            if abs(signed(mx, my)) < half + 28:
-                continue
-            for qx in (0, 1):
-                for qy in (0, 1):
-                    w = (bx1 - bx0) / 2 - 3
-                    hh = (by1 - by0) / 2 - 3
-                    if rng.random() < 0.12:
-                        continue
-                    x = bx0 + qx * (w + 6) + rng.uniform(0, 3)
-                    y = by0 + qy * (hh + 6) + rng.uniform(0, 3)
-                    dist_c = np.hypot(x + w / 2 - cxy[0], y + hh / 2 - cxy[1])
-                    floors = int(round(2 + 14 * math.exp(-dist_c / 330.0) + rng.uniform(0, 2)))
-                    bld.append([round(x, 1), round(y, 1), round(w, 1), round(hh, 1), floors])
+        pts = net.path(best[1], best[2])[0]
+        city_routes.append(make_route("bridge_run", "Bridge Run", "sprint", pts, False))
+    # the start grid of Police Pursuit sits on the first closed route
+    city_routes.sort(key=lambda r: 0 if r["closed"] else 1)
+    centre = np.vstack(roads).mean(axis=0)
+    h = 4.0 + noise(rng, (GH, GW), 10, 1.5) - 7.0 * ndimage.gaussian_filter(wfull.astype(float), 6)
+    h = np.where(wfull, np.minimum(h, -2.5), h)
+    h = np.where(d < ROAD_W, np.maximum(h, 2.4), h)
+    bld = building_field(water, roads, rng, centre, "city")
+    start_node = min(range(len(nodes)), key=lambda i: math.hypot(nodes[i][0] - city_routes[0]["points"][0][0], nodes[i][1] - city_routes[0]["points"][0][1]))
     maps["city"] = dict(
-        name="City (river crossing)", environment="city", surface="asphalt", modes=["circuit", "sprint", "pursuit"], night=False,
-        heights=h, water=water, roads=[np.array(e) for e in edges_m], routes=city_routes,
-        buildings=bld, trees=dict(density_per_km2=90, biome="street"), network=dict(nodes=g.nodes, edges=sorted(g.edges), bridges=sorted(g.bridges)),
-        pursuit=dict(start_node=min(g.nodes, key=lambda n: g.nodes[n][1]), time_limit_s=150.0))
+        name="City (river crossing)", environment="city", surface="asphalt", modes=["circuit", "sprint", "pursuit"], night=False, mpp=MPP,
+        heights=h, water=water, roads=roads, routes=city_routes,
+        buildings=bld, trees=dict(density_per_km2=90, biome="street"), network=dict(nodes=dict(enumerate(nodes)), edges=sorted(set(edges)), bridges=sorted(set(bridges))),
+        pursuit=dict(start_node=start_node, time_limit_s=150.0))
 
     # ===== 6. Suburban ================================================================
-    sg, ponds, scols, ring = build_suburban(rng)
-    d_roads = None
-    roads_m = [np.array([sg.nodes[a], sg.nodes[b]]) for a, b in sg.edges]
-    d = dist_to_polys(roads_m)
-    hills = 22.0 * np.exp(-(((X - 330) / 230.0) ** 2 + ((Y - 760) / 330.0) ** 2)) + 14.0 * np.exp(-(((X - 640) / 160.0) ** 2 + ((Y - 1300) / 220.0) ** 2))
-    h = 6.0 + hills + noise(rng, (GH, GW), 9, 3.0)
-    water = np.zeros((GH, GW), bool)
-    for px_, py_, pr in ponds:
-        dd = np.hypot(X - px_, Y - py_)
-        h -= 9.0 * smoothstep(1.0 - dd / (pr + 18.0))
-        water |= dd < pr
-    water &= h < 3.0 + 1.0
+    MPP = MPP_BY_MAP["suburban"]
+    X, Y = grid_coords()
+    net = Net("suburban", MPP)
+    roads = [e["pts"] for e in net.edges]
+    pond = traced_water("suburban")
+    pond = ndimage.binary_dilation(pond, iterations=2)
+    pond, d = keep_roads_dry(pond, roads, 12.0)
+    nodes, edges, bridges = subdivide_net(net, pond)
     sub_routes = []
-    r1 = find_rect_loop(sg, scols, (0, 4), (2, 11), 4, 2) or find_rect_loop(sg, scols, (0, 5), (2, 11), 3, 3) or find_rect_loop(sg, scols, (0, 5), (2, 11), 3, 2)
-    if r1:
-        pts = round_loop(sg.points(r1), 22.0)
-        sub_routes.append(dict(id="hilltop_loop", name="Hilltop Loop", mode="circuit", closed=True, points=pts, laps=3, tiers=["F", "S"], nodes=r1))
-    dst = 1000 + 8
-    pth = None
-    for s_ in [n for n in sg.nodes if n < 1000]:
-        p_ = sg.path_between(s_, dst)
-        if p_ and 1100 < sg.path_length(p_) < 2300 and (pth is None or abs(sg.path_length(p_) - 1700) < abs(sg.path_length(pth) - 1700)) and path_ok(sg, p_, 10.0):
-            pth = p_
-    src = pth[0] if pth else dst
-    if pth:
-        pts = round_corners(sg.points(pth), 22.0)
-        sub_routes.append(dict(id="cul_de_sac_sprint", name="Cul-de-Sac Sprint", mode="sprint", closed=False, points=pts, tiers=["F", "S"], nodes=pth))
-    best = None
-    for s in [n for n in sg.nodes if n < 1000]:
-        for t_ in [n for n in sg.nodes if n < 1000]:
-            if abs(sg.nodes[s][1] - sg.nodes[t_][1]) > 900:
-                p = sg.path_between(s, t_)
-                if p and 1300 < sg.path_length(p) < 2100 and (best is None or abs(sg.path_length(p) - 1700) < abs(sg.path_length(best) - 1700)) and p[0] != pth[0] if False else p and 1300 < sg.path_length(p) < 2100 and (best is None or abs(sg.path_length(p) - 1700) < abs(sg.path_length(best) - 1700)) and (not pth or p != pth) and path_ok(sg, p):
-                    best = p
-    if best:
-        pts = round_corners(sg.points(best), 22.0)
-        sub_routes.append(dict(id="pond_run", name="Pond Run", mode="sprint", closed=False, points=pts, tiers=["F", "S"], nodes=best))
-    bld = []
-    for a, b in sg.edges:
-        pa, pb = np.array(sg.nodes[a]), np.array(sg.nodes[b])
-        L = np.linalg.norm(pb - pa)
-        if L < 60:
-            continue
-        u = (pb - pa) / L
-        nrm = np.array([-u[1], u[0]])
-        k = 0
-        while 24 + k * 34 < L - 24:
-            t = 24 + k * 34
-            for side in (-1, 1):
-                if rng.random() < 0.25:
-                    continue
-                c = pa + u * t + nrm * side * 22.0
-                if any(np.hypot(c[0] - px_, c[1] - py_) < pr + 14 for px_, py_, pr in ponds):
-                    continue
-                ang_w = abs(u[0]) > abs(u[1])
-                w, hh = (10.0, 8.0) if ang_w else (8.0, 10.0)
-                bld.append([round(c[0] - w / 2, 1), round(c[1] - hh / 2, 1), w, hh, 1])
-            k += 1
+    cyc = pick_cycle(net, 1500.0, 0.5, 1.6)
+    if cyc:
+        sub_routes.append(make_route("hilltop_loop", "Hilltop Loop", "circuit", cyc[0], True, 3))
+    ends = [i for i in net.adj if len(net.adj[i]) == 1]
+    cul = max(ends, key=lambda i: -net.nodes[i][1])          # the dead end in the twisty cul-de-sac (top right)
+    far_ends = sorted((i for i in net.adj if i != cul), key=lambda i: -net.dijkstra(cul)[0].get(i, 0))
+    for rid, nm, target in (("cul_de_sac_sprint", "Cul-de-Sac Sprint", 1700.0), ("pond_run", "Pond Run", 1600.0)):
+        src = cul if rid == "cul_de_sac_sprint" else min(net.adj, key=lambda i: float(np.linalg.norm(net.nodes[i] - np.array([300.0 * MPP / 0.97, 1450.0 * MPP]))))
+        dist, prev = net.dijkstra(src)
+        cand = [t_ for t_ in dist if t_ != src and abs(dist[t_] - target) < 0.35 * target]
+        if not cand:
+            cand = sorted(dist, key=lambda t_: abs(dist[t_] - target))[1:2]
+        t_ = min(cand, key=lambda t2: abs(dist[t2] - target))
+        sub_routes.append(make_route(rid, nm, "sprint", net.path(src, t_)[0], False))
+    h = 6.0 + 22.0 * np.exp(-(((X - 330 * MPP) / (230.0 * MPP)) ** 2 + ((Y - 760 * MPP) / (330.0 * MPP)) ** 2)) \
+        + 14.0 * np.exp(-(((X - 640 * MPP) / (160.0 * MPP)) ** 2 + ((Y - 1300 * MPP) / (220.0 * MPP)) ** 2)) + noise(rng, (GH, GW), 9, 3.0)
+    h -= 9.0 * ndimage.gaussian_filter(pond.astype(float), 3) * 1.5
+    h = np.where(pond, np.minimum(h, -1.5), h)
+    h = np.where(d < ROAD_W, np.maximum(h, 2.4), h)
+    bld = building_field(pond, roads, rng, (0, 0), "suburb")
+    cl = [r for r in sub_routes if r["closed"]]
+    start_pt = (cl[0] if cl else sub_routes[0])["points"][0]
+    start_node = min(range(len(nodes)), key=lambda i: math.hypot(nodes[i][0] - start_pt[0], nodes[i][1] - start_pt[1]))
+    sub_routes.sort(key=lambda r: 0 if r["closed"] else 1)
     maps["suburban"] = dict(
-        name="Suburban", environment="city", surface="asphalt", modes=["circuit", "sprint", "pursuit"], night=False,
-        heights=h, water=water, roads=roads_m, routes=sub_routes, buildings=bld,
-        trees=dict(density_per_km2=1020, biome="suburb"), network=dict(nodes=sg.nodes, edges=sorted(sg.edges), bridges=[]),
-        pursuit=dict(start_node=src, time_limit_s=150.0))
+        name="Suburban", environment="city", surface="asphalt", modes=["circuit", "sprint", "pursuit"], night=False, mpp=MPP,
+        heights=h, water=pond, roads=roads, routes=sub_routes, buildings=bld,
+        trees=dict(density_per_km2=1020, biome="suburb"), network=dict(nodes=dict(enumerate(nodes)), edges=sorted(set(edges)), bridges=sorted(set(bridges))),
+        pursuit=dict(start_node=start_node, time_limit_s=150.0))
     return maps
 
 
@@ -586,6 +722,8 @@ def keep_raw(path):
 
 
 def write_map(mid, m):
+    global MPP
+    MPP = m["mpp"]
     h = m["heights"]
     lo, hi = float(min(h.min(), -12.0)), float(max(h.max(), 20.0))
     for suffix, img in (("_height.png", encode_height16(h, lo, hi)),
@@ -613,7 +751,7 @@ def write_map(mid, m):
         road_width_m=ROAD_W,
         files=dict(heightmap=mid + "_height.png", water=mid + "_water.png", minimap=mid + "_minimap.png"),
         minimap_scale=0.5,
-        roads_px=roads_px, routes=routes, buildings_px=m["buildings"], trees=m["trees"])
+        roads_px=roads_px, routes=routes, buildings_px=[[round(b[0] / MPP, 1), round(b[1] / MPP, 1), round(b[2] / MPP, 1), round(b[3] / MPP, 1), b[4]] for b in m["buildings"]], trees=m["trees"])
     if m.get("network"):
         net = m["network"]
         ids = sorted(net["nodes"])
@@ -632,7 +770,8 @@ def write_map(mid, m):
 README = """DRIFTLINE map pack
 ==================
 Six portrait maps (about 1:2) recreating the plan's contour maps. Generated by tools/gen_map_pack.py
-(deterministic; re-run the script to regenerate). Needs numpy, scipy, Pillow.
+(deterministic; re-run the script to regenerate). Needs numpy, scipy, Pillow. Roads, routes and water are traced from
+map-reference/proposed-map.png by tools/trace_reference.py (needs scikit-image too).
 
 Maps: mountain_pass, city, suburban, closed_circuit, coastal, dirt_rally
 
@@ -646,7 +785,7 @@ Per map (<id>):
 JSON fields (all coordinates are IMAGE PIXELS, x right / y down; metres = px * metres_per_pixel):
   image_px           [888, 1797]
   grid               {cols: 296, rows: 599, cell_px: 3}   one heightmap cell = 3 image px
-  metres_per_pixel   scale (the source art had none)
+  metres_per_pixel   scale (the source art had none; set per map in MPP_BY_MAP)
   height_range_m     metres mapped to the 16-bit range
   vertical_exaggeration  multiplies heights in game so hills read from the high camera
   water_level_m      flat water plane height

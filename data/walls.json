@@ -1,5 +1,5 @@
 {
- "_comment": "Phase 7 walls, wall kiss and respawn. Walls: cliff slopes (> 35 deg), shore, building footprints, and guardrails along the road edge on the maps flagged below. Used through physics.json -> walls.",
+ "_comment": "Phase 7 walls, wall slowdown and respawn. Walls: cliff slopes (> 35 deg), shore, building footprints, and guardrails along the road edge on the maps flagged below. Used through physics.json -> walls. collision = car-to-car contact (players and AI): two circles per car, equal-mass bounce, speed_loss each.",
  "speed_loss": 0.3,
  "bounce": 0.25,
  "throttle_ramp_s": 0.4,
@@ -12,16 +12,16 @@
   "city": false,
   "suburban": false
  },
- "kiss": {
+ "graze": {
   "max_sin": 0.34,
-  "speed_loss": 0.03,
-  "points_per_combo": 500,
-  "boost_fraction": 0.08,
+  "speed_loss": 0.15,
   "cooldown_s": 0.6
  },
  "shake": {
   "hit_amp": 0.5,
-  "hit_dur_s": 0.3
+  "hit_dur_s": 0.3,
+  "graze_amp": 0.2,
+  "graze_dur_s": 0.2
  },
  "respawn": {
   "off_track_m": 45.0,
@@ -33,5 +33,15 @@
  "ai_lookahead": {
   "seconds": 0.8,
   "speed_mult": 0.7
+ },
+ "collision": {
+  "radius_m": 1.0,
+  "offset_m": 1.2,
+  "restitution": 0.35,
+  "speed_loss": 0.12,
+  "min_closing_mps": 0.5,
+  "cooldown_s": 0.35,
+  "shake_amp": 0.35,
+  "shake_dur_s": 0.25
  }
 }

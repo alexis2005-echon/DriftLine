@@ -1,6 +1,6 @@
 class_name RaceHud
 extends CanvasLayer
-## Race HUD (plan section 10): speed, drift score + combo, boost bar, position / lap / timer by mode,
+## Race HUD (UI-02, UI-03): curved speed gauge (boost arc only with a Turbo), drift score + combo, place and lap chips, timer, popups,
 ## bust + escape meters in Pursuit, mini-map, pause button, tutorial hints. Built from containers and
 ## anchors inside the OS safe area. Nothing interactive in the bottom 35% (that is the swipe zone);
 ## only the pause button (top right / top left for left-handed) is a button.
@@ -16,8 +16,17 @@ var _map: MiniMap
 var _centre: VBoxContainer
 var _right: VBoxContainer
 var _score: Label
-var _combo: Label
-var _word: Label
+var _combo: PanelContainer      # combo pill: xN badge, COMBO, 5-step meter
+var _combo_x: Label
+var _combo_steps: Array[ColorRect] = []
+var _left: VBoxContainer
+var _banner: PanelContainer
+var _banner_icon: TextureRect
+var _banner_text: Label
+var _banner_sub: Label
+var _swipe_hint: Control
+var _hint_left := 8.0
+var _pop_icons: Array[TextureRect] = []
 var _info: Label
 var _pause: Button
 var _pursuit_box: VBoxContainer
@@ -27,14 +36,16 @@ var _hint_panel: PanelContainer
 var _hint: Label
 var _skip: Button
 var _big: Label
-var _speed: Label
-var _boost: ProgressBar
+var _gauge: SpeedGauge
+var _chip_place: Label
+var _chip_lap: Label
+var _pool := PopupPool.new()
+var _pop_labels: Array[Label] = []
+var _last_banked := 0.0
 var _banner_left := 0.0
-var _word_left := 0.0
 var _acc := 0.0
 var _car: CarController
 var _last_combo := 0
-var _combo_words := ["SIDEWAYS!", "SMOKE SHOW!", "PENDULUM!", "KING OF DRIFT!", "LEGEND!"]
 var _pursuit := false
 
 
@@ -63,31 +74,36 @@ func _ready() -> void:
 	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_top.add_theme_constant_override("separation", 14)
 	col.add_child(_top)
-	_map = MiniMap.new()
-	_map.custom_minimum_size = Vector2(230, 230)
-	_map.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_top.add_child(_map)
+	_left = VBoxContainer.new()
+	_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_left.add_theme_constant_override("separation", 16)
+	_top.add_child(_left)
+	_chip_place = _chip(_left)
+	_chip_lap = _chip(_left)
+	_info = _label(_left, 32, HORIZONTAL_ALIGNMENT_LEFT)
+	_info.custom_minimum_size = Vector2(250, 0)
 	_centre = VBoxContainer.new()
 	_centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_centre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_centre.add_theme_constant_override("separation", 8)
 	_top.add_child(_centre)
-	_score = _label(_centre, 64, HORIZONTAL_ALIGNMENT_CENTER)
-	_combo = _label(_centre, 38, HORIZONTAL_ALIGNMENT_CENTER)
-	_combo.add_theme_color_override("font_color", UiTheme.GOLD)
-	_word = _label(_centre, 42, HORIZONTAL_ALIGNMENT_CENTER)
-	_word.add_theme_color_override("font_color", UiTheme.MAGENTA)
+	_score = _label(_centre, 96, HORIZONTAL_ALIGNMENT_CENTER)
+	_score.theme_type_variation = &"Hero"
+	_combo = _make_combo()
+	_centre.add_child(_combo)
 	_right = VBoxContainer.new()
 	_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_right.add_theme_constant_override("separation", 16)
 	_top.add_child(_right)
-	_pause = Button.new()
-	_pause.text = "II"
-	_pause.focus_mode = Control.FOCUS_NONE
-	_pause.custom_minimum_size = Vector2(120, 100)
-	_pause.add_theme_font_size_override("font_size", UiTheme.fs(40))
+	_pause = UiWidgets.icon_btn("pause")
+	_pause.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_pause.pressed.connect(func() -> void: pause_pressed.emit())
 	_right.add_child(_pause)
-	_info = _label(_right, 32, HORIZONTAL_ALIGNMENT_RIGHT)
-	_info.custom_minimum_size = Vector2(250, 0)
+	_map = MiniMap.new()
+	_map.custom_minimum_size = Vector2(240, 240)
+	_map.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_map.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_right.add_child(_map)
 
 	# --- pursuit meters + tutorial hint, under the top row
 	_pursuit_box = VBoxContainer.new()
@@ -96,8 +112,8 @@ func _ready() -> void:
 	col.add_child(_pursuit_box)
 	var bl := _label(_pursuit_box, 26, HORIZONTAL_ALIGNMENT_LEFT)
 	bl.text = "BUST"
-	_bust = _bar(_pursuit_box, Color(1.0, 0.25, 0.2), 30)
-	_escape = _bar(_pursuit_box, Color(0.3, 0.6, 1.0), 16)
+	_bust = _bar(_pursuit_box, UiTheme.BAR_BUST, 30)
+	_escape = _bar(_pursuit_box, UiTheme.BAR_ESCAPE, 16)
 	_hint_panel = PanelContainer.new()
 	_hint_panel.visible = false
 	col.add_child(_hint_panel)
@@ -120,12 +136,32 @@ func _ready() -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(spacer)
 
-	# --- bottom: speed + boost bar (non-interactive; the bottom 35% is the swipe zone)
-	_speed = _label(col, 44, HORIZONTAL_ALIGNMENT_CENTER)
-	_boost = _bar(col, UiTheme.GOLD, 36)
-	var bc := _label(col, 24, HORIZONTAL_ALIGNMENT_CENTER)
-	bc.text = "BOOST  -  two-finger tap"
-	bc.add_theme_color_override("font_color", UiTheme.MUTED)
+	# --- bottom: curved speed gauge (display only; the bottom 35% is the swipe zone)
+	_gauge = SpeedGauge.new()
+	_gauge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(_gauge)
+
+	# --- popups (UI-03): fixed pool of labels in the upper half, never in the swipe zone
+	_pool.configure(Config.feedback.get("popups", {}))
+	for i in _pool.slots.size():
+		var pl := Label.new()
+		pl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pl.anchor_left = 0.0
+		pl.anchor_right = 1.0
+		pl.anchor_top = 0.0
+		pl.anchor_bottom = 0.0
+		pl.visible = false
+		_outline(pl)
+		_root.add_child(pl)
+		_pop_labels.append(pl)
+		var ic := TextureRect.new()   # colour is never the only carrier: burst, diamond or a triangle with !
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.visible = false
+		_root.add_child(ic)
+		_pop_icons.append(ic)
 
 	_big = Label.new()
 	_big.set_anchors_preset(Control.PRESET_CENTER)
@@ -136,6 +172,54 @@ func _ready() -> void:
 	_outline(_big)
 	_big.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_big)
+	# checkpoint / lap banner: an icon, the word, and a time delta, on a dark pill with a coloured edge
+	_banner = PanelContainer.new()
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = UiTheme.MAP_BG
+	bsb.border_color = UiTheme.checkpoint_color()
+	bsb.set_border_width_all(4)
+	bsb.set_corner_radius_all(UiTheme.RADIUS)
+	bsb.content_margin_left = 48
+	bsb.content_margin_right = 48
+	bsb.content_margin_top = 16
+	bsb.content_margin_bottom = 16
+	_banner.add_theme_stylebox_override("panel", bsb)
+	_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_banner.offset_top = 440
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.visible = false
+	var brow := HBoxContainer.new()
+	brow.add_theme_constant_override("separation", 20)
+	brow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.add_child(brow)
+	_banner_icon = TextureRect.new()
+	_banner_icon.texture = UiTheme.icon("check")
+	_banner_icon.custom_minimum_size = Vector2(48, 48)
+	_banner_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_banner_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_banner_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	brow.add_child(_banner_icon)
+	_banner_text = UiWidgets.label("", 48, &"Heading")
+	brow.add_child(_banner_text)
+	_banner_sub = UiWidgets.label("", 32, &"Bold", UiTheme.MUTED)
+	brow.add_child(_banner_sub)
+	_root.add_child(_banner)
+	# "swipe to steer" for the first seconds of a race; display only, it never takes a touch
+	_swipe_hint = HBoxContainer.new()
+	_swipe_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_swipe_hint.offset_bottom = -560
+	_swipe_hint.offset_left = 80
+	_swipe_hint.offset_right = -80
+	_swipe_hint.offset_top = -620
+	_swipe_hint.alignment = BoxContainer.ALIGNMENT_CENTER
+	_swipe_hint.add_theme_constant_override("separation", 40)
+	_swipe_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_swipe_hint.modulate.a = 0.6
+	_swipe_hint.add_child(_outlined(UiWidgets.label("◀", 48, &"Heading")))
+	_swipe_hint.add_child(_outlined(UiWidgets.label("swipe to steer", 32, &"Bold")))
+	_swipe_hint.add_child(_outlined(UiWidgets.label("▶", 48, &"Heading")))
+	_root.add_child(_swipe_hint)
 	apply_handedness(left_handed)
 	_root.theme = UiTheme.get_theme()
 
@@ -150,8 +234,97 @@ func _label(parent: Control, size: int, align: int) -> Label:
 	return l
 
 
+## Screen rectangle of the mini-map (the pause menu keeps it visible).
+func minimap_rect() -> Rect2:
+	return _map.get_global_rect() if _map != null else Rect2()
+
+
+## A HUD chip (place, lap): dark translucent pill with a faint edge, so it reads over any track.
+func _chip(parent: Control) -> Label:
+	var pc := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTheme.MAP_BG
+	sb.border_color = UiTheme.HUD_EDGE
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(UiTheme.RADIUS)
+	sb.content_margin_left = 28
+	sb.content_margin_right = 28
+	sb.content_margin_top = 12
+	sb.content_margin_bottom = 12
+	pc.add_theme_stylebox_override("panel", sb)
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	pc.visible = false
+	parent.add_child(pc)
+	var l := Label.new()
+	l.theme_type_variation = &"Heading"
+	l.add_theme_font_size_override("font_size", UiTheme.fs(48))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.add_child(l)
+	return l
+
+
+## The combo pill: an xN badge in the combo cue colour, the word COMBO and a 5-step meter, so the count never relies on colour.
+func _make_combo() -> PanelContainer:
+	var pc := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTheme.MAP_BG
+	sb.border_color = UiTheme.combo_color()
+	sb.set_border_width_all(4)
+	sb.set_corner_radius_all(40)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 28
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	pc.add_theme_stylebox_override("panel", sb)
+	pc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.visible = false
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.add_child(row)
+	var badge := PanelContainer.new()
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = UiTheme.combo_color()
+	bsb.set_corner_radius_all(30)
+	bsb.content_margin_left = 20
+	bsb.content_margin_right = 20
+	badge.add_theme_stylebox_override("panel", bsb)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_combo_x = UiWidgets.label("x1", 48, &"Heading", UiTheme.INK)
+	badge.add_child(_combo_x)
+	row.add_child(badge)
+	row.add_child(UiWidgets.label("COMBO", 32, &"Heading"))
+	var meter := HBoxContainer.new()
+	meter.add_theme_constant_override("separation", 8)
+	meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for i in 5:
+		var seg := ColorRect.new()
+		seg.custom_minimum_size = Vector2(56, 14)
+		seg.color = UiTheme.HUD_EDGE
+		seg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		meter.add_child(seg)
+		_combo_steps.append(seg)
+	row.add_child(meter)
+	return pc
+
+
+func _set_combo(n: int) -> void:
+	_combo.visible = n > 0
+	_combo_x.text = "x%d" % n
+	for i in _combo_steps.size():
+		_combo_steps[i].color = UiTheme.combo_color() if i < n else UiTheme.HUD_EDGE
+
+
+func _outlined(l: Label) -> Label:
+	_outline(l)
+	return l
+
+
 func _outline(l: Label) -> void:
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_color_override("font_outline_color", UiTheme.INK)
 	l.add_theme_constant_override("outline_size", 10)
 
 
@@ -167,24 +340,27 @@ func _bar(parent: Control, col: Color, height: int) -> ProgressBar:
 	return b
 
 
-## Left-handed layout: the mini-map and pause button swap sides.
+## Left-handed layout: the pause button and mini-map move to the left, place and lap to the right.
 func apply_handedness(left: bool) -> void:
 	left_handed = left
 	if _top == null:
 		return
 	if left:
 		_top.move_child(_right, 0)
-		_top.move_child(_map, _top.get_child_count() - 1)
-		_right.alignment = BoxContainer.ALIGNMENT_BEGIN
+		_top.move_child(_left, _top.get_child_count() - 1)
 	else:
-		_top.move_child(_map, 0)
+		_top.move_child(_left, 0)
 		_top.move_child(_right, _top.get_child_count() - 1)
+	for c in [_left, _right]:
+		for ch in c.get_children():
+			if ch is Control and (ch as Control).size_flags_horizontal in [Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_END]:
+				(ch as Control).size_flags_horizontal = Control.SIZE_SHRINK_END if (c == _right) != left else Control.SIZE_SHRINK_BEGIN
 
 
 ## Wire the HUD to the player car, the track (mini-map) and the other cars.
 func bind(car: CarController, track: Track, rivals: Array[CarController], suspects: bool) -> void:
 	_car = car
-	_map.suspect_color = Color(1.0, 0.25, 0.2) if suspects else Color(1.0, 0.8, 0.2)
+	_map.suspect_color = UiTheme.SUSPECT if suspects else UiTheme.PURSUER
 	_map.bind(track, car, rivals)
 
 
@@ -193,31 +369,83 @@ func _process(dt: float) -> void:
 		_banner_left -= dt
 		if _banner_left <= 0.0:
 			_big.text = ""
-	if _word_left > 0.0:
-		_word_left -= dt
-		_word.modulate.a = clampf(_word_left / 0.4, 0.0, 1.0)
-		if _word_left <= 0.0:
-			_word.text = ""
+			_banner.visible = false
+	if _hint_left > 0.0 and _car != null and not _pursuit:
+		_hint_left -= dt
+		_swipe_hint.visible = _hint_left > 0.0
+	elif _car == null:
+		_swipe_hint.visible = false
+	_pool.tick(dt)
+	_draw_popups()
+	if _gauge.slowed_left > 0.0:
+		_gauge.slowed_left = maxf(_gauge.slowed_left - dt, 0.0)
+		_gauge.queue_redraw()
 	if _car == null:
 		return
 	var sim := _car.sim
-	_boost.value = sim.boost.meter
-	var flashing := sim.boost.flash_left > 0.0 and int(sim.boost.flash_left * 20.0) % 2 == 0
-	_boost.modulate = UiTheme.GOLD if sim.boost.is_active() else (UiTheme.WARN if flashing else UiTheme.CYAN)
 	_acc += dt
-	if _acc < 0.1:
+	if _acc < 0.05:
 		return
 	_acc = 0.0
-	_speed.text = "%d km/h" % int(sim.model.speed() * 3.6)
+	var top_kmh := maxf(sim.model.top_speed * 3.6, 1.0)
+	# no Turbo part = no boost arc at all (the gauge draws nothing for it)
+	_gauge.set_state(sim.model.speed() * 3.6, top_kmh, sim.boost.equipped(), sim.boost.meter, sim.boost.is_active())
 	var sc := sim.scorer
 	_score.text = "%d" % int(sc.pending + sc.banked)
-	_combo.text = ("x%d COMBO" % sc.combo) if sc.combo > 0 else ""
-	if sc.combo > _last_combo and sc.combo > 0:
-		_word.text = _combo_words[mini(sc.combo - 1, _combo_words.size() - 1)]
-		_word_left = 1.1
-		_word.modulate.a = 1.0
-	_last_combo = sc.combo
+	_set_combo(sc.combo)
+	if sc.banked > _last_banked + 30.0:   # a drift chain was banked: OK / GREAT / PERFECT by its points
+		var pts := sc.banked - _last_banked
+		var tier := PopupPool.drift_tier(pts, Config.feedback.get("popups", {}))
+		popup(tier, "%s +%d" % [tier, int(pts)])
+	_last_banked = sc.banked
 	_map.queue_redraw()
+
+
+## UI-03: shows one popup (OK / GREAT / PERFECT for drifts, SLOWED / BUMP for penalties).
+func popup(kind: String, text: String) -> void:
+	var i := _pool.push(kind, text)
+	var st := PopupPool.style(kind, UiTheme.colorblind)
+	var l := _pop_labels[i]
+	l.text = text
+	l.add_theme_font_size_override("font_size", UiTheme.fs(int(st.size)))
+	l.add_theme_color_override("font_color", st.color)
+	l.visible = true
+	var ic := _pop_icons[i]
+	ic.texture = UiTheme.icon(PopupPool.shape(kind))
+	ic.modulate = st.color
+	ic.visible = true
+
+
+## The red SLOWED tag next to the speed readout (wall contact, 0.4 s).
+func tag_slowed() -> void:
+	_gauge.slowed_left = float(Config.feedback.get("popups", {}).get("slowed_tag_s", 0.4))
+	_gauge.queue_redraw()
+
+
+func _draw_popups() -> void:
+	var vp := _root.get_viewport_rect().size
+	var float_px := float(_pool.cfg.get("float_px", 90.0))
+	for i in _pool.slots.size():
+		var l := _pop_labels[i]
+		var ic := _pop_icons[i]
+		if not _pool.slots[i].active:
+			l.visible = false
+			ic.visible = false
+			continue
+		var pose := _pool.pose(i, UiTheme.reduced_motion)
+		var base_y := vp.y * 0.32 + float(i) * 8.0
+		l.position.y = base_y - float(pose.rise) * float_px
+		l.pivot_offset = l.size * 0.5
+		l.scale = Vector2.ONE * float(pose.scale)
+		l.modulate.a = float(pose.alpha)
+		l.visible = true
+		# the shape sits to the left of the text
+		var tw := l.get_minimum_size().x * float(pose.scale)
+		var isz := clampf(l.size.y * 0.8, 48.0, 90.0) * float(pose.scale)
+		ic.size = Vector2(isz, isz)
+		ic.position = Vector2((l.size.x - tw) * 0.5 - isz - 16.0, l.position.y + (l.size.y - isz) * 0.5)
+		ic.modulate.a = float(pose.alpha)
+		ic.visible = true
 
 
 func set_text(t: String) -> void:
@@ -235,8 +463,23 @@ func show_big(text: String) -> void:
 		_big.text = text
 
 
-func banner(text: String, seconds: float = 1.2) -> void:
-	_big.text = text
+func banner(text: String, seconds: float = 1.2, color: Color = UiTheme.TEXT) -> void:
+	# short words (CHECKPOINT, LAP, FINAL LAP, GO!) go on the pill under the top row; the countdown uses show_big()
+	var sub := ""
+	var head := text
+	if text.contains("  "):
+		head = text.get_slice("  ", 0)
+		sub = text.get_slice("  ", 1)
+	_banner_text.text = head
+	_banner_sub.text = sub
+	var checkpoint := head.begins_with("CHECKPOINT") and not head.contains("MISSED")
+	_banner_icon.texture = UiTheme.icon("check" if checkpoint else ("tri" if head.contains("WRONG") or head.contains("MISSED") or head.contains("NOT COUNTED") else "flag"))
+	var edge := UiTheme.checkpoint_color() if checkpoint else (UiTheme.penalty_color() if _banner_icon.texture == UiTheme.icon("tri") else UiTheme.combo_color())
+	_banner_icon.modulate = edge
+	var sb := _banner.get_theme_stylebox("panel") as StyleBoxFlat
+	sb.border_color = edge
+	_banner.visible = true
+	_big.text = ""
 	_banner_left = seconds
 
 
@@ -246,13 +489,21 @@ func show_hint(text: String) -> void:
 	_hint.text = text
 
 
+static func ordinal(n: int) -> String:
+	if n % 100 >= 11 and n % 100 <= 13:
+		return "th"
+	return ["th", "st", "nd", "rd", "th", "th", "th", "th", "th", "th"][n % 10]
+
+
 func update_race(place: int, total: int, lap: int, laps: int, time_s: float, best_s: float, penalty_s: float) -> void:
-	var t := "P %d/%d\n" % [place, total]
+	_chip_place.text = "%d%s /%d" % [place, ordinal(place), total]
+	_chip_place.get_parent().visible = true
+	_chip_lap.get_parent().visible = laps > 0
 	if laps > 0:
-		t += "LAP %d/%d\n" % [mini(lap, laps), laps]
-	t += fmt_time(time_s + penalty_s)
+		_chip_lap.text = "LAP %d/%d" % [mini(lap, laps), laps]
+	var t := fmt_time(time_s + penalty_s)
 	if penalty_s > 0.0:
-		t += "\n+%d s" % int(penalty_s)
+		t += "  +%d s" % int(penalty_s)
 	if best_s < INF:
 		t += "\nBEST %s" % fmt_time(best_s)
 	_info.text = t

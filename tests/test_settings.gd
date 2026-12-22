@@ -76,7 +76,7 @@ func test_tap_target_dp_conversion_and_text_scale() -> void:
 	# a 540 px desktop window shows the 1080 px viewport at half size, 96 dpi
 	assert_almost_eq(UiTheme.dp_to_px(48.0, 96.0, 540.0, 1080.0), 57.6, 0.01)
 	UiTheme.text_scale = 1.2
-	assert_eq(UiTheme.fs(30), 36)
+	assert_eq(UiTheme.fs(30), 38, "UI-01: 30 snaps to the 32 step, then x1.2")
 	UiTheme.text_scale = 1.0
-	assert_eq(UiTheme.fs(30), 30)
+	assert_eq(UiTheme.fs(30), 32)
 	assert_ne(UiTheme.tier_color("S"), UiTheme.TIERS_CB["S"], "default palette differs from the colour-blind one")

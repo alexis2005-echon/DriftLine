@@ -1,0 +1,704 @@
+{
+ "_comment": "ENV-01: one preset per map and time of day (day, dusk, night). Loaded by scripts/logic/env_preset.gd and applied by scripts/race/world_env.gd in _setup_world(). sky = procedural sky colours; fog = depth fog (height_density > 0 adds height fog on High); sun pitch/yaw in degrees, night uses a dim moon; ambient = energy of sky-lit ambient; tonemap mode filmic|aces; glow threshold/strength (headlights, brake lights, boost flame pass it); water shallow/deep colour and wave scroll speed. grade = colour grade per map (High only, stands in for a LUT). accent = landmark colour for curbs, signs and the minimap pin. default_variant is used when the event is not a night event. Quality presets (data/settings.json) switch shadows, fog tint, height fog, glow and grade. grade also has tint and tint_amount: scripts/logic/grade_lut.gd turns the grade into a 3D LUT for the High preset. haze: heat haze layer (Dirt Rally by day and dusk).",
+ "fallback_map": "closed_circuit",
+ "maps": {
+  "city": {
+   "accent": "#FFB347",
+   "default_variant": "dusk",
+   "grade": {
+    "brightness": 1.0,
+    "contrast": 1.08,
+    "saturation": 1.12,
+    "tint": "#FFE0B8",
+    "tint_amount": 0.1
+   },
+   "day": {
+    "sky": {
+     "top": "#5E9BC4",
+     "horizon": "#C9DEE6",
+     "ground": "#4A5560"
+    },
+    "fog": {
+     "color": "#A9C3CF",
+     "start": 180,
+     "end": 560,
+     "height_density": 0.0
+    },
+    "sun": {
+     "pitch": -55,
+     "yaw": 35,
+     "color": "#FFF0D6",
+     "energy": 0.9
+    },
+    "ambient": 0.45,
+    "tonemap": {
+     "mode": "filmic",
+     "exposure": 1.0,
+     "white": 6.0
+    },
+    "glow": {
+     "threshold": 1.1,
+     "strength": 0.35
+    },
+    "water": {
+     "shallow": "#4F95AB",
+     "deep": "#1D4F66",
+     "scroll": 0.05
+    },
+    "lamps": false
+   },
+   "dusk": {
+    "sky": {
+     "top": "#2F6F86",
+     "horizon": "#F0B27A",
+     "ground": "#26323C"
+    },
+    "fog": {
+     "color": "#6E98A6",
+     "start": 160,
+     "end": 520,
+     "height_density": 0.0
+    },
+    "sun": {
+     "pitch": -22,
+     "yaw": 60,
+     "color": "#FFB46B",
+     "energy": 1.0
+    },
+    "ambient": 0.5,
+    "tonemap": {
+     "mode": "filmic",
+     "exposure": 1.05,
+     "white": 5.5
+    },
+    "glow": {
+     "threshold": 0.9,
+     "strength": 0.5
+    },
+    "water": {
+     "shallow": "#3E8CA3",
+     "deep": "#14394C",
+     "scroll": 0.05
+    },
+    "lamps": true
+   },
+   "night": {
+    "sky": {
+     "top": "#050B18",
+     "horizon": "#1B2B44",
+     "ground": "#0A0E16"
+    },
+    "fog": {
+     "color": "#0E1A2B",
+     "start": 140,
+     "end": 440,
+     "height_density": 0.0
+    },
+    "sun": {
+     "pitch": -40,
+     "yaw": 20,
+     "color": "#7F9BD8",
+     "energy": 0.324
+    },
+    "ambient": 0.45,
+    "tonemap": {
+     "mode": "filmic",
+     "exposure": 1.1,
+     "white": 4.5
+    },
+    "glow": {
+     "threshold": 0.7,
+     "strength": 0.75
+    },
+    "water": {
+     "shallow": "#1E4A66",
+     "deep": "#08202F",
+     "scroll": 0.05
+    },
+    "lamps": true
+   }
+  },
+  "suburban": {
+   "accent": "#C8452F",
+   "default_variant": "day",
+   "grade": {
+    "brightness": 1.02,
+    "contrast": 1.05,
+    "saturation": 1.15,
+    "tint": "#FFF2D8",
+    "tint_amount": 0.06
+   },
+   "day": {
+    "sky": {
+     "top": "#5FA8E6",
+     "horizon": "#D4EAF5",
+     "ground": "#6B8A4E"
+    },
+    "fog": {
+     "color": "#CDE3EE",
+     "start": 200,
+     "end": 600,
+     "height_density": 0.0
+    },
+    "sun": {
+     "pitch": -52,
+     "yaw": 30,
+     "color": "#FFF2D8",
+     "energy": 0.95
+    },
+    "ambient": 0.5,
+    "tonemap": {
+     "mode": "filmic",
+     "exposure": 1.0,
+     "white": 6.0
+    },
+    "glow": {
+     "threshold": 1.1,
+     "strength": 0.3
+    },
+    "water": {
+     "shallow": "#46B6E6",
+     "deep": "#1F7FB8",
+     "scroll": 0.04
+    },
+    "lamps": false
+   },
+   "dusk": {
+    "sky": {
+     "top": "#5E7FC0",
+     "horizon": "#F5C78F",
+     "ground": "#4A5A45"
+    },
+    "fog": {
+     "color": "#D9B79A",
+     "start": 170,
+     "end": 520,
+     "height_density": 0.0
+    },
+    "sun": {
+     "pitch": -20,
+     "yaw": 55,
+     "color": "#FFB878",
+     "energy": 1.0
+    },
+    "ambient": 0.5,
+    "tonemap": {
+     "mode": "filmic",
+     "exposure": 1.05,
+     "white": 5.5
+    },
+    "glow": {
+     "threshold": 0.9,
+     "strength": 0.45
+    },
+    "water": {
+     "shallow": "#3E9BCB",
+     "deep": "#1B6591",
+     "scroll": 0.04
+    },
+    "lamps": true
+   },
+   "night": {
+    "sky": {
+     "top": "#060C1C",
+     "horizon": "#1D2A47",
+     "ground": "#0B1018"
+    },
+    "fog": {
+     "color": "#101C30",
+     "start": 150,
+     "end": 450,
+     "height_density": 0.0
+    },
+    "sun": {
+     "pitch": -42,
+     "yaw": 25,
+     "color": "#8AA4DA",
+     "energy": 0.36
+    },
+    "ambient": 0.504,
+    "tonemap": {
+     "mode": "filmic",
+     "exposure": 1.1,
+     "white": 4.5
+    },
+    "glow": {
+     "threshold": 0.7,
+     "strength": 0.7
+    },
+    "water": {
+     "shallow": "#1F4D70",
+     "deep": "#0A2335",
+     "scroll": 0.04
+    },
+    "lamps": true
+   }
+  },
+  "coastal": {
+   "accent": "#E5483B",
+   "default_variant": "day",
+   "grade": {
+    "brightness": 1.03,
+    "contrast": 1.06,
+    "saturation": 1.2,
+    "tint": "#E6F6FF",
+    "tint_amount": 0.08
+   },
+   "day": {
+    "sky": {
+     "top": "#4FB1EA",
+     "horizon": "#EAF4F1",
+     "ground": "#C8B88A"
+    },
+    "fog": {
+     "color": "#D6EAF0",
+     "start": 220,
+     "end": 640,
+     "height_density": 0.0
+    },
+    "sun": {
+     "pitch": -50,
+     "yaw": 40,
+     "color": "#FFF1D0",
+     "energy": 1.0
+    },
+    "ambient": 0.55,
+    "tonemap": {
+     "mode": "filmic",
+     "exposure": 1.0,
+     "white": 6.0
+    },
+    "glow": {
+     "threshold": 1.0,
+     "strength": 0.35
+    },
+    "water": {
+     "shallow": "#52D6D2",
+     "deep": "#137C9F",
+     "scroll": 0.09
+    },
+    "lamps": false
+   },
+   "dusk": {
+    "sky": {
+     "top": "#4C6FB5",
+     "horizon": "#FFC38A",
+     "ground": "#6E5E4A"
+    },
+    "fog": {
+     "color": "#E8B896",
+     "start": 190,
+     "end": 560,
+     "height_density": 0.0
+    },
+    "sun": {
+     "pitch": -18,
+     "yaw": 50,
+     "color": "#FFAA66",
+     "energy": 1.05
+    },
+    "ambient": 0.5,
+    "tonemap": {
+     "mode": "filmic",
+     "exposure": 1.05,
+     "white": 5.5
+    },
+    "glow": {
+     "threshold": 0.85,
+     "strength": 0.55
+    },
+    "water": {
+     "shallow": "#46B0C0",
+     "deep": "#14607C",
+     "scroll": 0.09
+    },
+    "lamps": true
+   },
+   "night": {
+    "sky": {
+     "top": "#040A1A",
+     "horizon": "#17284A",
+     "ground": "#0A0E16"
+    },
+    "fog": {
+     "color": "#0D1A30",
+     "start": 150,
+     "end": 460,
+     "height_density": 0.0
+    },
+    "sun": {
+     "pitch": -38,
+     "yaw": 30,
+     "color": "#86A0D8",
+     "energy": 0.36
+    },
+    "ambient": 0.468,
+    "tonemap": {
+     "mode": "filmic",
+     "exposure": 1.1,
+     "white": 4.5
+    },
+    "glow": {
+     "threshold": 0.7,
+     "strength": 0.75
+    },
+    "water": {
+     "shallow": "#1B5470",
+     "deep": "#08243A",
+     "scroll": 0.09
+    },
+    "lamps": true
+   }
+  },
+  "mountain_pass": {
+   "accent": "#D69B3A",
+   "default_variant": "day",
+   "grade": {
+    "brightness": 1.0,
+    "contrast": 1.1,
+    "saturation": 1.05,
+    "tint": "#E8EEFF",
+    "tint_amount": 0.07
+   },
+   "day": {
+    "sky": {
+     "top": "#6E98C6",
+     "horizon": "#DCE5EE",
+     "ground": "#5C6258"
+    },
+    "fog": {
+     "color": "#C9D5E2",
+     "start": 150,
+     "end": 520,
+     "height_density": 0.012
+    },
+    "sun": {
+     "pitch": -48,
+     "yaw": 20,
+     "color": "#FFF4DC",
+     "energy": 0.95
+    },
+    "ambient": 0.5,
+    "tonemap": {
+     "mode": "aces",
+     "exposure": 1.0,
+     "white": 6.0
+    },
+    "glow": {
+     "threshold": 1.1,
+     "strength": 0.3
+    },
+    "water": {
+     "shallow": "#4E88AA",
+     "deep": "#245675",
+     "scroll": 0.03
+    },
+    "lamps": false
+   },
+   "dusk": {
+    "sky": {
+     "top": "#4A5E94",
+     "horizon": "#F0B684",
+     "ground": "#403F42"
+    },
+    "fog": {
+     "color": "#B79B94",
+     "start": 140,
+     "end": 480,
+     "height_density": 0.012
+    },
+    "sun": {
+     "pitch": -16,
+     "yaw": 70,
+     "color": "#FFA866",
+     "energy": 1.0
+    },
+    "ambient": 0.5,
+    "tonemap": {
+     "mode": "aces",
+     "exposure": 1.05,
+     "white": 5.5
+    },
+    "glow": {
+     "threshold": 0.9,
+     "strength": 0.45
+    },
+    "water": {
+     "shallow": "#3F7596",
+     "deep": "#1B4560",
+     "scroll": 0.03
+    },
+    "lamps": true
+   },
+   "night": {
+    "sky": {
+     "top": "#04081A",
+     "horizon": "#161F3E",
+     "ground": "#0A0C14"
+    },
+    "fog": {
+     "color": "#0C1426",
+     "start": 130,
+     "end": 420,
+     "height_density": 0.012
+    },
+    "sun": {
+     "pitch": -36,
+     "yaw": 15,
+     "color": "#8CA4DC",
+     "energy": 0.36
+    },
+    "ambient": 0.468,
+    "tonemap": {
+     "mode": "aces",
+     "exposure": 1.1,
+     "white": 4.5
+    },
+    "glow": {
+     "threshold": 0.7,
+     "strength": 0.7
+    },
+    "water": {
+     "shallow": "#1F4A68",
+     "deep": "#0A2234",
+     "scroll": 0.03
+    },
+    "lamps": true
+   }
+  },
+  "dirt_rally": {
+   "accent": "#A9342A",
+   "default_variant": "day",
+   "grade": {
+    "brightness": 1.02,
+    "contrast": 1.08,
+    "saturation": 1.1,
+    "tint": "#FFE2B0",
+    "tint_amount": 0.1
+   },
+   "day": {
+    "sky": {
+     "top": "#7FB0D4",
+     "horizon": "#F0E2C4",
+     "ground": "#8A7550"
+    },
+    "fog": {
+     "color": "#E3CFA3",
+     "start": 170,
+     "end": 560,
+     "height_density": 0.0
+    },
+    "sun": {
+     "pitch": -46,
+     "yaw": 45,
+     "color": "#FFE8BE",
+     "energy": 1.0
+    },
+    "ambient": 0.5,
+    "tonemap": {
+     "mode": "filmic",
+     "exposure": 1.0,
+     "white": 6.0
+    },
+    "glow": {
+     "threshold": 1.1,
+     "strength": 0.3
+    },
+    "water": {
+     "shallow": "#6FA1A0",
+     "deep": "#3A6E78",
+     "scroll": 0.03
+    },
+    "lamps": false,
+    "haze": true
+   },
+   "dusk": {
+    "sky": {
+     "top": "#5A6FA8",
+     "horizon": "#F4B87A",
+     "ground": "#5A4A3A"
+    },
+    "fog": {
+     "color": "#DDAE84",
+     "start": 150,
+     "end": 500,
+     "height_density": 0.0
+    },
+    "sun": {
+     "pitch": -17,
+     "yaw": 55,
+     "color": "#FF9F5C",
+     "energy": 1.05
+    },
+    "ambient": 0.5,
+    "tonemap": {
+     "mode": "filmic",
+     "exposure": 1.05,
+     "white": 5.5
+    },
+    "glow": {
+     "threshold": 0.85,
+     "strength": 0.5
+    },
+    "water": {
+     "shallow": "#5E8E93",
+     "deep": "#2F5A66",
+     "scroll": 0.03
+    },
+    "lamps": true,
+    "haze": true
+   },
+   "night": {
+    "sky": {
+     "top": "#060A18",
+     "horizon": "#1A2542",
+     "ground": "#0C0E14"
+    },
+    "fog": {
+     "color": "#101A2E",
+     "start": 130,
+     "end": 420,
+     "height_density": 0.0
+    },
+    "sun": {
+     "pitch": -40,
+     "yaw": 35,
+     "color": "#8AA2D6",
+     "energy": 0.36
+    },
+    "ambient": 0.468,
+    "tonemap": {
+     "mode": "filmic",
+     "exposure": 1.1,
+     "white": 4.5
+    },
+    "glow": {
+     "threshold": 0.7,
+     "strength": 0.7
+    },
+    "water": {
+     "shallow": "#2A5668",
+     "deep": "#0C2230",
+     "scroll": 0.03
+    },
+    "lamps": true
+   }
+  },
+  "closed_circuit": {
+   "accent": "#D8453A",
+   "default_variant": "day",
+   "grade": {
+    "brightness": 1.02,
+    "contrast": 1.1,
+    "saturation": 1.12,
+    "tint": "#FFFFFF",
+    "tint_amount": 0.0
+   },
+   "day": {
+    "sky": {
+     "top": "#58A4E6",
+     "horizon": "#E3EEF6",
+     "ground": "#6F9A4C"
+    },
+    "fog": {
+     "color": "#D5E2EC",
+     "start": 210,
+     "end": 620,
+     "height_density": 0.0
+    },
+    "sun": {
+     "pitch": -54,
+     "yaw": 30,
+     "color": "#FFF4DA",
+     "energy": 1.0
+    },
+    "ambient": 0.5,
+    "tonemap": {
+     "mode": "filmic",
+     "exposure": 1.0,
+     "white": 6.0
+    },
+    "glow": {
+     "threshold": 1.1,
+     "strength": 0.35
+    },
+    "water": {
+     "shallow": "#4FA6D6",
+     "deep": "#1F6F9F",
+     "scroll": 0.04
+    },
+    "lamps": false
+   },
+   "dusk": {
+    "sky": {
+     "top": "#4E70B8",
+     "horizon": "#F7C690",
+     "ground": "#4E5A45"
+    },
+    "fog": {
+     "color": "#E0B898",
+     "start": 180,
+     "end": 540,
+     "height_density": 0.0
+    },
+    "sun": {
+     "pitch": -18,
+     "yaw": 50,
+     "color": "#FFAE70",
+     "energy": 1.05
+    },
+    "ambient": 0.5,
+    "tonemap": {
+     "mode": "filmic",
+     "exposure": 1.05,
+     "white": 5.5
+    },
+    "glow": {
+     "threshold": 0.85,
+     "strength": 0.5
+    },
+    "water": {
+     "shallow": "#4590B8",
+     "deep": "#195A83",
+     "scroll": 0.04
+    },
+    "lamps": true
+   },
+   "night": {
+    "sky": {
+     "top": "#040A1C",
+     "horizon": "#162648",
+     "ground": "#080C14"
+    },
+    "fog": {
+     "color": "#0C1830",
+     "start": 150,
+     "end": 450,
+     "height_density": 0.0
+    },
+    "sun": {
+     "pitch": -40,
+     "yaw": 28,
+     "color": "#88A2DA",
+     "energy": 0.396
+    },
+    "ambient": 0.504,
+    "tonemap": {
+     "mode": "filmic",
+     "exposure": 1.1,
+     "white": 4.5
+    },
+    "glow": {
+     "threshold": 0.65,
+     "strength": 0.8
+    },
+    "water": {
+     "shallow": "#1F4F72",
+     "deep": "#0A2538",
+     "scroll": 0.04
+    },
+    "lamps": true
+   }
+  }
+ }
+}

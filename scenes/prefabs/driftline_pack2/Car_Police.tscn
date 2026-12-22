@@ -1,0 +1,28 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/driftline_pack2/models/modes/Car_Police.glb" id="1_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hit"]
+size = Vector3(1.92, 1.14, 4.88)
+
+[node name="Car_Police" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="BumpHitbox" type="Area3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="BumpHitbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0.671, 0.000)
+shape = SubResource("BoxShape3D_hit")
+
+[node name="Hub_FL" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.780, 0.340, 1.375)
+
+[node name="Hub_FR" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.780, 0.340, 1.375)
+
+[node name="Hub_RL" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.780, 0.340, -1.375)
+
+[node name="Hub_RR" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.780, 0.340, -1.375)

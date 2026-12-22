@@ -1,0 +1,49 @@
+{
+  "layers": [
+    "idle",
+    "low",
+    "mid",
+    "high"
+  ],
+  "levels": [
+    "stock",
+    "budget",
+    "sport",
+    "pro",
+    "drift_wizard"
+  ],
+  "categories": {
+    "import": {
+      "layer_rpm": [
+        950,
+        3000,
+        5600,
+        8600
+      ]
+    },
+    "powerhouse": {
+      "layer_rpm": [
+        750,
+        2300,
+        4200,
+        6400
+      ]
+    },
+    "touring": {
+      "layer_rpm": [
+        800,
+        2600,
+        4800,
+        7200
+      ]
+    },
+    "electric": {
+      "layer_rpm": [
+        1000,
+        4000,
+        9000,
+        15000
+      ]
+    }
+  }
+}

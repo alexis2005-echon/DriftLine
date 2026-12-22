@@ -5,7 +5,7 @@ extends RefCounted
 ## (data/car_models.json). Flat shaded, vertex coloured, a few hundred triangles per car.
 ## Car forward is -Z, ground is y = 0.
 
-const TIRE := Color(0.06, 0.06, 0.07)
+const TIRE := Color(0.03, 0.03, 0.035)   # darker tyres (ENV-07)
 const RIM := Color(0.62, 0.64, 0.68)
 const GLASS := Color(0.10, 0.13, 0.18)
 const DARK := Color(0.05, 0.05, 0.06)
@@ -75,7 +75,8 @@ func _mat() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.roughness = 0.85
+	m.roughness = 0.4          # glossy paint highlight (ENV-07)
+	m.metallic_specular = 0.6   # no metallic: the garage and shop previews have no sky to reflect and would go black
 	return m
 
 

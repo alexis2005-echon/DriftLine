@@ -104,6 +104,7 @@ func _process(dt: float) -> void:
 		swipe.blocked_rects = _rects
 	var sim := car.sim
 	_pill.visible = sim.braking and car.is_player
+	_bar.visible = sim.boost.equipped()
 	_bar.value = sim.boost.meter
 	var flashing := sim.boost.flash_left > 0.0 and int(sim.boost.flash_left * 20.0) % 2 == 0
 	_bar.modulate = Color(1.0, 0.85, 0.2) if sim.boost.is_active() else (Color(1, 0.3, 0.3) if flashing else Color.WHITE)

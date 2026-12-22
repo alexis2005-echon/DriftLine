@@ -2,7 +2,8 @@ class_name MapBuilder
 extends RefCounted
 ## MAP-04: builds the visible world of a map under a Track node: chunked terrain meshes (draw distance from the
 ## quality preset), flat water, buildings and trees in chunked MultiMeshes, brake-marker posts.
-## Everything is placeholder low-poly with vertex colours (no textures). Returns triangle statistics.
+## Low-poly with vertex colours; the ENV detail pass adds procedural detail textures in the shaders (EnvMaterials, LOW quality
+## keeps the flat look). Returns triangle statistics.
 
 const CHUNK_CELLS := 32
 const MM_CELL := 256.0
@@ -13,8 +14,10 @@ var _def: Dictionary
 var _far := 500.0
 var _step := 1
 var _tree_density := 1.0
-var _stats := {"terrain_tris": 0, "water_tris": 0, "building_tris": 0, "tree_tris": 0, "tree_count": 0, "building_count": 0, "chunks": 0}
+var _stats := {"terrain_tris": 0, "water_tris": 0, "building_tris": 0, "tree_tris": 0, "tree_count": 0, "building_count": 0, "chunks": 0, "prop_count": 0, "prop_tris": 0, "prop_kits": 0, "prop_multimeshes": 0, "landmark_count": 0, "landmark_tris": 0, "landmarks": [], "life": {}}
 var _blocked := PackedByteArray()
+var _placed: Array[Dictionary] = []
+var _landmarks: Array[Dictionary] = []
 
 
 static func build(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
@@ -36,6 +39,9 @@ func _run(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
 	_build_water()
 	_build_buildings()
 	_build_trees()
+	_build_props()
+	_build_landmarks()
+	_build_life()
 	_build_brake_markers()
 	return _stats
 
@@ -49,33 +55,60 @@ func _physics() -> Dictionary:
 	return cfg.physics if cfg != null else {}
 
 
+## Ground colours per environment (low = near the water level, high = hills). The road is always at least 3:1 darker.
+## stripe: mown / lawn / field stripes (amount of brightness, width in metres). snow_h: metres above the water level
+## where rock turns to snow. wet: darker wet-sand band at the shore.
 func _palette() -> Dictionary:
+	match str(_def.id):
+		"mountain_pass": return {"low": Color(0.30, 0.46, 0.27), "high": Color(0.52, 0.50, 0.46), "snow_h": 120.0}
+		"suburban": return {"low": Color(0.36, 0.55, 0.30), "high": Color(0.45, 0.52, 0.36), "stripe": 0.07, "stripe_m": 7.0}
+		"closed_circuit": return {"low": Color(0.36, 0.58, 0.30), "high": Color(0.45, 0.55, 0.34), "stripe": 0.09, "stripe_m": 9.0}
+		"coastal": return {"low": Color(0.36, 0.55, 0.30), "high": Color(0.45, 0.52, 0.36), "wet": true}
 	match str(_def.environment):
-		"dirt": return {"low": Color(0.62, 0.50, 0.33), "high": Color(0.52, 0.42, 0.30)}
+		"dirt": return {"low": Color(0.72, 0.64, 0.40), "high": Color(0.68, 0.59, 0.38), "stripe": 0.04, "stripe_m": 16.0}   # straw: lighter than the road (ENV-02, 3:1); hay-field stripes
 		"mountain": return {"low": Color(0.30, 0.46, 0.27), "high": Color(0.52, 0.50, 0.46)}
 		"city": return {"low": Color(0.36, 0.50, 0.32), "high": Color(0.40, 0.52, 0.34)}
 	return {"low": Color(0.36, 0.55, 0.30), "high": Color(0.45, 0.52, 0.36)}
 
 
-func _vertex_color(h: float, slope_n: float, pal: Dictionary) -> Color:
+func _vertex_color(h: float, slope_n: float, pal: Dictionary, x: float = 0.0, z: float = 0.0) -> Color:
 	var base: Color = pal.low.lerp(pal.high, clampf((h - _terrain.water_level) / 60.0, 0.0, 1.0))
+	if pal.has("stripe"):
+		var k := 1.0 + float(pal.stripe) * (1.0 if int(floor(x / float(pal.stripe_m))) % 2 == 0 else -1.0)
+		base = Color(base.r * k, base.g * k, base.b * k)
 	if h < _terrain.water_level + 1.6:
-		base = base.lerp(Color(0.78, 0.72, 0.52), 0.85)      # beach / river bank
+		var sand := Color(0.78, 0.72, 0.52)
+		if bool(pal.get("wet", false)) and h < _terrain.water_level + 0.7:
+			sand = Color(0.55, 0.50, 0.36)   # wet-sand band at the shore
+		base = base.lerp(sand, 0.85)         # beach / river bank
 	var steep := smoothstep(0.90, 0.78, slope_n)                 # normal.y below ~0.82 (35 deg) = rock
-	return base.lerp(Color(0.46, 0.43, 0.41), steep)
+	var col := base.lerp(Color(0.46, 0.43, 0.41), steep)
+	if pal.has("snow_h"):
+		col = col.lerp(Color(0.95, 0.96, 0.98), smoothstep(float(pal.snow_h), float(pal.snow_h) + 14.0, h - _terrain.water_level) * (1.0 - steep * 0.5))
+	return col
+
+
+## Detail weights for terrain.gdshader: x = sand (beach / river bank), y = rock (steep faces).
+func _detail_uv(h: float, slope_n: float) -> Vector2:
+	var sand := smoothstep(_terrain.water_level + 1.6, _terrain.water_level + 0.8, h)
+	var rock := smoothstep(0.90, 0.78, slope_n)
+	return Vector2(sand, rock)
 
 
 func _material() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true   # palette values are sRGB (the ground, trees and roofs were washed out as linear)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 1.0
 	return m
 
 
 func _build_terrain() -> void:
-	var mat := _material()
 	var pal := _palette()
+	var mat: Material = EnvMaterials.terrain(str(_def.environment) == "dirt", Color(0.46, 0.43, 0.41))
+	if _track.road_mat != null:
+		_track.road_mat.set_shader_parameter("ground_tint", pal.low)   # the road shoulder fades toward the ground colour
 	var cell := _terrain.cell_m
 	var step := maxi(_step, 1)
 	var cx_n := ceili(float(_terrain.cols) / CHUNK_CELLS)
@@ -91,9 +124,11 @@ func _build_terrain() -> void:
 			var verts := PackedVector3Array()
 			var norms := PackedVector3Array()
 			var cols_ := PackedColorArray()
+			var uvs := PackedVector2Array()
 			verts.resize((nc + 1) * (nr + 1))
 			norms.resize(verts.size())
 			cols_.resize(verts.size())
+			uvs.resize(verts.size())
 			var k := 0
 			for j in nr + 1:
 				var z := minf((r0 + j * step) * cell, _terrain.size_m.y - 0.01)
@@ -104,7 +139,8 @@ func _build_terrain() -> void:
 					var n := Vector3(_terrain.height_at(x - e, z) - _terrain.height_at(x + e, z), 2.0 * e, _terrain.height_at(x, z - e) - _terrain.height_at(x, z + e)).normalized()
 					verts[k] = Vector3(x, h, z)
 					norms[k] = n
-					cols_[k] = _vertex_color(h, n.y, pal)
+					cols_[k] = _vertex_color(h, n.y, pal, x, z)
+					uvs[k] = _detail_uv(h, n.y)
 					k += 1
 			var idx := PackedInt32Array()
 			idx.resize(nc * nr * 6)
@@ -124,6 +160,7 @@ func _build_terrain() -> void:
 			arrays[Mesh.ARRAY_VERTEX] = verts
 			arrays[Mesh.ARRAY_NORMAL] = norms
 			arrays[Mesh.ARRAY_COLOR] = cols_
+			arrays[Mesh.ARRAY_TEX_UV] = uvs
 			arrays[Mesh.ARRAY_INDEX] = idx
 			var mesh := ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -139,12 +176,31 @@ func _build_terrain() -> void:
 
 # --- water --------------------------------------------------------------------------------
 
+## ENV-01: water colours and ripple speed come from the map's environment preset (shallow / deep / scroll).
+func water_material() -> Material:
+	var p := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
+	var shallow := Color(0.20, 0.45, 0.72)
+	var deep := Color(0.10, 0.28, 0.50)
+	var scroll := 0.05
+	if not p.is_empty():
+		shallow = p.water.shallow
+		deep = p.water.deep
+		scroll = p.water.scroll
+	var sky := Color(0.55, 0.72, 0.90)
+	if not p.is_empty():
+		sky = p.sky.horizon
+	return EnvMaterials.water(shallow, deep, scroll, sky)
+
+
+## Shore bake for the water shader: x = foam proximity (1 at the waterline, 0 from about 1.4 m deep), y = shallows (1 at the bank,
+## 0 from about 4 m deep). Read from the terrain height, so the shader needs no depth texture.
+func _shore_at(x: float, z: float) -> Color:
+	var depth := _terrain.water_level - _terrain.height_at(x, z)
+	return Color(clampf(1.0 - depth / 1.4, 0.0, 1.0), clampf(1.0 - depth / 4.0, 0.0, 1.0), 0.0, 1.0)
+
+
 func _build_water() -> void:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.20, 0.45, 0.72, 0.72)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.roughness = 0.25
+	var m := water_material()
 	var cell := _terrain.cell_m
 	var cx_n := ceili(float(_terrain.cols) / CHUNK_CELLS)
 	var cz_n := ceili(float(_terrain.rows) / CHUNK_CELLS)
@@ -155,6 +211,7 @@ func _build_water() -> void:
 			var c1 := mini(c0 + CHUNK_CELLS, _terrain.cols)
 			var r1 := mini(r0 + CHUNK_CELLS, _terrain.rows)
 			var verts := PackedVector3Array()
+			var cols_ := PackedColorArray()
 			var idx := PackedInt32Array()
 			for r in range(r0, r1):
 				var c := c0
@@ -165,18 +222,26 @@ func _build_water() -> void:
 					var start := c
 					while c < c1 and _terrain.water[r * _terrain.cols + c] == 1:
 						c += 1
-					var y := _terrain.water_level - 0.15
-					var b := verts.size()
-					verts.append(Vector3(start * cell, y, r * cell))
-					verts.append(Vector3(c * cell, y, r * cell))
-					verts.append(Vector3(start * cell, y, (r + 1) * cell))
-					verts.append(Vector3(c * cell, y, (r + 1) * cell))
-					idx.append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2])
+					# the run is one quad over open water and one quad per cell near the shore (so the shore bake has detail)
+					var seg := start
+					for k in range(start, c):
+						var near_shore := false
+						for corner: Vector2i in [Vector2i(k, r), Vector2i(k + 1, r), Vector2i(k, r + 1), Vector2i(k + 1, r + 1)]:
+							var sc := _shore_at(corner.x * cell, corner.y * cell)
+							near_shore = near_shore or sc.r > 0.0 or sc.g > 0.0
+						if near_shore:
+							if seg < k:
+								_water_quad(verts, cols_, idx, seg, k, r, cell)
+							_water_quad(verts, cols_, idx, k, k + 1, r, cell)
+							seg = k + 1
+					if seg < c:
+						_water_quad(verts, cols_, idx, seg, c, r, cell)
 			if verts.is_empty():
 				continue
 			var arrays := []
 			arrays.resize(Mesh.ARRAY_MAX)
 			arrays[Mesh.ARRAY_VERTEX] = verts
+			arrays[Mesh.ARRAY_COLOR] = cols_
 			arrays[Mesh.ARRAY_INDEX] = idx
 			var mesh := ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -186,6 +251,15 @@ func _build_water() -> void:
 			mi.visibility_range_end = _far
 			_track.add_child(mi)
 			_stats.water_tris += idx.size() / 3
+
+
+func _water_quad(verts: PackedVector3Array, cols_: PackedColorArray, idx: PackedInt32Array, c_from: int, c_to: int, r: int, cell: float) -> void:
+	var y := _terrain.water_level - 0.15
+	var b := verts.size()
+	for corner: Vector2i in [Vector2i(c_from, r), Vector2i(c_to, r), Vector2i(c_from, r + 1), Vector2i(c_to, r + 1)]:
+		verts.append(Vector3(corner.x * cell, y, corner.y * cell))
+		cols_.append(_shore_at(corner.x * cell, corner.y * cell))
+	idx.append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2])
 
 
 # --- blocked mask: where trees must not grow (roads, buildings) ---------------------------------
@@ -280,12 +354,22 @@ func _roof_mesh() -> ArrayMesh:
 func _flat_material() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true   # palette values are sRGB (the ground, trees and roofs were washed out as linear)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 1.0
 	return m
 
 
 # --- buildings ------------------------------------------------------------------------------
+
+## ENV-04: walls with a window grid; windows light up at dusk and night (and a few flicker).
+func _building_material() -> ShaderMaterial:
+	var env := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/building.gdshader")
+	m.set_shader_parameter("lit", EnvPreset.window_lit(env))
+	return m
+
 
 func _build_buildings() -> void:
 	var blds: Array = _def.buildings_px
@@ -323,7 +407,7 @@ func _build_buildings() -> void:
 			_stats.building_tris += 12 + 8
 		_stats.building_count += 1
 	var mat := _flat_material()
-	_add_multimesh(_box_mesh(), walls, mat)
+	_add_multimesh(_box_mesh(), walls, _building_material())
 	_add_multimesh(_roof_mesh(), roofs, mat)
 
 
@@ -425,3 +509,127 @@ func _build_brake_markers() -> void:
 		var p2 := main.pos_at_s(s) - right * (hw + 1.4)
 		items.append({"t": Transform3D(Basis.from_scale(Vector3(0.5, 1.6, 0.5)), Vector3(p2.x, _terrain.height_at(p2.x, p2.y) + 0.8, p2.y)), "c": Color(1.0, 0.25, 0.2)})
 	_add_multimesh(mesh, {Vector2i(0, 0): items}, _flat_material())
+
+
+# --- props (ENV-03) -------------------------------------------------------------------------------------
+
+## Props from data/props.json: placed by PropPlacer (6 m off the road, never on a corner's inside line), drawn as
+## chunked MultiMeshes per kit. Two LODs: the full kit up to lod_switch_m, then one box per prop (one MultiMesh per
+## chunk) up to cull_m; nothing is drawn beyond that. No per-prop nodes, no collision (props are never walls).
+func _build_props() -> void:
+	var cfg := JsonData.load_file("res://data/props.json")
+	if not cfg.get("maps", {}).has(str(_def.id)):
+		return
+	var perf: Dictionary = _physics().get("perf", {})
+	var density := float(perf.get("prop_density", 1.0))
+	var placed := PropPlacer.place(_track, cfg, density)
+	_placed = placed
+	if placed.is_empty():
+		return
+	var rules: Dictionary = cfg.rules
+	var chunk := float(rules.chunk_m)
+	var near := float(rules.lod_switch_m)
+	var cull := float(rules.cull_m)
+	var full := {}      # "kit|cx|cz" -> Array of instances
+	var far := {}       # "cx|cz" -> Array of {kit, t}
+	var kits := {}
+	for p: Dictionary in placed:
+		var ck := Vector2i(floori(p.pos.x / chunk), floori(p.pos.y / chunk))
+		var xf := Transform3D(Basis(Vector3.UP, float(p.yaw)) * Basis.from_scale(Vector3.ONE * float(p.scale)), Vector3(p.pos.x, p.y, p.pos.y))
+		var tints := PropKits.tints(str(p.kit))
+		var col := tints[int(p.tint)] if int(p.tint) >= 0 else Color.WHITE
+		full.get_or_add("%s|%d|%d" % [p.kit, ck.x, ck.y], []).append({"t": xf, "c": col})
+		far.get_or_add("%d|%d" % [ck.x, ck.y], []).append({"kit": p.kit, "t": xf})
+		kits[p.kit] = true
+		_stats.prop_tris += PropKits.tris(str(p.kit))
+	_stats.prop_count = placed.size()
+	_stats.prop_kits = kits.size()
+	var env := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
+	var glow := EnvPreset.lamp_glow(env)
+	var fam_mats := {}   # surface family -> shared material (EnvMaterials.FAMILY)
+	for key: String in full:
+		var kit := key.get_slice("|", 0)
+		var fam := EnvMaterials.family_of(kit)
+		if not fam_mats.has(fam):
+			fam_mats[fam] = EnvMaterials.prop(glow, fam)
+		var mat: ShaderMaterial = fam_mats[fam]
+		var items: Array = full[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = not PropKits.tints(kit).is_empty()
+		mm.mesh = PropKits.mesh(kit)
+		mm.instance_count = items.size()
+		for i in items.size():
+			mm.set_instance_transform(i, items[i].t)
+			if mm.use_colors:
+				mm.set_instance_color(i, items[i].c)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Props_" + kit
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.visibility_range_end = near
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_track.add_child(mmi)
+		_stats.prop_multimeshes += 1
+	var box := _box_mesh()
+	for key: String in far:
+		var items: Array = far[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = box
+		mm.instance_count = items.size()
+		for i in items.size():
+			var info := PropKits.proxy(str(items[i].kit))
+			var xf: Transform3D = items[i].t
+			var local := Vector3(info.center_x, info.offset_y, info.center_z)
+			var basis: Basis = xf.basis * Basis.from_scale(info.size)
+			mm.set_instance_transform(i, Transform3D(basis, xf.origin + xf.basis * local))
+			mm.set_instance_color(i, info.color)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "PropsFar"
+		mmi.multimesh = mm
+		mmi.material_override = _flat_material()
+		mmi.visibility_range_begin = near
+		mmi.visibility_range_end = cull
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_track.add_child(mmi)
+		_stats.prop_multimeshes += 1
+
+
+# --- landmarks and life (ENV-04 to ENV-06) --------------------------------------------------------------------------------
+
+## Landmarks from data/landmarks.json: standing kits off the road and structures across it (visual only, no collision).
+func _build_landmarks() -> void:
+	_landmarks = Landmarks.find(_track, JsonData.load_file("res://data/props.json"), JsonData.load_file("res://data/landmarks.json"))
+	if _landmarks.is_empty():
+		return
+	var env := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
+	var mat := MeshBuilder.prop_material(EnvPreset.lamp_glow(env))
+	var accent: Color = env.get("accent", Color(0.85, 0.27, 0.23))
+	for l: Dictionary in _landmarks:
+		var mi := MeshInstance3D.new()
+		mi.name = "Landmark_" + str(l.id)
+		if l.has("kit"):
+			mi.mesh = PropKits.mesh(str(l.kit))
+		else:
+			mi.mesh = LandmarkMeshes.build(str(l.builder), _track.road_width, accent)
+		mi.material_override = mat
+		mi.position = Vector3(l.pos.x, l.y, l.pos.y)
+		mi.rotation.y = float(l.yaw)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_track.add_child(mi)
+		_stats.landmark_count += 1
+		_stats.landmark_tris += (mi.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() / 3
+		_stats.landmarks.append(str(l.id))
+
+
+## Map life from data/life.json (steam, sprinklers, animals, crowd, flags, clouds). Skipped on Low.
+func _build_life() -> void:
+	var perf: Dictionary = _physics().get("perf", {})
+	var life := MapLife.new()
+	life.name = "MapLife"
+	_track.add_child(life)
+	life.build(_track, _placed, _landmarks, JsonData.load_file("res://data/life.json"), perf)
+	_track.life = life
+	_stats.life = life.stats

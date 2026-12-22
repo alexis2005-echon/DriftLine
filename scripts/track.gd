@@ -6,6 +6,7 @@ extends Node3D
 
 const ROAD_Y := 0.05
 const LINE_Y := 0.08
+const ROAD_LIFT := 0.14
 
 var track_id := ""
 var display_name := ""
@@ -13,6 +14,7 @@ var road_width := 14.0
 var closed := true
 var modes: Array = []
 var night := false
+var force_night := false               # set by the race before load_from: night event (ENV-01 uses the night preset)
 var main: PathSamples
 var roads: Array[PathSamples] = []    # main first, then branch roads
 var routes: Array[PathSamples] = []   # AI route variants (main first, then one per branch)
@@ -23,11 +25,19 @@ var player_slot := 0
 var map_id := ""
 var map_def: Dictionary = {}
 var terrain: TerrainMap                # null on the flat test track
+const ROLE_BODY := 0.0     # road.gdshader roles (UV.x of the road mesh)
+const ROLE_PAINT := 1.0
+const ROLE_NEUTRAL := 5.0
+var _role := 0.0
+var road_mat: ShaderMaterial           # set by _build_meshes; the map builder adds the ground colour to it
 var road_surface := "asphalt"          # surface of the roads (dirt on Dirt Rally); off-road is always dirt
 var brake_markers := PackedFloat32Array()   # s (m) of AI brake markers
 var laps := 3
 var tiers: Array = ["F", "S"]
 var build_stats := {}
+var life: MapLife                      # ENV-04..06 map life (animals, crowd, flags); null on the flat test track
+var dressing: RoadDressing             # ENV-02: corners and furniture of this track (null until built)
+var dressing_stats := {}
 var edge_walls := false                # guardrails along the road edge (data/walls.json per map)
 var guardrail_offset := 2.5                  # triangle counts of the map build (for reports)
 
@@ -41,7 +51,7 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 	road_width = float(data.get("road_width", 14.0))
 	closed = bool(data.get("closed", true))
 	modes = data.get("modes", [])
-	night = bool(data.get("night", false))
+	night = bool(data.get("night", false)) or force_night
 	road_surface = str(data.get("surface", "asphalt"))
 	map_id = str(data.get("map_id", ""))
 	laps = int(data.get("laps", 3))
@@ -178,11 +188,16 @@ func _pt(path: PathSamples, i: int, off: float, y: float) -> Vector3:
 	return Vector3(p.x, y + height_at(p), p.y)
 
 
-func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
-	for v: Vector3 in [a, b, c, b, d, c]:
+## Road mesh vertices also carry UV = (role, lateral) for the road shader: role 0 body, 1 paint, 2 wear lane, 3 curb, 4 run-off,
+## 5 neutral (rails); lateral is -1..1 across the road (lat_a for the a / c corners, lat_b for b / d). See road.gdshader.
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, lat_a: float = 0.0, lat_b: float = 0.0) -> void:
+	var verts: Array[Vector3] = [a, b, c, b, d, c]
+	var lats: Array[float] = [lat_a, lat_b, lat_a, lat_b, lat_b, lat_a]
+	for k in 6:
 		st.set_color(col)
+		st.set_uv(Vector2(_role, lats[k]))
 		st.set_normal(Vector3.UP)
-		st.add_vertex(v)
+		st.add_vertex(verts[k])
 
 
 func _strip(st: SurfaceTool, path: PathSamples, off_a: float, off_b: float, y: float, col: Color, dash: bool) -> void:
@@ -191,7 +206,7 @@ func _strip(st: SurfaceTool, path: PathSamples, off_a: float, off_b: float, y: f
 		if dash and (i / 3) % 2 == 1:
 			continue
 		var j := path.wrap_i(i + 1)
-		_quad(st, _pt(path, i, off_a, y), _pt(path, i, off_b, y), _pt(path, j, off_a, y), _pt(path, j, off_b, y), col)
+		_quad(st, _pt(path, i, off_a, y), _pt(path, i, off_b, y), _pt(path, j, off_a, y), _pt(path, j, off_b, y), col, off_a / (road_width * 0.5), off_b / (road_width * 0.5))
 
 
 func _bar(st: SurfaceTool, path: PathSamples, s: float, samples: int, col: Color) -> void:
@@ -203,31 +218,40 @@ func _bar(st: SurfaceTool, path: PathSamples, s: float, samples: int, col: Color
 	_quad(st, _pt(path, i0, -hw, LINE_Y + 0.01), _pt(path, i0, hw, LINE_Y + 0.01), _pt(path, i1, -hw, LINE_Y + 0.01), _pt(path, i1, hw, LINE_Y + 0.01), col)
 
 
-## Visible guardrail on both sides of the main road (same place as the invisible wall, data/walls.json): a low
-## ribbon with a lighter top rail, one segment per 2 samples. Skipped near the ends of an open route (no wall there).
+## Visible guardrail on both sides of every road (same place as the invisible wall, data/walls.json): a tall dark
+## steel ribbon with a lighter top rail, one segment per 2 samples. Walls hurt (every contact slows the car), so the
+## rail looks hard and unfriendly (ENV-02). Skipped near the ends of an open route (no wall there).
 func _guardrails(st: SurfaceTool) -> void:
+	_role = ROLE_NEUTRAL
 	var off := road_width * 0.5 + guardrail_offset
-	var rail := Color(0.72, 0.74, 0.78)
-	var top := Color(0.95, 0.95, 0.97)
+	var rail := Color(0.20, 0.21, 0.25)
+	var top := Color(0.36, 0.37, 0.43)
 	var step := 2
-	var first := 0 if main.closed else 8
-	var last := main.count if main.closed else main.count - 9
-	var i := first
-	while i + step <= last:
-		var j := main.wrap_i(i + step)
-		for side in [-1.0, 1.0]:
-			var o: float = off * side
-			_quad(st, _pt(main, i, o, 0.15), _pt(main, i, o, 0.85), _pt(main, j, o, 0.15), _pt(main, j, o, 0.85), rail)
-			_quad(st, _pt(main, i, o - 0.12, 0.88), _pt(main, i, o + 0.12, 0.88), _pt(main, j, o - 0.12, 0.88), _pt(main, j, o + 0.12, 0.88), top)
-		i += step
+	for path in roads:
+		var first := 0 if path.closed else 8
+		var last := path.count if path.closed else path.count - 9
+		var i := first
+		while i + step <= last:
+			var j := path.wrap_i(i + step)
+			for side in [-1.0, 1.0]:
+				var o: float = off * side
+				_quad(st, _pt(path, i, o, 0.15), _pt(path, i, o, 0.95), _pt(path, j, o, 0.15), _pt(path, j, o, 0.95), rail)
+				_quad(st, _pt(path, i, o - 0.14, 0.98), _pt(path, i, o + 0.14, 0.98), _pt(path, j, o - 0.14, 0.98), _pt(path, j, o + 0.14, 0.98), top)
+			i += step
 
 
 func _material() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 1.0
 	return m
+
+
+func _road_material(asphalt: Color) -> ShaderMaterial:
+	road_mat = EnvMaterials.road(night, road_surface != "asphalt", asphalt, Color(0.36, 0.55, 0.30), road_width * 0.5)
+	return road_mat
 
 
 func _build_meshes() -> void:
@@ -235,14 +259,21 @@ func _build_meshes() -> void:
 	var road := SurfaceTool.new()
 	road.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var lift := 0.0
-	var asphalt := road_surface == "asphalt"
-	var road_col := Color(0.20, 0.21, 0.24) if asphalt else Color(0.58, 0.46, 0.30)
+	var dcfg := RoadDressing.load_settings(map_id)
+	var road_col := RoadDressing.road_color(dcfg, road_surface)
+	var line_col := Color.html(str(dcfg.line))
+	var centre_col := Color.html(str(dcfg.centre_line))
+	_role = ROLE_BODY
 	for path in roads:
-		_strip(road, path, -hw, hw, ROAD_Y + lift, road_col, false)
-		_strip(road, path, hw - 0.9, hw - 0.5, LINE_Y + lift, Color(0.92, 0.92, 0.88), false)
-		_strip(road, path, -hw + 0.5, -hw + 0.9, LINE_Y + lift, Color(0.92, 0.92, 0.88), false)
-		_strip(road, path, -0.15, 0.15, LINE_Y + lift, Color(0.95, 0.80, 0.25), true)
+		for k in 6:   # six lateral bands: the road follows the terrain across its width, so lines and curbs never sink under it
+			_strip(road, path, -hw + hw * 2.0 * k / 6.0, -hw + hw * 2.0 * (k + 1) / 6.0, ROAD_Y + lift, road_col, false)
+		_role = ROLE_PAINT
+		_strip(road, path, hw - 0.9, hw - 0.5, LINE_Y + lift, line_col, false)
+		_strip(road, path, -hw + 0.5, -hw + 0.9, LINE_Y + lift, line_col, false)
+		_strip(road, path, -0.15, 0.15, LINE_Y + lift, centre_col, true)
 		lift += 0.01
+		_role = ROLE_BODY
+	_role = ROLE_PAINT
 	for s in checkpoints_s:
 		_bar(road, main, s, 1, Color(0.25, 0.85, 0.95))
 	if closed:
@@ -252,9 +283,12 @@ func _build_meshes() -> void:
 		_bar(road, main, main.length - 6.0, 3, Color(0.95, 0.35, 0.7))  # B pad
 	if edge_walls:
 		_guardrails(road)
+	dressing = RoadDressing.new()
+	dressing_stats = dressing.build(self, road, LINE_Y)   # ENV-02: run-off, lanes, curbs, chevrons, gates, cones, tyre walls
 	var road_mi := MeshInstance3D.new()
 	road_mi.mesh = road.commit()
-	road_mi.material_override = _material()
+	road_mi.material_override = _road_material(road_col)
+	road_mi.position.y = ROAD_LIFT   # keeps the road clear of the terrain mesh (no pale patches showing through)
 	add_child(road_mi)
 
 	if terrain != null:

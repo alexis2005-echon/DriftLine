@@ -1,21 +1,57 @@
 {
-  "_comment": "Phase 4 economy (GDM-11/13/14). Purses are the plan chart (1st place). Everything else is tuned by tests/sim/economy_sim.gd to hit 12-20 races per new car.",
+  "_comment": "Phase 4 economy (GDM-11/13/14). Purses are the plan chart (1st place). Everything else is tuned by tests/sim/economy_sim.gd to hit 12-20 races per new car. UI-06: clean_bonus_pct = extra Drift Dollars (of place + drift + first win) when a Circuit or Sprint race has no wall hit and no car bump; results.stars = best place for 3 stars and for 2 stars per tier (any finish is 1 star).",
   "starter_car_id": 1,
   "gold_skips_level_gate": true,
   "xp": {
     "base": 300.0,
     "exponent": 1.35,
     "level_cap": 50,
-    "tier_base": { "F": 120, "D": 220, "C": 320, "B": 420, "A": 520, "S": 620 },
-    "place_mult": [1.0, 0.8, 0.6, 0.5],
+    "tier_base": {
+      "F": 120,
+      "D": 220,
+      "C": 320,
+      "B": 420,
+      "A": 520,
+      "S": 620
+    },
+    "place_mult": [
+      1.0,
+      0.8,
+      0.6,
+      0.5
+    ],
     "drift_divisor": 50.0,
     "style_multiplier": 1.0,
     "booster_mult": 2.0
   },
-  "purse_dd": { "F": 400, "D": 900, "C": 2000, "B": 4500, "A": 9000, "S": 18000 },
-  "place_fractions": [1.0, 0.7, 0.5, 0.3],
-  "drift_dd_divisor": { "F": 2000, "D": 18, "C": 6.2, "B": 3.3, "A": 2.0, "S": 0.6 },
-  "pursuit": { "bounty_mult": 0.75, "consolation_mult": 0.25, "xp_bust_mult": 1.25, "xp_escape_mult": 0.33 },
+  "purse_dd": {
+    "F": 400,
+    "D": 900,
+    "C": 2000,
+    "B": 4500,
+    "A": 9000,
+    "S": 18000
+  },
+  "place_fractions": [
+    1.0,
+    0.7,
+    0.5,
+    0.3
+  ],
+  "drift_dd_divisor": {
+    "F": 2000,
+    "D": 18,
+    "C": 6.2,
+    "B": 3.3,
+    "A": 2.0,
+    "S": 0.6
+  },
+  "pursuit": {
+    "bounty_mult": 0.75,
+    "consolation_mult": 0.25,
+    "xp_bust_mult": 1.25,
+    "xp_escape_mult": 0.33
+  },
   "level_rewards": {
     "dd_base": 0,
     "dd_per_level": 10,
@@ -26,18 +62,78 @@
   },
   "first_win_purse_mult": 0.15,
   "daily": {
-    "dd": [50, 60, 70, 80, 90, 100, 200],
-    "gold": [5, 5, 10, 10, 10, 15, 30]
+    "dd": [
+      50,
+      60,
+      70,
+      80,
+      90,
+      100,
+      200
+    ],
+    "gold": [
+      5,
+      5,
+      10,
+      10,
+      10,
+      15,
+      30
+    ]
   },
   "sim": {
     "players": 100,
     "max_races": 6000,
     "races_per_day": 12,
-    "place_weights": [0.1667, 0.1667, 0.1667, 0.5],
-    "mode_weights": { "circuit": 0.4, "sprint": 0.4, "pursuit": 0.2 },
+    "place_weights": [
+      0.1667,
+      0.1667,
+      0.1667,
+      0.5
+    ],
+    "mode_weights": {
+      "circuit": 0.4,
+      "sprint": 0.4,
+      "pursuit": 0.2
+    },
     "pursuit_bust_rate": 0.6,
-    "drift_points_per_race": { "F": 3000, "D": 7000, "C": 12000, "B": 22000, "A": 34000, "S": 50000 },
+    "drift_points_per_race": {
+      "F": 3000,
+      "D": 7000,
+      "C": 12000,
+      "B": 22000,
+      "A": 34000,
+      "S": 50000
+    },
     "gold_car_every_races": 84,
-    "target_races_per_car": [12, 20]
+    "target_races_per_car": [
+      12,
+      20
+    ]
+  },
+  "clean_bonus_pct": 0.1,
+  "results": {
+    "stars": {
+      "default": {
+        "three": 1,
+        "two": 3
+      },
+      "B": {
+        "three": 1,
+        "two": 2
+      },
+      "A": {
+        "three": 1,
+        "two": 2
+      },
+      "S": {
+        "three": 1,
+        "two": 2
+      }
+    },
+    "star_pursuit": {
+      "busted": 3,
+      "escaped": 1
+    }
   }
 }

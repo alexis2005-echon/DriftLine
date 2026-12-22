@@ -2,16 +2,16 @@
   "_comment": "GDM-10 special vehicles: fixed stats, no upgrades, not sold, never enter career events. Same schema as cars.json plus model info (body base + colour, merged into the car model data at load). Ids start at 101.",
   "vehicles": [
     { "id": 101, "key": "mochi", "name": "Mochi", "category": "Special", "tier": "F", "unlock_level": 3, "price_drift_dollars": 0, "price_gold": 0, "performance_rating": 0, "starter": false,
-      "stats": { "acceleration": 40, "top_speed": 35, "handling": 55, "grip": 45, "boost": 30 }, "model": { "body": "van", "color": "#f2d1e0" }, "blurb": "Kei delivery van" },
+      "stats": { "acceleration": 33, "top_speed": 30, "handling": 46, "grip": 40, "boost": 31 }, "model": { "body": "van", "color": "#f2d1e0" }, "blurb": "Kei delivery van" },
     { "id": 102, "key": "fare", "name": "Fare", "category": "Special", "tier": "F", "unlock_level": 10, "price_drift_dollars": 0, "price_gold": 0, "performance_rating": 0, "starter": false,
-      "stats": { "acceleration": 45, "top_speed": 45, "handling": 50, "grip": 50, "boost": 30 }, "model": { "body": "sedan", "color": "#f4c430" }, "blurb": "Taxi" },
+      "stats": { "acceleration": 35, "top_speed": 35, "handling": 43, "grip": 42, "boost": 31 }, "model": { "body": "sedan", "color": "#f4c430" }, "blurb": "Taxi" },
     { "id": 103, "key": "ember", "name": "Ember", "category": "Special", "tier": "F", "unlock_level": 28, "price_drift_dollars": 0, "price_gold": 0, "performance_rating": 0, "starter": false,
-      "stats": { "acceleration": 25, "top_speed": 30, "handling": 25, "grip": 35, "boost": 20 }, "model": { "body": "truck", "color": "#d83a2e" }, "blurb": "Fire truck" },
+      "stats": { "acceleration": 26, "top_speed": 28, "handling": 31, "grip": 35, "boost": 26 }, "model": { "body": "truck", "color": "#d83a2e" }, "blurb": "Fire truck" },
     { "id": 104, "key": "pipsqueak", "name": "Pipsqueak", "category": "Special", "tier": "F", "unlock_level": 10, "price_drift_dollars": 0, "price_gold": 0, "performance_rating": 0, "starter": false,
-      "stats": { "acceleration": 55, "top_speed": 30, "handling": 90, "grip": 80, "boost": 40 }, "model": { "body": "kart", "color": "#7ad63a" }, "blurb": "Go-kart" },
+      "stats": { "acceleration": 40, "top_speed": 28, "handling": 63, "grip": 57, "boost": 36 }, "model": { "body": "kart", "color": "#7ad63a" }, "blurb": "Go-kart" },
     { "id": 105, "key": "hauler", "name": "Hauler", "category": "Special", "tier": "F", "unlock_level": 28, "price_drift_dollars": 0, "price_gold": 0, "performance_rating": 0, "starter": false,
-      "stats": { "acceleration": 35, "top_speed": 40, "handling": 35, "grip": 40, "boost": 30 }, "model": { "body": "suv", "color": "#8a6a3a" }, "blurb": "Pickup" },
+      "stats": { "acceleration": 31, "top_speed": 32, "handling": 36, "grip": 37, "boost": 31 }, "model": { "body": "suv", "color": "#8a6a3a" }, "blurb": "Pickup" },
     { "id": 106, "key": "lumen", "name": "Lumen", "category": "Special", "tier": "F", "unlock_level": 18, "price_drift_dollars": 0, "price_gold": 0, "performance_rating": 0, "starter": false,
-      "stats": { "acceleration": 70, "top_speed": 65, "handling": 65, "grip": 60, "boost": 70 }, "model": { "body": "supercar", "color": "#7a3cf0" }, "blurb": "Neon show car (kits allowed)" }
+      "stats": { "acceleration": 46, "top_speed": 44, "handling": 51, "grip": 47, "boost": 51 }, "model": { "body": "supercar", "color": "#7a3cf0" }, "blurb": "Neon show car (kits allowed)" }
   ]
 }

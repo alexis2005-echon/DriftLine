@@ -5,6 +5,10 @@ extends Camera3D
 
 var target: CarController
 var cfg: Dictionary = {}
+var juice: Juice                # ENV-07: boost zoom-out, combo punch and the roll into corners (null = none)
+var _base_fov := 42.0
+var _roll := 0.0
+var _prev_heading := 0.0
 
 var _pos := Vector3.ZERO
 var _yaw := 0.0
@@ -17,7 +21,8 @@ func _ready() -> void:
 
 func apply_config(c: Dictionary) -> void:
 	cfg = c
-	fov = float(c.get("fov", 42.0))
+	_base_fov = float(c.get("fov", 42.0))
+	fov = _base_fov
 	near = float(c.get("near", 1.0))
 	far = float(c.get("far", 800.0))
 	_ready_pose = false
@@ -55,6 +60,14 @@ func _physics_process(dt: float) -> void:
 	var aim := car_pos + cam_fwd * ahead
 	global_position = _pos
 	look_at(aim, Vector3.UP)
+	# ENV-07: a slight roll into corners (max 3 degrees, off with Reduced motion) and the boost / combo FOV pulses
+	if juice != null:
+		var yaw_rate := wrapf(m.heading - _prev_heading, -PI, PI) / maxf(dt, 0.0001)
+		var k := 1.0 - exp(-dt / maxf(float(Config.feedback.get("juice", {}).get("roll_smooth_s", 0.12)), 0.01))
+		_roll = lerpf(_roll, juice.roll_deg(spd, yaw_rate), k)
+		rotate_object_local(Vector3(0, 0, 1), -deg_to_rad(_roll))
+		fov = _base_fov + juice.fov_add()
+	_prev_heading = m.heading
 
 
 # --- SYS-05 camera shake (impact, boost). Respects the setting and reduced motion; no allocation. ---

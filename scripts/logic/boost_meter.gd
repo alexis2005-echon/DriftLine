@@ -1,6 +1,7 @@
 class_name BoostMeter
 extends RefCounted
 ## GDM-06 Turbo meter. Drift points fill it; a two-finger tap fires it.
+## The meter only exists on a car with a Turbo part installed (turbo_tier >= 1); without one it stays empty and cannot fire.
 
 var points_for_full := 4000.0
 var duration_s := 2.5
@@ -29,7 +30,14 @@ func reset() -> void:
 	flash_left = 0.0
 
 
+## True when the car has a Turbo part (PCU-03). Without one there is no boost at all.
+func equipped() -> bool:
+	return turbo_tier > 0
+
+
 func add_points(p: float) -> void:
+	if not equipped():
+		return
 	meter = minf(1.0, meter + p / maxf(points_for_full, 1.0))
 
 
@@ -39,7 +47,7 @@ func is_active() -> bool:
 
 ## Returns true if boost fired. Empty meter: nothing happens, bar flashes.
 func try_fire() -> bool:
-	if is_active():
+	if not equipped() or is_active():
 		return false
 	if meter + 0.00001 < fire_min:
 		flash_left = flash_s

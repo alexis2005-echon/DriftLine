@@ -28,7 +28,7 @@ func _ready() -> void:
 	offset_right = -24
 	offset_top = 190
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.05, 0.06, 0.09, 0.88)
+	bg.bg_color = UiTheme.PANEL_DARK
 	bg.set_content_margin_all(18)
 	bg.set_corner_radius_all(14)
 	add_theme_stylebox_override("panel", bg)

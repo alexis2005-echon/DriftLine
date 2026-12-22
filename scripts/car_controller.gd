@@ -24,6 +24,13 @@ var _bar_b: StandardMaterial3D
 var _smoke: CPUParticles3D
 var _light_t := 0.0
 var _length := 4.6
+var _flash_left := 0.0           # ENV-07 paint flash on contact
+var _flash_mat: StandardMaterial3D
+var _body_meshes: Array[MeshInstance3D] = []
+var _tag: Label3D                # rival name tag (flashes on contact)
+var _tag_left := 0.0
+var _night := false
+var _blob: BlobShadow          # ENV-01: soft blob shadow on Medium and Low (real shadows on High)
 
 
 func setup(track: Track, p_car_id: int, p_is_player: bool) -> void:
@@ -40,6 +47,8 @@ func apply_config() -> void:
 	_stats = stats_override if stats_override != null else Config.car(car_id)
 	sim.configure(_stats, Config.physics, Config.surfaces)
 	smoke_max = int(Config.physics.get("perf", {}).get("smoke_max", 40))
+	if _blob:
+		_apply_blob()
 	if _smoke:
 		_smoke.amount = maxi(smoke_max, 1)
 		_apply_fx_caps()
@@ -66,6 +75,20 @@ func tick_ai(gap_m: float, dt: float) -> void:
 
 
 func _process(dt: float) -> void:
+	if _flash_left > 0.0:
+		_flash_left -= dt
+		var k := clampf(_flash_left / maxf(float(Config.feedback.get("flash", {}).get("paint_s", 0.25)), 0.01), 0.0, 1.0)
+		_flash_mat.albedo_color.a = 0.65 * k
+		if _flash_left <= 0.0:
+			for m in _body_meshes:
+				m.material_overlay = null
+	if _tag_left > 0.0:
+		_tag_left -= dt
+		if _tag_left <= 0.0 and _tag != null:
+			_tag.modulate = UiTheme.TEXT
+			_tag.scale = Vector3.ONE
+	if not police and _flash_left <= 0.0 and _tag_left <= 0.0:
+		set_process(false)
 	if police:
 		_light_t += dt
 		var a := int(_light_t * 6.0) % 2 == 0
@@ -77,7 +100,11 @@ func _apply_transform() -> void:
 	position = Vector3(model.pos.x, sim.track.height_at(model.pos), model.pos.y)
 	rotation.y = -model.heading
 	if _tail_mat:
-		_tail_mat.emission_energy_multiplier = 4.0 if sim.braking else 0.4
+		var lt: Dictionary = Config.feedback.get("lights", {})
+		if _night:   # brake lights stay bright (and pass the glow threshold) while the auto-brake is on
+			_tail_mat.emission_energy_multiplier = float(lt.get("tail_glow_braking", 6.0)) if sim.braking else float(lt.get("tail_glow_idle", 0.8))
+		else:
+			_tail_mat.emission_energy_multiplier = 4.0 if sim.braking else 0.4
 	if _smoke:
 		_smoke.emitting = model.drifting and smoke_max > 0
 	if _flame:
@@ -107,6 +134,10 @@ func _build_visual() -> void:
 	add_child(node)
 	_tail_mat = node.get_meta("tail_mat", null)
 	_length = float(node.get_meta("length", 4.6))
+	_blob = BlobShadow.new()
+	_blob.setup(_length)
+	add_child(_blob)
+	_apply_blob()
 	if police:
 		_bar_a = _glow(Color(1.0, 0.1, 0.1))
 		_bar_b = _glow(Color(0.1, 0.3, 1.0))
@@ -114,9 +145,22 @@ func _build_visual() -> void:
 		_light_box(Vector3(-0.45, y, 0.0), _bar_a)
 		_light_box(Vector3(0.45, y, 0.0), _bar_b)
 	set_process(police)
+	_night = sim.track != null and sim.track.night
+	for ch in node.get_children():
+		if ch is MeshInstance3D:
+			_body_meshes.append(ch)
+			var bm := (ch as MeshInstance3D).material_override as StandardMaterial3D
+			if bm != null and not (ch as MeshInstance3D).mesh.get_surface_count() == 0:
+				bm.rim_enabled = true   # rim light on the sun side (race only: the garage preview has its own world and the rim hides the body there)
+				bm.rim = 0.5
+				bm.rim_tint = 0.5
+	_build_sparks()
 	if is_player:
 		_build_smoke()
 		_build_fx()
+	else:
+		_build_name_tag(node)
+	_build_night_lights(node)
 
 
 func _light_box(pos: Vector3, mat: Material) -> void:
@@ -183,6 +227,111 @@ var _dust_cap := 0
 var _gravel_cap := 0
 
 
+## Impact sparks on every car (the player and the rivals, so AI-versus-AI contact shows). Rivals use a small pool.
+func _build_sparks() -> void:
+	_sparks = CPUParticles3D.new()
+	_sparks.emitting = false
+	_sparks.one_shot = true
+	_sparks.explosiveness = 1.0
+	_sparks.local_coords = false
+	_sparks.lifetime = 0.4
+	_sparks.position = Vector3(0, 0.4, 0)
+	_sparks.direction = Vector3(0, 1, 0)
+	_sparks.spread = 70.0
+	_sparks.initial_velocity_min = 4.0
+	_sparks.initial_velocity_max = 8.0
+	_sparks.gravity = Vector3(0, -14.0, 0)
+	_sparks.scale_amount_min = 0.08
+	_sparks.scale_amount_max = 0.16
+	var bm := BoxMesh.new()
+	bm.size = Vector3.ONE
+	var smat := StandardMaterial3D.new()
+	smat.albedo_color = Color(1.0, 0.85, 0.4)
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.material = smat
+	_sparks.mesh = bm
+	add_child(_sparks)
+	_apply_fx_caps()
+
+
+## Rival name tag: a billboard above the car. It flashes when the car is hit.
+func _build_name_tag(node: Node3D) -> void:
+	_tag = Label3D.new()
+	_tag.text = _stats.display_name
+	_tag.font_size = 40
+	_tag.pixel_size = 0.016
+	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_tag.no_depth_test = true
+	_tag.shaded = false
+	_tag.outline_size = 8
+	_tag.outline_modulate = UiTheme.INK
+	_tag.modulate = UiTheme.TEXT
+	_tag.position = Vector3(0, float(node.get_meta("roof_y", 1.5)) + 1.4, 0)
+	add_child(_tag)
+
+
+## Headlight glow and cones at night (emissive, unshaded, additive: no real lights, so it stays cheap on phones).
+func _build_night_lights(node: Node3D) -> void:
+	if not _night:
+		return
+	var reach := float(Config.feedback.get("lights", {}).get("night_headlight_len_m", 9.0))
+	var w := float(node.get_meta("width", 1.8))
+	var cone_mat := ShaderMaterial.new()
+	cone_mat.shader = load("res://assets/shaders/headlight.gdshader")
+	var lamp_mat := StandardMaterial3D.new()
+	lamp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lamp_mat.albedo_color = Color(1.0, 0.95, 0.75)
+	lamp_mat.emission_enabled = true
+	lamp_mat.emission = Color(1.0, 0.95, 0.75)
+	lamp_mat.emission_energy_multiplier = 4.0
+	for sx in [-1.0, 1.0]:
+		var x: float = sx * w * 0.3
+		var z := -_length * 0.5
+		var lamp := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.34, 0.14, 0.1)
+		lamp.mesh = bm
+		lamp.material_override = lamp_mat
+		lamp.position = Vector3(x, 0.62, z)
+		add_child(lamp)
+		var cone := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.1
+		cm.bottom_radius = 1.6
+		cm.cap_top = false
+		cm.cap_bottom = false
+		cm.height = reach
+		cm.radial_segments = 8
+		cm.rings = 1
+		cone.mesh = cm
+		cone.material_override = cone_mat
+		cone.rotation_degrees = Vector3(90, 0, 0)    # the narrow end (top) at the lamp, the beam opening forward (-Z)
+		cone.position = Vector3(x, 0.55, z - reach * 0.5)
+		cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(cone)
+
+
+## Paint flash and name-tag flash when this car is hit (ENV-07). Off with Reduced motion.
+func contact_flash() -> void:
+	if UiTheme.reduced_motion:
+		return
+	var f: Dictionary = Config.feedback.get("flash", {})
+	if _flash_mat == null:
+		_flash_mat = StandardMaterial3D.new()
+		_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_flash_mat.albedo_color = Color(1, 1, 1, 0.65)
+	_flash_mat.albedo_color.a = 0.65
+	for m in _body_meshes:
+		m.material_overlay = _flash_mat
+	_flash_left = float(f.get("paint_s", 0.25))
+	if _tag != null:
+		_tag.modulate = UiTheme.WARN
+		_tag.scale = Vector3.ONE * 1.4
+		_tag_left = float(f.get("tag_s", 0.5))
+	set_process(true)
+
+
 func _build_fx() -> void:
 	_flame = CPUParticles3D.new()
 	_flame.emitting = false
@@ -214,28 +363,6 @@ func _build_fx() -> void:
 	_flame.mesh = fm
 	add_child(_flame)
 
-	_sparks = CPUParticles3D.new()
-	_sparks.emitting = false
-	_sparks.one_shot = true
-	_sparks.explosiveness = 1.0
-	_sparks.local_coords = false
-	_sparks.lifetime = 0.4
-	_sparks.position = Vector3(0, 0.4, 0)
-	_sparks.direction = Vector3(0, 1, 0)
-	_sparks.spread = 70.0
-	_sparks.initial_velocity_min = 4.0
-	_sparks.initial_velocity_max = 8.0
-	_sparks.gravity = Vector3(0, -14.0, 0)
-	_sparks.scale_amount_min = 0.08
-	_sparks.scale_amount_max = 0.16
-	var bm := BoxMesh.new()
-	bm.size = Vector3.ONE
-	var smat := StandardMaterial3D.new()
-	smat.albedo_color = Color(1.0, 0.85, 0.4)
-	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bm.material = smat
-	_sparks.mesh = bm
-	add_child(_sparks)
 	_dust = _make_burst_emitter(Color(0.62, 0.5, 0.36, 0.55), 0.9, 0.9, 2.2, Vector3(0, 0.6, 0), 0.7, 1.5, true)
 	_gravel = _make_burst_emitter(Color(0.5, 0.45, 0.4, 1.0), 0.5, 3.0, 6.0, Vector3(0, -12.0, 0), 0.05, 0.1, false)
 	_apply_fx_caps()
@@ -276,6 +403,11 @@ func _make_burst_emitter(col: Color, life: float, v_min: float, v_max: float, gr
 	return e
 
 
+func _apply_blob() -> void:
+	var perf: Dictionary = Config.physics.get("perf", {})
+	_blob.visible = bool(perf.get("blob_shadow", true)) and not bool(perf.get("shadows", false))
+
+
 func _apply_fx_caps() -> void:
 	var perf: Dictionary = Config.physics.get("perf", {})
 	_flame_cap = int(perf.get("flame_max", 20))
@@ -289,11 +421,12 @@ func _apply_fx_caps() -> void:
 	if _flame:
 		_flame.amount = maxi(_flame_cap, 1)
 	if _sparks:
-		_sparks.amount = maxi(_spark_cap, 1)
+		_sparks.amount = maxi(_spark_cap if is_player else mini(_spark_cap, int(Config.feedback.get("sparks", {}).get("rival_amount", 8))), 1)
 
 
-## Drift sparks (wall kiss / road-edge kiss). Does nothing when the preset has no sparks (Low).
-func spark_burst() -> void:
+## Impact sparks (wall hit, car bump). Does nothing when the preset has no sparks (Low).
+func spark_burst(col: Color = Color(1.0, 0.48, 0.1)) -> void:
 	if _sparks and _spark_cap > 0:
+		(_sparks.mesh.material as StandardMaterial3D).albedo_color = col
 		_sparks.restart()
 		_sparks.emitting = true

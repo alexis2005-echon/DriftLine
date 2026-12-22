@@ -55,6 +55,7 @@ func apply_all() -> void:
 	var s := GameState.profile.settings
 	Engine.max_fps = int(s.fps_cap)
 	UiTheme.colorblind = bool(s.colorblind)
+	UiTheme.colorblind_type = str(s.get("colorblind_type", "deuteranopia"))
 	UiTheme.reduced_motion = bool(s.reduced_motion)
 	UiTheme.text_scale = Settings.text_scale(int(s.text_size), cfg())
 	UiTheme.get_theme().default_font_size = UiTheme.fs(30)
@@ -72,6 +73,11 @@ func apply_config() -> void:
 		perf[k] = float(q[k]) if k == "tree_density" else int(q[k])
 	perf["speed_lines"] = bool(q.speed_lines) and not bool(s.reduced_motion)
 	perf["shadows"] = bool(q.shadows)
+	perf["glow_mult"] = float(q.get("glow_mult", 1.0))   # ENV-01 / ENV-03 / ENV-02 quality flags
+	perf["prop_density"] = float(q.get("prop_density", 1.0))
+	perf["skid_persist_max"] = int(q.get("skid_persist_max", 0))
+	for k in ["fog_tint", "height_fog", "grade", "blob_shadow", "skid_persist", "haze"]:
+		perf[k] = bool(q.get(k, false))
 	p.get_or_add("camera", {})["far"] = float(q.camera_far)
 	if _base_autobrake.is_empty():
 		_base_autobrake = p.get("autobrake", {}).duplicate()

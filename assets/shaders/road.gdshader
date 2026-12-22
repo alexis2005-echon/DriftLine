@@ -1,0 +1,107 @@
+// ENV detail pass: asphalt / gravel for the road mesh. Vertex colour still carries the paint and surface colour; the road mesh
+// also writes UV = (role, lateral): role 0 road body, 1 paint (edge lines, centre dashes, crossings, bars), 2 tyre-wear lane,
+// 3 curb, 4 run-off, 5 neutral (rails, walls: no detail); lateral is -1..1 across the road. Two samples of
+// assets/textures/env/road_detail.png per pixel (fine scale, macro scale): R grain, G sealed cracks, B wear, A macro / patches.
+// The old world-space value noise stays underneath. Total detail stays within about +-15% of the base colour; the red / white
+// curbs and the paint keep their contrast. LOW quality uses road_lite.gdshader instead (the flat look, no texture reads).
+shader_type spatial;
+render_mode cull_disabled, depth_draw_opaque;
+
+uniform sampler2D detail : repeat_enable, filter_linear_mipmap;
+uniform float noise_scale : hint_range(0.005, 0.2) = 0.045;
+uniform float noise_amount : hint_range(0.0, 0.4) = 0.12;
+uniform float detail_strength : hint_range(0.0, 1.0) = 1.0;
+uniform float fine_scale : hint_range(0.02, 1.0) = 0.16;      // tiles per metre of the grain read
+uniform float macro_scale : hint_range(0.005, 0.2) = 0.035;   // tiles per metre of the cracks / wear / patch read
+uniform float gravel : hint_range(0.0, 1.0) = 0.0;            // 1 = gravel / dirt road
+uniform float damp : hint_range(0.0, 1.0) = 0.0;              // night maps: a damp sheen (rougher surface loses roughness)
+uniform vec3 ground_tint : source_color = vec3(0.36, 0.55, 0.30);   // ground colour the shoulder fades toward
+uniform vec3 asphalt_color : source_color = vec3(0.30, 0.31, 0.34); // what shows through chipped paint
+uniform float rut_pos = 0.18;                                  // lateral position (-1..1 units) of the two gravel ruts
+
+varying vec3 world_pos;
+varying vec2 road_uv;
+
+float hash21(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float value_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+			mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	road_uv = UV;
+}
+
+void fragment() {
+	float role = floor(road_uv.x + 0.5);
+	float lat = abs(road_uv.y);
+	float d = detail_strength * (role < 4.5 ? 1.0 : 0.0);
+	vec2 p = world_pos.xz;
+
+	float n = value_noise(p * noise_scale) * 0.65 + value_noise(p * noise_scale * 3.7) * 0.35;
+	vec3 lin = pow(COLOR.rgb, vec3(2.2));                   // vertex colours are authored as sRGB
+	vec3 asphalt = asphalt_color;                           // source_color uniforms arrive linear
+	vec3 ground = ground_tint;
+
+	vec4 f = texture(detail, p * mix(fine_scale, fine_scale * 2.6, gravel));
+	vec4 m = texture(detail, p * macro_scale);
+
+	float grain = f.r - 0.5;
+	float tone = 1.0;
+	float rough = 0.95;
+	float spec = 0.0;
+	vec3 col = lin;
+
+	if (role < 0.5) {                                        // --- road body
+		float cracks = m.g * (1.0 - gravel);
+		float patch = smoothstep(0.70, 0.76, m.a) * (1.0 - gravel);
+		tone += d * (grain * 0.20 + (m.a - 0.5) * 0.08);
+		tone *= 1.0 - d * 0.15 * patch;                      // repair patch: a little darker and flatter
+		tone *= 1.0 - d * 0.22 * cracks;                     // sealed cracks: thin dark lines
+		float sh = smoothstep(0.76, 1.0, lat);               // shoulder: darker and a touch of the ground colour
+		col = mix(col, col * 0.80, d * sh);
+		col = mix(col, ground * 0.55, d * sh * 0.22);
+		if (gravel > 0.5) {
+			float peb = smoothstep(0.78, 0.92, f.r) * 0.16 - smoothstep(0.22, 0.08, f.r) * 0.14;
+			tone += d * peb;
+			float rut = exp(-pow((lat - rut_pos) / 0.07, 2.0));        // two darker rut tracks along the road
+			tone *= 1.0 - d * 0.13 * rut;
+			float loose = smoothstep(0.84, 1.0, lat + (f.b - 0.5) * 0.35);   // looser edge breaking into the ground
+			col = mix(col, ground * 0.85, d * loose * 0.40);
+		}
+	} else if (role < 1.5) {                                 // --- paint
+		float chip = smoothstep(0.64, 0.90, m.b) * smoothstep(0.35, 0.65, f.r);
+		col = mix(col, asphalt, d * chip * 0.30);            // faint chipped edge showing the asphalt
+		tone += d * grain * 0.08;
+		tone *= 1.0 - d * 0.10 * smoothstep(0.45, 0.85, m.b); // fading along worn stretches
+		rough = 0.65;
+		spec = 0.18;
+	} else if (role < 2.5) {                                 // --- tyre-wear lane: darker, smoother
+		tone += d * (grain * 0.12 + (m.b - 0.5) * 0.06);
+		rough = 0.78;
+		spec = 0.10;
+	} else if (role < 3.5) {                                 // --- curb: contrast stays, grain only
+		tone += d * grain * 0.07;
+		rough = 0.80;
+		spec = 0.08;
+	} else if (role < 4.5) {                                 // --- run-off
+		tone += d * (grain * 0.16 + (m.a - 0.5) * 0.10);
+	}
+
+	rough = max(rough - damp * 0.32, 0.35);
+	spec = spec + damp * 0.38 * (role < 4.5 ? 1.0 : 0.0);
+	// tone is a perceptual (sRGB-space) change; on very dark asphalt (#1F2024) a pure multiply would vanish, so a small absolute
+	// part (0.12 per unit of tone) rides along. The result stays within about +-15% of the colour and a few levels of grey.
+	vec3 srgb = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));
+	srgb = srgb * tone + (tone - 1.0) * 0.12;
+	ALBEDO = pow(max(srgb, vec3(0.0)), vec3(2.2)) * (1.0 + (n - 0.5) * 2.0 * noise_amount);
+	ROUGHNESS = rough;
+	SPECULAR = spec;
+}

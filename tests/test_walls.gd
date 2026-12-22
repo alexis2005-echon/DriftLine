@@ -1,5 +1,5 @@
 extends GutTest
-## GDM-05 wall hit / wall kiss, GDM-02 throttle ramp, SYS-03 rule 8 respawn. Pure logic.
+## GDM-05 wall hit / graze slowdown, car-to-car collision, GDM-02 throttle ramp, SYS-03 rule 8 respawn. Pure logic.
 
 var _cfg: Dictionary
 
@@ -15,13 +15,38 @@ func test_wall_hit_loses_30_percent_speed() -> void:
 	assert_gt(r.vel.y, 0.0, "bounces away from the wall")
 
 
-func test_wall_kiss_needs_drift_and_shallow_angle() -> void:
+func test_graze_slides_along_the_wall_but_still_slows_the_car() -> void:
 	var shallow := Vector2(20, -3)   # sin angle ~0.15
-	assert_eq(Walls.resolve(shallow, Vector2(0, 1), true, _cfg).kind, "kiss")
-	assert_eq(Walls.resolve(shallow, Vector2(0, 1), false, _cfg).kind, "hit", "not drifting = hit")
-	assert_eq(Walls.resolve(Vector2(10, -20), Vector2(0, 1), true, _cfg).kind, "hit", "steep angle = hit")
-	var k := Walls.resolve(shallow, Vector2(0, 1), true, _cfg)
-	assert_almost_eq(k.vel.length(), 20.0 * 0.97, 0.3)
+	for drifting in [true, false]:
+		var g := Walls.resolve(shallow, Vector2(0, 1), drifting, _cfg)
+		assert_eq(g.kind, "hit", "no kiss any more: every contact is a hit")
+		assert_true(g.graze)
+		assert_almost_eq(g.vel.length(), shallow.length() * 0.85, 0.01, "graze loses 15% speed")
+		assert_almost_eq(g.vel.y, 0.0, 0.01, "slides along the wall")
+	var steep := Walls.resolve(Vector2(10, -20), Vector2(0, 1), true, _cfg)
+	assert_eq(steep.kind, "hit")
+	assert_false(steep.graze)
+
+
+func test_car_contact_pushes_cars_apart_and_ignores_far_cars() -> void:
+	var cc: Dictionary = _cfg.collision
+	assert_false(CarCollision.contact(Vector2.ZERO, 0.0, Vector2(20, 0), 0.0, cc).hit)
+	assert_false(CarCollision.contact(Vector2.ZERO, 0.0, Vector2(6, 0), 0.0, cc).hit, "side by side with a gap")
+	var c := CarCollision.contact(Vector2.ZERO, 0.0, Vector2(1.5, 0), 0.0, cc)
+	assert_true(c.hit)
+	assert_lt(c.normal.x, 0.0, "normal points from b towards a")
+	var bo := CarCollision.bounce(Vector2(10, 0), Vector2.ZERO, c.normal, c.depth, cc)
+	assert_false(bo.is_empty())
+	assert_lt(bo.impulse_a.x, 0.0, "the car that hits is pushed back")
+	assert_gt(bo.impulse_b.x, 0.0, "the car that is hit is pushed forward")
+	assert_true(CarCollision.bounce(Vector2(-10, 0), Vector2.ZERO, c.normal, c.depth, cc).is_empty(), "already moving apart")
+
+
+func test_nose_to_tail_contact_is_detected() -> void:
+	var cc: Dictionary = _cfg.collision
+	# heading 0 faces -z: car b is 3.5 m behind car a (z +3.5)
+	assert_true(CarCollision.contact(Vector2.ZERO, 0.0, Vector2(0, 3.5), 0.0, cc).hit)
+	assert_false(CarCollision.contact(Vector2.ZERO, 0.0, Vector2(0, 6.5), 0.0, cc).hit)
 
 
 func test_throttle_ramps_over_0_4_s() -> void:

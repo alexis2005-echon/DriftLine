@@ -1,0 +1,146 @@
+[
+ {
+  "piece": "Road_Straight_10m",
+  "end_position": [
+   0.0,
+   0.0,
+   10.0
+  ],
+  "end_yaw_deg": 0.0
+ },
+ {
+  "piece": "Road_Straight_20m",
+  "end_position": [
+   0.0,
+   0.0,
+   20.0
+  ],
+  "end_yaw_deg": 0.0
+ },
+ {
+  "piece": "Road_Curve_L15_R30",
+  "end_position": [
+   1.022,
+   0.0,
+   7.765
+  ],
+  "end_yaw_deg": 15.0
+ },
+ {
+  "piece": "Road_Curve_R15_R30",
+  "end_position": [
+   -1.022,
+   0.0,
+   7.765
+  ],
+  "end_yaw_deg": -15.0
+ },
+ {
+  "piece": "Road_Curve_L30_R30",
+  "end_position": [
+   4.019,
+   0.0,
+   15.0
+  ],
+  "end_yaw_deg": 30.0
+ },
+ {
+  "piece": "Road_Curve_R30_R30",
+  "end_position": [
+   -4.019,
+   0.0,
+   15.0
+  ],
+  "end_yaw_deg": -30.0
+ },
+ {
+  "piece": "Road_Curve_L45_R30",
+  "end_position": [
+   8.787,
+   0.0,
+   21.213
+  ],
+  "end_yaw_deg": 45.0
+ },
+ {
+  "piece": "Road_Curve_R45_R30",
+  "end_position": [
+   -8.787,
+   0.0,
+   21.213
+  ],
+  "end_yaw_deg": -45.0
+ },
+ {
+  "piece": "Road_Curve_L90_R30",
+  "end_position": [
+   30.0,
+   0.0,
+   30.0
+  ],
+  "end_yaw_deg": 90.0
+ },
+ {
+  "piece": "Road_Curve_R90_R30",
+  "end_position": [
+   -30.0,
+   0.0,
+   30.0
+  ],
+  "end_yaw_deg": -90.0
+ },
+ {
+  "piece": "Road_Hairpin_L_R10",
+  "end_position": [
+   20.0,
+   0.0,
+   0.0
+  ],
+  "end_yaw_deg": 180.0
+ },
+ {
+  "piece": "Road_Hairpin_R_R10",
+  "end_position": [
+   -20.0,
+   0.0,
+   0.0
+  ],
+  "end_yaw_deg": -180.0
+ },
+ {
+  "piece": "Road_SBend_30deg_R30",
+  "end_position": [
+   8.038,
+   0.0,
+   30.0
+  ],
+  "end_yaw_deg": 0.0
+ },
+ {
+  "piece": "Road_Crossroads_20m",
+  "end_position": [
+   0,
+   0,
+   10
+  ],
+  "end_yaw_deg": 0
+ },
+ {
+  "piece": "Road_Ramp_20m_1.5m",
+  "end_position": [
+   0.0,
+   1.5,
+   20.0
+  ],
+  "end_yaw_deg": 0.0
+ },
+ {
+  "piece": "Road_StartGrid_20m",
+  "end_position": [
+   0.0,
+   0.0,
+   20.0
+  ],
+  "end_yaw_deg": 0.0
+ }
+]

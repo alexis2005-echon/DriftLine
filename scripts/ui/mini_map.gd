@@ -7,7 +7,8 @@ extends Control
 
 var player: CarController
 var rivals: Array[CarController] = []
-var suspect_color := Color(1.0, 0.25, 0.2)
+var suspect_color := UiTheme.SUSPECT
+var pin_color := UiTheme.GOLD       # the player's pin: the map's accent colour (ENV-01 rule 6), set by bind()
 
 var _roads: Array[PackedVector2Array] = []
 var _scale := 1.0
@@ -21,6 +22,8 @@ func _init() -> void:
 func bind(track: Track, p_player: CarController, p_rivals: Array[CarController]) -> void:
 	player = p_player
 	rivals = p_rivals
+	if track.map_id != "":   # the pin wears the map's accent colour
+		pin_color = EnvPreset.get_preset(EnvPreset.load_config(), track.map_id, false).get("accent", UiTheme.GOLD)
 	_roads.clear()
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
@@ -86,9 +89,9 @@ func _to_local_pt(p: Vector2) -> Vector2:
 func _draw() -> void:
 	if _tex != null:
 		draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, size), _region)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.25), true)
+		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.SHADE_SOFT, true)
 	else:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.06, 0.72), true)
+		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.MAP_BG, true)
 	draw_rect(Rect2(Vector2.ZERO, size), UiTheme.CYAN.darkened(0.5), false, 2.0)
 	if not _prepared:
 		_prepare_lines()
@@ -103,4 +106,4 @@ func _draw() -> void:
 		var h := player.model.heading
 		var fwd := Vector2(sin(h), -cos(h))
 		var right := Vector2(cos(h), sin(h))
-		draw_colored_polygon(PackedVector2Array([c + fwd * 11.0, c - fwd * 7.0 + right * 6.0, c - fwd * 7.0 - right * 6.0]), UiTheme.GOLD)
+		draw_colored_polygon(PackedVector2Array([c + fwd * 11.0, c - fwd * 7.0 + right * 6.0, c - fwd * 7.0 - right * 6.0]), pin_color)

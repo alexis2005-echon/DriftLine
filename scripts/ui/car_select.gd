@@ -1,157 +1,98 @@
 class_name CarSelect
 extends CanvasLayer
-## Garage: scrollable roster by category and tier, locked cars greyed with level/price,
-## stat bars, 3D turntable preview, Buy (DD / Gold), Set Active, Test Drive (GDM-12, GDM-13, CAR-01/03).
+## Garage (UI mockup, screen 3): a large 3D preview with the tier badge, category, Turbo state, name and PR over it, five stat
+## bars (fixed 0-100 scale), paint swatches, filter chips and a sideways car strip (owned = check, price pill, or a lock with
+## the unlock level). The bottom button follows the state: DRIVE THIS CAR, SET ACTIVE, BUY n DD or UNLOCK AT LV n.
+## Signals: back, test_drive(car_id). Livery stripe and badge pickers live in Shop > Customize.
 
 signal back
 signal test_drive(car_id: int)
 
-const FILTERS := ["All", "Import", "Powerhouse", "Touring", "Electric"]
-const STATS := [["ACC", "acceleration"], ["TOP", "top_speed"], ["HDL", "handling"], ["GRIP", "grip"], ["BOOST", "boost"]]
+const STATS := [["Top speed", "top_speed"], ["Accel", "acceleration"], ["Grip", "grip"], ["Handling", "handling"], ["Boost", "boost"]]
+const CATEGORIES := ["All", "Import", "Powerhouse", "Touring", "Electric"]
 
-var _filter := "All"
 var _selected := 1
-var _list: VBoxContainer
-var _head: Label
+var _owned_only := false
+var _tier_filter := "All"
+var _cat_filter := "All"
+var _body: VBoxContainer
 var _title: Label
-var _status: Label
+var _sub: Label
+var _chips: HBoxContainer       # tier badge and category chip over the preview (UI-05)
+var _turbo_label: Label         # Turbo chip text, with the 'No Turbo - no boost' warning
+var _stats_box: VBoxContainer
+var _paint_row: HBoxContainer
+var _filters: HBoxContainer
+var _strip: HBoxContainer
+var _cta_box: VBoxContainer
 var _msg: Label
-var _bars: Array[ProgressBar] = []
-var _vals: Array[Label] = []
-var _buy_dd: Button
-var _buy_gold: Button
-var _set_active: Button
-var _drive: Button
 var _preview_root: Node3D
 var _model: Node3D
-var _filter_buttons: Array[Button] = []
 var _paint_cfg: Dictionary
-var _paint_row: HFlowContainer
-var _badge_btn: Button
 
 
 func _ready() -> void:
 	layer = 20
 	_selected = GameState.profile.active_car
-	var bg := ColorRect.new()
-	bg.color = Color(0.09, 0.11, 0.16)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var inset := SafeArea.insets(get_viewport())
-	var root := VBoxContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 24 + inset.x
-	root.offset_right = -24 - inset.z
-	root.offset_top = 20 + inset.y
-	root.offset_bottom = -20 - inset.w
-	root.add_theme_constant_override("separation", 10)
-	add_child(root)
-
-	_head = _label(root, 32)
-	var frow := HBoxContainer.new()
-	frow.add_theme_constant_override("separation", 6)
-	root.add_child(frow)
-	for f in FILTERS:
-		var b := Button.new()
-		b.text = f.to_upper()
-		b.toggle_mode = true
-		b.focus_mode = Control.FOCUS_NONE
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 70)
-		b.add_theme_font_size_override("font_size", UiTheme.fs(24))
-		b.pressed.connect(_on_filter.bind(f))
-		frow.add_child(b)
-		_filter_buttons.append(b)
-
-	_build_preview(root)
-
-	_title = _label(root, 40)
-	for s in STATS:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		root.add_child(row)
-		var l := Label.new()
-		l.text = s[0]
-		l.custom_minimum_size = Vector2(110, 0)
-		l.add_theme_font_size_override("font_size", UiTheme.fs(26))
-		row.add_child(l)
-		var pb := ProgressBar.new()
-		pb.max_value = 100.0
-		pb.show_percentage = false
-		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pb.custom_minimum_size = Vector2(0, 26)
-		row.add_child(pb)
-		_bars.append(pb)
-		var v := Label.new()
-		v.custom_minimum_size = Vector2(60, 0)
-		v.add_theme_font_size_override("font_size", UiTheme.fs(26))
-		row.add_child(v)
-		_vals.append(v)
 	_paint_cfg = JsonData.load_file("res://data/paint.json")
-	_paint_row = HFlowContainer.new()
-	_paint_row.add_theme_constant_override("h_separation", 6)
-	root.add_child(_paint_row)
-	_status = _label(root, 30)
-	_msg = _label(root, 28)
-	_msg.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
-
-	var arow := HBoxContainer.new()
-	arow.add_theme_constant_override("separation", 8)
-	root.add_child(arow)
-	_buy_dd = _action(arow, "BUY DD", func() -> void: _buy("dd"))
-	_buy_gold = _action(arow, "BUY GOLD", func() -> void: _buy("gold"))
-	_set_active = _action(arow, "SET ACTIVE", _on_set_active)
-	_drive = _action(arow, "TEST DRIVE", func() -> void: test_drive.emit(_selected))
-	_action(arow, "BACK", func() -> void: back.emit())
-
+	_body = UiWidgets.shell(self, "Garage", func() -> void: back.emit(), UiWidgets.wallet_pills())
+	_body.add_theme_constant_override("separation", 24)
+	_build_preview()
+	_stats_box = VBoxContainer.new()
+	_stats_box.add_theme_constant_override("separation", 8)
+	_body.add_child(_stats_box)
+	var paint_scroll := ScrollContainer.new()   # many swatches: the row scrolls sideways
+	paint_scroll.custom_minimum_size = Vector2(0, 124)
+	paint_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	paint_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_body.add_child(paint_scroll)
+	_paint_row = HBoxContainer.new()
+	_paint_row.add_theme_constant_override("separation", 16)
+	paint_scroll.add_child(_paint_row)
+	_filters = HBoxContainer.new()
+	_filters.add_theme_constant_override("separation", 16)
+	_body.add_child(_filters)
 	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scroll)
-	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 4)
-	scroll.add_child(_list)
-
-	UiTheme.setup(root)
+	scroll.custom_minimum_size = Vector2(0, 300)
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_body.add_child(scroll)
+	_strip = HBoxContainer.new()
+	_strip.add_theme_constant_override("separation", 20)
+	scroll.add_child(_strip)
+	_msg = UiWidgets.label("", 22, &"", UiTheme.NOTE)
+	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_child(_msg)
+	var sp := Control.new()
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.add_child(sp)
+	_cta_box = VBoxContainer.new()
+	_cta_box.add_theme_constant_override("separation", 28)
+	_body.add_child(_cta_box)
 	_rebuild()
 
 
-func _label(parent: Control, size: int) -> Label:
-	var l := Label.new()
-	l.add_theme_font_size_override("font_size", size)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	parent.add_child(l)
-	return l
-
-
-func _action(parent: Control, text: String, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.focus_mode = Control.FOCUS_NONE
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size = Vector2(0, 90)
-	b.add_theme_font_size_override("font_size", UiTheme.fs(24))
-	b.pressed.connect(cb)
-	parent.add_child(b)
-	return b
-
-
-func _build_preview(parent: Control) -> void:
+## The 3D preview with the overlays (tier badge, category, Turbo, name, PR).
+func _build_preview() -> void:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(0, 500)
+	holder.clip_contents = true
+	_body.add_child(holder)
 	var cont := SubViewportContainer.new()
 	cont.stretch = true
-	cont.custom_minimum_size = Vector2(0, 380)
-	parent.add_child(cont)
+	cont.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cont.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(cont)
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
-	vp.size = Vector2i(1032, 380)
+	vp.size = Vector2i(984, 500)
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	cont.add_child(vp)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.16, 0.19, 0.27)
+	env.background_color = UiTheme.PREVIEW_BG
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.8, 0.85, 0.95)
+	env.ambient_light_color = UiTheme.PREVIEW_AMBIENT
 	env.ambient_light_energy = 0.5
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -162,86 +103,254 @@ func _build_preview(parent: Control) -> void:
 	vp.add_child(sun)
 	var cam := Camera3D.new()
 	cam.fov = 38.0
-	cam.position = Vector3(0, 3.4, 7.2)
+	cam.position = Vector3(0, 3.4, 8.2)
 	vp.add_child(cam)
 	cam.look_at(Vector3(0, 0.7, 0), Vector3.UP)
 	_preview_root = Node3D.new()
 	vp.add_child(_preview_root)
+	# overlays
+	var top := HBoxContainer.new()
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left = 24
+	top.offset_right = -24
+	top.offset_top = 20
+	top.add_theme_constant_override("separation", 16)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(top)
+	_chips = HBoxContainer.new()
+	_chips.add_theme_constant_override("separation", 16)
+	_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(_chips)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(sp)
+	var turbo_chip := UiWidgets.chip("", UiTheme.CYAN_TEXT, UiTheme.INK, 32, "bolt")
+	_turbo_label = (turbo_chip.get_child(0).get_child(1) as Label)
+	top.add_child(turbo_chip)
+	var bottom := VBoxContainer.new()
+	bottom.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	bottom.offset_left = 24
+	bottom.offset_bottom = -16
+	bottom.offset_top = -150
+	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(bottom)
+	_title = UiWidgets.label("", 48, &"Hero")
+	bottom.add_child(_title)
+	_sub = UiWidgets.label("", 32, &"Bold", UiTheme.CYAN_TEXT)
+	bottom.add_child(_sub)
 
 
-func _process(dt: float) -> void:
-	if _preview_root:
-		_preview_root.rotation.y += dt * 0.7
-
-
-func _on_filter(f: String) -> void:
-	_filter = f
-	_rebuild()
+func _filtered() -> Array[CarStats]:
+	var out: Array[CarStats] = []
+	var p := GameState.profile
+	for c in Config.roster:
+		if _owned_only and not p.is_owned(c.id):
+			continue
+		if _tier_filter != "All" and c.tier != _tier_filter:
+			continue
+		if _cat_filter != "All" and c.category != _cat_filter:
+			continue
+		out.append(c)
+	return out
 
 
 func _rebuild() -> void:
-	for i in FILTERS.size():
-		_filter_buttons[i].set_pressed_no_signal(FILTERS[i] == _filter)
-	for ch in _list.get_children():
+	_build_filters()
+	for ch in _strip.get_children():
 		ch.queue_free()
 	var p := GameState.profile
-	var last_tier := ""
-	for c in Config.roster:
-		if _filter != "All" and c.category != _filter:
-			continue
-		if c.tier != last_tier:
-			last_tier = c.tier
-			var h := Label.new()
-			h.text = "TIER %s   (unlocks at level %d)" % [c.tier, Config.tier_unlock_level(c.tier)]
-			h.add_theme_font_size_override("font_size", UiTheme.fs(26))
-			h.add_theme_color_override("font_color", UiTheme.tier_color(c.tier))
-			_list.add_child(h)
-		var b := Button.new()
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 78)
-		b.add_theme_font_size_override("font_size", UiTheme.fs(26))
-		var locked := not p.is_owned(c.id) and p.level < c.unlock_level
-		var state := ""
-		if c.id == p.active_car:
-			state = "ACTIVE"
-		elif p.is_owned(c.id):
-			state = "OWNED"
-		elif locked:
-			state = "Lv %d  |  %s DD / %d Gold" % [c.unlock_level, _num(c.price_dd), c.price_gold]
-		else:
-			state = "%s DD / %d Gold" % [_num(c.price_dd), c.price_gold]
-		b.text = "  %02d  %s   %s   PR %d      %s" % [c.id, c.display_name.to_upper(), c.category, c.performance_rating, state]
-		b.modulate = Color(0.5, 0.5, 0.55) if locked else UiTheme.tier_color(c.tier).lightened(0.45)
-		b.pressed.connect(_select.bind(c.id))
-		_list.add_child(b)
+	for c in _filtered():
+		_strip.add_child(_car_card(c, p))
 	_select(_selected)
-	UiTheme.finalize(_list)
+	UiTheme.finalize(_strip)
+
+
+func _build_filters() -> void:
+	for ch in _filters.get_children():
+		ch.queue_free()
+	var all_on := not _owned_only and _tier_filter == "All" and _cat_filter == "All"
+	_filters.add_child(UiWidgets.chip_button("All", all_on, func() -> void:
+		_owned_only = false
+		_tier_filter = "All"
+		_cat_filter = "All"
+		_rebuild()))
+	_filters.add_child(UiWidgets.chip_button("Owned", _owned_only, func() -> void:
+		_owned_only = not _owned_only
+		_rebuild()))
+	_filters.add_child(UiWidgets.chip_button(("Tier: %s" % _tier_filter) if _tier_filter != "All" else "Tier ▾", _tier_filter != "All", func() -> void:
+		var order: Array = ["All"] + Config.tiers.get("order", ["F"])
+		_tier_filter = order[(order.find(_tier_filter) + 1) % order.size()]
+		_rebuild()))
+	_filters.add_child(UiWidgets.chip_button(_cat_filter if _cat_filter != "All" else "Category ▾", _cat_filter != "All", func() -> void:
+		_cat_filter = CATEGORIES[(CATEGORIES.find(_cat_filter) + 1) % CATEGORIES.size()]
+		_rebuild()))
+
+
+## One car in the strip: tier badge, the car (tinted by its category), name or price, a check when owned, a lock when gated.
+func _car_card(c: CarStats, p: Profile) -> Control:
+	var owned := p.is_owned(c.id)
+	var locked := not owned and p.level < c.unlock_level
+	var b := Button.new()
+	b.name = "Car_%d" % c.id
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(240, 270)
+	b.pressed.connect(func() -> void: _select(c.id))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTheme.PANEL_LIGHT if c.id == _selected else UiTheme.PANEL
+	sb.border_color = UiTheme.ORANGE if c.id == _selected else UiTheme.LINE
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(UiTheme.RADIUS)
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		b.add_theme_stylebox_override(st, sb)
+	var badge := UiWidgets.tier_badge(c.tier, 64)
+	badge.position = Vector2(12, 12)
+	b.add_child(badge)
+	var car := TextureRect.new()
+	car.texture = UiTheme.car_top()
+	car.custom_minimum_size = Vector2(90, 160)
+	car.size = Vector2(90, 160)
+	car.position = Vector2(75, 44)
+	car.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	car.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	car.pivot_offset = car.size * 0.5
+	car.rotation = deg_to_rad(-30.0)
+	car.modulate = UiTheme.category_color(c.category)
+	car.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(car)
+	var bottom := HBoxContainer.new()
+	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_top = -64
+	bottom.offset_bottom = -10
+	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
+	bottom.add_theme_constant_override("separation", 8)
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(bottom)
+	if owned or locked:
+		if owned:
+			var ck := TextureRect.new()
+			ck.texture = UiTheme.icon("check")
+			ck.custom_minimum_size = Vector2(32, 32)
+			ck.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ck.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ck.modulate = UiTheme.GREEN_TEXT
+			ck.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ck.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bottom.add_child(ck)
+		bottom.add_child(UiWidgets.label(c.display_name, 22, &"Bold"))
+	else:
+		bottom.add_child(UiWidgets.pill(_num(c.price_dd), "dd", 56, 22))
+	if locked:
+		UiWidgets.lock_overlay(b, "Lv %d" % c.unlock_level)
+	return b
 
 
 func _select(id: int) -> void:
 	_selected = id
 	var c := Config.car(id)
 	var p := GameState.profile
-	_head.text = "GARAGE     Lv %d   %s DD   %d Gold" % [p.level, _num(p.wallet.dd), p.wallet.gold]
-	_title.text = "%s    %s %s    PR %d" % [c.display_name.to_upper(), c.tier, c.category.to_upper(), c.performance_rating]
-	_title.add_theme_color_override("font_color", UiTheme.tier_color(c.tier))
-	var vals := [c.acceleration, c.top_speed, c.handling, c.grip, c.boost]
-	for i in 5:
-		_bars[i].value = vals[i]
-		_vals[i].text = str(int(vals[i]))
 	var owned := p.is_owned(id)
-	if id == p.active_car:
-		_status.text = "ACTIVE CAR"
-	elif owned:
-		_status.text = "OWNED"
+	_title.text = c.display_name
+	_title.add_theme_font_size_override("font_size", UiTheme.fs(48 if c.display_name.length() > 12 else 96))
+	var state := "Active" if id == p.active_car else ("Owned" if owned else ("Lv %d needed" % c.unlock_level if p.level < c.unlock_level else "For sale"))
+	_sub.text = "PR %d  ·  %s" % [c.performance_rating, state]
+	for ch in _chips.get_children():
+		ch.queue_free()
+	_chips.add_child(UiWidgets.tier_badge(c.tier, 88))
+	_chips.add_child(UiWidgets.chip(c.category, UiTheme.category_color(c.category), UiTheme.INK, 32))
+	var eff := GameState.effective_car(id) if owned else c
+	var turbo: int = eff.turbo_tier
+	if turbo > 0:
+		var tid := str(Config.parts.tiers[clampi(turbo - 1, 0, Config.parts.tiers.size() - 1)])
+		_turbo_label.text = "Turbo: %s" % str(Config.parts.tier_info[tid].name)
+		_turbo_label.add_theme_color_override("font_color", UiTheme.CYAN_TEXT)
 	else:
-		_status.text = "Level %d needed for Drift Dollars   |   %s DD  or  %d Gold (Gold skips the level)" % [c.unlock_level, _num(c.price_dd), c.price_gold]
-	_buy_dd.disabled = owned
-	_buy_gold.disabled = owned
-	_set_active.disabled = not owned or id == p.active_car
+		_turbo_label.text = "No Turbo - no boost"
+		_turbo_label.add_theme_color_override("font_color", UiTheme.WARN_TEXT)
+	for ch in _stats_box.get_children():
+		ch.queue_free()
+	for s in STATS:
+		_stats_box.add_child(UiWidgets.stat_row(s[0], float(c.get(s[1])), UiTheme.ORANGE if s[0] == "Grip" else null))
 	_build_paint_row(id)
+	_build_cta(c, p)
+	for card in _strip.get_children():   # the selection edge follows
+		var sb := (card as Button).get_theme_stylebox("normal") as StyleBoxFlat
+		var is_sel := card.name == "Car_%d" % id
+		sb.bg_color = UiTheme.PANEL_LIGHT if is_sel else UiTheme.PANEL
+		sb.border_color = UiTheme.ORANGE if is_sel else UiTheme.LINE
 	_show_model(id)
+	UiTheme.finalize(_body)
+
+
+## The bottom button follows the state; a secondary Gold purchase shows when the car is for sale.
+func _build_cta(c: CarStats, p: Profile) -> void:
+	for ch in _cta_box.get_children():
+		ch.queue_free()
+	var id := c.id
+	if p.is_owned(id):
+		if id == p.active_car:
+			var drive := UiWidgets.button("DRIVE THIS CAR", "primary", UiTheme.BTN_PRIMARY, 48)
+			drive.pressed.connect(func() -> void: test_drive.emit(id))
+			_cta_box.add_child(drive)
+		else:
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 24)
+			var td := UiWidgets.button("TEST DRIVE", "secondary", UiTheme.BTN_PRIMARY, 32)
+			td.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			td.pressed.connect(func() -> void: test_drive.emit(id))
+			row.add_child(td)
+			var sa := UiWidgets.button("SET ACTIVE", "primary", UiTheme.BTN_PRIMARY, 48)
+			sa.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sa.size_flags_stretch_ratio = 1.4
+			sa.pressed.connect(_on_set_active)
+			row.add_child(sa)
+			_cta_box.add_child(row)
+		return
+	var locked := p.level < c.unlock_level
+	var buy := UiWidgets.button(("UNLOCK AT LV %d" % c.unlock_level) if locked else ("BUY  %s DD" % _num(c.price_dd)), "primary", UiTheme.BTN_PRIMARY, 48)
+	buy.name = "BuyDD"
+	buy.disabled = locked
+	buy.pressed.connect(func() -> void: _buy("dd"))
+	_cta_box.add_child(buy)
+	var gold := UiWidgets.button("OR BUY  %d GOLD%s" % [c.price_gold, "  (skips the level)" if locked else ""], "gold", UiTheme.BTN_SECONDARY, 32)
+	gold.name = "BuyGold"
+	gold.pressed.connect(func() -> void: _buy("gold"))
+	_cta_box.add_child(gold)
+
+
+## Paint swatches (colours and owned liveries): 112 px circles, the selected one has a white ring. Owned cars only.
+func _build_paint_row(id: int) -> void:
+	for ch in _paint_row.get_children():
+		ch.queue_free()
+	var c := Config.car(id)
+	_paint_row.get_parent().visible = GameState.profile.is_owned(id) and not c.special
+	if not _paint_row.get_parent().visible:
+		return
+	_paint_row.add_child(UiWidgets.label("Paint", 32, &"Muted"))
+	var cur := str(GameState.profile.paint.get(str(id), {}).get("color", "stock"))
+	for s in Paint.swatches(GameState.profile, _paint_cfg):
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(112, 112)
+		b.tooltip_text = s.name
+		var on: bool = s.id == cur
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color.html(s.color) if s.color != "" else UiTheme.SWATCH_NONE
+		sb.set_corner_radius_all(56)
+		sb.set_border_width_all(6)
+		sb.border_color = UiTheme.TEXT if on else UiTheme.INK
+		for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			b.add_theme_stylebox_override(st, sb)
+		if s.color == "":
+			b.text = "A"
+			b.add_theme_font_size_override("font_size", UiTheme.fs(32))
+		b.pressed.connect(func() -> void:
+			if Paint.set_color(GameState.profile, id, s.id, _paint_cfg):
+				GameState.save()
+				_build_paint_row(id)
+				_show_model(id))
+		_paint_row.add_child(b)
 
 
 func _show_model(id: int) -> void:
@@ -252,63 +361,13 @@ func _show_model(id: int) -> void:
 	var col: Variant = Paint.color_for(GameState.profile, id, _paint_cfg) if owned else null
 	var badge := Paint.badge_for(GameState.profile, id, _paint_cfg, c.display_name) if owned else c.display_name
 	var st: Variant = Paint.stripe_for(GameState.profile, id, _paint_cfg) if owned else null
-	_model = CarModels.instance_for(id, Config.car_models, badge, col, true, {}, st if st is Color else Color(0, 0, 0, 0))
+	_model = CarModels.instance_for(id, Config.car_models, badge, col, true, {}, st if st is Color else Color.TRANSPARENT)
 	_preview_root.add_child(_model)
 
 
-## Paint swatches (colours and owned liveries) and the badge button, for owned cars only.
-func _build_paint_row(id: int) -> void:
-	for ch in _paint_row.get_children():
-		ch.queue_free()
-	var c := Config.car(id)
-	_paint_row.visible = GameState.profile.is_owned(id) and not c.special
-	if not _paint_row.visible:
-		return
-	var cur := str(GameState.profile.paint.get(str(id), {}).get("color", "stock"))
-	for s in Paint.swatches(GameState.profile, _paint_cfg):
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(72, 72)
-		b.tooltip_text = s.name
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color.html(s.color) if s.color != "" else Color(0.3, 0.32, 0.38)
-		sb.set_corner_radius_all(10)
-		sb.set_border_width_all(6 if s.id == cur else 2)
-		sb.border_color = Color.WHITE if s.id == cur else Color(0, 0, 0, 0.5)
-		for st in ["normal", "hover", "pressed", "focus"]:
-			b.add_theme_stylebox_override(st, sb)
-		if s.color == "":
-			b.text = "A"
-			b.add_theme_font_size_override("font_size", UiTheme.fs(26))
-		b.pressed.connect(func() -> void:
-			if Paint.set_color(GameState.profile, id, s.id, _paint_cfg):
-				GameState.save()
-				_build_paint_row(id)
-				_show_model(id))
-		_paint_row.add_child(b)
-	_badge_btn = Button.new()
-	_badge_btn.focus_mode = Control.FOCUS_NONE
-	_badge_btn.custom_minimum_size = Vector2(300, 72)
-	_badge_btn.text = "BADGE: " + Paint.badge_for(GameState.profile, id, _paint_cfg, "CAR NAME")
-	_badge_btn.add_theme_font_size_override("font_size", UiTheme.fs(24))
-	_badge_btn.pressed.connect(func() -> void:
-		Paint.cycle_badge(GameState.profile, id, _paint_cfg)
-		GameState.save()
-		_build_paint_row(id)
-		_show_model(id))
-	_paint_row.add_child(_badge_btn)
-	var stripe_btn := Button.new()
-	stripe_btn.focus_mode = Control.FOCUS_NONE
-	stripe_btn.custom_minimum_size = Vector2(300, 72)
-	var sd: Dictionary = _paint_cfg.stripes[clampi(int(GameState.profile.paint.get(str(id), {}).get("stripe", 0)), 0, _paint_cfg.stripes.size() - 1)]
-	stripe_btn.text = "STRIPE: " + str(sd.name).to_upper()
-	stripe_btn.add_theme_font_size_override("font_size", UiTheme.fs(24))
-	stripe_btn.pressed.connect(func() -> void:
-		Paint.cycle_stripe(GameState.profile, id, _paint_cfg)
-		GameState.save()
-		_build_paint_row(id)
-		_show_model(id))
-	_paint_row.add_child(stripe_btn)
+func _process(dt: float) -> void:
+	if _preview_root:
+		_preview_root.rotation.y += dt * CarTurntable.spin_rate(UiTheme.reduced_motion, 0.7)   # still with Reduced motion
 
 
 func _buy(cur: String) -> void:
