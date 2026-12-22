@@ -10,6 +10,9 @@ signal back
 const SLOT_ICONS := {"engine": "gear", "drivetrain": "car", "suspension": "flag", "tires": "star", "turbo": "bolt"}
 const SLOT_TINTS := {"engine": "gold", "drivetrain": "cyan", "suspension": "violet", "tires": "green", "turbo": "cyan"}
 
+const TAB_IDS := ["upgrades", "roulette", "customize"]
+
+var start_tab := ""     # optional: one of TAB_IDS, set before add_child (UI-14)
 var _tab := "upgrades"
 var _car_id := 1
 var _msg: Label
@@ -32,8 +35,10 @@ func _ready() -> void:
 	_paint_cfg = JsonData.load_file("res://data/paint.json")
 	var col := UiWidgets.shell(self, "Shop", func() -> void: back.emit(), UiWidgets.wallet_pills())
 	col.add_theme_constant_override("separation", 24)
-	_tabs = UiWidgets.segmented(["Upgrades", "Roulette", "Customize"], 0, func(i: int) -> void:
-		_tab = ["upgrades", "roulette", "customize"][i]
+	if TAB_IDS.has(start_tab):
+		_tab = start_tab
+	_tabs = UiWidgets.segmented(["Upgrades", "Roulette", "Customize"], TAB_IDS.find(_tab), func(i: int) -> void:
+		_tab = TAB_IDS[i]
 		_msg.text = ""
 		_result.clear()
 		_render())

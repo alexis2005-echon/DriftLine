@@ -57,3 +57,33 @@ static func events_badge(p: Profile, quests_cfg: Dictionary) -> int:
 ## Which side a room slides in from: 1 = from the right (its tab is to the right), -1 = from the left.
 static func slide_side(from: String, to: String) -> int:
 	return 1 if ROOMS.find(to) >= ROOMS.find(from) else -1
+
+
+## "owned", "buy" (level reached, not owned) or "locked".
+static func car_state(p: Profile, car: CarStats) -> String:
+	if p.is_owned(car.id):
+		return "owned"
+	return "locked" if p.level < car.unlock_level else "buy"
+
+
+static func owned_count(cars: Array, p: Profile) -> int:
+	var n := 0
+	for c: CarStats in cars:
+		if p.is_owned(c.id):
+			n += 1
+	return n
+
+
+## The Garage room's list: the cars the filters keep, owned first, then buyable, then locked; then by tier and number.
+static func roster_view(cars: Array, p: Profile, tier_order: Array, owned_only: bool, category: String, tier: String) -> Array:
+	const RANK := {"owned": 0, "buy": 1, "locked": 2}
+	var out: Array = []
+	for c: CarStats in cars:
+		if (owned_only and not p.is_owned(c.id)) or (category != "All" and c.category != category) or (tier != "All" and c.tier != tier):
+			continue
+		out.append(c)
+	out.sort_custom(func(a: CarStats, b: CarStats) -> bool:
+		var ka := [RANK[car_state(p, a)], tier_order.find(a.tier), a.id]
+		var kb := [RANK[car_state(p, b)], tier_order.find(b.tier), b.id]
+		return ka < kb)
+	return out

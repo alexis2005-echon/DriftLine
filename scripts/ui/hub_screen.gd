@@ -7,11 +7,14 @@ extends CanvasLayer
 signal open(target: String, args: Dictionary)
 
 const TABS: Array[String] = ["shop", "garage", "race", "events"]
-const FALLBACK := {"shop": "shop", "garage": "garage", "events": "quests"}   # until a room exists, its tab opens this
+const ROOMS_BUILT: Array[String] = ["race", "garage"]
+const FALLBACK := {"shop": "shop", "events": "quests"}   # until a room exists, its tab opens this
 const PAD := 40
 const BAR_TOP := 24
 const RING := 112
 const SLIDE_S := 0.18
+
+static var _scrolls := {}   # room -> scroll position, for this session
 
 var room := "race"
 var _root: Control
@@ -55,19 +58,40 @@ func bottom_h() -> float:
 
 func show_room(id: String, animate: bool = true) -> void:
 	var from := room
-	room = id if id == "race" else "race"
+	_save_scroll()
+	room = id if ROOMS_BUILT.has(id) else "race"
 	if _room_node:
 		_holder.remove_child(_room_node)
 		_room_node.queue_free()
 	_bg.set_room(room)
-	var r := RoomRace.new()
-	_room_node = r
-	_holder.add_child(r)
-	r.setup(self)
+	if room == "garage":
+		var g := RoomGarage.new()
+		g.pending_scroll = int(_scrolls.get(room, 0))
+		_room_node = g
+		_holder.add_child(g)
+		g.setup(self)
+	else:
+		var r := RoomRace.new()
+		_room_node = r
+		_holder.add_child(r)
+		r.setup(self)
 	_dock.setup(TABS, room, badges(), _insets.w)
 	UiTheme.finalize(_root)
 	if animate and from != room:
 		_slide(from, room)
+
+
+func _exit_tree() -> void:
+	_save_scroll()
+
+
+func _save_scroll() -> void:
+	if _room_node == null:
+		return
+	var s: Variant = _room_node.get("scroll")
+	if s is ScrollContainer:
+		var pending := int(_room_node.get("pending_scroll"))
+		_scrolls[room] = pending if pending > 0 else (s as ScrollContainer).scroll_vertical
 
 
 func badges() -> Dictionary:
@@ -77,7 +101,7 @@ func badges() -> Dictionary:
 func _on_tab(id: String) -> void:
 	if id == room:
 		return
-	if id == "race":
+	if ROOMS_BUILT.has(id):
 		show_room(id)
 	else:
 		open.emit(str(FALLBACK[id]), {})

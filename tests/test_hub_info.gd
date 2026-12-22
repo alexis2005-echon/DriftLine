@@ -43,6 +43,35 @@ func test_a_room_slides_in_from_the_side_of_its_tab() -> void:
 	assert_eq(HubInfo.slide_side("race", "shop"), -1)
 
 
+func test_the_roster_lists_owned_then_buyable_then_locked_by_tier() -> void:
+	var p := Profile.new()
+	p.level = 5
+	var cars := [_car(1, "D", 9), _car(2, "D", 1), _car(3, "F", 1), _car(4, "F", 9)]
+	p.owned.clear()
+	p.owned.append(2)
+	var ids: Array = HubInfo.roster_view(cars, p, ["F", "D"], false, "All", "All").map(func(c: CarStats) -> int: return c.id)
+	assert_eq(ids, [2, 3, 4, 1])
+	assert_eq(HubInfo.car_state(p, cars[1]), "owned")
+	assert_eq(HubInfo.car_state(p, cars[2]), "buy")
+	assert_eq(HubInfo.car_state(p, cars[3]), "locked")
+	assert_eq(HubInfo.roster_view(cars, p, ["F", "D"], true, "All", "All").size(), 1, "owned only")
+	assert_eq(HubInfo.roster_view(cars, p, ["F", "D"], false, "Electric", "All").size(), 0, "category filter")
+	assert_eq(HubInfo.owned_count(cars, p), 1)
+
+
+func test_the_whole_roster_is_listed() -> void:
+	var all := HubInfo.roster_view(Config.roster, GameState.profile, Config.tiers.order, false, "All", "All")
+	assert_eq(all.size(), Config.roster.size())
+
+
+func _car(id: int, tier: String, unlock: int) -> CarStats:
+	var c := CarStats.new()
+	c.id = id
+	c.tier = tier
+	c.unlock_level = unlock
+	return c
+
+
 func _save_without_last_event() -> Dictionary:
 	var d := GameState.profile.to_dict().duplicate(true)
 	d.erase("last_event")

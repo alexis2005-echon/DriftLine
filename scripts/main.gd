@@ -105,7 +105,7 @@ func _notification(what: int) -> void:
 			if _director:
 				_director.toggle_pause()
 		"garage_drive":
-			_go(_show_garage)
+			_go(_show_garage.bind(_car))
 		"events":
 			if _events == null or not _events.step_back():
 				_back_to_hub()
@@ -152,10 +152,10 @@ func _on_hub_open(target: String, args: Dictionary) -> void:
 	match target:
 		"events":
 			_go(_show_events.bind(args))
-		"garage":
-			_go(_show_garage)
+		"car":
+			_go(_show_garage.bind(int(args.get("car", -1))))
 		"shop":
-			_go(_show_shop)
+			_go(_show_shop.bind(str(args.get("tab", ""))))
 		"quests":
 			_go(_show_quests)
 		"settings":
@@ -186,21 +186,23 @@ func _on_event_chosen(id: String, spec: String, tier: String) -> void:
 	_go(_start.bind(id, -1, {"track": spec, "tier": tier}))
 
 
-func _show_garage() -> void:
+func _show_garage(car_id: int = -1) -> void:
 	AudioManager.music_for("garage")
 	_clear()
 	_screen = "garage"
 	_garage = CarSelect.new()
+	_garage.start_car = car_id
 	add_child(_garage)
 	_garage.back.connect(_back_to_hub)
 	_garage.test_drive.connect(func(id: int) -> void: _go(func() -> void: _start("testdrive", id)))
 
 
-func _show_shop() -> void:
+func _show_shop(tab: String = "") -> void:
 	AudioManager.music_for("shop")
 	_clear()
 	_screen = "shop"
 	_shop = ShopScreen.new()
+	_shop.start_tab = tab
 	add_child(_shop)
 	_shop.back.connect(_back_to_hub)
 
@@ -242,7 +244,7 @@ func _start(mode_id: String, car_id: int, event: Dictionary = {}) -> void:
 
 func _after_drive() -> void:
 	if _mode == "testdrive":
-		_go(_show_garage)
+		_go(_show_garage.bind(_car))
 	elif _mode == "quest":
 		_go(_show_quests)
 	elif _mode == "tutorial":

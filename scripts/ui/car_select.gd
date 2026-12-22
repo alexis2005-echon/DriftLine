@@ -8,6 +8,8 @@ extends CanvasLayer
 signal back
 signal test_drive(car_id: int)
 
+var start_car := -1     # optional: the car to show first, set before add_child (UI-14)
+
 const STATS := [["Top speed", "top_speed"], ["Accel", "acceleration"], ["Grip", "grip"], ["Handling", "handling"], ["Boost", "boost"]]
 const CATEGORIES := ["All", "Import", "Powerhouse", "Touring", "Electric"]
 
@@ -33,7 +35,7 @@ var _paint_cfg: Dictionary
 
 func _ready() -> void:
 	layer = 20
-	_selected = GameState.profile.active_car
+	_selected = start_car if start_car > 0 else GameState.profile.active_car
 	_paint_cfg = JsonData.load_file("res://data/paint.json")
 	_body = UiWidgets.shell(self, "Garage", func() -> void: back.emit(), UiWidgets.wallet_pills())
 	_body.add_theme_constant_override("separation", 24)

@@ -117,7 +117,7 @@ func _car_row(hub: HubScreen, car_id: int) -> Control:
 	change.name = "Change"
 	change.custom_minimum_size.x = 150
 	change.size_flags_vertical = Control.SIZE_SHRINK_END
-	change.pressed.connect(func() -> void: hub.open.emit("garage", {}))
+	change.pressed.connect(func() -> void: hub.open.emit("car", {}))
 	row.add_child(change)
 	return row
 
