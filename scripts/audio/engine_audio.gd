@@ -1,7 +1,7 @@
 extends Node
 class_name EngineAudio
 ## Layered engine sound for DriftLine.
-## Add as a child of the car, set `category` and `engine_level`, then each frame set `rpm` (and optionally `throttle`).
+## AudioManager owns one (player car only): set_engine(), then start(), and each tick set `rpm` and `throttle`.
 ## Files: res://assets/audio/engines/<category>/<level>/{idle,low,mid,high}.ogg  (+ _shared/decel_pops_N.ogg)
 
 const LAYERS := ["idle", "low", "mid", "high"]
@@ -27,6 +27,10 @@ const LAYER_RPM := {
 @export var base_volume_db := -4.0
 @export var bus := &"SFX"
 @export var rpm_smoothing := 12.0
+@export var pop_cooldown_s := 2.5   # the auto-brake lifts the throttle at every corner
+
+var running := false
+var _pop_cd := 0.0
 
 var rpm := 900.0
 var throttle := 1.0
@@ -45,6 +49,32 @@ func _ready() -> void:
 	_pops.bus = bus
 	add_child(_pops)
 	_load_layers()
+	set_process(false)
+
+## Silent until start().
+func start() -> void:
+	running = true
+	_rpm_smooth = rpm
+	_was_on_throttle = true
+	_pop_cd = 0.0
+	for p in _players:
+		p.stream_paused = false
+		p.volume_db = -80.0
+		p.play()
+	set_process(true)
+
+func stop() -> void:
+	running = false
+	for p in _players:
+		p.stop()
+	_pops.stop()
+	set_process(false)
+
+func set_paused(paused: bool) -> void:
+	for p in _players:
+		p.stream_paused = paused
+	_pops.stream_paused = paused
+	set_process(running and not paused)
 
 func _load_layers() -> void:
 	var lvl: String = LEVELS[engine_level]
@@ -57,7 +87,8 @@ func _load_layers() -> void:
 		s.loop = true
 		_players[i].stream = s
 		_players[i].volume_db = -80.0
-		_players[i].play()
+		if running:
+			_players[i].play()
 
 ## Call when the car's engine level changes (garage upgrade).
 func set_engine(cat: String, level: int) -> void:
@@ -75,7 +106,9 @@ func _process(delta: float) -> void:
 		p.volume_db = base_volume_db + load_db + (linear_to_db(w[i]) if w[i] > 0.001 else -80.0)
 	# exhaust crackle on lift-off at high rpm, Sport level and above, combustion engines only
 	var on := throttle > 0.3
-	if _was_on_throttle and not on and engine_level >= 2 and category != "electric" and _rpm_smooth > float(lr[2]) * 0.8:
+	_pop_cd = maxf(_pop_cd - delta, 0.0)
+	if _was_on_throttle and not on and _pop_cd <= 0.0 and engine_level >= 2 and category != "electric" and _rpm_smooth > float(lr[2]) * 0.8:
+		_pop_cd = pop_cooldown_s
 		var s := load("res://assets/audio/engines/_shared/decel_pops_%d.ogg" % (randi() % 3 + 1)) as AudioStream
 		if s != null:
 			_pops.stream = s

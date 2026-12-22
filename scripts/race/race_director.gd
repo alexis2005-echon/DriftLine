@@ -770,7 +770,7 @@ func _finish_tutorial() -> void:
 
 func _setup_feedback() -> void:
 	AudioManager.race_music()
-	AudioManager.engine_start(Config.car(player.car_id).category)
+	AudioManager.engine_start(player.car_id)
 	_skid = SkidMarks.new()
 	add_child(_skid)
 	_skid.set_cap(SkidMarks.cap_for(Config.physics.get("perf", {})))

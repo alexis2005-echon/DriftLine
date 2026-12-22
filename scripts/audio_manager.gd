@@ -1,10 +1,10 @@
 extends Node
 ## Autoload "AudioManager" (SYS-05): buses (Master, Music, SFX, UI), pooled one-shots, looped and crossfaded music,
-## engine loop (pitch from speed + load) and tyre screech (volume from slip angle).
+## layered engine sound (EngineAudio, virtual gears from speed) and tyre screech (volume from slip angle).
 ## Every sound is a FILE looked up by name in assets/audio (ogg, mp3, then wav): drop final audio in under the same name.
 
 const DIR := "res://assets/audio/"
-const LOOPS := ["engine_loop", "skid_loop", "music_menu", "music_race", "music_garage", "music_shop", "music_quests"]
+const LOOPS := ["skid_loop", "music_menu", "music_race", "music_garage", "music_shop", "music_quests"]
 const POOL := 8
 
 var _cache := {}
@@ -15,9 +15,9 @@ var _music_old: AudioStreamPlayer  # the track fading out
 var _music_mode := ""             # "menu" or "race"
 var _music_counts := {}           # mode -> tracks started, so each list alternates
 var _fade: Tween
-var _engine: AudioStreamPlayer
+var _engine: EngineAudio      # player car only
+var _gear := 0
 var _skid: AudioStreamPlayer
-var _category := "Import"
 var _race_paused := false
 
 
@@ -36,8 +36,10 @@ func _ready() -> void:
 		_pool.append(p)
 	_music = _music_player()
 	_music_old = _music_player()
-	_engine = AudioStreamPlayer.new()
-	_engine.bus = "SFX"
+	_engine = EngineAudio.new()
+	var e: Dictionary = Config.feedback.audio.engine
+	_engine.base_volume_db = float(e.layers_db)
+	_engine.pop_cooldown_s = float(e.pop_cooldown_s)
 	add_child(_engine)
 	_skid = AudioStreamPlayer.new()
 	_skid.bus = "SFX"
@@ -147,16 +149,20 @@ func _play_music(mode: String) -> void:
 
 # --- race loops ------------------------------------------------------------------------
 
-func engine_start(category: String) -> void:
-	_category = category
+## The engine folder comes from the car's category, the level from its installed "engine" part.
+func engine_start(car_id: int) -> void:
+	var c := Config.car(car_id)
 	_race_paused = false
-	for pair in [[_engine, "engine_loop"], [_skid, "skid_loop"]]:
-		var p: AudioStreamPlayer = pair[0]
-		var s := load_sound(pair[1])
-		if s:
-			p.stream = s
-			p.volume_db = -80.0
-			p.play()
+	_gear = 0
+	_engine.set_engine(AudioMap.engine_folder(c.category, c.key),
+		AudioMap.engine_level(GameState.profile.installed.get(str(car_id), {}), c.special))
+	_engine.rpm = float(EngineAudio.LAYER_RPM[_engine.category][0])
+	_engine.start()
+	var s := load_sound("skid_loop")
+	if s:
+		_skid.stream = s
+		_skid.volume_db = -80.0
+		_skid.play()
 
 
 func engine_stop() -> void:
@@ -166,21 +172,22 @@ func engine_stop() -> void:
 
 func set_race_paused(paused: bool) -> void:
 	_race_paused = paused
+	_engine.set_paused(paused)
 	if paused:
-		_engine.volume_db = -80.0
 		_skid.volume_db = -80.0
 
 
 ## Called every physics tick by the race director with the player's car.
 func drive_update(car: CarController) -> void:
-	if _race_paused or not _engine.playing:
+	if _race_paused or not _engine.running:
 		return
 	var m := car.model
 	var a: Dictionary = Config.feedback.audio
 	var frac := m.speed() / maxf(m.top_speed * 1.12, 1.0)
-	var throttle := 0.15 if car.sim.braking else 1.0
-	_engine.pitch_scale = AudioMap.engine_pitch(frac, throttle, _category, a)
-	_engine.volume_db = AudioMap.engine_volume_db(throttle, a)
+	var r := AudioMap.engine_rpm(frac, _gear, _engine.category, a.engine)
+	_gear = r.gear
+	_engine.rpm = r.rpm
+	_engine.throttle = 0.15 if car.sim.braking else 1.0
 	_skid.volume_db = AudioMap.skid_volume_db(m.slip_deg(), a) if m.speed() > 3.0 else -80.0
 	_skid.pitch_scale = AudioMap.skid_pitch(m.slip_deg(), a)
 

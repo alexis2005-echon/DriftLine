@@ -7,6 +7,11 @@
       "load_pitch": 0.15,
       "vol_idle_db": -16.0,
       "vol_full_db": -7.0,
+      "layers_db": 2.0,
+      "gears": 5,
+      "gear_hysteresis": 0.02,
+      "shift_rpm_frac": 0.45,
+      "pop_cooldown_s": 2.5,
       "category_pitch": {
         "Import": 1.15,
         "Powerhouse": 0.8,
