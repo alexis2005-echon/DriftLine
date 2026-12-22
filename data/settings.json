@@ -11,6 +11,7 @@
     "autobrake": "full",
     "autobrake_assist": 0.0,
     "touch_guide": true,
+    "steer_control": "floating",
     "ghost_car": true,
     "camera_shake": true,
     "reduced_motion": false,
@@ -48,6 +49,10 @@
     ]
   },
   "choices": {
+    "steer_control": [
+      "floating",
+      "fixed"
+    ],
     "quality": [
       "low",
       "medium",

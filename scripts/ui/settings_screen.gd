@@ -38,6 +38,7 @@ func _build() -> void:
 	_segment_row("HUD side", "Move pause and map to the left", ["Right", "Left"], 1 if bool(Prefs.get_s("left_handed")) else 0, func(i: int) -> void: Prefs.set_s("left_handed", i == 1))
 	_toggle("Camera shake", "", "camera_shake")
 	_section("CONTROLS")
+	_segment_row("Steering control", "", ["Floating", "Fixed"], 1 if str(Prefs.get_s("steer_control")) == "fixed" else 0, func(i: int) -> void: Prefs.set_s("steer_control", "fixed" if i == 1 else "floating"))
 	_slider("Steering", "steer_sensitivity", 0.6, 1.6, 0.05, 100.0)
 	_toggle("Touch circle and steer dot", "", "touch_guide")
 	_toggle("Ghost car of your best lap", "", "ghost_car")

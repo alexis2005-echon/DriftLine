@@ -13,6 +13,7 @@ var mode_id := "circuit"
 var cfg: Dictionary = {}
 var track: Track
 var swipe: SwipeInput
+var _guide: TouchGuide
 var cam: CameraRig
 var player: CarController
 var rivals: Array[CarController] = []
@@ -114,6 +115,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	swipe = SwipeInput.new()
 	add_child(swipe)
 	swipe.cfg = Config.physics.get("steering", {})
+	swipe.ring = Config.feedback.get("steering_ring", {})
 
 	player = CarController.new()
 	player.police = _pursuit
@@ -167,10 +169,10 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	var guide_layer := CanvasLayer.new()
 	guide_layer.layer = 5
 	add_child(guide_layer)
-	var guide := TouchGuide.new()
-	guide.swipe = swipe
-	guide.visible = bool(Prefs.get_s("touch_guide"))
-	guide_layer.add_child(guide)
+	_guide = TouchGuide.new()
+	_guide.swipe = swipe
+	guide_layer.add_child(_guide)
+	_apply_steer_control()
 	hud.pause_pressed.connect(toggle_pause)
 	hud.apply_handedness(bool(Prefs.get_s("left_handed")))
 	Prefs.changed.connect(_on_pref_changed)
@@ -722,7 +724,24 @@ func toggle_pause() -> void:
 			_resume())
 
 
+## Floating or fixed steering (GDM-03). A change drops any held finger. The fixed ring shows even with the guide off.
+func _apply_steer_control() -> void:
+	var fixed := str(Prefs.get_s("steer_control")) == "fixed"
+	if swipe.fixed != fixed:
+		swipe.reset()
+		swipe.fixed = fixed
+	_guide.visible = fixed or bool(Prefs.get_s("touch_guide"))
+	_guide.queue_redraw()
+	if fixed:
+		var view := swipe.get_viewport().get_visible_rect().size
+		var r := swipe.ring_radius()
+		hud.set_steer_control(true, view.y - swipe.ring_centre().y + r, r)
+	else:
+		hud.set_steer_control(false)
+
+
 func _resume() -> void:
+	_apply_steer_control()   # a mode changed in the pause menu applies now
 	AudioManager.set_race_paused(false)
 	get_tree().paused = false
 	if _pause_menu:
@@ -737,6 +756,9 @@ func _on_pref_changed(key: String) -> void:
 			hud.apply_handedness(bool(Prefs.get_s("left_handed")))
 		"dev_overlay":
 			overlay.visible = bool(Prefs.get_s("dev_overlay"))
+		"steer_control", "touch_guide":
+			if not get_tree().paused:
+				_apply_steer_control()
 		_:
 			apply_config()
 			_apply_world()

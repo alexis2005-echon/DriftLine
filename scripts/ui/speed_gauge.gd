@@ -18,6 +18,7 @@ var has_turbo := false
 var boost := 0.0                          # 0..1 meter
 var boost_active := false
 var slowed_left := 0.0                    # seconds of the red SLOWED tag still to show
+var tag_beside := 0.0                     # > 0: the tag starts this far right of centre (the fixed ring is above)
 
 
 ## Fraction 0..1 of the speed arc that is filled.
@@ -75,7 +76,8 @@ func _draw() -> void:
 		var tag := "SLOWED"
 		var tsz := UiTheme.fs(48)
 		var tw := head.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tsz).x
-		var box := Rect2(Vector2(c.x - (tw + 120.0) * 0.5, 0.0), Vector2(tw + 120.0, 76.0))
+		var left := c.x + tag_beside if tag_beside > 0.0 else c.x - (tw + 120.0) * 0.5
+		var box := Rect2(Vector2(left, 0.0), Vector2(tw + 120.0, 76.0))
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = UiTheme.INK
 		sb.border_color = UiTheme.WARN

@@ -127,6 +127,11 @@
     "levelup_flash_s": 0.5,
     "speed_lines": 14
   },
+  "steering_ring": {
+    "scale": 0.4,
+    "fixed_bottom_px": 460,
+    "grab_scale": 1.75
+  },
   "camera_shake_max_m": 0.6,
   "popups": {
     "great_pts": 300,

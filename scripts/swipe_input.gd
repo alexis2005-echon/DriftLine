@@ -2,6 +2,7 @@ class_name SwipeInput
 extends Node
 ## GDM-03 swipe-only steering. First finger steers by horizontal offset from touch-down;
 ## a second finger touching down fires Boost (GDM-06). Mouse is emulated as touch in the editor.
+## With `fixed`, the offset is measured from the ring centre and only a touch near the ring takes hold.
 ## Desktop debug: A/D or arrows steer, Space fires boost.
 
 var steer := 0.0
@@ -11,6 +12,8 @@ var touch_origin := Vector2.ZERO
 var touch_pos := Vector2.ZERO
 var touching := false
 var enabled := true
+var fixed := false      # setting steer_control == "fixed"
+var ring: Dictionary = {}   # data/feedback.json -> steering_ring
 
 var _finger := -1
 var _release_from := 0.0
@@ -23,6 +26,15 @@ func reset() -> void:
 	_finger = -1
 	touching = false
 	_boost_req = false
+
+
+func ring_radius() -> float:
+	return SwipeSteer.ring_radius(get_viewport().get_visible_rect().size.x, float(cfg.get("full_lock", 0.28)), float(ring.get("scale", 0.4)))
+
+
+## Where the fixed ring sits on this screen.
+func ring_centre() -> Vector2:
+	return SwipeSteer.ring_centre(get_viewport().get_visible_rect().size, SafeArea.insets(get_viewport()).w, float(ring.get("fixed_bottom_px", 460.0)))
 
 
 func consume_boost() -> bool:
@@ -40,6 +52,8 @@ func _input(event: InputEvent) -> void:
 			if _blocked(t.position):
 				return
 			if _finger == -1:
+				if fixed and not SwipeSteer.grabs(t.position, ring_centre(), ring_radius(), float(ring.get("grab_scale", 1.75))):
+					return
 				_finger = t.index
 				touch_origin = t.position
 				touch_pos = t.position
@@ -81,7 +95,7 @@ func poll(dt: float) -> float:
 	if _finger != -1:
 		var width := maxf(get_viewport().get_visible_rect().size.x, 1.0)
 		steer = SwipeSteer.steer_from_offset(
-			(touch_pos.x - touch_origin.x) / width,
+			(touch_pos.x - (ring_centre().x if fixed else touch_origin.x)) / width,
 			float(cfg.get("dead_zone", 0.04)), float(cfg.get("full_lock", 0.28)),
 			float(cfg.get("curve_exp", 1.35)), float(cfg.get("sensitivity", 1.0)))
 		_release_from = steer

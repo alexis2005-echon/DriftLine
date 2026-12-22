@@ -25,6 +25,7 @@ var _banner_icon: TextureRect
 var _banner_text: Label
 var _banner_sub: Label
 var _swipe_hint: Control
+var _swipe_text: Label
 var _hint_left := 8.0
 var _pop_icons: Array[TextureRect] = []
 var _info: Label
@@ -217,7 +218,8 @@ func _ready() -> void:
 	_swipe_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_swipe_hint.modulate.a = 0.6
 	_swipe_hint.add_child(_outlined(UiWidgets.label("◀", 48, &"Heading")))
-	_swipe_hint.add_child(_outlined(UiWidgets.label("swipe to steer", 32, &"Bold")))
+	_swipe_text = UiWidgets.label("swipe to steer", 32, &"Bold")
+	_swipe_hint.add_child(_outlined(_swipe_text))
 	_swipe_hint.add_child(_outlined(UiWidgets.label("▶", 48, &"Heading")))
 	_root.add_child(_swipe_hint)
 	apply_handedness(left_handed)
@@ -355,6 +357,15 @@ func apply_handedness(left: bool) -> void:
 		for ch in c.get_children():
 			if ch is Control and (ch as Control).size_flags_horizontal in [Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_END]:
 				(ch as Control).size_flags_horizontal = Control.SIZE_SHRINK_END if (c == _right) != left else Control.SIZE_SHRINK_BEGIN
+
+
+## The steer hint: its usual place for the floating control, above the ring for the fixed one. ring_top and ring_r are
+## px above the bottom of the screen and the ring radius (fixed only).
+func set_steer_control(fixed: bool, ring_top: float = 0.0, ring_r: float = 0.0) -> void:
+	_swipe_text.text = "slide to steer" if fixed else "swipe to steer"
+	_swipe_hint.offset_bottom = -(ring_top + 16.0) if fixed else -560.0
+	_swipe_hint.offset_top = _swipe_hint.offset_bottom - 60.0
+	_gauge.tag_beside = ring_r + 16.0 if fixed else 0.0
 
 
 ## Wire the HUD to the player car, the track (mini-map) and the other cars.
