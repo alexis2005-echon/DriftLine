@@ -32,6 +32,10 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
 	tris += 1
 
 
+func tri(a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
+	_tri(a, b, c, col)
+
+
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
 	_tri(a, b, c, col)
 	_tri(a, c, d, col)
@@ -90,12 +94,14 @@ static func prop_material(glow: float, family: int = 0) -> ShaderMaterial:
 
 
 ## Finished mesh. AO: vertices near the ground darken by up to ao_strength (baked, no light needed at run time).
-func commit(ao_strength: float = 0.35) -> ArrayMesh:
+func commit(ao_strength: float = 0.35, flat: bool = false) -> ArrayMesh:
 	var top := 0.001
 	for v in _v:
 		top = maxf(top, v.y)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if flat:
+		st.set_smooth_group(-1)   # hard edges, as modelled (GLB kits)
 	for i in _v.size():
 		var k := clampf(_v[i].y / top, 0.0, 1.0)
 		var c := _c[i]

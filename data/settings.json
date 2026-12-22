@@ -93,6 +93,7 @@
       "skid_persist": false,
       "skid_persist_max": 0,
       "prop_density": 0.4,
+      "grass_density": 0.0,
       "haze": false
     },
     "medium": {
@@ -115,6 +116,7 @@
       "skid_persist": false,
       "skid_persist_max": 0,
       "prop_density": 0.7,
+      "grass_density": 0.6,
       "haze": true
     },
     "high": {
@@ -137,6 +139,7 @@
       "skid_persist": true,
       "skid_persist_max": 1500,
       "prop_density": 1.0,
+      "grass_density": 1.0,
       "haze": true
     }
   },

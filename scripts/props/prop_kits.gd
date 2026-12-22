@@ -1,7 +1,7 @@
 class_name PropKits
 extends RefCounted
 ## ENV-03: the prop kit library. Kits are data (data/prop_kits.json): a list of box / cylinder / pyramid parts with
-## colours. build() turns one into a low-poly ArrayMesh with baked vertex colour and ambient occlusion (MeshBuilder).
+## colours, or names a `source` GLB to bake instead. build() turns one into a low-poly ArrayMesh with baked vertex colour and ambient occlusion (MeshBuilder).
 ## tools/gen_props.gd bakes every kit to assets/props/<id>.res; mesh() uses the baked file when it exists and
 ## builds at run time otherwise. Rules per kit: under tri_cap triangles, one material, pivot on the ground, faces +Z.
 
@@ -30,6 +30,9 @@ static func tri_cap() -> int:
 static func build(kit_id: String) -> Dictionary:
 	var kit: Dictionary = definitions().kits[kit_id]
 	var mb := MeshBuilder.new()
+	if kit.has("source"):
+		_add_glb(mb, str(kit.source))
+		return {"mesh": mb.commit(float(kit.get("ao", 0.25)), true), "tris": mb.tris}
 	for p: Array in kit.parts:
 		match str(p[0]):
 			"box":
@@ -39,6 +42,52 @@ static func build(kit_id: String) -> Dictionary:
 			"pyr":
 				mb.pyramid(Vector3(p[1], p[2], p[3]), float(p[4]), float(p[5]), float(p[6]), Color.html(str(p[7])))
 	return {"mesh": mb.commit(0.35), "tris": mb.tris}
+
+
+## Adds a GLB's visible triangles with the material colours as vertex colours (emissive materials get alpha 0.25, so
+## they glow at night like the part kits), lowest point on y = 0. Collision nodes are dropped. A mesh under a physics
+## body ("-rigid") is only used when the GLB has no other visible mesh (Cone).
+static func _add_glb(mb: MeshBuilder, path: String) -> void:
+	var scene := (load(path) as PackedScene).instantiate() as Node3D
+	var visual: Array[MeshInstance3D] = []
+	var rigid: Array[MeshInstance3D] = []
+	for node: Node in scene.find_children("*", "MeshInstance3D", true, false):
+		var under_body := false
+		var p := node.get_parent()
+		while p != null and p != scene:
+			under_body = under_body or p is CollisionObject3D
+			p = p.get_parent()
+		if under_body:
+			rigid.append(node)
+		else:
+			visual.append(node)
+	var verts := PackedVector3Array()
+	var colors := PackedColorArray()
+	var low := INF
+	for mi: MeshInstance3D in (rigid if visual.is_empty() else visual):
+		var xf := mi.transform
+		var p := mi.get_parent() as Node3D
+		while p != null and p != scene:
+			xf = p.transform * xf
+			p = p.get_parent() as Node3D
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(s) as BaseMaterial3D
+			if mat.resource_name == "Collision":
+				continue
+			var col := mat.albedo_color
+			col.a = 0.25 if mat.emission_enabled else 1.0
+			var arr := mi.mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			for i in idx:
+				var at := xf * v[i]
+				low = minf(low, at.y)
+				verts.append(at)
+				colors.append(col)
+	scene.free()
+	var drop := Vector3(0, low, 0)
+	for i in range(0, verts.size(), 3):
+		mb.tri(verts[i] - drop, verts[i + 1] - drop, verts[i + 2] - drop, colors[i])
 
 
 ## The mesh to render: the baked .res when present, else built now. Cached.
@@ -70,7 +119,15 @@ static func proxy(kit_id: String) -> Dictionary:
 		var aabb := mesh(kit_id).get_aabb()
 		var col := Color(0.5, 0.5, 0.5)
 		var best := 0.0
-		for p: Array in definitions().kits[kit_id].parts:
+		var parts: Array = definitions().kits[kit_id].get("parts", [])
+		if parts.is_empty():   # GLB kits: the average vertex colour
+			var cols: PackedColorArray = mesh(kit_id).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+			var sum := Vector3.ZERO
+			for c in cols:
+				sum += Vector3(c.r, c.g, c.b)
+			sum /= maxi(cols.size(), 1)
+			col = Color(sum.x, sum.y, sum.z)
+		for p: Array in parts:
 			var vol := 0.0
 			match str(p[0]):
 				"box":

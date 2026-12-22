@@ -13,8 +13,8 @@ func on_setup() -> void:
 	for f in params.zone_fracs:
 		var s0 := float(f) * m.length
 		_zones.append(Vector2(s0, s0 + float(params.zone_len_m)))
-		d.add_marker(m.pos_at_s(s0), Color(1.0, 0.6, 0.1), 9.0)
-		d.add_marker(m.pos_at_s(s0 + float(params.zone_len_m)), Color(1.0, 0.2, 0.2), 9.0)
+		d.add_gate(s0, "drift_gate_entry")
+		d.add_gate(s0 + float(params.zone_len_m), "drift_gate_exit")
 
 
 func on_tick(_dt: float) -> void:

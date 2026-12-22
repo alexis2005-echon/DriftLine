@@ -647,20 +647,26 @@ func add_marker(pos: Vector2, color: Color, radius: float) -> MeshInstance3D:
 	return mi
 
 
+## Drift zone gate across the road at s on the main road (entry or exit). Visual only: the trigger is the s interval.
+func add_gate(s: float, kit: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = PropKits.mesh(kit)
+	mi.material_override = MeshBuilder.prop_material(1.0)
+	var pos := track.main.pos_at_s(s)
+	mi.position = Vector3(pos.x, track.height_at(pos), pos.y)
+	mi.rotation.y = -track.main.heading_at_s(s)
+	mi.scale.x = track.road_width / 14.0   # modelled for the 14 m road
+	add_child(mi)
+	return mi
+
+
 ## Small orange traffic cone (low-poly).
 func add_cone(pos: Vector2) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.05
-	cyl.bottom_radius = 0.5
-	cyl.height = 1.1
-	cyl.radial_segments = 6
-	cyl.rings = 1
-	mi.mesh = cyl
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1.0, 0.45, 0.05)
-	mi.material_override = m
-	mi.position = Vector3(pos.x, track.height_at(pos) + 0.55, pos.y)
+	mi.mesh = PropKits.mesh("cone")
+	mi.material_override = MeshBuilder.prop_material(0.0)
+	mi.scale = Vector3.ONE * (1.1 / mi.mesh.get_aabb().size.y)   # 1.1 m tall, as before
+	mi.position = Vector3(pos.x, track.height_at(pos), pos.y)
 	add_child(mi)
 	return mi
 

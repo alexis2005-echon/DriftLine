@@ -7,6 +7,11 @@ extends RefCounted
 
 const CHUNK_CELLS := 32
 const MM_CELL := 256.0
+const LOD_CHUNK := 128.0          # trees and houses: chunk size and the distance where the cheap far mesh takes over
+const LOD_NEAR_M := 150.0
+const GRASS_CHUNK := 48.0
+const GRASS_CULL_M := 70.0
+const HOUSE_MAX_STRETCH := 1.25   # footprint versus House_Suburban proportions
 
 var _track: Track
 var _terrain: TerrainMap
@@ -14,7 +19,7 @@ var _def: Dictionary
 var _far := 500.0
 var _step := 1
 var _tree_density := 1.0
-var _stats := {"terrain_tris": 0, "water_tris": 0, "building_tris": 0, "tree_tris": 0, "tree_count": 0, "building_count": 0, "chunks": 0, "prop_count": 0, "prop_tris": 0, "prop_kits": 0, "prop_multimeshes": 0, "landmark_count": 0, "landmark_tris": 0, "landmarks": [], "life": {}}
+var _stats := {"terrain_tris": 0, "water_tris": 0, "building_tris": 0, "tree_tris": 0, "tree_count": 0, "building_count": 0, "chunks": 0, "prop_count": 0, "prop_tris": 0, "prop_kits": 0, "prop_multimeshes": 0, "landmark_count": 0, "landmark_tris": 0, "landmarks": [], "life": {}, "tree_far_tris": 0, "house_count": 0, "grass_count": 0, "grass_tris": 0}
 var _blocked := PackedByteArray()
 var _placed: Array[Dictionary] = []
 var _landmarks: Array[Dictionary] = []
@@ -43,6 +48,7 @@ func _run(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
 	_build_landmarks()
 	_build_life()
 	_build_brake_markers()
+	_build_grass()
 	return _stats
 
 
@@ -299,7 +305,9 @@ func is_blocked(x: float, z: float) -> bool:
 
 # --- chunked MultiMesh helper --------------------------------------------------------------
 
-func _add_multimesh(mesh: Mesh, groups: Dictionary, mat: Material) -> void:
+## range_m: visibility range [begin, end] in m (default 0 to the far plane). chunk_m > 0 gives the chunk a fixed box,
+## so a near and a far MultiMesh of the same chunk switch at exactly the same distance.
+func _add_multimesh(mesh: Mesh, groups: Dictionary, mat: Material, range_m: Vector2 = Vector2(0.0, -1.0), chunk_m: float = 0.0, shadows: bool = true) -> void:
 	for key in groups:
 		var items: Array = groups[key]
 		var mm := MultiMesh.new()
@@ -313,8 +321,18 @@ func _add_multimesh(mesh: Mesh, groups: Dictionary, mat: Material) -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = mat
-		mmi.visibility_range_end = _far
+		mmi.visibility_range_begin = range_m.x
+		mmi.visibility_range_end = _far if range_m.y < 0.0 else range_m.y
+		if chunk_m > 0.0:
+			var y: float = (items[0].t as Transform3D).origin.y
+			mmi.custom_aabb = AABB(Vector3(key.x * chunk_m, y - 20.0, key.y * chunk_m), Vector3(chunk_m, 40.0, chunk_m))
+		if not shadows:
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_track.add_child(mmi)
+
+
+static func _chunk(x: float, z: float, size: float) -> Vector2i:
+	return Vector2i(floori(x / size), floori(z / size))
 
 
 static func _key(x: float, z: float) -> Vector2i:
@@ -378,6 +396,14 @@ func _build_buildings() -> void:
 	var m := MapPack.mpp(_def)
 	var walls := {}
 	var roofs := {}
+	var far_walls := {}   # stand-ins for the houses beyond LOD_NEAR_M
+	var far_roofs := {}
+	var houses := {}
+	var house: Mesh = PropKits.mesh("house_suburban") if str(_def.id) == "suburban" else null
+	var roads: PropPlacer = null
+	if house != null:
+		roads = PropPlacer.new()
+		roads.setup(_track, JsonData.load_file("res://data/props.json"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(_def.id))
 	for b: Array in blds:
@@ -399,19 +425,59 @@ func _build_buildings() -> void:
 		else:
 			var hgt := 3.2
 			var col := Color.from_hsv(rng.randf_range(0.02, 0.14), rng.randf_range(0.1, 0.35), rng.randf_range(0.8, 0.95))
-			walls.get_or_add(key, []).append({"t": Transform3D(Basis.from_scale(Vector3(w, hgt, d)), Vector3(cx, y0 + hgt * 0.5, cz)), "c": col})
+			var roof_col := Color(0.52, 0.22, 0.16).lerp(Color(0.3, 0.3, 0.34), rng.randf() * 0.5)
+			var is_house := false
+			if house != null:
+				var size := house.get_aabb().size
+				var turned := w < d   # the model's long side is its width
+				var sx := maxf(w, d) / size.x
+				var sz := minf(w, d) / size.z
+				is_house = maxf(sx, sz) / minf(sx, sz) <= HOUSE_MAX_STRETCH
+				if is_house:
+					var yaw := PI * 0.5 if turned else 0.0   # the door (+Z) goes to the side nearer the road
+					var front := Vector2(sin(yaw), cos(yaw)) * 15.0
+					if roads.road_distance(Vector2(cx, cz) - front) < roads.road_distance(Vector2(cx, cz) + front):
+						yaw += PI
+					var hb := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(sx, 1.0, sz))
+					var mid := house.get_aabb().get_center()
+					var at := Vector3(cx, y0, cz) - hb * Vector3(mid.x, 0.0, mid.z)
+					houses.get_or_add(_chunk(cx, cz, LOD_CHUNK), []).append({"t": Transform3D(hb, at), "c": Color.WHITE})
+					col = Color.html("#f6f2e8")
+					roof_col = Color.html("#d48976")
+					_stats.house_count += 1
+					_stats.building_tris += PropKits.tris("house_suburban")
+			var wall_groups := far_walls if is_house else walls
+			var roof_groups := far_roofs if is_house else roofs
+			var lod_key := _chunk(cx, cz, LOD_CHUNK) if is_house else key
+			wall_groups.get_or_add(lod_key, []).append({"t": Transform3D(Basis.from_scale(Vector3(w, hgt, d)), Vector3(cx, y0 + hgt * 0.5, cz)), "c": col})
 			var basis := Basis.from_scale(Vector3(w * 1.15, 2.2, d * 1.15))
 			if w < d:
 				basis = Basis(Vector3.UP, PI * 0.5) * Basis.from_scale(Vector3(d * 1.15, 2.2, w * 1.15))
-			roofs.get_or_add(key, []).append({"t": Transform3D(basis, Vector3(cx, y0 + hgt, cz)), "c": Color(0.52, 0.22, 0.16).lerp(Color(0.3, 0.3, 0.34), rng.randf() * 0.5)})
-			_stats.building_tris += 12 + 8
+			roof_groups.get_or_add(lod_key, []).append({"t": Transform3D(basis, Vector3(cx, y0 + hgt, cz)), "c": roof_col})
+			if not is_house:
+				_stats.building_tris += 12 + 8
 		_stats.building_count += 1
 	var mat := _flat_material()
 	_add_multimesh(_box_mesh(), walls, _building_material())
 	_add_multimesh(_roof_mesh(), roofs, mat)
+	if not houses.is_empty():
+		var env := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
+		_add_multimesh(house, houses, EnvMaterials.prop(EnvPreset.lamp_glow(env)), Vector2(0.0, LOD_NEAR_M), LOD_CHUNK)
+		_add_multimesh(_box_mesh(), far_walls, _building_material(), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
+		_add_multimesh(_roof_mesh(), far_roofs, mat, Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
 
 
 # --- trees -----------------------------------------------------------------------------------
+
+## The modelled tree (near). _tree_mesh below is its cheap far mesh.
+func _tree_kit(biome: String) -> String:
+	match biome:
+		"palm":
+			return "tree_palm"
+		"street", "suburb":
+			return "tree_oak"
+	return "tree_pine_snow" if str(_def.id) == "mountain_pass" else "tree_pine"
+
 
 func _tree_mesh(biome: String) -> ArrayMesh:
 	var st := SurfaceTool.new()
@@ -482,12 +548,16 @@ func _build_trees() -> void:
 				continue
 			var s := rng.randf_range(0.8, 1.5)
 			var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(s, s * rng.randf_range(0.9, 1.3), s))
-			groups.get_or_add(_key(x, z), []).append({"t": Transform3D(basis, Vector3(x, h - 0.1, z)), "c": Color.WHITE.lerp(Color(0.8, 0.9, 0.7), rng.randf())})
+			groups.get_or_add(_chunk(x, z, LOD_CHUNK), []).append({"t": Transform3D(basis, Vector3(x, h - 0.1, z)), "c": Color.WHITE.lerp(Color(0.8, 0.9, 0.7), rng.randf())})
 			count += 1
-	var mesh := _tree_mesh(str(tr.get("biome", "pine")))
-	_add_multimesh(mesh, groups, _flat_material())
+	var biome := str(tr.get("biome", "pine"))
+	var near := PropKits.mesh(_tree_kit(biome))
+	var far := _tree_mesh(biome)
+	_add_multimesh(near, groups, _flat_material(), Vector2(0.0, LOD_NEAR_M), LOD_CHUNK)
+	_add_multimesh(far, groups, _flat_material(), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
 	_stats.tree_count = count
-	_stats.tree_tris = count * (mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	_stats.tree_tris = count * PropKits.tris(_tree_kit(biome))
+	_stats.tree_far_tris = count * (far.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
 
 
 # --- AI brake markers (posts beside the road, before tight corners) ------------------------------
@@ -509,6 +579,43 @@ func _build_brake_markers() -> void:
 		var p2 := main.pos_at_s(s) - right * (hw + 1.4)
 		items.append({"t": Transform3D(Basis.from_scale(Vector3(0.5, 1.6, 0.5)), Vector3(p2.x, _terrain.height_at(p2.x, p2.y) + 0.8, p2.y)), "c": Color(1.0, 0.25, 0.2)})
 	_add_multimesh(mesh, {Vector2i(0, 0): items}, _flat_material())
+
+
+# --- grass and ferns ----------------------------------------------------------------------------
+
+## Sparse tufts just off the road edge (not the city), short draw distance, none on Low (perf.grass_density 0).
+func _build_grass() -> void:
+	var density := float(_physics().get("perf", {}).get("grass_density", 1.0))
+	if density <= 0.0 or str(_def.id) == "city":
+		return
+	var kits := ["grass_tuft"]
+	if str(_def.id) in ["mountain_pass", "suburban"]:
+		kits.append("fern_leaves")
+	var roads := PropPlacer.new()
+	roads.setup(_track, JsonData.load_file("res://data/props.json"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(_def.id)) + 41
+	var hw := _track.road_width * 0.5
+	var groups := {}   # kit -> chunk -> instances
+	for path: PathSamples in _track.roads:
+		var s := 0.0
+		while s < path.length:
+			var i := path.index_at_s(s)
+			var t := path.tangents[i]
+			var side := 1.0 if rng.randf() < 0.5 else -1.0
+			var p: Vector2 = path.points[i] + Vector2(-t.y, t.x) * side * (hw + rng.randf_range(1.2, 6.0))
+			s += rng.randf_range(4.0, 9.0) / density
+			if not _terrain.in_bounds(p.x, p.y) or _terrain.is_water(p.x, p.y) or _terrain.is_cliff(p.x, p.y) or _terrain.is_building(p.x, p.y):
+				continue
+			if roads.road_distance(p, hw + 2.0) < hw + 1.0:   # another road of the map runs here
+				continue
+			var kit: String = kits[rng.randi() % kits.size()]
+			var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * rng.randf_range(0.8, 1.3)), Vector3(p.x, _terrain.height_at(p.x, p.y), p.y))
+			groups.get_or_add(kit, {}).get_or_add(_chunk(p.x, p.y, GRASS_CHUNK), []).append({"t": xf, "c": Color.WHITE})
+			_stats.grass_count += 1
+			_stats.grass_tris += PropKits.tris(kit)
+	for kit: String in groups:
+		_add_multimesh(PropKits.mesh(kit), groups[kit], _flat_material(), Vector2(0.0, GRASS_CULL_M), GRASS_CHUNK, false)
 
 
 # --- props (ENV-03) -------------------------------------------------------------------------------------
