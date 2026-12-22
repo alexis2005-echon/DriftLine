@@ -32,6 +32,29 @@ static func contact(a_pos: Vector2, a_heading: float, b_pos: Vector2, b_heading:
 	return {"hit": true, "normal": best_n, "depth": best_depth}
 
 
+## Every pair of cars: pulls touching cars apart and bounces them. `bumped` receives the index pairs that bounced
+## (cleared first). Shared by the race and the AI pack soak.
+static func resolve_all(sims: Array[VehicleSim], cfg: Dictionary, bumped: Array[int]) -> void:
+	bumped.clear()
+	var n := sims.size()
+	for i in n:
+		for j in range(i + 1, n):
+			var a := sims[i]
+			var b := sims[j]
+			var c := contact(a.model.pos, a.model.heading, b.model.pos, b.model.heading, cfg)
+			if not c.hit:
+				continue
+			var bo := bounce(a.model.vel, b.model.vel, c.normal, c.depth, cfg)
+			a.model.pos += c.normal * c.depth * 0.5   # always pull the cars apart
+			b.model.pos -= c.normal * c.depth * 0.5
+			if bo.is_empty():
+				continue
+			a.apply_bump(bo.impulse_a, float(cfg.speed_loss), float(cfg.cooldown_s))
+			b.apply_bump(bo.impulse_b, float(cfg.speed_loss), float(cfg.cooldown_s))
+			bumped.append(i)
+			bumped.append(j)
+
+
 ## Equal-mass bounce along the contact normal. Returns {impulse_a, impulse_b, closing, push} or an empty
 ## dictionary when the cars are already moving apart. Each car also loses cfg.speed_loss of its speed (the caller applies it).
 static func bounce(a_vel: Vector2, b_vel: Vector2, normal: Vector2, depth: float, cfg: Dictionary) -> Dictionary:

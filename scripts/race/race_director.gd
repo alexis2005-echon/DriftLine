@@ -42,6 +42,8 @@ var _lap_armed := false
 var _hud_acc := 0.0
 var _last_count := -1
 var _slot_s: Array[float] = []
+var _sims: Array[VehicleSim] = []
+var _bumped: Array[int] = []
 var _perf_printed := false
 var _perf_n := 0
 var _perf_proc := 0.0
@@ -872,28 +874,21 @@ func _car_collisions() -> void:
 	if rivals.is_empty() or state != State.RACING or _respawning:
 		return
 	var cc: Dictionary = Config.physics.walls.collision
-	var n := rivals.size() + 1
-	for i in n:
-		for j in range(i + 1, n):
-			var a := _car(i).sim
-			var b := _car(j).sim
-			var c := CarCollision.contact(a.model.pos, a.model.heading, b.model.pos, b.model.heading, cc)
-			if not c.hit:
-				continue
-			var bo := CarCollision.bounce(a.model.vel, b.model.vel, c.normal, c.depth, cc)
-			a.model.pos += c.normal * c.depth * 0.5   # always pull the cars apart
-			b.model.pos -= c.normal * c.depth * 0.5
-			if bo.is_empty():
-				continue
-			a.apply_bump(bo.impulse_a, float(cc.speed_loss), float(cc.cooldown_s))
-			b.apply_bump(bo.impulse_b, float(cc.speed_loss), float(cc.cooldown_s))
-			# white sparks and a paint flash on BOTH cars (also AI against AI); the rival's name tag flashes
-			var white := Color.html(str(Config.feedback.get("sparks", {}).get("bump", "#FFFFFF")))
-			for car in [_car(i), _car(j)]:
-				car.spark_burst(white)
-				car.contact_flash()
-			if _skid != null:   # a paint-scrape streak on the road where they touched
-				_skid.scrape((a.model.pos + b.model.pos) * 0.5, _car(i).position.y, a.model.vel - b.model.vel)
+	if _sims.size() != rivals.size() + 1:
+		_sims.clear()
+		for i in rivals.size() + 1:
+			_sims.append(_car(i).sim)
+	CarCollision.resolve_all(_sims, cc, _bumped)
+	for k in range(0, _bumped.size(), 2):
+		var one := _car(_bumped[k])
+		var two := _car(_bumped[k + 1])
+		# white sparks and a paint flash on BOTH cars (also AI against AI); the rival's name tag flashes
+		var white := Color.html(str(Config.feedback.get("sparks", {}).get("bump", "#FFFFFF")))
+		for car in [one, two]:
+			car.spark_burst(white)
+			car.contact_flash()
+		if _skid != null:   # a paint-scrape streak on the road where they touched
+			_skid.scrape((one.sim.model.pos + two.sim.model.pos) * 0.5, one.position.y, one.sim.model.vel - two.sim.model.vel)
 
 
 ## The player is put back on the road after a short fade (SYS-03 rule 8). Rivals respawn at once inside VehicleSim.

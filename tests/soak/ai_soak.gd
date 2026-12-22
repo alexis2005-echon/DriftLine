@@ -3,6 +3,9 @@ extends SceneTree
 ## or 20 A->B runs (sprint) on each placeholder track. "Stuck" = speed under 2 m/s for 5 s.
 ## Exit code 1 on any stuck event, DNF or NaN. Run:
 ##   godot --headless --path . --script res://tests/soak/ai_soak.gd -- laps=20 seed=20261220
+## "pack" runs races instead (SYS-03): 6 cars on closed routes, 4 on sprints, real grid slots, collisions on, and prints
+## the traffic metrics per tier. Optional: tiers=F,S routes=city:downtown_loop
+##   godot --headless --path . --script res://tests/soak/ai_soak.gd -- pack
 
 const DT := 1.0 / 60.0
 const STUCK_SPEED := 2.0
@@ -29,6 +32,9 @@ func _init() -> void:
 	var ai_cfg := JsonData.load_file("res://data/ai.json")
 	var car: CarStats = CarDb.load_file("res://data/cars.json").roster[car_id - 1]
 	var failures := 0
+	if OS.get_cmdline_user_args().has("pack"):
+		_pack(physics, surfaces, ai_cfg)
+		return
 	if per_car:
 		_per_car(physics, surfaces, ai_cfg)
 		return
@@ -235,3 +241,169 @@ func _per_car(physics: Dictionary, surfaces: Dictionary, ai_cfg: Dictionary) -> 
 		print("  PROBLEM: " + pr)
 	print("PER-CAR RESULT: %s (%d problems)" % ["PASS" if problems.is_empty() else "ATTENTION", problems.size()])
 	quit(0)
+
+
+# --- pack mode --------------------------------------------------------------------------------------------
+
+const PACK_ROUTES := ["closed_circuit:closed_circuit_lap", "mountain_pass:ridge_loop", "city:downtown_loop",
+	"dirt_rally:dirt_rally_loop", "city:bridge_run", "coastal:coastal_run"]
+const PACK_LAPS := 3
+const CLOSE_M := 3.0       # "another car within 3 m" (centres)
+const PASS_M := 2.0        # a swap of order counts once the passer leads by this much
+
+
+func _pack(physics: Dictionary, surfaces: Dictionary, ai_cfg: Dictionary) -> void:
+	var tiers: Array = ["F", "D", "C", "B", "A", "S"]
+	var routes: Array = PACK_ROUTES
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("tiers="):
+			tiers = Array(a.substr(6).split(","))
+		elif a.begins_with("routes="):
+			routes = Array(a.substr(7).split(","))
+	var db := CarDb.load_file("res://data/cars.json")
+	var total := _pack_sum()
+	var by_tier := {}
+	for tier: String in tiers:
+		var sum := _pack_sum()
+		for r: String in routes:
+			_pack_race(r, tier, physics, surfaces, ai_cfg, db.roster, sum)
+		by_tier[tier] = sum
+		for k: String in total:
+			total[k] += sum[k]
+		print("PACK %s: %s" % [tier, _pack_line(sum)])
+	print("PACK ALL: %s" % _pack_line(total))
+	var fails: int = total.stuck + total.dnf
+	print("PACK RESULT: %s (%d races, seed %d)" % ["PASS" if fails == 0 else "FAIL", total.races, base_seed])
+	quit(0 if fails == 0 else 1)
+
+
+func _pack_sum() -> Dictionary:
+	return {"races": 0, "ticks": 0, "lat_sq": 0.0, "close": 0, "bumps": 0, "car_laps": 0.0, "passes": 0, "races_passed": 0,
+		"gap": 0.0, "lap_sum": 0.0, "lap_n": 0, "walls": 0, "stuck": 0, "dnf": 0, "respawns": 0}
+
+
+func _pack_line(s: Dictionary) -> String:
+	return "lateral RMS %.2f m | within 3 m %.1f%% | bumps/car/lap %.3f | overtakes/race %.1f (in %d of %d races) | finish gap %.1f s | lap avg %.2f s | wall hits %d | respawns %d | stuck %d | dnf %d" % [
+		sqrt(s.lat_sq / maxi(s.ticks, 1)), 100.0 * s.close / maxi(s.ticks, 1), s.bumps / maxf(s.car_laps, 1.0),
+		float(s.passes) / maxi(s.races, 1), s.races_passed, s.races, s.gap / maxi(s.races, 1), s.lap_sum / maxi(s.lap_n, 1),
+		s.walls, s.respawns, s.stuck, s.dnf]
+
+
+## One race, car 0 in the player slot (the same driver with catch-up off) and the rivals in the other grid slots.
+func _pack_race(track_id: String, tier: String, physics: Dictionary, surfaces: Dictionary, ai_cfg: Dictionary,
+		roster: Array, sum: Dictionary) -> void:
+	var track := _track(track_id)
+	var rival_n := 5 if track.closed else 3
+	var pool: Array = roster.filter(func(c: CarStats) -> bool: return c.tier == tier)
+	var proxy: CarStats = pool[pool.size() / 2]
+	var others: Array = pool.filter(func(c: CarStats) -> bool: return c != proxy)
+	if others.is_empty():
+		others = [proxy]
+	var ids: Array = Matchmaking.pick(others, proxy.performance_rating, rival_n)
+	var n := rival_n + 1
+	var laps := PACK_LAPS if track.closed else 1
+	var sims: Array[VehicleSim] = []
+	var ais: Array[AIDriver] = []
+	var prog: Array[RaceProgress] = []
+	var slot := track.player_slot
+	for i in n:
+		var sim := VehicleSim.new()
+		sim.configure(proxy if i == 0 else roster[int(ids[(i - 1) % ids.size()]) - 1], physics, surfaces)
+		sim.attach(track)
+		sim.auto_respawn = true
+		if i > 0:
+			slot = (slot + 1) % track.grid_slots.size()
+		var pose := track.grid_pose(slot)
+		sim.place(pose.pos, pose.heading)
+		var ai := AIDriver.new()
+		ai.configure(ai_cfg, tier, base_seed + i * 7919, sim.model.top_speed)
+		if i == 0:
+			ai.rubber_enabled = false
+		ai.set_route(track.routes[0], pose.pos)
+		var rp := RaceProgress.new()
+		rp.configure(track.main.length, track.closed, track.checkpoints_s, laps, 14.0)
+		var s0 := float(track.grid_slots[slot][0])
+		rp.reset(fposmod(s0, track.main.length) if track.closed else s0)
+		sims.append(sim)
+		ais.append(ai)
+		prog.append(rp)
+	var cc: Dictionary = physics.walls.collision
+	var bumped: Array[int] = []
+	var live: Array[VehicleSim] = []
+	var order := {}          # pair -> which of the two leads
+	var slow := PackedFloat32Array()
+	slow.resize(n)
+	var lap_t := PackedFloat32Array()
+	lap_t.resize(n)
+	lap_t.fill(0.0 if not track.closed else -1.0)
+	var finish: Array[float] = []
+	var passes := 0
+	var t := 0.0
+	while finish.size() < n and t < MAX_RUN_S * laps:
+		t += DT
+		live.clear()
+		for i in n:
+			if prog[i].finished:
+				continue
+			sims[i].drive_ai(ais[i], prog[i].unwrapped - prog[0].unwrapped, DT)
+			live.append(sims[i])
+		for i in n:
+			var rp := prog[i]
+			if rp.finished:
+				continue
+			var was_armed := rp.armed
+			var ev := rp.update(track.main.s_of(sims[i].main_idx), sims[i].main_lat)
+			if track.closed and not was_armed and rp.armed:
+				lap_t[i] = t
+			if ev == "lap" or ev == "finish":
+				sum.lap_sum += t - lap_t[i]
+				sum.lap_n += 1
+				lap_t[i] = t
+			elif ev == "lap_invalid":
+				lap_t[i] = t
+			if rp.finished:
+				finish.append(t)
+		CarCollision.resolve_all(live, cc, bumped)
+		for i in n:
+			if prog[i].finished:
+				continue
+			var m := sims[i].model
+			var idx := sims[i].main_idx
+			var tan: Vector2 = track.main.tangents[idx]
+			var lat := (m.pos - track.main.points[idx]).dot(Vector2(-tan.y, tan.x))
+			sum.ticks += 1
+			sum.lat_sq += lat * lat
+			for j in n:
+				if j != i and not prog[j].finished and m.pos.distance_squared_to(sims[j].model.pos) < CLOSE_M * CLOSE_M:
+					sum.close += 1
+					break
+			if m.speed() < STUCK_SPEED and t > 3.0:
+				slow[i] += DT
+				if slow[i] >= STUCK_TIME and slow[i] - DT < STUCK_TIME:
+					sum.stuck += 1
+					print("  STUCK %s %s car %d t=%.1f main_idx=%d" % [track_id, tier, i, t, idx])
+			else:
+				slow[i] = 0.0
+			for j in range(i + 1, n):
+				if prog[j].finished:
+					continue
+				var d := prog[i].unwrapped - prog[j].unwrapped
+				if absf(d) > PASS_M:
+					var key := i * 16 + j
+					var lead := signi(int(signf(d)))
+					if order.has(key) and order[key] != lead:
+						passes += 1
+					order[key] = lead
+	sum.races += 1
+	sum.passes += passes
+	sum.races_passed += 1 if passes > 0 else 0
+	for i in n:
+		sum.bumps += sims[i].car_bumps
+		sum.walls += sims[i].wall_hits
+		sum.respawns += sims[i].respawns
+		sum.car_laps += maxf(prog[i].unwrapped / track.main.length, 0.0)
+	if finish.size() < n:
+		sum.dnf += n - finish.size()
+		print("  DNF %s %s: %d cars" % [track_id, tier, n - finish.size()])
+	if finish.size() > 1:
+		sum.gap += finish[finish.size() - 1] - finish[0]
