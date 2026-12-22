@@ -38,8 +38,7 @@ func _ready() -> void:
 	cam.position = Vector3(0, 3.0, 10.5)
 	vp.add_child(cam)
 	cam.look_at(Vector3(0, 0.6, 0), Vector3.UP)
-	_root = Node3D.new()
-	vp.add_child(_root)
+	_root = Showroom.add(vp)
 
 
 ## Shows a car with the player's paint, livery and badge for it.

@@ -106,8 +106,7 @@ func _build_preview() -> void:
 	cam.position = Vector3(0, 3.4, 8.2)
 	vp.add_child(cam)
 	cam.look_at(Vector3(0, 0.7, 0), Vector3.UP)
-	_preview_root = Node3D.new()
-	vp.add_child(_preview_root)
+	_preview_root = Showroom.add(vp)
 	# overlays
 	var top := HBoxContainer.new()
 	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
