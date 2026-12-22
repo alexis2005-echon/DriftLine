@@ -1,5 +1,5 @@
 extends Node
-## Autoload "AudioManager" (SYS-05): buses (Master, Music, SFX, UI), pooled one-shots, looped music,
+## Autoload "AudioManager" (SYS-05): buses (Master, Music, SFX, UI), pooled one-shots, looped and crossfaded music,
 ## engine loop (pitch from speed + load) and tyre screech (volume from slip angle).
 ## Every sound is a FILE looked up by name in assets/audio (ogg, mp3, then wav): drop final audio in under the same name.
 
@@ -10,8 +10,11 @@ const POOL := 8
 var _cache := {}
 var _pool: Array[AudioStreamPlayer] = []
 var _pool_i := 0
-var _music: AudioStreamPlayer
-var _music_name := ""
+var _music: AudioStreamPlayer      # the track fading in or playing
+var _music_old: AudioStreamPlayer  # the track fading out
+var _music_mode := ""             # "menu" or "race"
+var _music_counts := {}           # mode -> tracks started, so each list alternates
+var _fade: Tween
 var _engine: AudioStreamPlayer
 var _skid: AudioStreamPlayer
 var _category := "Import"
@@ -31,9 +34,8 @@ func _ready() -> void:
 		p.bus = "SFX"
 		add_child(p)
 		_pool.append(p)
-	_music = AudioStreamPlayer.new()
-	_music.bus = "Music"
-	add_child(_music)
+	_music = _music_player()
+	_music_old = _music_player()
 	_engine = AudioStreamPlayer.new()
 	_engine.bus = "SFX"
 	add_child(_engine)
@@ -45,6 +47,13 @@ func _ready() -> void:
 			apply_volumes())
 	apply_volumes()
 	get_tree().node_added.connect(_on_node_added)
+
+
+func _music_player() -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.bus = "Music"
+	add_child(p)
+	return p
 
 
 func apply_volumes() -> void:
@@ -69,7 +78,7 @@ func load_sound(sound: String) -> AudioStream:
 		if ResourceLoader.exists(DIR + sound + ext):
 			s = load(DIR + sound + ext)
 			break
-	if s != null and sound in LOOPS:
+	if s != null and (sound in LOOPS or sound.begins_with("music/")):
 		if s is AudioStreamWAV:
 			var w := (s as AudioStreamWAV).duplicate() as AudioStreamWAV   # never touch the shared imported resource
 			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
@@ -101,24 +110,39 @@ func ui(sound: String) -> void:
 	sfx(sound, 1.0, "UI")
 
 
-## Music for a menu screen (data/feedback.json -> audio.screen_music); falls back to the menu track.
-func music_for(screen: String) -> void:
-	var m: Dictionary = Config.feedback.audio.get("screen_music", {})
-	var track_name := str(m.get(screen, "music_menu"))
-	music(track_name if load_sound(track_name) != null else "music_menu")
+## Every non-race screen: the menu songs. Moving between screens keeps the song going.
+func music_for(_screen: String) -> void:
+	_play_music("menu")
 
 
-func music(sound: String) -> void:
-	if sound == _music_name and _music.playing:
-		return
-	_music_name = sound
-	var s := load_sound(sound)
+## Called at the start of every race (and retry): the next race song.
+func race_music() -> void:
+	_play_music("race")
+
+
+## Track lists are data/feedback.json -> audio.music_tracks. Switching crossfades over music_fade_s.
+func _play_music(mode: String) -> void:
+	var a: Dictionary = Config.feedback.audio
+	var track_name := AudioMap.next_track(mode, _music_mode, _music_counts, a)
+	_music_mode = mode
+	var s: AudioStream = load_sound(track_name) if track_name != "" else null
 	if s == null:
-		_music.stop()
 		return
+	if _fade:
+		_fade.kill()
+	var old := _music
+	_music = _music_old
+	_music_old = old
+	var fade := float(a.get("music_fade_s", 1.2))
 	_music.stream = s
-	_music.volume_db = float(Config.feedback.audio.music_db)
+	_music.volume_db = -40.0
 	_music.play()
+	_fade = create_tween().set_parallel(true)
+	_fade.set_ignore_time_scale(true)
+	_fade.tween_property(_music, "volume_db", float(a.music_db), fade)
+	if _music_old.playing:
+		_fade.tween_property(_music_old, "volume_db", -60.0, fade)
+		_fade.chain().tween_callback(_music_old.stop)
 
 
 # --- race loops ------------------------------------------------------------------------

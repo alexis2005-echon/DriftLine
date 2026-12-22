@@ -590,6 +590,7 @@ func _show_results(title: String, lines: Array[String], data: Dictionary = {}) -
 	else:
 		r.show_race(data, _levelup)
 	AudioManager.engine_stop()
+	AudioManager.music_for("results")
 	AudioManager.sfx("finish" if _levelup else "coin")
 	Haptics.pulse("reward")
 	r.retry.connect(func() -> void: request_retry.emit())
@@ -768,7 +769,7 @@ func _finish_tutorial() -> void:
 # --- SYS-05 audio / haptics / VFX hooks -----------------------------------------------------
 
 func _setup_feedback() -> void:
-	AudioManager.music("music_race")
+	AudioManager.race_music()
 	AudioManager.engine_start(Config.car(player.car_id).category)
 	_skid = SkidMarks.new()
 	add_child(_skid)

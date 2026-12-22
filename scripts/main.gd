@@ -82,7 +82,6 @@ func _go(action: Callable) -> void:
 	_busy = true
 	get_tree().paused = false
 	AudioManager.engine_stop()
-	AudioManager.music("music_menu")
 	var tw := create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(_fade, "color:a", 1.0, 0.09)

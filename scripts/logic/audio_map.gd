@@ -27,3 +27,16 @@ static func skid_volume_db(slip_deg: float, cfg: Dictionary) -> float:
 static func skid_pitch(slip_deg: float, cfg: Dictionary) -> float:
 	var s: Dictionary = cfg.skid
 	return lerpf(float(s.pitch_min), float(s.pitch_max), clampf(inverse_lerp(float(s.slip_start_deg), float(s.slip_full_deg), absf(slip_deg)), 0.0, 1.0))
+
+
+## The music track to start when the game enters `mode` ("menu" or "race"), or "" to keep what plays.
+## Menu to menu keeps the song. Every race start takes the next race track; `counts` carries the position.
+static func next_track(mode: String, current_mode: String, counts: Dictionary, cfg: Dictionary) -> String:
+	if mode == "menu" and current_mode == "menu":
+		return ""
+	var list: Array = cfg.get("music_tracks", {}).get(mode, [])
+	if list.is_empty():
+		return ""
+	var n := int(counts.get(mode, 0))
+	counts[mode] = n + 1
+	return str(list[n % list.size()])

@@ -37,6 +37,11 @@
       "crowd_cheer": -5.0
     },
     "music_db": -10.0,
+    "music_fade_s": 1.2,
+    "music_tracks": {
+      "race": ["music/race_01_apex_overdrive", "music/race_02_midnight_redline"],
+      "menu": ["music/menu_01_garage_sunset", "music/menu_02_backroad_cruise"]
+    },
     "screen_music": {
       "menu": "music_menu",
       "events": "music_menu",
