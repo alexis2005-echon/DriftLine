@@ -21,3 +21,6 @@ docs/plan.txt
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Raw asset drops, not part of the project
+/_source_packs/
