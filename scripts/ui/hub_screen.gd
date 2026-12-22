@@ -7,8 +7,6 @@ extends CanvasLayer
 signal open(target: String, args: Dictionary)
 
 const TABS: Array[String] = ["shop", "garage", "race", "events"]
-const ROOMS_BUILT: Array[String] = ["race", "garage"]
-const FALLBACK := {"shop": "shop", "events": "quests"}   # until a room exists, its tab opens this
 const PAD := 40
 const BAR_TOP := 24
 const RING := 112
@@ -20,7 +18,7 @@ var room := "race"
 var _root: Control
 var _bg: HubBackground
 var _holder: Control
-var _room_node: Control
+var _room_node: HubRoom
 var _dock: HubDock
 var _insets := Vector4.ZERO
 
@@ -59,26 +57,36 @@ func bottom_h() -> float:
 func show_room(id: String, animate: bool = true) -> void:
 	var from := room
 	_save_scroll()
-	room = id if ROOMS_BUILT.has(id) else "race"
+	room = id if TABS.has(id) else "race"
 	if _room_node:
 		_holder.remove_child(_room_node)
 		_room_node.queue_free()
 	_bg.set_room(room)
-	if room == "garage":
-		var g := RoomGarage.new()
-		g.pending_scroll = int(_scrolls.get(room, 0))
-		_room_node = g
-		_holder.add_child(g)
-		g.setup(self)
-	else:
-		var r := RoomRace.new()
-		_room_node = r
-		_holder.add_child(r)
-		r.setup(self)
+	_room_node = _make_room(room)
+	_room_node.pending_scroll = int(_scrolls.get(room, 0))
+	_holder.add_child(_room_node)
+	_room_node.setup(self)
 	_dock.setup(TABS, room, badges(), _insets.w)
 	UiTheme.finalize(_root)
 	if animate and from != room:
 		_slide(from, room)
+
+
+## Rebuilds the dock after something in a room changed what the badges count.
+func refresh_badges() -> void:
+	_dock.setup(TABS, room, badges(), _insets.w)
+	UiTheme.finalize(_dock)
+
+
+static func _make_room(id: String) -> HubRoom:
+	match id:
+		"garage":
+			return RoomGarage.new()
+		"shop":
+			return RoomShop.new()
+		"events":
+			return RoomEvents.new()
+	return RoomRace.new()
 
 
 func _exit_tree() -> void:
@@ -86,12 +94,8 @@ func _exit_tree() -> void:
 
 
 func _save_scroll() -> void:
-	if _room_node == null:
-		return
-	var s: Variant = _room_node.get("scroll")
-	if s is ScrollContainer:
-		var pending := int(_room_node.get("pending_scroll"))
-		_scrolls[room] = pending if pending > 0 else (s as ScrollContainer).scroll_vertical
+	if _room_node and _room_node.scroll:
+		_scrolls[room] = _room_node.pending_scroll if _room_node.pending_scroll > 0 else _room_node.scroll.scroll_vertical
 
 
 func badges() -> Dictionary:
@@ -99,12 +103,8 @@ func badges() -> Dictionary:
 
 
 func _on_tab(id: String) -> void:
-	if id == room:
-		return
-	if ROOMS_BUILT.has(id):
+	if id != room:
 		show_room(id)
-	else:
-		open.emit(str(FALLBACK[id]), {})
 
 
 func _slide(from: String, to: String) -> void:

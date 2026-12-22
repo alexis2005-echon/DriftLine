@@ -1,5 +1,5 @@
 class_name RoomGarage
-extends Control
+extends HubRoom
 ## UI-14: the Garage room: the active car with its five part slots, the shortcuts into the shop, the filters and the
 ## roster in two columns. Cards are created a few per frame. Nothing here keeps a 3D viewport updating.
 
@@ -13,37 +13,15 @@ static var owned_only := false      # filters last for the session, so the scrol
 static var category := "All"
 static var tier := "All"
 
-var scroll: ScrollContainer
-var pending_scroll := 0
-var _hub: HubScreen
 var _title: Label
 var _filters: HBoxContainer
 var _grid: GridContainer
 var _queue: Array = []
 
 
-func setup(hub: HubScreen) -> void:
-	_hub = hub
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	scroll = ScrollContainer.new()
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scroll.offset_top = hub.top_h()
-	scroll.offset_bottom = -hub.bottom_h()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.scroll_deadzone = 16
-	add_child(scroll)
-	var margin := MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, HubScreen.PAD)
-	margin.add_theme_constant_override("margin_top", 8)
-	margin.add_theme_constant_override("margin_bottom", 40)
-	scroll.add_child(margin)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 24)
-	margin.add_child(col)
+func setup(owner_hub: HubScreen) -> void:
+	super.setup(owner_hub)
+	var col := scroll_column()
 
 	var head := HBoxContainer.new()
 	col.add_child(head)
@@ -84,15 +62,8 @@ func _process(_dt: float) -> void:
 		var card := _car_card(_queue.pop_front(), p)
 		_grid.add_child(card)
 		UiTheme.finalize(card)
-	if _queue.is_empty() and pending_scroll > 0:
-		_restore_scroll()
-
-
-func _restore_scroll() -> void:
-	await get_tree().process_frame
-	if is_instance_valid(scroll):
-		scroll.scroll_vertical = pending_scroll
-		pending_scroll = 0
+	if _queue.is_empty():
+		restore_scroll()
 
 
 ## Rebuilds the filter chips and queues the matching cars.
@@ -145,7 +116,7 @@ func _action(text: String, icon_name: String, tint: Color, tab: String) -> Butto
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
 		b.add_theme_color_override(c, tint)
-	b.pressed.connect(func() -> void: _hub.open.emit("shop", {"tab": tab}))
+	b.pressed.connect(func() -> void: hub.open.emit("shop", {"tab": tab}))
 	return b
 
 
@@ -155,7 +126,7 @@ func _active_card(p: Profile) -> ArtCard:
 	var car := Config.car(id)
 	var card := ArtCard.new(UiTheme.KERB_LIGHT, [[0.46, UiTheme.GOLD], [0.58, UiTheme.CYAN]], ACTIVE_H)
 	card.name = "ActiveCar"
-	card.pressed.connect(func() -> void: _hub.open.emit("car", {"car": id}))
+	card.pressed.connect(func() -> void: hub.open.emit("car", {"car": id}))
 
 	var view := SubViewportContainer.new()
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -243,7 +214,7 @@ func _car_card(car: CarStats, p: Profile) -> ArtCard:
 	var card := ArtCard.new(CATEGORY_FILLS.get(car.category, UiTheme.PANEL_LIGHT), [], CARD_H)
 	card.name = "Car_%d" % car.id
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.pressed.connect(func() -> void: _hub.open.emit("car", {"car": car.id}))
+	card.pressed.connect(func() -> void: hub.open.emit("car", {"car": car.id}))
 	var art := card.add_car(car, 24, 128)
 	if state == "locked":
 		art.modulate = UiTheme.LOCKED_CAR

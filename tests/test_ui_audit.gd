@@ -26,6 +26,10 @@ func _screens() -> Dictionary:
 	var garage := HubScreen.new()
 	garage.room = "garage"
 	out["room_garage"] = garage
+	for id in ["shop", "events"]:
+		var h := HubScreen.new()
+		h.room = id
+		out["room_" + id] = h
 	out["menu"] = ModeMenu.new()
 	out["events"] = EventSelect.new()
 	out["garage"] = CarSelect.new()

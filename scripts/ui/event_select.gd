@@ -28,7 +28,7 @@ var _snapping := false
 func _ready() -> void:
 	layer = 20
 	_body = UiWidgets.shell(self, "Choose event", func() -> void: back.emit(), [UiWidgets.chip("1  Map", UiTheme.TEXT, UiTheme.INK), UiWidgets.chip("2  Route", UiTheme.INK, UiTheme.ORANGE)])
-	_tier = start_tier if _allowed_tiers().has(start_tier) else _default_tier()
+	_tier = start_tier if _allowed_tiers().has(start_tier) else default_tier()
 	_build_carousel()
 	_below = VBoxContainer.new()
 	_below.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -54,14 +54,15 @@ func step_back() -> bool:
 	return false
 
 
-func _default_tier() -> String:
+## The tier the screen starts on: the active car's, or the highest unlocked one below it.
+static func default_tier() -> String:
 	var allowed := _allowed_tiers()
 	var car_tier := GameState.active_car().tier
 	return car_tier if allowed.has(car_tier) else allowed[allowed.size() - 1]
 
 
 ## Tiers the player's level unlocks (GDM-12 level gates).
-func _allowed_tiers() -> Array:
+static func _allowed_tiers() -> Array:
 	var out: Array = []
 	for t: String in Config.tiers.get("order", ["F"]):
 		if Economy.tier_unlocked(GameState.profile.level, t, Config.tiers):
@@ -248,7 +249,7 @@ func _refresh() -> void:
 	var tiers: Array = r.tiers
 	var order: Array = Config.tiers.get("order", ["F"])
 	var tier_ok: bool = order.find(_tier) >= order.find(tiers[0]) and order.find(_tier) <= order.find(tiers[1])
-	var pay := _payout(_tier, str(r.mode))
+	var pay := payout(_tier, str(r.mode))
 	var prow := HBoxContainer.new()
 	prow.alignment = BoxContainer.ALIGNMENT_CENTER
 	prow.add_theme_constant_override("separation", 24)
@@ -272,7 +273,7 @@ func _refresh() -> void:
 
 
 ## Best payout of an event of this tier and mode (first place): Drift Dollars and XP from data/economy.json.
-func _payout(tier: String, mode: String) -> Dictionary:
+static func payout(tier: String, mode: String) -> Dictionary:
 	var e := Config.economy
 	var purse := float(e.get("purse_dd", {}).get(tier, 0))
 	var base := float(e.get("xp", {}).get("tier_base", {}).get(tier, 120))

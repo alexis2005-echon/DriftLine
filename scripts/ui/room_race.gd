@@ -1,5 +1,5 @@
 class_name RoomRace
-extends Control
+extends HubRoom
 ## UI-13: the Race room: the hero stage, the daily reward pill, the active car, the next tier and the Race button. The
 ## stage takes what is left, so the car name, tier card and button never scroll or shrink.
 
@@ -8,9 +8,8 @@ const RACE_H := 260
 var race_button: Button
 
 
-func setup(hub: HubScreen) -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+func setup(owner_hub: HubScreen) -> void:
+	super.setup(owner_hub)
 	var p := GameState.profile
 
 	var hero := Control.new()
@@ -42,9 +41,9 @@ func setup(hub: HubScreen) -> void:
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(space)
-	col.add_child(_car_row(hub, p.active_car))
+	col.add_child(_car_row(p.active_car))
 	col.add_child(_tier_card(p))
-	race_button = _race_button(hub, HubInfo.last_event(p.last_event))
+	race_button = _race_button(HubInfo.last_event(p.last_event))
 	col.add_child(race_button)
 
 	# The hero reaches from the top of the screen to just under the car name.
@@ -92,7 +91,7 @@ func _daily(msg: String) -> Control:
 	return row
 
 
-func _car_row(hub: HubScreen, car_id: int) -> Control:
+func _car_row(car_id: int) -> Control:
 	var c := Config.car(car_id)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
@@ -144,7 +143,7 @@ func _tier_card(p: Profile) -> Control:
 	return card
 
 
-func _race_button(hub: HubScreen, last: Dictionary) -> Button:
+func _race_button(last: Dictionary) -> Button:
 	var def := MapPack.definition(str(last.map))
 	var routes := EventSelect.routes_of(def)
 	var route: Dictionary = routes[0]

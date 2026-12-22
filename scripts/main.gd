@@ -6,6 +6,7 @@ extends Node
 
 var _hub: HubScreen
 var _return_tab := "race"   # the room a screen opened from, and returns to
+var _hub_drive := false     # the drive was started from a room, so it ends there (UI-15)
 var _garage: CarSelect
 var _shop: ShopScreen
 var _quests: QuestBoard
@@ -105,7 +106,7 @@ func _notification(what: int) -> void:
 			if _director:
 				_director.toggle_pause()
 		"garage_drive":
-			_go(_show_garage.bind(_car))
+			_after_drive()
 		"events":
 			if _events == null or not _events.step_back():
 				_back_to_hub()
@@ -157,9 +158,18 @@ func _on_hub_open(target: String, args: Dictionary) -> void:
 		"shop":
 			_go(_show_shop.bind(str(args.get("tab", ""))))
 		"quests":
-			_go(_show_quests)
+			_go(_show_quests.bind(str(args.get("filter", ""))))
 		"settings":
 			_go(_show_settings)
+		"testdrive":
+			_hub_drive = true
+			_go(_start.bind("testdrive", GameState.profile.active_car))
+		"quest":
+			_hub_drive = true
+			_go(_start_quest.bind(str(args.id)))
+		"tutorial":
+			_hub_drive = true
+			_go(_start_tutorial)
 
 
 func _back_to_hub() -> void:
@@ -170,6 +180,7 @@ func _show_events(start: Dictionary = {}) -> void:
 	AudioManager.music_for("events")
 	_clear()
 	_screen = "events"
+	_hub_drive = false
 	_events = EventSelect.new()
 	var last := start if not start.is_empty() else HubInfo.last_event(GameState.profile.last_event)
 	_events.start_map = str(last.map)
@@ -190,6 +201,7 @@ func _show_garage(car_id: int = -1) -> void:
 	AudioManager.music_for("garage")
 	_clear()
 	_screen = "garage"
+	_hub_drive = false
 	_garage = CarSelect.new()
 	_garage.start_car = car_id
 	add_child(_garage)
@@ -207,11 +219,13 @@ func _show_shop(tab: String = "") -> void:
 	_shop.back.connect(_back_to_hub)
 
 
-func _show_quests() -> void:
+func _show_quests(filter: String = "") -> void:
 	AudioManager.music_for("quests")
 	_clear()
 	_screen = "quests"
+	_hub_drive = false
 	_quests = QuestBoard.new()
+	_quests.start_filter = filter
 	add_child(_quests)
 	_quests.back.connect(_back_to_hub)
 	_quests.start_quest.connect(func(id: String) -> void: _go(func() -> void: _start_quest(id)))
@@ -221,6 +235,7 @@ func _show_settings() -> void:
 	AudioManager.music_for("settings")
 	_clear()
 	_screen = "settings"
+	_hub_drive = false
 	_settings = SettingsScreen.new()
 	add_child(_settings)
 	_settings.back.connect(_back_to_hub)
@@ -243,7 +258,9 @@ func _start(mode_id: String, car_id: int, event: Dictionary = {}) -> void:
 
 
 func _after_drive() -> void:
-	if _mode == "testdrive":
+	if _hub_drive:
+		_back_to_hub()
+	elif _mode == "testdrive":
 		_go(_show_garage.bind(_car))
 	elif _mode == "quest":
 		_go(_show_quests)

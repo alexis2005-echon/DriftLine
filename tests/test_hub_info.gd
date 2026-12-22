@@ -64,6 +64,34 @@ func test_the_whole_roster_is_listed() -> void:
 	assert_eq(all.size(), Config.roster.size())
 
 
+func test_the_next_car_is_the_cheapest_the_player_has_the_level_for() -> void:
+	var p := Profile.new()
+	p.level = 5
+	p.owned.clear()
+	p.owned.append(1)
+	var cars := [_car(1, "F", 1), _car(2, "F", 1), _car(3, "F", 1), _car(4, "D", 9)]
+	for i in cars.size():
+		cars[i].price_dd = [100, 900, 500, 10][i]
+	assert_eq(HubInfo.next_car(p, cars).id, 3, "not owned, level reached, cheapest")
+	p.owned.append_array([2, 3])
+	assert_null(HubInfo.next_car(p, cars))
+
+
+func test_the_lowest_unbeaten_king_and_the_first_three_side_jobs() -> void:
+	var p := Profile.new()
+	p.level = 1
+	var order: Array = Config.tiers.order
+	assert_eq(HubInfo.next_king(p, Config.quests, order).tier, "F")
+	p.quests["q_king_F"] = {"clears": 1}
+	assert_eq(HubInfo.next_king(p, Config.quests, order).tier, "D")
+	var jobs := HubInfo.side_jobs(p, Config.quests)
+	assert_eq(jobs.size(), 3)
+	for q: Dictionary in jobs:
+		assert_ne(q.mode, "tier_king_duel")
+	p.level = 3
+	assert_true(Quests.availability(p, HubInfo.side_jobs(p, Config.quests)[0], Config.quests).ok, "startable first")
+
+
 func _car(id: int, tier: String, unlock: int) -> CarStats:
 	var c := CarStats.new()
 	c.id = id

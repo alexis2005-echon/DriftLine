@@ -7,6 +7,7 @@ extends CanvasLayer
 signal back
 signal start_quest(quest_id: String)
 
+var start_filter := ""     # optional: a kind_of() name, set before add_child (UI-15)
 var _filter := "All"
 var _list: VBoxContainer
 var _filters: HBoxContainer
@@ -14,6 +15,8 @@ var _filters: HBoxContainer
 
 func _ready() -> void:
 	layer = 20
+	if start_filter != "":
+		_filter = start_filter
 	var body := UiWidgets.shell(self, "Quest Board", func() -> void: back.emit(), [UiWidgets.chip("%d available" % _available_count(), UiTheme.GOLD, UiTheme.PANEL_LIGHT, 32)])
 	body.add_theme_constant_override("separation", 24)
 	_filters = HBoxContainer.new()

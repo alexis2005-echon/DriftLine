@@ -87,3 +87,44 @@ static func roster_view(cars: Array, p: Profile, tier_order: Array, owned_only: 
 		var kb := [RANK[car_state(p, b)], tier_order.find(b.tier), b.id]
 		return ka < kb)
 	return out
+
+
+## The cheapest car the player does not own and has the level for; null when there is none.
+static func next_car(p: Profile, cars: Array) -> CarStats:
+	var best: CarStats = null
+	for c: CarStats in cars:
+		if car_state(p, c) == "buy" and not c.special and (best == null or c.price_dd < best.price_dd):
+			best = c
+	return best
+
+
+## The lowest-tier Tier King not yet beaten; {} when all are.
+static func next_king(p: Profile, quests_cfg: Dictionary, tier_order: Array) -> Dictionary:
+	var best := {}
+	for q: Dictionary in quests_cfg.get("quests", []):
+		if str(q.mode) == "tier_king_duel" and Quests.clears(p, q.id) <= 0:
+			if best.is_empty() or tier_order.find(str(q.tier)) < tier_order.find(str(best.tier)):
+				best = q
+	return best
+
+
+## The first `count` quests that are not Kings: startable and new first, then startable, then locked.
+static func side_jobs(p: Profile, quests_cfg: Dictionary, count: int = 3) -> Array:
+	var ranked: Array = [[], [], []]
+	for q: Dictionary in quests_cfg.get("quests", []):
+		if str(q.mode) == "tier_king_duel":
+			continue
+		var ok: bool = Quests.availability(p, q, quests_cfg).ok and Quests.vehicle_ok(p, q).ok
+		ranked[(0 if Quests.clears(p, q.id) <= 0 else 1) if ok else 2].append(q)
+	return (ranked[0] + ranked[1] + ranked[2]).slice(0, count)
+
+
+## Side jobs done at least once, out of all of them: (done, total).
+static func side_job_count(p: Profile, quests_cfg: Dictionary) -> Vector2i:
+	var out := Vector2i.ZERO
+	for q: Dictionary in quests_cfg.get("quests", []):
+		if str(q.mode) != "tier_king_duel":
+			out.y += 1
+			if Quests.clears(p, q.id) > 0:
+				out.x += 1
+	return out
