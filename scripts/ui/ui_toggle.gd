@@ -19,8 +19,8 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var on := button_pressed
 	var track := StyleBoxFlat.new()
-	track.bg_color = UiTheme.GREEN if on else UiTheme.INK
-	track.border_color = UiTheme.GREEN if on else UiTheme.LINE
+	track.bg_color = UiTheme.GREEN_DEEP if on else UiTheme.INK
+	track.border_color = UiTheme.GREEN_DEEP if on else UiTheme.LINE
 	track.set_border_width_all(3)
 	track.set_corner_radius_all(int(size.y * 0.5))
 	draw_style_box(track, r)

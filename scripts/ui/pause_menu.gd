@@ -122,9 +122,17 @@ func _open_settings() -> void:
 	_box.visible = false
 	_settings = SettingsScreen.new()
 	_settings.process_mode = Node.PROCESS_MODE_ALWAYS
+	_settings.from_pause = true
 	add_child(_settings)
 	_settings.layer = 45
-	_settings.back.connect(func() -> void:
-		_settings.queue_free()
-		_settings = null
-		_box.visible = true)
+	_settings.back.connect(func() -> void: close_settings())
+
+
+## Closes the settings screen over the pause menu (its back button, Android back). False when it was not open.
+func close_settings() -> bool:
+	if _settings == null:
+		return false
+	_settings.queue_free()
+	_settings = null
+	_box.visible = true
+	return true

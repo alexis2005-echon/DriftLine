@@ -1,210 +1,477 @@
 class_name SettingsScreen
 extends CanvasLayer
-## Settings and accessibility (UI mockup, screen 8, SYS-02). Every control writes Prefs and applies at once. Groups:
-## DISPLAY (text size, colour-blind mode, reduced motion, HUD side, camera shake), CONTROLS, ASSIST CALIBRATOR,
-## AUDIO & FEEL, QUALITY PRESET, DATA AND TOOLS. Toggles carry ON / OFF text, sliders show their number, text-size segments
-## preview each step at its real size. Signals: back, replay_tutorial.
+## Settings (UI-17, SYS-02): five tabs in the hub dock (Driving, Sound, Display, Access, More). Every control writes Prefs
+## and applies at once; a slider writes the save file only when its drag ends. A control that does nothing right now is
+## dimmed and disabled, and keeps its saved value. Signals: back, replay_tutorial (not offered from the pause menu).
 
 signal back
 signal replay_tutorial
 
-var _list: VBoxContainer
+const TABS: Array[String] = ["driving", "sound", "display", "access", "more"]
+const NAMES := {"driving": "Driving", "sound": "Sound", "display": "Display", "access": "Access", "more": "More"}
+const SIDE := 40
+const HEADER_H := 128
+const PICTURE_H := 440
+const DIMMED := 0.45
+const QUALITY: Array[String] = ["low", "medium", "high"]
+const QUALITY_TEXT := {"low": "Fewest effects, for slower phones", "medium": "Tyre marks, sparks and more trees", "high": "Everything, plus real shadows"}
+const CB_TYPES: Array[String] = ["deuteranopia", "protanopia", "tritanopia"]
+
+var from_pause := false     # set before the screen enters the tree
+var tab := "driving"
 var _shell: Control
+var _title: Label
+var _side: Label
+var _scroll: ScrollContainer
+var _list: VBoxContainer
+var _dock: HubDock
+var _bottom := 0.0
+var _unsaved := false
+var _dragging := false
 
 
 func _ready() -> void:
 	layer = 20
-	var body := UiWidgets.shell(self, "Settings", func() -> void: back.emit())
-	body.add_theme_constant_override("separation", 20)
-	_shell = get_node("Shell")
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(scroll)
+	var bg := HubBackground.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_room("settings")
+	add_child(bg)
+	var inset := SafeArea.insets(get_viewport())
+	_bottom = inset.w
+	_shell = Control.new()
+	_shell.name = "Shell"
+	_shell.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_shell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_shell)
+	var head := HBoxContainer.new()
+	head.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	head.offset_left = SIDE + inset.x
+	head.offset_right = -(SIDE + inset.z)
+	head.offset_top = inset.y + SIDE
+	head.offset_bottom = head.offset_top + HEADER_H
+	head.add_theme_constant_override("separation", 28)
+	_shell.add_child(head)
+	var bk := UiWidgets.icon_btn("back")
+	bk.name = "BackButton"
+	bk.pressed.connect(func() -> void: back.emit())
+	head.add_child(bk)
+	_title = UiWidgets.label("", 48, &"Heading")
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(_title)
+	_side = UiWidgets.label("Race paused" if from_pause else "Settings", 32, &"Bold")
+	_side.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(_side)
+	_scroll = ScrollContainer.new()
+	_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_scroll.offset_left = SIDE + inset.x
+	_scroll.offset_right = -(SIDE + inset.z)
+	_scroll.offset_top = inset.y + SIDE + HEADER_H + 20
+	_scroll.offset_bottom = -(HubDock.KERB_H + UiTheme.DOCK_H + inset.w)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_shell.add_child(_scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 8)
-	scroll.add_child(_list)
-	_build()
-
-
-func _build() -> void:
-	for ch in _list.get_children():
-		ch.queue_free()
-	_section("DISPLAY")
-	_text_size()
-	_colour_blind()
-	_toggle("Reduced motion", "Fades instead of slides", "reduced_motion", true)
-	_segment_row("HUD side", "Move pause and map to the left", ["Right", "Left"], 1 if bool(Prefs.get_s("left_handed")) else 0, func(i: int) -> void: Prefs.set_s("left_handed", i == 1))
-	_toggle("Camera shake", "", "camera_shake")
-	_section("CONTROLS")
-	_segment_row("Steering control", "", ["Floating", "Fixed"], 1 if str(Prefs.get_s("steer_control")) == "fixed" else 0, func(i: int) -> void: Prefs.set_s("steer_control", "fixed" if i == 1 else "floating"))
-	_slider("Steering", "steer_sensitivity", 0.6, 1.6, 0.05, 100.0)
-	_toggle("Touch circle and steer dot", "", "touch_guide")
-	_toggle("Ghost car of your best lap", "", "ghost_car")
-	_section("ASSIST CALIBRATOR")
-	_segment_row("Auto-brake", "", ["Full", "Light"], 0 if str(Prefs.get_s("autobrake")) == "full" else 1, func(i: int) -> void: Prefs.set_s("autobrake", "full" if i == 0 else "light"))
-	_calibrator()
-	_section("AUDIO & FEEL")
-	_slider("Music", "music_vol", 0.0, 1.0, 0.05, 100.0)
-	_slider("Sound FX", "sfx_vol", 0.0, 1.0, 0.05, 100.0)
-	_toggle("Haptics", "", "haptics_on")
-	_slider("Haptics strength", "haptics_strength", 0.2, 1.0, 0.1, 100.0)
-	_haptics_test()
-	_section("QUALITY PRESET")
-	var qs := ["low", "medium", "high"]
-	_segment_row("Quality", "", ["Low", "Medium", "High"], maxi(qs.find(str(Prefs.get_s("quality"))), 0), func(i: int) -> void: Prefs.set_s("quality", qs[i]))
-	_segment_row("Frame rate", "", ["30", "60"], 0 if int(Prefs.get_s("fps_cap")) == 30 else 1, func(i: int) -> void: Prefs.set_s("fps_cap", 30 if i == 0 else 60))
-	_section("DATA AND TOOLS")
-	_toggle("Share play data", "Stored on this device only for now", "telemetry_consent")
-	_toggle("Developer overlay", "FPS and tuning", "dev_overlay")
-	var tut := UiWidgets.button("Replay tutorial", "secondary", UiTheme.BTN_SECONDARY, 32)
-	tut.pressed.connect(func() -> void: replay_tutorial.emit())
-	_list.add_child(tut)
+	_list.add_theme_constant_override("separation", 28)
+	_scroll.add_child(_list)
+	_dock = HubDock.new()
+	_shell.add_child(_dock)
+	_dock.picked.connect(func(id: String) -> void: show_tab.call_deferred(id))
 	_shell.theme = UiTheme.get_theme()
+	_rebuild()
+
+
+## Opens a tab at its top.
+func show_tab(id: String) -> void:
+	if id == tab or not TABS.has(id):
+		return
+	tab = id
+	_scroll.scroll_vertical = 0
+	_rebuild()
+
+
+## Builds the open tab again (text size, colours and dimmed controls may have changed). The scroll position stays.
+func _rebuild() -> void:
+	_flush()
+	_dragging = false
+	var y := _scroll.scroll_vertical
+	for ch in _list.get_children():
+		_list.remove_child(ch)
+		ch.queue_free()
+	_title.text = str(NAMES[tab])
+	_title.add_theme_font_size_override("font_size", UiTheme.fs(48))
+	_side.add_theme_font_size_override("font_size", UiTheme.fs(32))
+	call("_tab_" + tab)
+	_dock.setup(TABS, tab, {}, _bottom, "", NAMES)
 	UiTheme.finalize(_shell)
+	if y > 0:
+		get_tree().process_frame.connect(_restore_scroll.bind(y), CONNECT_ONE_SHOT)
 
 
-func _section(text: String) -> void:
-	var l := UiWidgets.label(text, 32, &"Bold", UiTheme.CYAN_TEXT)
-	l.theme_type_variation = &"Bold"
-	var m := MarginContainer.new()
-	m.add_theme_constant_override("margin_top", 24)
-	m.add_child(l)
-	_list.add_child(m)
+func _restore_scroll(y: int) -> void:
+	_scroll.scroll_vertical = y
 
 
-## A row with the setting name (and a muted line under it) on the left; returns the row so the control can be added.
-func _row(text: String, sub: String) -> HBoxContainer:
-	var r := HBoxContainer.new()
-	r.add_theme_constant_override("separation", 24)
-	r.custom_minimum_size = Vector2(0, UiTheme.BTN_SECONDARY)
+# --- tabs -------------------------------------------------------------------------------------------------
+
+func _tab_driving() -> void:
+	var fixed := str(Prefs.get_s("steer_control")) == "fixed"
+	var card := _card()
+	var v := _block(card)
+	_name(v, "Steering control", "Stays above the speed gauge. Slide it left or right" if fixed else "Appears wherever your thumb lands")
+	_options(v, ["Floating", "Fixed"], 1 if fixed else 0, ["steer_control"],
+		func(i: int) -> void: Prefs.set_s("steer_control", "fixed" if i == 1 else "floating"), 0, ["steer_floating", "steer_fixed"])
+	_slider(_block(card), "Steering speed", "steer_sensitivity", 0.6, 1.6, 0.05, ["Calm", "Quick"], _percent)
+	card = _card()
+	v = _block(card)
+	_name(v, "Auto-brake", "Light brakes later and gentler")
+	_options(v, ["Full", "Light"], 0 if str(Prefs.get_s("autobrake")) == "full" else 1, ["autobrake"],
+		func(i: int) -> void: Prefs.set_s("autobrake", "full" if i == 0 else "light"))
+	_assist(_block(card))
+	card = _card()
+	_toggle(card, "Touch guide", "Always shown with the fixed control" if fixed else "Circle and dot where you steer", "touch_guide", fixed)
+	_toggle(card, "Best-lap ghost", "Race a see-through copy of your best lap", "ghost_car")
+
+
+func _tab_sound() -> void:
+	var card := _card()
+	_slider(_block(card), "Music", "music_vol", 0.0, 1.0, 0.05, [], _percent)
+	_slider(_block(card), "Sound effects", "sfx_vol", 0.0, 1.0, 0.05, [], _percent)
+	card = _card()
+	var on := bool(Prefs.get_s("haptics_on"))
+	_toggle(card, "Vibration", "Drifts, bumps and buttons", "haptics_on")
+	var v := _block(card, not on)
+	_slider(v, "Strength", "haptics_strength", 0.2, 1.0, 0.1, ["Soft", "Strong"], _percent).editable = on
+	var test := UiWidgets.button("Test vibration", "secondary", UiTheme.BTN_SECONDARY, 32)
+	test.name = "TestVibration"
+	test.disabled = not on
+	test.pressed.connect(func() -> void:
+		test.text = "Playing..." if Haptics.test_all() else "Only works on a phone"
+		get_tree().create_timer(2.5).timeout.connect(test.set_text.bind("Test vibration")))
+	v.add_child(test)
+
+
+func _tab_display() -> void:
+	var q := maxi(QUALITY.find(str(Prefs.get_s("quality"))), 0)
+	var card := _card(true)
+	var picture := TextureRect.new()
+	picture.name = "QualityPicture"
+	picture.texture = load("res://assets/ui/settings/quality_%s.webp" % QUALITY[q])
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.custom_minimum_size = Vector2(0, PICTURE_H)
+	card.add_child(picture)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_left", 32)
+	pad.add_theme_constant_override("margin_right", 32)
+	card.add_child(pad)
+	var inner := VBoxContainer.new()
+	pad.add_child(inner)
+	var v := _block(inner)
+	_name(v, "Graphics", str(QUALITY_TEXT[QUALITY[q]]))
+	_options(v, ["Low", "Medium", "High"], q, ["quality"], func(i: int) -> void: Prefs.set_s("quality", QUALITY[i]))
+	v = _block(_card())
+	_name(v, "Frame rate", "60 is smoother. 30 uses less battery")
+	_options(v, ["30", "60"], 0 if int(Prefs.get_s("fps_cap")) == 30 else 1, ["fps_cap"],
+		func(i: int) -> void: Prefs.set_s("fps_cap", 30 if i == 0 else 60))
+	card = _card()
+	v = _block(card)
+	_name(v, "Pause and map side", "")
+	_options(v, ["Left", "Right"], 0 if bool(Prefs.get_s("left_handed")) else 1, ["left_handed"],
+		func(i: int) -> void: Prefs.set_s("left_handed", i == 0), 0, ["side_left", "side_right"])
+	var still := bool(Prefs.get_s("reduced_motion"))
+	_toggle(card, "Camera shake", "Off while Reduced motion is on" if still else "On boosts and hits", "camera_shake", still)
+
+
+func _tab_access() -> void:
+	var v := _block(_card())
+	_name(v, "Text size", "")
+	var sizes := _options(v, ["Aa\nSmall", "Aa\nNormal", "Aa\nLarge"], int(Prefs.get_s("text_size")), ["text_size"],
+		func(i: int) -> void: Prefs.set_s("text_size", i))
+	var steps: Array = Prefs.cfg().get("text_scales", [0.85, 1.0, 1.2])
+	for i in sizes.get_child_count():   # each choice is shown at its own size
+		(sizes.get_child(i) as Button).add_theme_font_size_override("font_size", maxi(roundi(32.0 * float(steps[i])), UiTheme.MIN_TEXT))
+	v = _block(_card())
+	_name(v, "Colour-blind mode", "Changes race cues, tiers and car types")
+	var on := bool(Prefs.get_s("colorblind"))
+	var cur := 1 + maxi(CB_TYPES.find(str(Prefs.get_s("colorblind_type"))), 0) if on else 0
+	_options(v, ["Off", "Deuteranopia", "Protanopia", "Tritanopia"], cur, ["colorblind", "colorblind_type"], func(i: int) -> void:
+		if i > 0:
+			Prefs.set_s("colorblind_type", CB_TYPES[i - 1])
+		Prefs.set_s("colorblind", i > 0), 2)
+	_cue_preview(v)
+	_toggle(_card(), "Reduced motion", "No shake, flash, speed lines or sliding screens", "reduced_motion")
+
+
+func _tab_more() -> void:
+	if not from_pause:
+		var v := _block(_card())
+		var t := UiWidgets.label("Learn the controls again", 48, &"Heading")
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(t)
+		_name(v, "", "A short guided race. Your progress stays.")
+		var tut := UiWidgets.button("Replay tutorial", "primary", UiTheme.BTN_PRIMARY, 48)
+		tut.name = "ReplayTutorial"
+		tut.pressed.connect(func() -> void: replay_tutorial.emit())
+		v.add_child(tut)
+	_toggle(_card(), "Share play data", "Stays on this phone for now", "telemetry_consent")
+	_toggle(_card(), "Developer overlay", "Frame rate and tuning tools", "dev_overlay")
+
+
+# --- pieces -----------------------------------------------------------------------------------------------
+
+## A rounded card; returns the column its blocks go in. flush: no padding (a picture reaches its edges).
+func _card(flush: bool = false) -> VBoxContainer:
+	var pc := PanelContainer.new()
+	var sb := _fill(UiTheme.PANEL, UiTheme.RADIUS_CARD, 0 if flush else 32, 0 if flush else 12)
+	pc.add_theme_stylebox_override("panel", sb)
+	if flush:
+		pc.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	_list.add_child(pc)
 	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 0)
+	pc.add_child(col)
+	return col
+
+
+## One block of a card, with a line above it when another block comes first. dim: has no effect right now.
+func _block(card: VBoxContainer, dim: bool = false) -> VBoxContainer:
+	if card.get_child_count() > 0:
+		var line := ColorRect.new()
+		line.color = UiTheme.LINE
+		line.custom_minimum_size = Vector2(0, 3)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(line)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_top", 20)
+	pad.add_theme_constant_override("margin_bottom", 24)
+	if dim:
+		pad.modulate.a = DIMMED
+	card.add_child(pad)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 20)
+	pad.add_child(v)
+	return v
+
+
+## A setting's name with a muted line under it.
+func _name(parent: Control, text: String, sub: String) -> VBoxContainer:
+	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 2)
-	col.add_child(UiWidgets.label(text, 32, &"Bold"))
-	if sub != "":
-		col.add_child(UiWidgets.label(sub, 22, &"Muted"))
-	r.add_child(col)
-	_list.add_child(r)
-	var line := ColorRect.new()
-	line.color = UiTheme.LINE
-	line.custom_minimum_size = Vector2(0, 2)
-	_list.add_child(line)
-	return r
+	col.add_theme_constant_override("separation", 6)
+	for part: Array in [[text, 32, &"Bold"], [sub, 22, &"Muted"]]:
+		if part[0] == "":
+			continue
+		var l := UiWidgets.label(part[0], part[1], part[2])
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(l)
+	parent.add_child(col)
+	return col
 
 
-func _toggle(text: String, sub: String, key: String, rebuild: bool = false) -> void:
-	var r := _row(text, sub)
+func _toggle(card: VBoxContainer, text: String, sub: String, key: String, dim: bool = false) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 28)
+	_block(card, dim).add_child(row)
+	_name(row, text, sub).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var t := UiWidgets.toggle(bool(Prefs.get_s(key)), func(on: bool) -> void:
 		Prefs.set_s(key, on)
-		if rebuild or key in ["colorblind", "reduced_motion"]:
-			_build.call_deferred())
-	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_rebuild.call_deferred())
 	t.name = "Toggle_" + key
-	r.add_child(t)
+	t.disabled = dim
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.set_meta("setting_keys", [key])
+	row.add_child(t)
 
 
-func _slider(text: String, key: String, lo: float, hi: float, step: float, scale: float) -> void:
-	var r := _row(text, "")
-	(r.get_child(0) as Control).size_flags_horizontal = Control.SIZE_FILL
-	(r.get_child(0) as Control).custom_minimum_size.x = 300
+## Choice boxes; the chosen one is filled. keys: the settings they write. icons: one picture above each label.
+func _options(parent: Control, labels: Array, selected: int, keys: Array, cb: Callable, columns: int = 0, icons: Array = []) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = columns if columns > 0 else labels.size()
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	grid.set_meta("setting_keys", keys)
+	var group := ButtonGroup.new()
+	for i in labels.size():
+		var b := Button.new()
+		b.text = str(labels[i])
+		b.theme_type_variation = &"OptButton"
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = i == selected
+		b.focus_mode = Control.FOCUS_NONE
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, UiTheme.BTN_SECONDARY)
+		b.add_theme_font_size_override("font_size", UiTheme.fs(32))
+		if not icons.is_empty():
+			var tall := str(icons[i]).begins_with("side_")
+			b.icon = UiTheme.icon(str(icons[i]))
+			b.expand_icon = true
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			b.add_theme_constant_override("icon_max_width", 80 if tall else 54)
+			b.custom_minimum_size.y = 232 if tall else 168
+			for c in ["icon_normal_color", "icon_hover_color"]:
+				b.add_theme_color_override(c, UiTheme.TEXT)
+			for c in ["icon_pressed_color", "icon_hover_pressed_color"]:
+				b.add_theme_color_override(c, UiTheme.INK)
+		b.pressed.connect(func() -> void:
+			cb.call(i)
+			_rebuild.call_deferred())
+		grid.add_child(b)
+	parent.add_child(grid)
+	return grid
+
+
+## Name, value on the right, a full-width slider and optional end words.
+func _slider(v: VBoxContainer, text: String, key: String, lo: float, hi: float, step: float, ends: Array, fmt: Callable) -> HSlider:
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 20)
+	v.add_child(head)
+	var n := UiWidgets.label(text, 32, &"Bold")
+	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(n)
 	var s := HSlider.new()
+	s.name = "Slider_" + key
 	s.min_value = lo
 	s.max_value = hi
 	s.step = step
 	s.value = float(Prefs.get_s(key))
-	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	s.custom_minimum_size = Vector2(0, 96)
 	s.focus_mode = Control.FOCUS_NONE
-	var val := UiWidgets.label(str(roundi(s.value * scale)), 32, &"Bold")
-	val.custom_minimum_size = Vector2(90, 0)
-	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	s.value_changed.connect(func(v: float) -> void:
-		Prefs.set_s(key, v)
-		val.text = str(roundi(v * scale)))
-	r.add_child(s)
-	r.add_child(val)
+	s.custom_minimum_size = Vector2(0, 112)
+	for icon_name in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		s.add_theme_icon_override(icon_name, UiTheme.knob(84))
+	s.set_meta("setting_keys", [key])
+	var val := UiWidgets.label(fmt.call(s.value), 48, &"Heading")
+	head.add_child(val)
+	s.value_changed.connect(func(x: float) -> void:
+		val.text = fmt.call(x)
+		_slid(key, x))
+	s.drag_started.connect(_on_drag_started)
+	s.drag_ended.connect(_on_drag_ended)
+	v.add_child(s)
+	if not ends.is_empty():
+		var row := HBoxContainer.new()
+		v.add_child(row)
+		var left := UiWidgets.label(str(ends[0]), 22, &"Muted")
+		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(left)
+		row.add_child(UiWidgets.label(str(ends[1]), 22, &"Muted"))
+	return s
 
 
-func _segment_row(text: String, sub: String, options: Array, selected: int, cb: Callable) -> void:
-	var r := _row(text, sub)
-	var seg := UiWidgets.segmented(options, selected, func(i: int) -> void: cb.call(i), 22)
-	seg.size_flags_horizontal = Control.SIZE_SHRINK_END
-	seg.custom_minimum_size = Vector2(maxf(280.0, 150.0 * options.size()), 0)
-	r.add_child(seg)
-
-
-## Text size: each segment previews its step at its real size.
-func _text_size() -> void:
-	var l := UiWidgets.label("Text size", 32, &"Bold")
-	_list.add_child(l)
-	var cur := int(Prefs.get_s("text_size"))
-	var pc := UiWidgets.segmented(["Aa  Small", "Aa  Normal", "Aa  Large"], cur, func(i: int) -> void:
-		Prefs.set_s("text_size", i)
-		_build.call_deferred(), 22)
-	var steps: Array = Config.settings.get("text_scales", [0.85, 1.0, 1.2])
-	var btns := (pc.get_child(0) as HBoxContainer).get_children()
-	for i in btns.size():
-		(btns[i] as Button).add_theme_font_size_override("font_size", maxi(roundi(32.0 * float(steps[i])), UiTheme.MIN_TEXT))
-	_list.add_child(pc)
-
-
-func _colour_blind() -> void:
-	var l := UiWidgets.label("Colour-blind mode", 32, &"Bold")
-	_list.add_child(l)
-	var types := ["deuteranopia", "protanopia", "tritanopia"]
-	var on := bool(Prefs.get_s("colorblind"))
-	var cur := 0 if not on else 1 + maxi(types.find(str(Prefs.get_s("colorblind_type"))), 0)
-	var pc := UiWidgets.segmented(["Off", "Deuter.", "Protan.", "Tritan."], cur, func(i: int) -> void:
-		Prefs.set_s("colorblind", i > 0)
-		if i > 0:
-			Prefs.set_s("colorblind_type", types[i - 1])
-		_build.call_deferred(), 22)
-	_list.add_child(pc)
-
-
-## Auto-brake calibrator: one slider from less to more assist with a plain read-out of what it changes.
-func _calibrator() -> void:
-	var r := _row("Auto-brake assist", "Less  <->  more")
-	var info := UiWidgets.label("", 22, &"Muted")
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var s := HSlider.new()
-	s.min_value = -1.0
-	s.max_value = 1.0
-	s.step = 0.1
-	s.value = float(Prefs.get_s("autobrake_assist"))
-	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	s.custom_minimum_size = Vector2(0, 96)
-	s.focus_mode = Control.FOCUS_NONE
-	var show := func(v: float) -> void:
-		var c := AutoBrake.calibrate(v, 1.0, 0.0, Prefs.cfg().assist)
-		var word := "Standard" if absf(v) < 0.05 else ("More assist" if v > 0.0 else "Less assist")
-		info.text = "%s: brakes %d%% as hard, corner speed %d%% of the standard limit." % [word, c.brake_pct, c.corner_pct]
-	show.call(s.value)
-	s.value_changed.connect(func(v: float) -> void:
-		Prefs.set_s("autobrake_assist", v)
-		show.call(v))
-	r.add_child(s)
-	var reset := Button.new()
-	reset.text = "RESET"
-	reset.theme_type_variation = &"ChipButton"
-	reset.focus_mode = Control.FOCUS_NONE
-	reset.custom_minimum_size = Vector2(0, UiTheme.CHIP_TAP_H)
-	reset.add_theme_font_size_override("font_size", UiTheme.fs(22))
+## The auto-brake assist: the slider, what it changes and a way back to standard.
+func _assist(v: VBoxContainer) -> void:
+	var s := _slider(v, "Fine-tune the assist", "autobrake_assist", -1.0, 1.0, 0.1, ["Less help", "More help"], func(x: float) -> String:
+		var n := roundi(x * 10.0)
+		return "Standard" if n == 0 else "%+d" % n)
+	var tiles := HBoxContainer.new()
+	tiles.add_theme_constant_override("separation", 14)
+	v.add_child(tiles)
+	var brake := _tile(tiles, "braking force")
+	var corner := _tile(tiles, "corner speed")
+	var show_values := func(x: float) -> void:
+		var c := AutoBrake.calibrate(x, 1.0, 0.0, Prefs.cfg().assist)
+		brake.text = "%d%%" % c.brake_pct
+		corner.text = "%d%%" % c.corner_pct
+	show_values.call(s.value)
+	s.value_changed.connect(show_values)
+	var reset := UiWidgets.button("Back to standard", "secondary", UiTheme.BTN_SECONDARY, 32)
 	reset.pressed.connect(func() -> void: s.value = 0.0)
-	r.add_child(reset)
-	_list.add_child(info)
+	v.add_child(reset)
 
 
-func _haptics_test() -> void:
-	var r := _row("Feel every vibration pattern", "")
-	var b := UiWidgets.button("TEST HAPTICS", "secondary", UiTheme.BTN_SECONDARY, 22)
-	b.pressed.connect(func() -> void:
-		b.text = "PLAYING..." if Haptics.test_all() else "HAPTICS OFF OR NOT A PHONE"
-		await get_tree().create_timer(2.5).timeout
-		b.text = "TEST HAPTICS")
-	r.add_child(b)
+## A read-out tile: a big value over a small caption. Returns the value label.
+func _tile(row: HBoxContainer, caption: String) -> Label:
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", _fill(UiTheme.INK, UiTheme.RADIUS, 24, 22))
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(pc)
+	var col := VBoxContainer.new()
+	pc.add_child(col)
+	var value := UiWidgets.label("", 48, &"Heading")
+	col.add_child(value)
+	col.add_child(UiWidgets.label(caption, 22, &"Muted"))
+	return value
+
+
+## How the four race cues look in the chosen colour-blind mode: the HUD's own colours and shapes.
+func _cue_preview(v: VBoxContainer) -> void:
+	var back_panel := PanelContainer.new()
+	back_panel.add_theme_stylebox_override("panel", _fill(UiTheme.CUE_BACKDROP, UiTheme.RADIUS, 20, 30))
+	v.add_child(back_panel)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 20)
+	back_panel.add_child(grid)
+	var cb := UiTheme.colorblind
+	for cue: Array in [["Combo x4", "burst", UiTheme.combo_color()], ["Perfect", PopupPool.shape("PERFECT"), PopupPool.style("PERFECT", cb).color],
+			["Slowed", PopupPool.shape("SLOWED"), PopupPool.style("SLOWED", cb).color], ["Checkpoint", "check", UiTheme.checkpoint_color()]]:
+		var pc := PanelContainer.new()
+		pc.add_theme_stylebox_override("panel", _fill(UiTheme.INK, UiTheme.CHIP_H / 2 + 4, 28, 14))
+		pc.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+		grid.add_child(pc)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		pc.add_child(row)
+		var icon := TextureRect.new()
+		icon.texture = UiTheme.icon(cue[1])
+		icon.modulate = cue[2]
+		icon.custom_minimum_size = Vector2(44, 44)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(icon)
+		var l := UiWidgets.label(cue[0], 32, &"Heading", cue[2])
+		l.name = "Cue_%s" % str(cue[0]).get_slice(" ", 0)
+		row.add_child(l)
+
+
+func _fill(color: Color, radius: int, margin_x: int, margin_y: int) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = margin_x
+	sb.content_margin_right = margin_x
+	sb.content_margin_top = margin_y
+	sb.content_margin_bottom = margin_y
+	return sb
+
+
+func _percent(x: float) -> String:
+	return "%d%%" % roundi(x * 100.0)
+
+
+# --- saving sliders ---------------------------------------------------------------------------------------
+
+## A slider moved: apply now, save when the drag ends (at once when there is no drag).
+func _slid(key: String, value: float) -> void:
+	Prefs.set_s(key, value, false)
+	_unsaved = true
+	_flush_if_idle.call_deferred()   # deferred: a tap reports its first value before the drag starts
+
+
+func _on_drag_started() -> void:
+	_dragging = true
+
+
+func _on_drag_ended(_changed: bool) -> void:
+	_dragging = false
+	_flush()
+
+
+func _flush_if_idle() -> void:
+	if not _dragging:
+		_flush()
+
+
+func _flush() -> void:
+	if _unsaved:
+		_unsaved = false
+		GameState.save()
+
+
+func _exit_tree() -> void:
+	_flush()   # closed in the middle of a drag

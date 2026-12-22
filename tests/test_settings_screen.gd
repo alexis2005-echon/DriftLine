@@ -1,0 +1,85 @@
+extends GutTest
+## UI-17: every setting has one control, a slider drag saves once, and the pause menu offers no tutorial replay.
+
+const SAVE := "user://test_ui17_save.json"
+
+var _path := ""
+var _settings := {}
+var _saves := 0
+
+
+func before_each() -> void:
+	_path = GameState.save_path
+	GameState.save_path = SAVE
+	_settings = GameState.profile.settings.duplicate()
+
+
+func after_each() -> void:
+	GameState.profile.settings = _settings
+	Prefs.apply_all()
+	GameState.save_path = _path
+	DirAccess.remove_absolute(SAVE)
+
+
+func _count() -> void:
+	_saves += 1
+
+
+func _open(from_pause: bool = false) -> SettingsScreen:
+	var s := SettingsScreen.new()
+	s.from_pause = from_pause
+	add_child_autofree(s)
+	return s
+
+
+func _keys_under(root: Node) -> Array:
+	var out := []
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		if n.has_meta("setting_keys"):
+			out.append_array(n.get_meta("setting_keys"))
+	return out
+
+
+func test_every_setting_has_a_control_in_exactly_one_tab() -> void:
+	var s := _open()
+	var keys := []
+	for t in SettingsScreen.TABS:
+		s.show_tab(t)
+		keys.append_array(_keys_under(s))
+	for k: String in Prefs.cfg().defaults:
+		assert_eq(keys.count(k), 1, k)
+
+
+func test_a_slider_drag_saves_once_and_closing_mid_drag_saves() -> void:
+	var s := _open()
+	s.show_tab("sound")
+	var slider := s.find_child("Slider_music_vol", true, false) as HSlider
+	GameState.changed.connect(_count)
+	_saves = 0
+	slider.drag_started.emit()
+	for v in [0.2, 0.3, 0.4]:
+		slider.value = v
+		await wait_frames(1)
+	assert_eq(_saves, 0, "nothing written while dragging")
+	assert_almost_eq(float(Prefs.get_s("music_vol")), 0.4, 0.001, "applied while dragging")
+	slider.drag_ended.emit(true)
+	assert_eq(_saves, 1)
+	slider.drag_started.emit()
+	slider.value = 0.6
+	await wait_frames(1)
+	remove_child(s)
+	assert_eq(_saves, 2, "written when the screen closes mid-drag")
+	add_child(s)
+	GameState.changed.disconnect(_count)
+
+
+func test_replay_tutorial_is_hidden_from_pause() -> void:
+	var hub := _open()
+	hub.show_tab("more")
+	assert_not_null(hub.find_child("ReplayTutorial", true, false))
+	var paused := _open(true)
+	paused.show_tab("more")
+	assert_null(paused.find_child("ReplayTutorial", true, false))

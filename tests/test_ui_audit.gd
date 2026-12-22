@@ -117,20 +117,25 @@ func test_colour_blind_palettes_keep_combo_penalty_and_checkpoint_apart() -> voi
 	assert_eq(UiTheme.combo_color(), UiTheme.GOLD, "default colours when the setting is off")
 
 
-func test_the_settings_screen_has_the_five_groups_in_order() -> void:
-	var s := SettingsScreen.new()
-	add_child_autofree(s)
-	await wait_frames(3)
-	var heads: Array[String] = []
-	var stack: Array[Node] = [s]
-	while not stack.is_empty():
-		var n: Node = stack.pop_front()
-		for c in n.get_children():
-			stack.append(c)
-		if n is Label and (n as Label).theme_type_variation == &"Bold" and (n as Label).text.to_upper() == (n as Label).text and (n as Label).text.length() > 3 and (n as Label).get_theme_color("font_color") == UiTheme.CYAN_TEXT:
-			heads.append((n as Label).text)
-	var want: Array[String] = ["DISPLAY", "CONTROLS", "ASSIST CALIBRATOR", "AUDIO & FEEL", "QUALITY PRESET", "DATA AND TOOLS"]
-	assert_eq(heads, want)
+func test_the_settings_screen_has_five_tabs_that_pass_the_checks_at_normal_and_largest_text() -> void:
+	var problems: Array[String] = []
+	for text_scale: float in [1.0, 1.2]:
+		UiTheme.text_scale = text_scale
+		var s := SettingsScreen.new()
+		add_child_autofree(s)
+		await wait_frames(2)
+		var dock := s.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is HubDock)[0] as HubDock
+		assert_eq(dock.tabs.keys(), ["driving", "sound", "display", "access", "more"])
+		for id in SettingsScreen.TABS:
+			s.show_tab(id)
+			await wait_frames(4)
+			for p in _audit(s, minf(UiTheme.tap_px(get_viewport()) * 0.85, 48.0)):
+				problems.append("%s at %.1f: %s" % [id, text_scale, p])
+			var scroll := s.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
+			if (scroll.get_child(0) as Control).get_combined_minimum_size().x > get_viewport().get_visible_rect().size.x - 2 * SettingsScreen.SIDE:
+				problems.append("%s at %.1f: wider than the screen" % [id, text_scale])
+		s.visible = false
+	assert_eq(problems.size(), 0, "\n".join(problems))
 
 
 # --- UI-07 ----------------------------------------------------------------------------------------------

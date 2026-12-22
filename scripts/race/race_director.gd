@@ -702,6 +702,13 @@ func _finish_quest(success: bool, medal: String, extra: Array[String], bonus_dd:
 
 # --- pause (HUD button, Android back) ---------------------------------------------------
 
+## Android back during a race: closes settings over the pause menu first, otherwise pauses or resumes.
+func go_back() -> void:
+	if _pause_menu and _pause_menu.close_settings():
+		return
+	toggle_pause()
+
+
 func toggle_pause() -> void:
 	if state == State.FINISHED:
 		return

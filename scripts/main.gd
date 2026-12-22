@@ -104,7 +104,7 @@ func _notification(what: int) -> void:
 				_hub.show_room("race")
 		"race":
 			if _director:
-				_director.toggle_pause()
+				_director.go_back()
 		"garage_drive":
 			_after_drive()
 		"events":

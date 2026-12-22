@@ -24,13 +24,15 @@ func get_s(key: String) -> Variant:
 	return GameState.profile.settings.get(key, cfg().defaults.get(key))
 
 
-func set_s(key: String, value: Variant) -> void:
+## save = false applies without writing the save file (a slider being dragged; the caller saves when the drag ends).
+func set_s(key: String, value: Variant, save: bool = true) -> void:
 	var s := GameState.profile.settings
 	s[key] = value
 	GameState.profile.settings = Settings.sanitize(s, cfg())
 	apply_all()
 	changed.emit(key)
-	GameState.save()
+	if save:
+		GameState.save()
 
 
 func quality() -> Dictionary:

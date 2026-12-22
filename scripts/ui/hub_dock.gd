@@ -13,11 +13,14 @@ const BADGE := 52
 const RAISE := 6
 
 var tabs := {}          # room -> Button
+var _names: Dictionary = NAMES
 var _bottom := 0.0      # bottom safe inset
 
 
 ## Rebuilds the tabs. badges: room -> count. guided: the room the new-player guide points at.
-func setup(rooms: Array, active: String, badges: Dictionary, bottom_inset: float, guided: String = "") -> void:
+## names: id -> label for another tab list (the settings screen, UI-17); each id needs an `<id>_tab` icon.
+func setup(rooms: Array, active: String, badges: Dictionary, bottom_inset: float, guided: String = "", names: Dictionary = NAMES) -> void:
+	_names = names
 	_bottom = bottom_inset
 	for ch in get_children():
 		remove_child(ch)
@@ -51,7 +54,7 @@ func setup(rooms: Array, active: String, badges: Dictionary, bottom_inset: float
 func _tab(id: String, on: bool) -> Button:
 	var b := Button.new()
 	b.name = "Tab_%s" % id
-	b.text = str(NAMES[id])
+	b.text = str(_names[id])
 	b.theme_type_variation = &"SegButton"
 	b.focus_mode = Control.FOCUS_NONE
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL

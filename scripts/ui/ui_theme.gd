@@ -18,6 +18,7 @@ const WARN := Color("#D8453A")       # warn red (fills and borders only)
 const WARN_TEXT := Color("#FF8A7E")  # warn red for text
 const WARN_DEEP := Color("#C0392B")  # badge red: white text on it is 5.4:1
 const GREEN := Color("#2E9E5B")      # go green (fills and borders only)
+const GREEN_DEEP := Color("#247A47")   # toggle ON: white text on it is 5.3:1
 const GREEN_TEXT := Color("#6FD69A") # green for text
 const TEXT := Color("#F4F7FB")
 const MUTED := Color("#A9B7C6")      # TEXT_MUTED: 7.6:1 on PANEL
@@ -63,6 +64,8 @@ const ROOM_GARAGE: Array[Color] = [Color("#127079"), Color("#0A3340")]
 const ROOM_SHOP: Array[Color] = [Color("#5B3FA6"), Color("#281A52")]
 const ROOM_EVENTS: Array[Color] = [Color("#B8432B"), Color("#4A1824")]
 const ROOM_DRIVER: Array[Color] = [Color("#1C7550"), Color("#0B322D")]
+const ROOM_SETTINGS: Array[Color] = [Color("#40566D"), Color("#17212D")]
+const CUE_BACKDROP := Color("#4A5563")        # settings: the race-cue preview panel
 const ROOM_STREAK := Color(1.0, 1.0, 1.0, 0.055)
 const KERB_LIGHT := Color("#F4F1EA")
 const CARD_BLUE := Color("#1B3B8C")
@@ -122,7 +125,8 @@ const FONT_HEAD := "res://assets/fonts/LilitaOne-Regular.ttf"
 const FONT_BODY := "res://assets/fonts/Rubik-Variable.ttf"
 const WGHT := 2003265652                              # OpenType 'wght' axis tag
 const ICON_NAMES: Array[String] = ["gear", "car", "cart", "flag", "star", "lock", "pause", "bolt", "back", "check", "diamond", "tri", "burst",
-	"shop_tab", "garage_tab", "race_tab", "events_tab", "driver_tab", "engine", "drivetrain", "suspension", "tire", "package", "road", "muscle", "crown"]
+	"shop_tab", "garage_tab", "race_tab", "events_tab", "driver_tab", "engine", "drivetrain", "suspension", "tire", "package", "road", "muscle", "crown",
+	"driving_tab", "sound_tab", "display_tab", "access_tab", "more_tab", "steer_floating", "steer_fixed", "side_left", "side_right"]
 
 static var colorblind := false
 static var colorblind_type := "deuteranopia"   # deuteranopia | protanopia | tritanopia (UI-08)
@@ -130,7 +134,7 @@ static var text_scale := 1.0
 static var reduced_motion := false
 static var _theme: Theme
 static var _icons := {}
-static var _knob: Texture2D
+static var _knobs := {}
 
 
 ## Palette for the current colour-blind type.
@@ -217,23 +221,24 @@ static func car_top() -> Texture2D:
 	return _icons["_car_top"]
 
 
-## Slider knob: a 72 px white disc with an orange ring.
-static func knob() -> Texture2D:
-	if _knob == null:
-		var d := 72
+## Slider knob: a white disc with an orange ring, 72 px by default (the settings sliders use 84).
+static func knob(d: int = 72) -> Texture2D:
+	if not _knobs.has(d):
 		var img := Image.create(d, d, false, Image.FORMAT_RGBA8)
 		var c := Vector2(d * 0.5 - 0.5, d * 0.5 - 0.5)
+		var edge := d * 0.5 - 0.5
+		var ring := 6.5 if d <= 72 else 10.0
 		for y in d:
 			for x in d:
 				var r := Vector2(x, y).distance_to(c)
 				var col := Color(0, 0, 0, 0)
-				if r <= 35.5:
-					col = ORANGE if r > 29.0 else TEXT
-					if r > 34.5:
+				if r <= edge:
+					col = ORANGE if r > edge - ring else TEXT
+					if r > edge - 1.0:
 						col.a = 0.6
 				img.set_pixel(x, y, col)
-		_knob = ImageTexture.create_from_image(img)
-	return _knob
+		_knobs[d] = ImageTexture.create_from_image(img)
+	return _knobs[d]
 
 
 ## Viewport pixels per dp. dpi: screen dpi, window_w / vp_w: window and viewport width in pixels.
@@ -440,6 +445,8 @@ static func _build() -> Theme:
 	_toggle_button(t, "ChipButton", 64, PANEL_LIGHT, ORANGE, TEXT, INK, false)
 	t.set_type_variation("SegButton", "Button")
 	_toggle_button(t, "SegButton", 10, Color(0, 0, 0, 0), PANEL_LIGHT, MUTED, TEXT, true)
+	t.set_type_variation("OptButton", "Button")
+	_toggle_button(t, "OptButton", RADIUS, INK, ORANGE, TEXT, INK, false)
 	# Labels
 	t.set_color("font_color", "Label", TEXT)
 	t.set_font_size("font_size", "Label", 32)

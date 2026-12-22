@@ -35,6 +35,8 @@ static func colors(id: String) -> Array[Color]:
 			return UiTheme.ROOM_EVENTS
 		"driver":
 			return UiTheme.ROOM_DRIVER
+		"settings":
+			return UiTheme.ROOM_SETTINGS
 	return [UiTheme.BG, UiTheme.BG]
 
 
