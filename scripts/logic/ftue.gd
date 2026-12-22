@@ -29,14 +29,15 @@ static func next_step(p: Profile, parts_cfg: Dictionary, roster: Array, eco: Dic
 	return "done"
 
 
-## Which main-menu button to highlight for a step.
-static func menu_target(step: String) -> String:
+## Where the hub points for a step: {room, button}, or {} once the guide is done. The dock tab of the room pulses until
+## it is opened, then the button (UI-16).
+static func menu_target(step: String) -> Dictionary:
 	match step:
-		"tutorial": return "tutorial"
-		"upgrade": return "shop"
-		"earn": return "events"
-		"buy_car": return "garage"
-	return ""
+		"tutorial": return {"room": "events", "button": "Tutorial"}
+		"upgrade": return {"room": "shop", "button": "Upgrades"}
+		"earn": return {"room": "race", "button": "Race"}
+		"buy_car": return {"room": "garage", "button": "NextCar"}
+	return {}
 
 
 static func hint_text(step: String) -> String:

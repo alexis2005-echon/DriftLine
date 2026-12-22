@@ -2,13 +2,13 @@ extends Node
 ## Renders each menu screen for a few frames so Movie Maker (or a person) can look at it. It runs as a scene so the
 ## autoloads exist. Use with a renderer (not --headless):
 ##   godot --path . --write-movie shots/s.png --fixed-fps 30 --quit-after 400 res://tests/smoke/screen_smoke.tscn
-## screens=menu,events,garage,shop,quests,settings,results selects some of them; each shows for 20 frames.
+## screens=room_shop,room_garage,room_race,room_events,room_driver,events,garage,shop,quests,settings,results selects some of them; each shows for 20 frames.
 
 const FRAMES := 20
 
 
 func _ready() -> void:
-	var want := ["menu", "events", "garage", "shop", "quests", "settings", "results"]
+	var want := ["room_shop", "room_garage", "room_race", "room_events", "room_driver", "events", "garage", "shop", "quests", "settings", "results"]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("screens="):
 			want = a.substr(8).split(",")
@@ -28,8 +28,10 @@ func _ready() -> void:
 
 func _make(name: String) -> Node:
 	match name:
-		"menu":
-			return ModeMenu.new()
+		"room_shop", "room_garage", "room_race", "room_events", "room_driver":
+			var hub := HubScreen.new()
+			hub.room = name.trim_prefix("room_")
+			return hub
 		"events":
 			return EventSelect.new()
 		"garage":

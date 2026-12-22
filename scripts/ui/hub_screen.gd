@@ -6,7 +6,6 @@ extends CanvasLayer
 
 signal open(target: String, args: Dictionary)
 
-const TABS: Array[String] = ["shop", "garage", "race", "events"]
 const PAD := 40
 const BAR_TOP := 24
 const RING := 112
@@ -15,6 +14,7 @@ const SLIDE_S := 0.18
 static var _scrolls := {}   # room -> scroll position, for this session
 
 var room := "race"
+var guide_step := "done"   # SYS-04 next step, read when a room is shown
 var _root: Control
 var _bg: HubBackground
 var _holder: Control
@@ -57,24 +57,29 @@ func bottom_h() -> float:
 func show_room(id: String, animate: bool = true) -> void:
 	var from := room
 	_save_scroll()
-	room = id if TABS.has(id) else "race"
+	room = id if HubInfo.ROOMS.has(id) else "race"
 	if _room_node:
 		_holder.remove_child(_room_node)
 		_room_node.queue_free()
 	_bg.set_room(room)
 	_room_node = _make_room(room)
 	_room_node.pending_scroll = int(_scrolls.get(room, 0))
+	guide_step = Ftue.next_step(GameState.profile, Config.parts, Config.roster, Config.economy)
+	var target := Ftue.menu_target(guide_step)
+	if target.get("room", "") == room:
+		_room_node.guide = str(target.button)
 	_holder.add_child(_room_node)
 	_room_node.setup(self)
-	_dock.setup(TABS, room, badges(), _insets.w)
+	_dock.setup(HubInfo.ROOMS, room, badges(), _insets.w, str(target.get("room", "")))
 	UiTheme.finalize(_root)
+	_room_node.apply_guide()
 	if animate and from != room:
 		_slide(from, room)
 
 
 ## Rebuilds the dock after something in a room changed what the badges count.
 func refresh_badges() -> void:
-	_dock.setup(TABS, room, badges(), _insets.w)
+	_dock.setup(HubInfo.ROOMS, room, badges(), _insets.w, str(Ftue.menu_target(guide_step).get("room", "")))
 	UiTheme.finalize(_dock)
 
 
@@ -86,6 +91,8 @@ static func _make_room(id: String) -> HubRoom:
 			return RoomShop.new()
 		"events":
 			return RoomEvents.new()
+		"driver":
+			return RoomDriver.new()
 	return RoomRace.new()
 
 
@@ -140,6 +147,17 @@ func _top_bar() -> Control:
 	ring.fraction = 1.0 if cap else float(p.xp) / maxf(need, 1.0)
 	ring.z_index = 1
 	lvl.add_child(ring)
+	var tap := Button.new()   # the ring opens the Driver room
+	tap.name = "Ring"
+	tap.tooltip_text = "Driver"
+	tap.focus_mode = Control.FOCUS_NONE
+	tap.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		tap.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	tap.pressed.connect(func() -> void:
+		if room != "driver":
+			show_room("driver"))
+	ring.add_child(tap)
 	var pill := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UiTheme.INK

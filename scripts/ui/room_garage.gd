@@ -62,8 +62,17 @@ func _process(_dt: float) -> void:
 		var card := _car_card(_queue.pop_front(), p)
 		_grid.add_child(card)
 		UiTheme.finalize(card)
+		if guide == "NextCar":   # the car the player can afford
+			var next := HubInfo.next_car(p, Config.roster)
+			if next and card.name == "Car_%d" % next.id:
+				UiTheme.pulse(card, false)
 	if _queue.is_empty():
 		restore_scroll()
+
+
+## The cards arrive over several frames, so the guided one pulses as it is added.
+func apply_guide() -> void:
+	pass
 
 
 ## Rebuilds the filter chips and queues the matching cars.

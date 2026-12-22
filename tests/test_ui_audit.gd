@@ -22,15 +22,10 @@ func _race_data() -> Dictionary:
 
 func _screens() -> Dictionary:
 	var out := {}
-	out["hub"] = HubScreen.new()
-	var garage := HubScreen.new()
-	garage.room = "garage"
-	out["room_garage"] = garage
-	for id in ["shop", "events"]:
+	for id in HubInfo.ROOMS:
 		var h := HubScreen.new()
 		h.room = id
 		out["room_" + id] = h
-	out["menu"] = ModeMenu.new()
 	out["events"] = EventSelect.new()
 	out["garage"] = CarSelect.new()
 	out["shop"] = ShopScreen.new()
@@ -167,7 +162,7 @@ func test_reduced_motion_replaces_slides_with_a_0_1_s_fade() -> void:
 
 
 func test_every_screen_entrance_style_is_defined() -> void:
-	for screen in ["menu", "events", "garage", "shop", "quests", "settings"]:
+	for screen in ["hub", "events", "garage", "shop", "quests", "settings"]:
 		assert_true(Config.feedback.screen_anim.has(screen), screen)
 		assert_ne(ScreenAnim.offset_for(Config.feedback.screen_anim[screen], Vector2(1080, 1920)), Vector2.ZERO, screen)
 
@@ -204,16 +199,30 @@ func test_pause_has_resume_restart_settings_and_quit() -> void:
 		assert_true(names.has(want), want)
 
 
-func test_play_is_the_biggest_menu_button_and_the_turntable_stops_with_reduced_motion() -> void:
-	var m := ModeMenu.new()
-	add_child_autofree(m)
+func test_race_is_the_biggest_button_of_the_race_room_and_the_turntable_stops_with_reduced_motion() -> void:
+	var h := HubScreen.new()
+	add_child_autofree(h)
 	await wait_frames(3)
-	var play: Button = m._buttons["events"]
-	assert_eq(play.text.strip_edges(), "RACE")
-	for k in ["garage", "shop", "quests"]:
-		assert_gt(play.size.x, (m._buttons[k] as Button).size.x, "RACE is wider than " + k)
+	var race: Button = (h._room_node as RoomRace).race_button
+	for b: Button in h.find_children("*", "Button", true, false):
+		if b != race:
+			assert_gt(race.size.x * race.size.y, b.size.x * b.size.y, "Race is bigger than " + str(b.name))
 	assert_gt(CarTurntable.spin_rate(false), 0.0)
 	assert_eq(CarTurntable.spin_rate(true), 0.0)
+
+
+func test_every_room_passes_the_checks_at_the_largest_text_size() -> void:
+	UiTheme.text_scale = 1.2
+	var problems: Array[String] = []
+	for id in HubInfo.ROOMS:
+		var h := HubScreen.new()
+		h.room = id
+		add_child_autofree(h)
+		await wait_frames(4)
+		for p in _audit(h, minf(UiTheme.tap_px(get_viewport()) * 0.85, 48.0)):
+			problems.append("%s: %s" % [id, p])
+		h.visible = false
+	assert_eq(problems.size(), 0, "\n".join(problems))
 
 
 func test_locked_cards_get_a_lock_overlay_with_the_reason() -> void:

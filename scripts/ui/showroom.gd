@@ -1,6 +1,6 @@
 class_name Showroom
 extends RefCounted
-## The garage set for the 3D car previews (car select and the menu turntable): backdrop and turntable.
+## The garage set for the 3D car previews (car select): backdrop and turntable.
 ## No lights of its own: each preview keeps its camera, sun and ambient.
 
 const DIR := "res://assets/driftline_pack2/models/showroom/"

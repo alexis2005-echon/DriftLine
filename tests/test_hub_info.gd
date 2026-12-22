@@ -92,6 +92,19 @@ func test_the_lowest_unbeaten_king_and_the_first_three_side_jobs() -> void:
 	assert_true(Quests.availability(p, HubInfo.side_jobs(p, Config.quests)[0], Config.quests).ok, "startable first")
 
 
+func test_the_driver_totals_come_from_the_save() -> void:
+	var p := Profile.new()
+	p.active_car = 1
+	p.installed = {"1": {"engine": "budget", "tires": "sport"}, "2": {"engine": "pro"}}
+	p.first_wins = {"suburban:hilltop_loop": true, "suburban:pursuit": true}
+	p.quests = {"q_king_F": {"clears": 2}, "q_taxi_1": {"clears": 1}, "q_taxi_2": {"clears": 0}}
+	assert_eq(HubInfo.parts_fitted(p), 2)
+	assert_eq(HubInfo.routes_won(p, {"suburban": {"routes": [{"id": "hilltop_loop"}, {"id": "other"}]}}), Vector2i(1, 2), "pursuit is not a route")
+	assert_eq(HubInfo.kings(Config.quests).size(), 6)
+	assert_eq(HubInfo.kings_beaten(p, Config.quests), 1)
+	assert_eq(HubInfo.quests_cleared(p, Config.quests).x, 2)
+
+
 func _car(id: int, tier: String, unlock: int) -> CarStats:
 	var c := CarStats.new()
 	c.id = id

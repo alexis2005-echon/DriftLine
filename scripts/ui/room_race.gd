@@ -41,6 +41,8 @@ func setup(owner_hub: HubScreen) -> void:
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(space)
+	if hub.guide_step != "done":
+		col.add_child(_hint(Ftue.hint_text(hub.guide_step)))
 	col.add_child(_car_row(p.active_car))
 	col.add_child(_tier_card(p))
 	race_button = _race_button(HubInfo.last_event(p.last_event))
@@ -54,6 +56,16 @@ func setup(owner_hub: HubScreen) -> void:
 	space.resized.connect(fit)
 	resized.connect(fit)
 	fit.call_deferred()
+
+
+## The new-player guide's one line.
+func _hint(text: String) -> Control:
+	var pc := PanelContainer.new()
+	pc.name = "Hint"
+	var l := UiWidgets.label(text, 32, &"Bold")
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pc.add_child(l)
+	return pc
 
 
 ## Darkens the stage under the top bar and fades it into the background under the car name.
@@ -140,6 +152,14 @@ func _tier_card(p: Profile) -> Control:
 	var cap := p.level >= Economy.level_cap(Config.economy)
 	var need := Economy.xp_to_next(p.level, Config.economy)
 	col.add_child(UiWidgets.bar(1.0 if cap else float(p.xp) / maxf(need, 1.0), UiTheme.GOLD, 28))
+	var tap := Button.new()   # the whole card opens the tier ladder
+	tap.name = "Ladder"
+	tap.tooltip_text = "Driver"
+	tap.focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		tap.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	tap.pressed.connect(func() -> void: hub.show_room("driver"))
+	card.add_child(tap)
 	return card
 
 

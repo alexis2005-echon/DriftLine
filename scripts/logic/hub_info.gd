@@ -128,3 +128,34 @@ static func side_job_count(p: Profile, quests_cfg: Dictionary) -> Vector2i:
 			if Quests.clears(p, q.id) > 0:
 				out.x += 1
 	return out
+
+
+## The Tier King quests, in data order (F to S).
+static func kings(quests_cfg: Dictionary) -> Array:
+	return quests_cfg.get("quests", []).filter(func(q: Dictionary) -> bool: return str(q.mode) == "tier_king_duel")
+
+
+static func kings_beaten(p: Profile, quests_cfg: Dictionary) -> int:
+	return kings(quests_cfg).filter(func(q: Dictionary) -> bool: return Quests.clears(p, q.id) > 0).size()
+
+
+## (cleared at least once, all quests).
+static func quests_cleared(p: Profile, quests_cfg: Dictionary) -> Vector2i:
+	var all: Array = quests_cfg.get("quests", [])
+	return Vector2i(all.filter(func(q: Dictionary) -> bool: return Quests.clears(p, q.id) > 0).size(), all.size())
+
+
+## (map routes won at least once, all map routes). maps: id -> map definition.
+static func routes_won(p: Profile, maps: Dictionary) -> Vector2i:
+	var out := Vector2i.ZERO
+	for id: String in maps:
+		for r: Dictionary in maps[id].routes:
+			out.y += 1
+			if p.first_wins.has("%s:%s" % [id, r.id]):
+				out.x += 1
+	return out
+
+
+## Part slots filled on the active car.
+static func parts_fitted(p: Profile) -> int:
+	return PartsShop.installed_on(p, p.active_car).size()

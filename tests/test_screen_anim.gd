@@ -13,7 +13,7 @@ func test_offsets_per_style() -> void:
 
 func test_every_screen_has_an_entrance_and_a_music_track_in_data() -> void:
 	var fb: Dictionary = JsonData.load_file("res://data/feedback.json")
-	for screen in ["menu", "events", "garage", "shop", "quests", "settings"]:
+	for screen in ["hub", "events", "garage", "shop", "quests", "settings"]:
 		assert_true(fb.screen_anim.has(screen), "anim for " + screen)
 		assert_true(fb.audio.screen_music.has(screen), "music for " + screen)
 		assert_true(ResourceLoader.exists("res://assets/audio/%s.wav" % fb.audio.screen_music[screen]), "file for " + screen)

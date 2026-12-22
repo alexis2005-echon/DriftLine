@@ -55,7 +55,11 @@ func test_tutorial_steps_fit_under_three_minutes_and_reward_once_and_flag_persis
 	assert_eq(Ftue.next_step(p, parts, roster, cfg), "buy_car")
 	p.owned.append(2)
 	assert_eq(Ftue.next_step(p, parts, roster, cfg), "done")
-	assert_eq(Ftue.menu_target("done"), "", "no highlight once finished")
+	assert_eq(Ftue.menu_target("done"), {}, "no highlight once finished")
+	assert_eq(Ftue.menu_target("tutorial").room, "events")
+	assert_eq(Ftue.menu_target("upgrade").room, "shop")
+	assert_eq(Ftue.menu_target("earn"), {"room": "race", "button": "Race"})
+	assert_eq(Ftue.menu_target("buy_car").room, "garage")
 
 
 func test_telemetry_respects_consent_and_rotates() -> void:

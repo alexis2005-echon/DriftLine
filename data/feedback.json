@@ -48,7 +48,7 @@
       "menu": ["music/menu_01_garage_sunset", "music/menu_02_backroad_cruise"]
     },
     "screen_music": {
-      "menu": "music_menu",
+      "hub": "music_menu",
       "events": "music_menu",
       "settings": "music_menu",
       "garage": "music_garage",
@@ -57,7 +57,6 @@
     }
   },
   "screen_anim": {
-    "menu": "rise",
     "events": "slide_right",
     "garage": "slide_right",
     "shop": "slide_left",

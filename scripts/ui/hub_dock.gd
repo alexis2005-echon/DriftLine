@@ -16,8 +16,8 @@ var tabs := {}          # room -> Button
 var _bottom := 0.0      # bottom safe inset
 
 
-## Rebuilds the tabs. badges: room -> count.
-func setup(rooms: Array, active: String, badges: Dictionary, bottom_inset: float) -> void:
+## Rebuilds the tabs. badges: room -> count. guided: the room the new-player guide points at.
+func setup(rooms: Array, active: String, badges: Dictionary, bottom_inset: float, guided: String = "") -> void:
 	_bottom = bottom_inset
 	for ch in get_children():
 		remove_child(ch)
@@ -40,6 +40,8 @@ func setup(rooms: Array, active: String, badges: Dictionary, bottom_inset: float
 		var b := _tab(id, id == active)
 		row.add_child(b)
 		tabs[id] = b
+		if id == guided and id != active:
+			UiTheme.pulse(b, false)
 		var text := HubInfo.badge_text(int(badges.get(id, 0)))
 		if text != "" and id != active:
 			b.add_child(_badge(text))

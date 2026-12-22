@@ -6,6 +6,7 @@ extends Control
 var scroll: ScrollContainer
 var pending_scroll := 0
 var hub: HubScreen
+var guide := ""     # the button the new-player guide points at in this room ("" = none)
 
 
 func setup(owner_hub: HubScreen) -> void:
@@ -65,3 +66,12 @@ func restore_scroll() -> void:
 	if is_instance_valid(scroll):
 		scroll.scroll_vertical = pending_scroll
 		pending_scroll = 0
+
+
+## Pulses the guided button once the room is built. A room that builds late does it itself.
+func apply_guide() -> void:
+	if guide == "":
+		return
+	var b := find_child(guide, true, false) as Control
+	if b:
+		UiTheme.pulse(b, false)
