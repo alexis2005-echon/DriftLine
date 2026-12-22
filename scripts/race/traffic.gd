@@ -28,7 +28,7 @@ func setup(track: Track, track_spec: String, tcfg: Dictionary, car_ids: Array[in
 	var colors := [Color(0.75, 0.75, 0.78), Color(0.3, 0.45, 0.7), Color(0.8, 0.7, 0.3), Color(0.35, 0.55, 0.4), Color(0.6, 0.35, 0.35)]
 	for i in int(tcfg.get("count", 5)):
 		var pts := PackedVector2Array()
-		for p: Array in TrackGen.suspect_walk({}, data.network, data.control_points, int(tcfg.get("seed", 31)) + i * 17, 3500.0):
+		for p: Array in TrackGen.suspect_walk(track.map_def, int(tcfg.get("seed", 31)) + i * 17, 3500.0):
 			pts.append(Vector2(p[0], p[1]))
 		var route := PathSamples.new()
 		route.from_points(pts, false)

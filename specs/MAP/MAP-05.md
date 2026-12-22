@@ -56,3 +56,12 @@ Measured before any change (commit fe2bd3f), headless, `ai_soak.gd -- laps=2` (s
 Police Pursuit (150 s runs): city 4.4 km, suburban 5.2 km driven, both 0 stuck, 0 wall hits.
 
 ## Implementation notes
+
+### Stage 1: one road network per map (built)
+- `tools/gen_map_pack.py` holds one graph per map (`graph`, `roads_px` one polyline per edge, `junctions`, `turns_px`). Routes carry `edges [[edge, 1|-1]]` and their points are made from those edges.
+- The old route pass had run to its iteration limit on junction kinks and cut corners far from the drawn road (Summit Run was 19% shorter than its road). So edges that an existing route uses take that route's old line, and their junctions move onto it (sprints decide shared edges before circuits). The road moved to the route; lengths stayed within 1.3% and AI lap times within 2% of the baseline.
+- A junction turn is left as built when it is already 13 m radius or wider, otherwise it is a tangent Bezier that grows until it is.
+- The Closed Circuit lap's link across the neck is now a road edge of its own.
+- Police Pursuit drives the same graph: `TrackGen.network_roads` and `suspect_walk` (corners eased to 20 m).
+- Labels, landmark anchors, new roads and new events come from `tools/map_plan.json`, extracted from `docs/unified_maps_plan.json`.
+- Junction paving also covers the turns of the plan's new events that already match the roads; the Coastal and Neck Circuit ones follow once their roads exist (stage 4).

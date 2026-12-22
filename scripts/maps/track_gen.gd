@@ -41,11 +41,8 @@ static func track_data(spec: String) -> Dictionary:
 	if pursuit:
 		data["grid"] = {"slots": [[-12.0, 0.0], [28.0, 0.0]], "player_slot": 0}
 		data["checkpoints"] = []
-		data["network"] = {
-			"nodes": (def.network.nodes as Array).map(func(n: Array) -> Array: return [float(n[0]) * m, float(n[1]) * m]),
-			"edges": def.network.edges,
-		}
-		data["suspect_walk"] = suspect_walk(def, data.network, pts, int(def.pursuit.get("seed", 7)))
+		data["network"] = {"roads": network_roads(def)}
+		data["suspect_walk"] = suspect_walk(def, int(def.pursuit.get("seed", 7)))
 	else:
 		var slots: Array = [[-6.0, -3.5], [-6.0, 3.5], [-16.0, -3.5], [-16.0, 3.5], [-26.0, -3.5], [-26.0, 3.5]] if closed else [[-4.0, -3.5], [-4.0, 3.5], [-14.0, -3.5], [-14.0, 3.5]]
 		data["grid"] = {"slots": slots, "player_slot": 4 if closed else 3}
@@ -130,113 +127,106 @@ static func brake_markers(path: PathSamples) -> PackedFloat32Array:
 
 # --- Police Pursuit: the suspect flees along the whole road network ------------------------------
 
-## Random walk over the network graph (seeded), starting near the first route point and heading the way the
-## route heads. Returns control points in metres with junction corners rounded (radius 22 m).
-static func suspect_walk(_def: Dictionary, network: Dictionary, route_pts: Array, seed_value: int, target_m: float = 6500.0) -> Array:
-	var nodes: Array = network.nodes
+## Every road of the map and every paved junction turn, in world metres (pursuit can drive all of them).
+static func network_roads(def: Dictionary) -> Array:
+	var m := MapPack.mpp(def)
+	var out: Array = []
+	for line: Array in (def.roads_px as Array) + (def.turns_px as Array):
+		out.append(line.map(func(q: Array) -> Array: return [float(q[0]) * m, float(q[1]) * m]))
+	return out
+
+
+## Random walk over the map's road graph (seeded), starting on the first edge of the first closed route and heading
+## the way the route heads. Returns control points in metres with the junction corners eased.
+static func suspect_walk(def: Dictionary, seed_value: int, target_m: float = 6500.0) -> Array:
+	var m := MapPack.mpp(def)
+	var lines: Array[PackedVector2Array] = []
+	for road: Array in def.roads_px:
+		var line := PackedVector2Array()
+		for q: Array in road:
+			line.append(Vector2(q[0], q[1]) * m)
+		lines.append(line)
 	var adj := {}
-	for e: Array in network.edges:
-		adj.get_or_add(int(e[0]), []).append(int(e[1]))
-		adj.get_or_add(int(e[1]), []).append(int(e[0]))
+	var edges: Array = def.graph.edges
+	for k in edges.size():
+		adj.get_or_add(int(edges[k][0]), []).append(k)
+		if int(edges[k][1]) != int(edges[k][0]):
+			adj.get_or_add(int(edges[k][1]), []).append(k)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var p0 := Vector2(route_pts[0][0], route_pts[0][1])
-	var p1 := Vector2(route_pts[1][0], route_pts[1][1])
-	var start := 0
-	var best := INF
-	for i in nodes.size():
-		var d := Vector2(nodes[i][0], nodes[i][1]).distance_to(p0)
-		if d < best and adj.has(i):
-			best = d
-			start = i
-	var heading := (p1 - p0).normalized()
-	var cur := start
-	var prev := -1
-	var nxt := -1
-	var bd := -2.0
-	for nb: int in adj[cur]:
-		var dir := (Vector2(nodes[nb][0], nodes[nb][1]) - Vector2(nodes[cur][0], nodes[cur][1])).normalized()
-		if dir.dot(heading) > bd:
-			bd = dir.dot(heading)
-			nxt = nb
-	var pts := PackedVector2Array([Vector2(nodes[cur][0], nodes[cur][1])])
+	var k := 0
+	var dir := 1
+	for r: Dictionary in def.routes:
+		if r.closed:
+			k = int(r.edges[0][0])
+			dir = int(r.edges[0][1])
+			break
+	var pts := PackedVector2Array()
 	var total := 0.0
 	while total < target_m:
-		var a := Vector2(nodes[cur][0], nodes[cur][1])
-		var b := Vector2(nodes[nxt][0], nodes[nxt][1])
-		pts.append(b)
-		total += a.distance_to(b)
-		prev = cur
-		cur = nxt
+		var piece := lines[k].duplicate()
+		if dir < 0:
+			piece.reverse()
+		var node := int(edges[k][1 if dir > 0 else 0])
+		for i in range(1 if not pts.is_empty() else 0, piece.size()):
+			if not pts.is_empty():
+				total += pts[pts.size() - 1].distance_to(piece[i])
+			pts.append(piece[i])
+		var heading := (piece[piece.size() - 1] - piece[maxi(piece.size() - 4, 0)]).normalized()
 		var options: Array = []
-		for nb: int in adj[cur]:
-			if nb != prev:
-				options.append(nb)
+		for o: int in adj[node]:
+			if o != k:
+				options.append(o)
 		if options.is_empty():
-			options = [prev]   # dead end: turn back
-		var dirn := (b - a).normalized()
+			options = [k]   # dead end: turn back
 		var weights: Array[float] = []
 		var sum_w := 0.0
-		for nb: int in options:
-			var d2 := (Vector2(nodes[nb][0], nodes[nb][1]) - b).normalized()
-			var w := 0.5 + maxf(d2.dot(dirn), -0.2) + 0.5   # prefer going straight, allow turns
+		for o: int in options:
+			var from_a := int(edges[o][0]) == node
+			var line := lines[o]
+			var last := line.size() - 1
+			var away := (line[mini(3, last)] - line[0]) if from_a else (line[maxi(last - 3, 0)] - line[last])
+			var w := 0.5 + maxf(away.normalized().dot(heading), -0.2) + 0.5   # prefer going straight, allow turns
 			weights.append(w)
 			sum_w += w
-		var r := rng.randf() * sum_w
-		nxt = options[options.size() - 1]
+		var pick: int = options[options.size() - 1]
+		var roll := rng.randf() * sum_w
 		for i in options.size():
-			r -= weights[i]
-			if r <= 0.0:
-				nxt = options[i]
+			roll -= weights[i]
+			if roll <= 0.0:
+				pick = options[i]
 				break
-	var rounded := round_corners(pts, 22.0)
+		k = pick
+		dir = 1 if int(edges[k][0]) == node else -1
 	var out: Array = []
-	for p in rounded:
+	for p in ease_corners(pts, 20.0):
 		out.append([p.x, p.y])
 	return out
 
 
-## Fillets the corners of a polyline with circular arcs and keeps points at most max_gap apart.
-static func round_corners(points: PackedVector2Array, radius: float, step_deg: float = 15.0, max_gap: float = 16.0) -> PackedVector2Array:
-	var out := PackedVector2Array([points[0]])
-	for i in range(1, points.size() - 1):
-		var a := points[i - 1]
-		var b := points[i]
-		var c := points[i + 1]
-		var u := a - b
-		var v := c - b
-		var lu := u.length()
-		var lv := v.length()
-		if lu < 0.001 or lv < 0.001:
+## Eases a polyline's corners towards `radius` (points at most 4 m apart, ends kept).
+static func ease_corners(points: PackedVector2Array, radius: float, spacing: float = 4.0, iterations: int = 300) -> PackedVector2Array:
+	var p := PackedVector2Array([points[0]])
+	for i in range(1, points.size()):
+		var gap := points[i - 1].distance_to(points[i])
+		if gap < 0.5:
 			continue
-		u /= lu
-		v /= lv
-		var theta := acos(clampf(u.dot(v), -1.0, 1.0))
-		if theta > PI - 0.05 or theta < 0.05:
-			out.append(b)
-			continue
-		var t := minf(radius / tan(theta / 2.0), minf(lu, lv) * 0.45)
-		var r := t * tan(theta / 2.0)
-		var p1 := b + u * t
-		var p2 := b + v * t
-		var bis := (u + v).normalized()
-		var center := b + bis * (r / sin(theta / 2.0))
-		var a1 := (p1 - center).angle()
-		var a2 := (p2 - center).angle()
-		var da := fposmod(a2 - a1 + PI, TAU) - PI
-		var steps := maxi(2, int(absf(da) / deg_to_rad(step_deg)) + 1)
-		for s in steps + 1:
-			var ang := a1 + da * s / steps
-			out.append(center + Vector2(cos(ang), sin(ang)) * r)
-	out.append(points[points.size() - 1])
-	var dense := PackedVector2Array([out[0]])
-	for i in range(1, out.size()):
-		var gap := out[i - 1].distance_to(out[i])
-		var k := int(gap / max_gap)
+		var k := int(gap / spacing)
 		for s in range(1, k + 1):
-			dense.append(out[i - 1].lerp(out[i], float(s) / (k + 1)))
-		dense.append(out[i])
-	return dense
+			p.append(points[i - 1].lerp(points[i], float(s) / (k + 1)))
+		p.append(points[i])
+	var max_turn := spacing / radius
+	for it in iterations:
+		var q := p.duplicate()
+		var changed := false
+		for i in range(1, p.size() - 1):
+			if absf((p[i] - p[i - 1]).angle_to(p[i + 1] - p[i])) > max_turn:
+				q[i] = p[i] * 0.5 + (p[i - 1] + p[i + 1]) * 0.25
+				changed = true
+		p = q
+		if not changed:
+			break
+	return p
 
 
 ## Number of distinct turns: curvature peaks sharper than R 60 m, at least 60 m apart.

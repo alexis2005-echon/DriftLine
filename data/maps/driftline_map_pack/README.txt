@@ -23,12 +23,18 @@ JSON fields (all coordinates are IMAGE PIXELS, x right / y down; metres = px * m
   road_width_m       road width (the terrain is flattened under roads)
   surface            asphalt | dirt (surface of the roads; off-road is always dirt)
   environment        city | track | dirt | mountain (MAP-01 access rules)
-  roads_px           [[ [x,y], ... ], ...] polylines of the whole road network
-  routes             [{id, name, mode circuit|sprint, closed, points_px (spline control points), laps, tiers, length_m, min_radius_m}]
+  roads_px           [[ [x,y], ... ], ...] one polyline per graph edge (the shape of the road, control points 4 m apart)
+  graph              {nodes: [[x,y]], edges: [[a,b]]}: junctions and dead ends; edge k joins them along roads_px[k]
+  junctions          [{node, px, radius_m}]: the paved area of each junction a route turns at
+  turns_px           [[ [x,y], ... ], ...] the paved turns, road width, covering every turn any event drives
+  routes             [{id, name, mode circuit|sprint, closed, edges [[edge, 1|-1]], points_px (made from those edges),
+                       laps, tiers, length_m, min_radius_m}]
   buildings_px       [[x, y, w, h, floors], ...] footprints (city: floors by distance to centre; suburban: houses)
   trees              {density_per_km2, biome (sparse|palm|pine|street|suburb)}
-  network            (city, suburban) {nodes, edges, bridges}: the road graph used by Police Pursuit
-  pursuit            (city, suburban) {start_node, time_limit_s}
+  pursuit            (city, suburban) {time_limit_s}: Police Pursuit drives the same graph
+  bridges_px         (city, suburban) centre of every stretch of road over water
 
+Roads and routes come from one graph per map: corners are eased and sharpened once, on the edges; a route is its
+edges joined by turns of at least 13 m radius. New events, roads and labels of the plan are in tools/map_plan.json.
 Sprint = A to B (first to last point), circuit = closed lap. Coastal and Closed Circuit have one route each.
 Dirt Rally is for Touring and Import, Tier F to C only (MAP-01); route "tiers" lists the tier range.

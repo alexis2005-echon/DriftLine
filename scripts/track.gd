@@ -70,10 +70,9 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 			routes.append(route)
 	# Police Pursuit: the whole road network is drivable and the suspect follows a walk over it.
 	if data.has("network"):
-		var nodes: Array = data.network.nodes
-		for e: Array in data.network.edges:
+		for line: Array in data.network.roads:
 			var ep := PathSamples.new()
-			ep.build([nodes[int(e[0])], nodes[int(e[1])]], 12.0, false)
+			ep.build(line, 6.0, false)
 			roads.append(ep)
 		if data.has("suspect_walk"):
 			var walk := PathSamples.new()

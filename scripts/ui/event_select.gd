@@ -216,7 +216,7 @@ static func routes_of(def: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for r: Dictionary in def.routes:
 		out.append(r)
-	if def.has("network"):
+	if def.has("pursuit"):
 		var first_closed: Dictionary = {}
 		for r: Dictionary in def.routes:
 			if r.closed:

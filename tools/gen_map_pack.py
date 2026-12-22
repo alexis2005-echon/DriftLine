@@ -18,6 +18,7 @@ from heapq import heappop, heappush
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
+from scipy.spatial import cKDTree
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "maps", "driftline_map_pack")
 GW, GH = 296, 599            # heightmap grid
@@ -190,6 +191,7 @@ MIN_RADIUS = 20.0     # corner radius (m) every traced road chain is first eased
 CORNER_FLOOR = 13.0   # tightest corner (m) left after sharpening; the car and the AI both need this
 SHARPEN = 0.7         # corner sharpening: how far every bend is pushed past its smoothed shape (0 = traced layout), so corners need a drift
 SHARPEN_BY_MAP = {"dirt_rally": 0.3, "coastal": 0.35}   # maps whose routes would leave the MAP-02 lap windows at the full amount
+ROUTE_DS = 4.0        # spacing (m) of the control points of roads and routes
 SHARPEN_SIGMA = 4.5   # samples (8 m apart) of the smoothing that defines "straight": bends tighter than ~25 m scale are exaggerated
 
 
@@ -199,7 +201,9 @@ def polylen(p):
 
 
 class Net:
-    """The traced road graph of one map, in metres. Nodes are junctions and dead ends; edges are the smoothed road chains."""
+    """The road graph of one map, in metres. Nodes are junctions and dead ends; edges are the road chains.
+    Each edge has two shapes: "pts" is the road as built (roads AND routes are made from it, so they agree), "sel" is
+    the eased chain that route selection and event matching measure, so the same edges are picked every time."""
 
     def __init__(self, name, mpp):
         t = TRACE[name]
@@ -215,20 +219,26 @@ class Net:
                 # ease the chain's own hairpins once, here, so the drawn road and every route on it agree
                 pts = relax_to_radius(pts, c["a"] == c["b"], MIN_RADIUS * 0.9, 8.0)
                 pts = relax_to_radius(sharpen_corners(pts, c["a"] == c["b"], SHARPEN_BY_MAP.get(name, SHARPEN)), c["a"] == c["b"], CORNER_FLOOR, 8.0)
-            self.edges.append(dict(a=c["a"], b=c["b"], pts=pts, len=polylen(pts)))
+            self.add_edge(c["a"], c["b"], pts)
+        self.loops = [np.array(l, float) * mpp for l in t["loops"]]
+        self.link()
+
+    def add_edge(self, a, b, sel, shaped=None):
+        self.edges.append(dict(a=a, b=b, sel=sel, pts=shaped if shaped is not None else shape_edge(sel), len=polylen(sel)))
+
+    def link(self):
         self.adj = {i: [] for i in range(len(self.nodes))}
         for k, e in enumerate(self.edges):
             self.adj[e["a"]].append((k, e["b"]))
             if e["b"] != e["a"]:
                 self.adj[e["b"]].append((k, e["a"]))
-        self.loops = [np.array(l, float) * mpp for l in t["loops"]]
 
     def total_m(self):
         return sum(e["len"] for e in self.edges) + sum(polylen(np.vstack([l, l[:1]])) for l in self.loops)
 
-    def edge_poly(self, k, frm):
+    def edge_poly(self, k, frm, key="pts"):
         e = self.edges[k]
-        return e["pts"] if e["a"] == frm else e["pts"][::-1]
+        return e[key] if e["a"] == frm else e[key][::-1]
 
     def dijkstra(self, src):
         dist = {src: 0.0}
@@ -257,35 +267,18 @@ class Net:
             seq.append((k, u))
             cur = u
         seq.reverse()
-        return self.join(src, seq)
+        return seq
 
     def join(self, src, seq):
-        """seq = [(edge, from_node)] -> one polyline, plus the node list."""
+        """seq = [(edge, from_node)] -> one selection polyline, plus the node list."""
         pts = []
         nodes = [src]
         for k, frm in seq:
-            seg = self.edge_poly(k, frm)
+            seg = self.edge_poly(k, frm, "sel")
             pts.extend(seg if not pts else seg[1:])
             e = self.edges[k]
             nodes.append(e["b"] if e["a"] == frm else e["a"])
         return np.array(pts), nodes
-
-    def longest_path(self, src, dst):
-        """Longest simple path (no node twice) between two nodes: a small exhaustive search, the graphs have a dozen nodes."""
-        best = [None, -1.0]
-
-        def dfs(u, seq, visited, total):
-            if u == dst:
-                if total > best[1]:
-                    best[0], best[1] = list(seq), total
-                return
-            for k, v in self.adj[u]:
-                if v in visited:
-                    continue
-                dfs(v, seq + [(k, u)], visited | {v}, total + self.edges[k]["len"])
-
-        dfs(src, [], {src}, 0.0)
-        return self.join(src, best[0])[0]
 
     def cycles(self, lo, hi, cap=250000):
         """Simple cycles (by node) whose length is in [lo, hi] metres. Returns [(length, [(edge, from_node)])]."""
@@ -384,14 +377,6 @@ def pick_cycle(net, target_m, lo_frac=0.7, hi_frac=1.3, avoid=(), prefer_water=N
     return best
 
 
-def edge_midpoints_in(net, mask_fn):
-    return [k for k, e in enumerate(net.edges) if mask_fn(e["pts"][len(e["pts"]) // 2])]
-
-
-def dist_field(polys_m):
-    return dist_to_polys(polys_m)
-
-
 def sample(field, x, y):
     cell = CELL_PX * MPP
     c = int(np.clip(x / cell, 0, GW - 1))
@@ -412,25 +397,19 @@ def traced_water(name):
     return ndimage.binary_closing(w, iterations=2)
 
 
-def subdivide_net(net, water, step=26.0):
-    """Edge-and-node graph for Police Pursuit: every road chain cut into straight pieces about `step` metres long."""
-    nodes = [tuple(map(float, p)) for p in net.nodes]
-    edges, bridges = [], []
+def bridge_centres(net, water):
+    """Centre of every stretch of road that runs over water (the river arch stands on one)."""
     cell = CELL_PX * MPP
+    out = []
     for e in net.edges:
-        pts, _ = resample(e["pts"], step, False)
-        prev = e["a"]
-        for i in range(1, len(pts) - 1):
-            nodes.append((float(pts[i][0]), float(pts[i][1])))
-            cur = len(nodes) - 1
-            edges.append((prev, cur))
-            prev = cur
-        edges.append((prev, e["b"]))
-    for a, b in edges:
-        mx, my = (nodes[a][0] + nodes[b][0]) / 2, (nodes[a][1] + nodes[b][1]) / 2
-        if water[int(np.clip(my / cell, 0, GH - 1)), int(np.clip(mx / cell, 0, GW - 1))]:
-            bridges.append((a, b))
-    return nodes, [(min(a, b), max(a, b)) for a, b in edges if a != b], [(min(a, b), max(a, b)) for a, b in bridges]
+        run = []
+        for q in list(resample(e["pts"], 4.0, False)[0]) + [None]:
+            if q is not None and water[int(np.clip(q[1] / cell, 0, GH - 1)), int(np.clip(q[0] / cell, 0, GW - 1))]:
+                run.append(q)
+            elif run:
+                out.append(np.mean(run, axis=0))
+                run = []
+    return out
 
 
 def keep_roads_dry(water, roads, margin_m=11.0):
@@ -439,12 +418,294 @@ def keep_roads_dry(water, roads, margin_m=11.0):
     return water & (d > margin_m), d
 
 
-def make_route(rid, name, mode, pts, closed, laps=None, tiers=("F", "S")):
-    p = relax_to_radius(pts, closed, CORNER_FLOOR)
-    r = dict(id=rid, name=name, mode=mode, closed=closed, points=p, tiers=list(tiers))
+def shape_edge(sel):
+    """The final shape of one road chain (ends stay on their nodes). This is the only smoothing a route gets."""
+    p = relax_to_radius(sel, False, CORNER_FLOOR, iters=1200)
+    return resample(p, ROUTE_DS, False)[0]
+
+
+def cumlen(p):
+    return np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+
+
+def at_s(p, cum, s):
+    s = np.clip(s, 0.0, cum[-1])
+    return np.stack([np.interp(s, cum, p[:, 0]), np.interp(s, cum, p[:, 1])], axis=-1)
+
+
+def poly_radius(p):
+    """Tightest radius of an open polyline, measured like route_stats (2 m samples, 8 m window)."""
+    q, total = resample(p, 2.0, False)
+    if len(q) < 8:
+        return 1e9
+    d = np.gradient(q, axis=0)
+    ang = np.arctan2(d[:, 1], d[:, 0])
+    k = np.abs((ang[4:] - ang[:-4] + math.pi) % (2 * math.pi) - math.pi) / (4 * total / (len(q) - 1))
+    return 1.0 / k.max() if len(k) and k.max() > 0 else 1e9
+
+
+def turn_curve(line, cum, a, b):
+    """Cubic Bezier from arc position a to b of `line`, tangent to the road at both ends (a circular arc for a plain corner)."""
+    p1, p2 = at_s(line, cum, a), at_s(line, cum, b)
+    t1 = p1 - at_s(line, cum, a - 4.0)
+    t2 = at_s(line, cum, b + 4.0) - p2
+    t1 /= max(np.linalg.norm(t1), 1e-9)
+    t2 /= max(np.linalg.norm(t2), 1e-9)
+    chord = float(np.linalg.norm(p2 - p1))
+    phi = math.acos(float(np.clip(np.dot(t1, t2), -1.0, 1.0)))
+    h = chord * ((4.0 / 3.0) * math.tan(phi / 4.0) / (2.0 * math.sin(phi / 2.0)) if phi > 0.02 else 1.0 / 3.0)
+    u = np.linspace(0.0, 1.0, max(8, int(chord)))[:, None]
+    return (1 - u) ** 3 * p1 + 3 * (1 - u) ** 2 * u * (p1 + t1 * h) + 3 * (1 - u) * u ** 2 * (p2 - t2 * h) + u ** 3 * p2
+
+
+def fillet(line, joints):
+    """Rounds `line` at the arc positions `joints` with turns of at least CORNER_FLOOR radius. A turn starts 10 m
+    either side of its junction and grows until it is wide enough; turns that overlap become one. Returns
+    (polyline, [(joint indices, curve)])."""
+    cum = cumlen(line)
+    reach = [10.0] * len(joints)
+    while True:
+        wins = []
+        for i, sj in enumerate(joints):
+            a, b = max(sj - reach[i], 4.0), min(sj + reach[i], cum[-1] - 4.0)
+            if wins and a <= wins[-1][1] + 2.0:
+                wins[-1][1] = max(wins[-1][1], b)
+                wins[-1][2].append(i)
+            else:
+                wins.append([a, b, [i]])
+        out, curves, cursor, bad = [], [], 0.0, []
+        for a, b, members in wins:
+            as_built = line[(cum >= a) & (cum <= b)]
+            around = line[(cum >= a - 8.0) & (cum <= b + 8.0)]
+            if len(as_built) > 1 and poly_radius(around) >= CORNER_FLOOR + 0.3:   # the road already turns widely enough here
+                curve = as_built
+            else:
+                curve = turn_curve(line, cum, a, b)
+            keep = line[(cum >= cursor) & (cum < a)]
+            out += [keep, curve]
+            curves.append((members, curve))
+            cursor = b + 1e-6
+            near = np.vstack([line[(cum >= a - 8.0) & (cum < a)], curve, line[(cum > b) & (cum <= b + 8.0)]])
+            if poly_radius(near) < CORNER_FLOOR + 0.3:
+                bad += [m for m in members if reach[m] < 70.0]
+        if not bad:
+            break
+        for m in bad:
+            reach[m] += 2.0
+    out.append(line[cum >= cursor])
+    return np.vstack(out), curves
+
+
+def build_route(net, seq, closed, from_m=0.0, to_m=None, start_ref=None):
+    """seq = [(edge, from_node)]. A sprint starts from_m along its first edge and ends to_m along its last one.
+    A circuit starts at the point nearest start_ref. Returns (control points, turns {key: polyline}, per-node reach)."""
+    pieces = [resample(net.edge_poly(k, frm), 1.0, False)[0] for k, frm in seq]
+    n = len(seq)
+    if closed:   # cut the longest edge in two so no junction sits on the seam
+        r = max(range(n), key=lambda i: polylen(pieces[i]))
+        half = len(pieces[r]) // 2
+        order = [(r + i) % n for i in range(n)]
+        parts = [pieces[r][half:]] + [pieces[i] for i in order[1:]] + [pieces[r][:half + 1]]
+        joints_at = [(order[i % n], order[i - 1]) for i in range(1, n + 1)]   # (edge index entered, edge index left)
+    else:
+        parts = list(pieces)
+        if from_m > 0.0:
+            parts[0] = parts[0][cumlen(parts[0]) >= from_m]
+        if to_m is not None:
+            parts[-1] = parts[-1][cumlen(pieces[-1])[-len(parts[-1]):] <= to_m]
+        joints_at = [(i, i - 1) for i in range(1, n)]
+    line = parts[0]
+    joints = []
+    for part in parts[1:]:
+        joints.append(cumlen(line)[-1])
+        line = np.vstack([line, part[1:]])
+    line, curves = fillet(line, joints) if joints else (line, [])
+    if closed:
+        pts = resample(line[:-1], ROUTE_DS, True)[0]
+        if start_ref is not None:
+            i0 = int(np.argmin(np.linalg.norm(pts - start_ref, axis=1)))
+            pts = np.roll(pts, -i0, axis=0)
+    else:
+        pts = resample(line, ROUTE_DS, False)[0]
+    turns, reach = {}, {}
+    for members, curve in curves:
+        nodes = [seq[joints_at[m][0]][1] for m in members]
+        key = tuple(sorted((seq[joints_at[m][1]][0], seq[joints_at[m][0]][0]) if seq[joints_at[m][1]][0] <= seq[joints_at[m][0]][0]
+                           else (seq[joints_at[m][0]][0], seq[joints_at[m][1]][0]) for m in members))
+        turns[(key, tuple(sorted(nodes)))] = resample(curve, 3.0, False)[0]
+        for nd in nodes:
+            far = max(float(np.linalg.norm(curve[0] - net.nodes[nd])), float(np.linalg.norm(curve[-1] - net.nodes[nd])))
+            reach[nd] = max(reach.get(nd, 0.0), far + 1.0)
+    return pts, turns, reach
+
+
+def blend_ends(seg, pa, pb, span=40.0):
+    """Moves a polyline's ends onto pa / pb, fading the correction out over `span` metres."""
+    cum = cumlen(seg)
+    w0 = smoothstep(1.0 - cum / max(min(span, cum[-1]), 1e-6))[:, None]
+    w1 = smoothstep(1.0 - (cum[-1] - cum) / max(min(span, cum[-1]), 1e-6))[:, None]
+    return seg + w0 * (pa - seg[0]) + w1 * (pb - seg[-1])
+
+
+def adopt_route_shapes(net, routes):
+    """Gives the edges of the existing routes the shape those routes have always driven (the eased route line), and
+    moves their junctions onto it, so the road lies where the route did and lengths and lap times stay. Edges on no
+    route keep their own shape, bent onto any junction that moved. The first route over an edge decides its shape."""
+    moved, taken = {}, set()
+    for r in sorted(routes, key=lambda q: q["closed"]):   # sprints first: they turn off where a loop goes straight on
+        seq, closed = r["seq"], r["closed"]
+        pts, _nodes = net.join(seq[0][1], seq)
+        old = relax_to_radius(pts, closed, CORNER_FLOOR)
+        line = resample(spline(old, closed), 1.0, closed)[0]
+        if closed:
+            line = np.roll(line, -int(np.argmin(np.linalg.norm(line - net.nodes[seq[0][1]], axis=1))), axis=0)
+            line = np.vstack([line, line[:1]])
+        cum = cumlen(line)
+        lens = np.concatenate([[0.0], np.cumsum([net.edges[k]["len"] for k, _ in seq])])
+        cuts, names = [0], [seq[0][1]]
+        for i, (k, frm) in enumerate(seq):
+            e = net.edges[k]
+            node = e["b"] if e["a"] == frm else e["a"]
+            names.append(node)
+            if i == len(seq) - 1:
+                cuts.append(len(line) - 1)
+                break
+            want = lens[i + 1] * cum[-1] / lens[-1]
+            near = np.where((np.abs(cum - want) < 150.0) & (np.arange(len(line)) > cuts[-1]))[0]
+            cuts.append(int(near[np.argmin(np.linalg.norm(line[near] - net.nodes[node], axis=1))]) if len(near) else cuts[-1] + 1)
+        for node, c in zip(names, cuts):
+            if node not in moved and np.linalg.norm(line[c] - net.nodes[node]) < 70.0:
+                moved[node] = line[c].copy()
+        for i, (k, frm) in enumerate(seq):
+            if k in taken:
+                continue
+            seg = line[cuts[i]:cuts[i + 1] + 1]
+            if len(seg) < 2:
+                continue
+            if net.edges[k]["a"] != frm:
+                seg = seg[::-1]
+            net.edges[k]["route_shape"] = seg
+            taken.add(k)
+    for nd, q in moved.items():
+        net.nodes[nd] = q
+    for e in net.edges:
+        base = e.pop("route_shape", e["pts"])
+        if len(base) < 2:
+            base = e["pts"]
+        shape = blend_ends(resample(base, 1.0, False)[0], net.nodes[e["a"]], net.nodes[e["b"]])
+        e["pts"] = resample(shape, ROUTE_DS, False)[0]
+
+
+def route_spec(rid, name, mode, seq, closed, laps=None, tiers=("F", "S"), start_ref=None):
+    r = dict(id=rid, name=name, mode=mode, closed=closed, seq=seq, tiers=list(tiers), start_ref=start_ref)
     if laps:
         r["laps"] = laps
     return r
+
+
+def finish_routes(net, junctions, routes, adopt=True):
+    """Fills in points and edge list of each route (in place) and records the turns it drives."""
+    refs = []
+    for r in routes:
+        ref = r.pop("start_ref")
+        if ref is None and r["closed"]:
+            ref = net.join(r["seq"][0][1], r["seq"])[0][0]
+        refs.append(ref)
+    if adopt:
+        adopt_route_shapes(net, routes)
+    for r, ref in zip(routes, refs):
+        seq = r.pop("seq")
+        r["points"], turns, reach = build_route(net, seq, r["closed"], start_ref=ref)
+        junctions.add(turns, reach)
+        r["edges"] = [[k, 1 if net.edges[k]["a"] == frm else -1] for k, frm in seq]
+
+
+class Junctions:
+    """Paved areas: every turn any event on the map drives, as road-width ribbons."""
+
+    def __init__(self):
+        self.turns = {}
+        self.reach = {}
+
+    def add(self, turns, reach):
+        for k, v in turns.items():
+            self.turns.setdefault(k, v)
+        for nd, r in reach.items():
+            self.reach[nd] = max(self.reach.get(nd, 0.0), r)
+
+    def lines(self):
+        return [self.turns[k] for k in sorted(self.turns)]
+
+
+# --------------------------------------------------------------------------- events of the plan file
+PLAN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "map_plan.json"), encoding="utf-8"))["maps"]
+
+
+def match_event(net, pts, closed):
+    """Snaps a drawn event line to graph edges (Viterbi over edges). Returns (seq, from_m, to_m) or (None, why, None)."""
+    q = resample(np.asarray(pts, float), 3.0, closed)[0]
+    E = len(net.edges)
+    dist = np.stack([cKDTree(resample(e["sel"], 1.0, False)[0]).query(q)[0] for e in net.edges], axis=1)
+    ends = [{e["a"], e["b"]} for e in net.edges]
+    trans = np.array([[0.0 if i == j else (1.0 if ends[i] & ends[j] else 200.0) for j in range(E)] for i in range(E)])
+    emit = np.minimum(dist, 40.0) ** 2 / 20.0
+    cost = emit[0].copy()
+    back = np.zeros((len(q), E), int)
+    for i in range(1, len(q)):
+        step = cost[:, None] + trans
+        back[i] = np.argmin(step, axis=0)
+        cost = step[back[i], np.arange(E)] + emit[i]
+    state = [int(np.argmin(cost))]
+    for i in range(len(q) - 1, 0, -1):
+        state.append(int(back[i][state[-1]]))
+    state.reverse()
+    worst = max(dist[i, state[i]] for i in range(len(q)))
+    if worst > 8.0:
+        return None, "leaves the road by %.0f m" % worst, None
+    runs = []
+    for i, k in enumerate(state):
+        if not runs or runs[-1][0] != k:
+            runs.append([k, i, i])
+        runs[-1][2] = i
+    if closed and len(runs) > 1 and runs[0][0] == runs[-1][0]:
+        runs[0][1] = runs.pop()[1]
+    n = len(runs)
+    seq = []
+    for j, (k, i0, i1) in enumerate(runs):
+        e = net.edges[k]
+        nxt = runs[(j + 1) % n] if closed or j < n - 1 else None
+        prv = runs[j - 1] if closed or j > 0 else None
+        if nxt is not None:
+            shared = [nd for nd in ends[k] if nd in ends[nxt[0]]]
+            if not shared:
+                return None, "edges %d and %d do not meet" % (k, nxt[0]), None
+            out_node = min(shared, key=lambda nd: float(np.linalg.norm(net.nodes[nd] - q[i1])))
+            frm = e["a"] if out_node == e["b"] else e["b"]
+        elif prv is not None:
+            shared = [nd for nd in ends[k] if nd in ends[prv[0]]]
+            frm = min(shared, key=lambda nd: float(np.linalg.norm(net.nodes[nd] - q[i0])))
+        else:   # one edge only: travel towards the end the line finishes nearer to
+            frm = e["a"] if np.linalg.norm(net.nodes[e["b"]] - q[i1]) < np.linalg.norm(net.nodes[e["a"]] - q[i1]) else e["b"]
+        seq.append((k, frm))
+    from_m, to_m = 0.0, None
+    if not closed:
+        first = net.edge_poly(*seq[0])
+        last = net.edge_poly(*seq[-1])
+        from_m = float(cumlen(first)[int(np.argmin(np.linalg.norm(first - q[0], axis=1)))])
+        to_m = float(cumlen(last)[int(np.argmin(np.linalg.norm(last - q[-1], axis=1)))])
+    return seq, from_m, to_m
+
+
+def pave_events(name, net, junctions):
+    """Adds the turns of the plan's events to the junction paving, so the road is the same once they are added."""
+    for ev in PLAN[name]["new_events"]:
+        pts = np.array(ev["points_px"], float) * MPP
+        seq, from_m, to_m = match_event(net, pts, ev["closed"])
+        if seq is None:
+            print("  plan event %-18s not on the roads yet: %s" % (ev["id"], from_m))
+            continue
+        _pts, turns, reach = build_route(net, seq, ev["closed"], from_m, to_m, pts[0])
+        junctions.add(turns, reach)
 
 
 def building_field(water, roads, rng, centre, kind):
@@ -513,16 +774,33 @@ def make_maps():
     _, i, j, keep_arc = best
     short = grand_pts[i:j + 1] if keep_arc else np.vstack([grand_pts[j:], grand_pts[:i + 1]])
     short = np.vstack([short, short[:1]])   # closes the link straight back to the first point
-    grand = make_route("grand_circuit", "Grand Circuit", "circuit", grand_pts, True, 3, ("B", "S"))
-    lap = make_route("closed_circuit_lap", "Closed Circuit", "circuit", short[:-1], True, 3, ("F", "S"))
-    roads = [spline(grand["points"], True), spline(lap["points"], True)]
-    d = dist_to_polys(roads)
+    # the loop is split at the two ends of the link: two nodes, two arcs of the loop and the link itself
+    shaped = relax_to_radius(grand_pts, True, CORNER_FLOOR, iters=1200)
+    ia, ib = (int(np.argmin(np.linalg.norm(shaped - grand_pts[k], axis=1))) for k in (i, j))
+    ia, ib = min(ia, ib), max(ia, ib)
+    net.nodes = [shaped[ia], shaped[ib]]
+    net.edges = []
+    arcs = [shaped[ia:ib + 1], np.vstack([shaped[ib:], shaped[:ia + 1]])]
+    for a, b, arc in ((0, 1, arcs[0]), (1, 0, arcs[1])):
+        net.add_edge(a, b, arc, resample(arc, ROUTE_DS, False)[0])
+    link = np.array([net.nodes[0], net.nodes[1]])
+    net.add_edge(0, 1, link, resample(link, ROUTE_DS, False)[0])
+    net.link()
+    long_arc = 0 if net.edges[0]["len"] >= net.edges[1]["len"] else 1
+    junctions = Junctions()
+    grand = route_spec("grand_circuit", "Grand Circuit", "circuit", [(0, 0), (1, 1)], True, 3, ("B", "S"), start_ref=grand_pts[0])
+    lap_seq = [(long_arc, long_arc), (2, 1 - long_arc)]
+    lap = route_spec("closed_circuit_lap", "Closed Circuit", "circuit", lap_seq, True, 3, ("F", "S"), start_ref=short[0])
+    finish_routes(net, junctions, [grand, lap], adopt=False)
+    pave_events("closed_circuit", net, junctions)
+    roads = [e["pts"] for e in net.edges]
+    d = dist_to_polys(roads + junctions.lines())
     cx, cy = grand_pts.mean(axis=0)
     plateau = 24.0 * np.exp(-(((X - cx) / 330.0) ** 2 + ((Y - cy) / 420.0) ** 2) ** 1.6)
     h = plateau + noise(rng, (GH, GW), 6, 2.5) + 4.0
     maps["closed_circuit"] = dict(
         name="Closed Circuit Track", environment="track", surface="asphalt", modes=["circuit"], night=False, mpp=MPP,
-        heights=h, water=np.zeros((GH, GW), bool), roads=roads, routes=[lap, grand],
+        heights=h, water=np.zeros((GH, GW), bool), roads=roads, routes=[lap, grand], net=net, junctions=junctions,
         buildings=[], trees=dict(density_per_km2=180, biome="sparse"), network=None)
 
     # ===== 2. Coastal: the shoreline road, sea on the left ============================
@@ -533,11 +811,13 @@ def make_maps():
     top = min(ends, key=lambda i: net.nodes[i][1])
     bottom = max(ends, key=lambda i: net.nodes[i][1])
     # the route is the longest simple path from the top end to the bottom end (it takes the peninsula side-loop)
-    co_route = net.path(top, bottom)[0]
-    co = make_route("coastal_run", "Coastal Run", "sprint", co_route, False, None, ("F", "S"))
+    junctions = Junctions()
+    co = route_spec("coastal_run", "Coastal Run", "sprint", net.path(top, bottom), False, None, ("F", "S"))
+    finish_routes(net, junctions, [co])
+    pave_events("coastal", net, junctions)
     roads = [e["pts"] for e in net.edges]
     water = traced_water("coastal")
-    water, d = keep_roads_dry(water, roads)
+    water, d = keep_roads_dry(water, roads + junctions.lines())
     dw = ndimage.distance_transform_edt(~water) * CELL_PX * MPP
     land = smoothstep(dw / 190.0)
     h = 2.0 + land * 55.0 + noise(rng, (GH, GW), 5, 4.0) * smoothstep(dw / 80.0) + 38.0 * smoothstep((dw - 260.0) / 200.0) * (0.6 + 0.4 * np.abs(noise(rng, (GH, GW), 18, 1.0)))
@@ -546,7 +826,7 @@ def make_maps():
     h = np.where(d < ROAD_W, np.maximum(h, 2.2), h)
     maps["coastal"] = dict(
         name="Coastal", environment="track", surface="asphalt", modes=["sprint"], night=False, mpp=MPP,
-        heights=h, water=water, roads=roads, routes=[co],
+        heights=h, water=water, roads=roads, routes=[co], net=net, junctions=junctions,
         buildings=[], trees=dict(density_per_km2=420, biome="palm"), network=None)
 
     # ===== 3. Dirt Rally ==============================================================
@@ -554,16 +834,19 @@ def make_maps():
     X, Y = grid_coords()
     net = Net("dirt_rally", MPP)
     cyc = pick_cycle(net, 1500.0, 0.6, 1.6)
-    dr = make_route("dirt_rally_loop", "Dirt Rally Loop", "circuit", cyc[0], True, 3, ("F", "C"))
+    junctions = Junctions()
+    dr = route_spec("dirt_rally_loop", "Dirt Rally Loop", "circuit", cyc[2], True, 3, ("F", "C"))
+    finish_routes(net, junctions, [dr])
+    pave_events("dirt_rally", net, junctions)
     roads = [e["pts"] for e in net.edges]
-    d = dist_to_polys(roads)
+    d = dist_to_polys(roads + junctions.lines())
     allpts = np.vstack(roads)
     cx, cy = allpts.mean(axis=0)
     ridge = 55.0 * np.exp(-(((X - cx) / 150.0) ** 2 + ((Y - cy) / 300.0) ** 2))
     h = ridge + 6.0 + noise(rng, (GH, GW), 5, 4.0) + 8.0 * smoothstep((np.hypot((X - cx) / 400.0, (Y - cy) / 620.0) - 0.8) * 2.0)
     maps["dirt_rally"] = dict(
         name="Dirt Rally Track", environment="dirt", surface="dirt", modes=["circuit"], night=False, mpp=MPP,
-        heights=h, water=np.zeros((GH, GW), bool), roads=roads, routes=[dr],
+        heights=h, water=np.zeros((GH, GW), bool), roads=roads, routes=[dr], net=net, junctions=junctions,
         buildings=[], trees=dict(density_per_km2=480, biome="pine"), network=None)
 
     # ===== 4. Mountain Pass ===========================================================
@@ -573,35 +856,35 @@ def make_maps():
     ends = [i for i in net.adj if len(net.adj[i]) == 1]
     top = min(ends, key=lambda i: net.nodes[i][1])
     far = max(ends, key=lambda i: float(np.linalg.norm(net.nodes[i] - net.nodes[top])))
-    summit = make_route("summit_run", "Summit Run", "sprint", net.path(top, far)[0], False, None, ("F", "S"))
+    junctions = Junctions()
+    summit = route_spec("summit_run", "Summit Run", "sprint", net.path(top, far), False, None, ("F", "S"))
     cyc = pick_cycle(net, 1700.0, 0.4, 1.8)
-    ridge = make_route("ridge_loop", "Ridge Loop", "circuit", cyc[0], True, 3, ("F", "S"))
+    ridge = route_spec("ridge_loop", "Ridge Loop", "circuit", cyc[2], True, 3, ("F", "S"))
+    finish_routes(net, junctions, [summit, ridge])
+    pave_events("mountain_pass", net, junctions)
     roads = [e["pts"] for e in net.edges]
-    d = dist_to_polys(roads)
+    d = dist_to_polys(roads + junctions.lines())
     h = 150.0 * smoothstep(d / 240.0) + noise(rng, (GH, GW), 5, 10.0) * smoothstep(d / 100.0) + 5.0
     maps["mountain_pass"] = dict(
         name="Mountain Pass", environment="mountain", surface="asphalt", modes=["sprint", "circuit"], night=False, mpp=MPP,
-        heights=h, water=np.zeros((GH, GW), bool), roads=roads, routes=[summit, ridge],
+        heights=h, water=np.zeros((GH, GW), bool), roads=roads, routes=[summit, ridge], net=net, junctions=junctions,
         buildings=[], trees=dict(density_per_km2=660, biome="pine"), network=None)
 
     # ===== 5. City (river crossing) ===================================================
     MPP = MPP_BY_MAP["city"]
     X, Y = grid_coords()
     net = Net("city", MPP)
-    roads = [e["pts"] for e in net.edges]
-    water = traced_water("city")
-    water, d = keep_roads_dry(water, roads)
-    nodes, edges, bridges = subdivide_net(net, traced_water("city"))
     # loops: one on each bank, the second must not reuse the first's junctions
     wfull = traced_water("city")
     cell = CELL_PX * MPP
     in_w = lambda pt: bool(wfull[int(np.clip(pt[1] / cell, 0, GH - 1)), int(np.clip(pt[0] / cell, 0, GW - 1))])
     c1 = pick_cycle(net, 1350.0, 0.5, 1.5)
     c2 = pick_cycle(net, 1350.0, 0.5, 1.5, avoid=[c1[1]] if c1 else ())
+    junctions = Junctions()
     city_routes = []
     for rid, nm, c in (("downtown_loop", "Downtown Loop", c1), ("riverside_loop", "Riverside Loop", c2)):
         if c:
-            city_routes.append(make_route(rid, nm, "circuit", c[0], True, 3))
+            city_routes.append(route_spec(rid, nm, "circuit", c[2], True, 3))
     # sprint over a bridge: a path between far apart junctions that crosses the river
     bridge_edges = {k for k in range(len(net.edges)) if any(in_w(p) for p in net.edges[k]["pts"][::4])}
     best = None
@@ -615,27 +898,32 @@ def make_maps():
                 u, k = prev[cur]
                 seq.append((k, u))
                 cur = u
+            seq.reverse()
             if not any(k in bridge_edges for k, _ in seq):
                 continue
             score = abs(dist[t_] - 1800)
             if best is None or score < best[0]:
                 best = (score, s, t_)
     if best:
-        pts = net.path(best[1], best[2])[0]
-        city_routes.append(make_route("bridge_run", "Bridge Run", "sprint", pts, False))
+        city_routes.append(route_spec("bridge_run", "Bridge Run", "sprint", net.path(best[1], best[2]), False))
     # the start grid of Police Pursuit sits on the first closed route
     city_routes.sort(key=lambda r: 0 if r["closed"] else 1)
-    centre = np.vstack(roads).mean(axis=0)
+    finish_routes(net, junctions, city_routes)
+    roads = [e["pts"] for e in net.edges]
+    centre = np.vstack([e["sel"] for e in net.edges]).mean(axis=0)
+    pave_events("city", net, junctions)
+    paved = roads + junctions.lines()
+    water = traced_water("city")
+    water, d = keep_roads_dry(water, paved)
     h = 4.0 + noise(rng, (GH, GW), 10, 1.5) - 7.0 * ndimage.gaussian_filter(wfull.astype(float), 6)
     h = np.where(wfull, np.minimum(h, -2.5), h)
     h = np.where(d < ROAD_W, np.maximum(h, 2.4), h)
-    bld = building_field(water, roads, rng, centre, "city")
-    start_node = min(range(len(nodes)), key=lambda i: math.hypot(nodes[i][0] - city_routes[0]["points"][0][0], nodes[i][1] - city_routes[0]["points"][0][1]))
+    bld = building_field(water, paved, rng, centre, "city")
     maps["city"] = dict(
         name="City (river crossing)", environment="city", surface="asphalt", modes=["circuit", "sprint", "pursuit"], night=False, mpp=MPP,
-        heights=h, water=water, roads=roads, routes=city_routes,
-        buildings=bld, trees=dict(density_per_km2=90, biome="street"), network=dict(nodes=dict(enumerate(nodes)), edges=sorted(set(edges)), bridges=sorted(set(bridges))),
-        pursuit=dict(start_node=start_node, time_limit_s=150.0))
+        heights=h, water=water, roads=roads, routes=city_routes, net=net, junctions=junctions,
+        buildings=bld, trees=dict(density_per_km2=90, biome="street"), bridges=bridge_centres(net, wfull),
+        pursuit=dict(time_limit_s=150.0))
 
     # ===== 6. Suburban ================================================================
     MPP = MPP_BY_MAP["suburban"]
@@ -644,12 +932,11 @@ def make_maps():
     roads = [e["pts"] for e in net.edges]
     pond = traced_water("suburban")
     pond = ndimage.binary_dilation(pond, iterations=2)
-    pond, d = keep_roads_dry(pond, roads, 12.0)
-    nodes, edges, bridges = subdivide_net(net, pond)
+    junctions = Junctions()
     sub_routes = []
     cyc = pick_cycle(net, 1500.0, 0.5, 1.6)
     if cyc:
-        sub_routes.append(make_route("hilltop_loop", "Hilltop Loop", "circuit", cyc[0], True, 3))
+        sub_routes.append(route_spec("hilltop_loop", "Hilltop Loop", "circuit", cyc[2], True, 3))
     ends = [i for i in net.adj if len(net.adj[i]) == 1]
     cul = max(ends, key=lambda i: -net.nodes[i][1])          # the dead end in the twisty cul-de-sac (top right)
     far_ends = sorted((i for i in net.adj if i != cul), key=lambda i: -net.dijkstra(cul)[0].get(i, 0))
@@ -660,22 +947,24 @@ def make_maps():
         if not cand:
             cand = sorted(dist, key=lambda t_: abs(dist[t_] - target))[1:2]
         t_ = min(cand, key=lambda t2: abs(dist[t2] - target))
-        sub_routes.append(make_route(rid, nm, "sprint", net.path(src, t_)[0], False))
+        sub_routes.append(route_spec(rid, nm, "sprint", net.path(src, t_), False))
+    finish_routes(net, junctions, sub_routes)
+    roads = [e["pts"] for e in net.edges]
+    pave_events("suburban", net, junctions)
+    paved = roads + junctions.lines()
+    pond, d = keep_roads_dry(pond, paved, 12.0)
     h = 6.0 + 22.0 * np.exp(-(((X - 330 * MPP) / (230.0 * MPP)) ** 2 + ((Y - 760 * MPP) / (330.0 * MPP)) ** 2)) \
         + 14.0 * np.exp(-(((X - 640 * MPP) / (160.0 * MPP)) ** 2 + ((Y - 1300 * MPP) / (220.0 * MPP)) ** 2)) + noise(rng, (GH, GW), 9, 3.0)
     h -= 9.0 * ndimage.gaussian_filter(pond.astype(float), 3) * 1.5
     h = np.where(pond, np.minimum(h, -1.5), h)
     h = np.where(d < ROAD_W, np.maximum(h, 2.4), h)
-    bld = building_field(pond, roads, rng, (0, 0), "suburb")
-    cl = [r for r in sub_routes if r["closed"]]
-    start_pt = (cl[0] if cl else sub_routes[0])["points"][0]
-    start_node = min(range(len(nodes)), key=lambda i: math.hypot(nodes[i][0] - start_pt[0], nodes[i][1] - start_pt[1]))
+    bld = building_field(pond, paved, rng, (0, 0), "suburb")
     sub_routes.sort(key=lambda r: 0 if r["closed"] else 1)
     maps["suburban"] = dict(
         name="Suburban", environment="city", surface="asphalt", modes=["circuit", "sprint", "pursuit"], night=False, mpp=MPP,
-        heights=h, water=pond, roads=roads, routes=sub_routes, buildings=bld,
-        trees=dict(density_per_km2=1020, biome="suburb"), network=dict(nodes=dict(enumerate(nodes)), edges=sorted(set(edges)), bridges=sorted(set(bridges))),
-        pursuit=dict(start_node=start_node, time_limit_s=150.0))
+        heights=h, water=pond, roads=roads, routes=sub_routes, buildings=bld, net=net, junctions=junctions,
+        trees=dict(density_per_km2=1020, biome="suburb"), bridges=bridge_centres(net, pond),
+        pursuit=dict(time_limit_s=150.0))
     return maps
 
 
@@ -708,7 +997,7 @@ def minimap(m, hmin, hmax):
     img[wz] = np.array([0.45, 0.68, 0.85])
     im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), "RGB")
     d = ImageDraw.Draw(im)
-    for road in m["roads"]:
+    for road in m["roads"] + m["junctions"].lines():
         d.line([(float(x) / MPP / sc, float(y) / MPP / sc) for x, y in road], fill=(60, 50, 45), width=3)
     for b in m["buildings"]:
         d.rectangle([b[0] / MPP / sc, b[1] / MPP / sc, (b[0] + b[2]) / MPP / sc, (b[1] + b[3]) / MPP / sc], fill=(30, 30, 34))
@@ -737,12 +1026,15 @@ def write_map(mid, m):
     for r in m["routes"]:
         total, radius = route_stats(r["points"], r["closed"])
         entry = dict(id=r["id"], name=r["name"], mode=r["mode"], closed=r["closed"], points_px=px(r["points"]), tiers=r["tiers"],
-                     length_m=round(total, 1), min_radius_m=round(radius, 1))
+                     edges=r["edges"], length_m=round(total, 1), min_radius_m=round(radius, 1))
         if "laps" in r:
             entry["laps"] = r["laps"]
         routes.append(entry)
         print("  route %-20s %-7s %6.0f m  min radius %5.1f m  %d pts" % (r["id"], r["mode"], total, radius, len(r["points"])))
-    roads_px = [px(r) if len(r) < 400 else px(r[::max(1, len(r) // 300)]) for r in m["roads"]]
+    roads_px = [px(r) for r in m["roads"]]
+    net, junctions = m["net"], m["junctions"]
+    graph = dict(nodes=px(net.nodes), edges=[[e["a"], e["b"]] for e in net.edges])
+    areas = [dict(node=nd, px=px([net.nodes[nd]])[0], radius_m=round(r, 1)) for nd, r in sorted(junctions.reach.items())]
     doc = dict(
         _comment="DRIFTLINE map pack (generated by tools/gen_map_pack.py). Coordinates are image pixels; metres = px * metres_per_pixel.",
         id=mid, name=m["name"], environment=m["environment"], surface=m["surface"], modes=m["modes"], night=m["night"],
@@ -751,17 +1043,10 @@ def write_map(mid, m):
         road_width_m=ROAD_W,
         files=dict(heightmap=mid + "_height.png", water=mid + "_water.png", minimap=mid + "_minimap.png"),
         minimap_scale=0.5,
-        roads_px=roads_px, routes=routes, buildings_px=[[round(b[0] / MPP, 1), round(b[1] / MPP, 1), round(b[2] / MPP, 1), round(b[3] / MPP, 1), b[4]] for b in m["buildings"]], trees=m["trees"])
-    if m.get("network"):
-        net = m["network"]
-        ids = sorted(net["nodes"])
-        index = {n: i for i, n in enumerate(ids)}
-        doc["network"] = dict(nodes=[[round(net["nodes"][n][0] / MPP, 1), round(net["nodes"][n][1] / MPP, 1)] for n in ids],
-                              edges=[[index[a], index[b]] for a, b in net["edges"] if a in index and b in index],
-                              bridges=[[index[a], index[b]] for a, b in net["bridges"]])
-        pur = dict(m["pursuit"])
-        pur["start_node"] = index[pur["start_node"]]
-        doc["pursuit"] = pur
+        roads_px=roads_px, graph=graph, junctions=areas, turns_px=[px(t) for t in junctions.lines()], routes=routes, buildings_px=[[round(b[0] / MPP, 1), round(b[1] / MPP, 1), round(b[2] / MPP, 1), round(b[3] / MPP, 1), b[4]] for b in m["buildings"]], trees=m["trees"])
+    if m.get("pursuit"):
+        doc["pursuit"] = m["pursuit"]
+        doc["bridges_px"] = px(m["bridges"]) if m["bridges"] else []
     with open(os.path.join(OUT, mid + ".json"), "w") as f:
         json.dump(doc, f, separators=(",", ":"))
     print("wrote %s.json" % mid)
@@ -792,13 +1077,19 @@ JSON fields (all coordinates are IMAGE PIXELS, x right / y down; metres = px * m
   road_width_m       road width (the terrain is flattened under roads)
   surface            asphalt | dirt (surface of the roads; off-road is always dirt)
   environment        city | track | dirt | mountain (MAP-01 access rules)
-  roads_px           [[ [x,y], ... ], ...] polylines of the whole road network
-  routes             [{id, name, mode circuit|sprint, closed, points_px (spline control points), laps, tiers, length_m, min_radius_m}]
+  roads_px           [[ [x,y], ... ], ...] one polyline per graph edge (the shape of the road, control points 4 m apart)
+  graph              {nodes: [[x,y]], edges: [[a,b]]}: junctions and dead ends; edge k joins them along roads_px[k]
+  junctions          [{node, px, radius_m}]: the paved area of each junction a route turns at
+  turns_px           [[ [x,y], ... ], ...] the paved turns, road width, covering every turn any event drives
+  routes             [{id, name, mode circuit|sprint, closed, edges [[edge, 1|-1]], points_px (made from those edges),
+                       laps, tiers, length_m, min_radius_m}]
   buildings_px       [[x, y, w, h, floors], ...] footprints (city: floors by distance to centre; suburban: houses)
   trees              {density_per_km2, biome (sparse|palm|pine|street|suburb)}
-  network            (city, suburban) {nodes, edges, bridges}: the road graph used by Police Pursuit
-  pursuit            (city, suburban) {start_node, time_limit_s}
+  pursuit            (city, suburban) {time_limit_s}: Police Pursuit drives the same graph
+  bridges_px         (city, suburban) centre of every stretch of road over water
 
+Roads and routes come from one graph per map: corners are eased and sharpened once, on the edges; a route is its
+edges joined by turns of at least 13 m radius. New events, roads and labels of the plan are in tools/map_plan.json.
 Sprint = A to B (first to last point), circuit = closed lap. Coastal and Closed Circuit have one route each.
 Dirt Rally is for Touring and Import, Tier F to C only (MAP-01); route "tiers" lists the tier range.
 """

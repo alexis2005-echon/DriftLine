@@ -78,26 +78,12 @@ func _straddle_s(def: Dictionary) -> float:
 	return _straightest_near(target, float(def.get("window_m", 120.0)))
 
 
-## Centres (world m) of the map's river-crossing bridges, from the road network (a bridge = a chain of consecutive nodes).
+## Centres (world m) of the map's river-crossing bridges (the stretches of road over water).
 func _bridge_centres() -> Array[Vector2]:
 	var out: Array[Vector2] = []
-	var net: Dictionary = _t.map_def.get("network", {})
 	var m := MapPack.mpp(_t.map_def)
-	var acc := Vector2.ZERO
-	var n := 0
-	var prev_end := -100
-	for b: Array in net.get("bridges", []):
-		if int(b[0]) > prev_end + 1 and n > 0:
-			out.append(acc / n)
-			acc = Vector2.ZERO
-			n = 0
-		for k in 2:
-			var nd: Array = net.nodes[int(b[k])]
-			acc += Vector2(float(nd[0]), float(nd[1])) * m
-			n += 1
-		prev_end = int(b[1])
-	if n > 0:
-		out.append(acc / n)
+	for q: Array in _t.map_def.get("bridges_px", []):
+		out.append(Vector2(q[0], q[1]) * m)
 	return out
 
 

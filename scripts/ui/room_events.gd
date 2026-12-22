@@ -34,7 +34,7 @@ func _small(text: String, target: String) -> Button:
 ## The map Police Pursuit opens on: the last one played if it has a road network, else the first that does.
 static func pursuit_map(last_map: String) -> String:
 	for id: String in [last_map] + Array(MapPack.MAP_IDS):
-		if MapPack.exists(id) and MapPack.definition(id).has("network"):
+		if MapPack.exists(id) and MapPack.definition(id).has("pursuit"):
 			return id
 	return ""
 
