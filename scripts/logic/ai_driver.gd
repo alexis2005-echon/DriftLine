@@ -42,11 +42,18 @@ var boost_cooldown_s := 45.0
 var boost_trigger_m := 35.0
 var flee_speed_bonus := 0.0
 
+# racing (rivals only; suspects, traffic and the bot stay on the centreline)
+var racer := false
+var lat_limit := 5.5             # furthest a racer's target may be from the centre
+var line_sweeps := 40
+
 var rng := RandomNumberGenerator.new()
 var laps := 0
 var _mistake_left := 0.0
 var _boost_cd := 0.0
 var _prev_idx := 0
+var _edge_margin := 1.5
+var _racer_cfg: Dictionary = {}
 var _kick_left := 0.0
 var _kick_cd := 0.0
 var _kick_dir := 0.0
@@ -81,11 +88,27 @@ func configure(ai_cfg: Dictionary, tier: String, seed_value: int, p_top_speed: f
 	boost_cooldown_s = float(f.get("boost_cooldown_s", boost_cooldown_s))
 	boost_trigger_m = float(f.get("boost_trigger_m", boost_trigger_m))
 	flee_speed_bonus = float(f.get("speed_bonus", flee_speed_bonus))
+	var ln: Dictionary = ai_cfg.get("line", {})
+	_edge_margin = float(ln.get("edge_margin_m", _edge_margin))
+	line_sweeps = int(ln.get("sweeps", line_sweeps))
+	_racer_cfg = ai_cfg.get("racer", {})
 	top_speed = p_top_speed
+
+
+## Turns this driver into a racing rival on a road of this width: it follows the racing line. Call before set_route.
+func race_on(road_width: float) -> void:
+	racer = true
+	lat_limit = maxf(road_width * 0.5 - _edge_margin, 0.0)
+	steer_gain = float(_racer_cfg.get("steer_gain", steer_gain))   # a tighter hold on the line than the centre follower
+	look_speed_s = float(_racer_cfg.get("look_speed_s", look_speed_s))
+	drift_kappa = float(_racer_cfg.get("drift_kappa", drift_kappa))
+	drift_push = float(_racer_cfg.get("drift_push", drift_push))
 
 
 func set_route(r: PathSamples, pos: Vector2) -> void:
 	route = r
+	if racer:
+		route.build_line(lat_limit, line_sweeps)
 	idx = route.nearest_index(pos, -1)
 	_prev_idx = idx
 
@@ -116,16 +139,21 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 	var spd := model.speed()
 	var ld := clampf(spd * look_speed_s, look_min, look_max)
 	var ti := route.wrap_i(idx + ceili(ld / route.ds))
-	var to := route.points[ti] - model.pos
+	var goal := route.points[ti]
+	var ks := PackedFloat32Array()   # empty = the centreline's curvature
+	if racer:
+		goal += route.right_of(ti) * clampf(route.line_offsets[ti], -lat_limit, lat_limit)
+		ks = route.line_kappas
+	var to := goal - model.pos
 	var err := wrapf(atan2(to.x, -to.y) - model.heading, -PI, PI)
 	var look := maxf(spd * brake_look_s, min_brake_look)
-	var peak := route.peak_curvature_ahead(idx, look, 1)
+	var peak := route.peak_curvature_ahead(idx, look, 1, ks)
 	var kappa := absf(peak)
 	# Drift behaviour: a short full-lock kick into tight corners (same physics as the player);
 	# afterwards the pursuit error counter-steers the slide.
 	_kick_cd -= dt
 	if _kick_left <= 0.0 and _kick_cd <= 0.0 and spd > drift_min_speed and not model.drifting:
-		var near := route.peak_curvature_ahead(idx, 14.0, 1)
+		var near := route.peak_curvature_ahead(idx, 14.0, 1, ks)
 		if absf(near) > drift_kappa:
 			_kick_left = 0.35
 			_kick_cd = 3.0

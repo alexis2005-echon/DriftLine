@@ -149,6 +149,8 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		if _pursuit:
 			ai.flee = true
 			ai.routes = track.routes
+		else:
+			ai.race_on(track.road_width)
 		c.ai = ai
 		rivals.append(c)
 

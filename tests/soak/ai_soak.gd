@@ -65,6 +65,8 @@ func _soak(track_id: String, flee: bool, physics: Dictionary, surfaces: Dictiona
 	ai.flee = flee
 	if flee:
 		ai.routes = track.routes
+	else:
+		ai.race_on(track.road_width)
 	if flee:
 		return _soak_flee(track, sim, ai, track_id)
 	var res := {"laps": 0, "stuck": 0, "dnf": 0, "nan": 0, "tmin": INF, "tavg": 0.0, "tmax": 0.0,
@@ -319,6 +321,7 @@ func _pack_race(track_id: String, tier: String, physics: Dictionary, surfaces: D
 		ai.configure(ai_cfg, tier, base_seed + i * 7919, sim.model.top_speed)
 		if i == 0:
 			ai.rubber_enabled = false
+		ai.race_on(track.road_width)
 		ai.set_route(track.routes[0], pose.pos)
 		var rp := RaceProgress.new()
 		rp.configure(track.main.length, track.closed, track.checkpoints_s, laps, 14.0)

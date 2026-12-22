@@ -12,6 +12,11 @@ var count := 0
 var length := 0.0
 var closed := true
 var bounds := Rect2()
+# SYS-03 racing line (rivals only): signed lateral offset per sample (+ = right of travel) and the curvature of the
+# offset path. `points` stays the centreline.
+var line_offsets := PackedFloat32Array()
+var line_kappas := PackedFloat32Array()
+static var _lines := {}   # computed lines, so a retry on the same route costs nothing
 
 
 static func catmull_rom(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, t: float) -> Vector2:
@@ -179,8 +184,98 @@ func heading_of(idx: int) -> float:
 	return atan2(t.x, -t.y)
 
 
-## Signed curvature with the largest magnitude over the window ahead (sign = turn direction).
-func peak_curvature_ahead(idx: int, distance: float, dir: int = 1) -> float:
+## Unit vector to the right of travel at sample i.
+func right_of(i: int) -> Vector2:
+	var t := tangents[i]
+	return Vector2(-t.y, t.x)
+
+
+## Minimum-curvature racing line within max_off of the centre (out-in-out). Computed once per route and limit.
+func build_line(max_off: float, sweeps: int) -> void:
+	var key := "%d/%d/%.2f/%d" % [count, hash(points), max_off, sweeps]
+	if not _lines.has(key):
+		var off := PackedFloat32Array()
+		off.resize(count)
+		for stride: int in [8, 4, 2, 1]:   # long wavelengths first
+			_relax_line(off, stride, max_off, sweeps * stride)
+		for pass_i in 3:
+			var prev := off.duplicate()
+			for i in count:
+				var sum := 0.0
+				for k in range(-2, 3):
+					sum += prev[wrap_i(i + k)]
+				off[i] = sum / 5.0
+		var pts := PackedVector2Array()
+		pts.resize(count)
+		for i in count:
+			pts[i] = points[i] + right_of(i) * off[i]
+		var tan := PackedVector2Array()
+		tan.resize(count)
+		for i in count:
+			tan[i] = (pts[wrap_i(i + 1)] - pts[wrap_i(i - 1)]).normalized()
+		var ks := PackedFloat32Array()
+		ks.resize(count)
+		for i in count:
+			var arc := 0.0
+			for k in range(-2, 2):
+				arc += pts[wrap_i(i + k)].distance_to(pts[wrap_i(i + k + 1)])
+			ks[i] = tan[wrap_i(i - 2)].angle_to(tan[wrap_i(i + 2)]) / maxf(arc, 0.1)
+		_lines[key] = [off, ks]
+	line_offsets = _lines[key][0]
+	line_kappas = _lines[key][1]
+
+
+## One level of the solve, on every stride-th sample. The offset path's curvature is about k + e'' + k*k*e (k =
+## centreline, e = offset), so the sum of its squares is a convex bowl: move one offset at a time to its bottom.
+func _relax_line(off: PackedFloat32Array, stride: int, max_off: float, sweeps: int) -> void:
+	var m := maxi(count / stride, 8) if closed else maxi((count - 1) / stride + 1, 3)
+	var h := length / (m if closed else m - 1)
+	var at := PackedInt32Array()
+	var k := PackedFloat32Array()
+	var e := PackedFloat32Array()
+	at.resize(m)
+	k.resize(m)
+	e.resize(m)
+	for i in m:
+		at[i] = roundi(float(i) * (count if closed else count - 1) / (m if closed else m - 1))
+		e[i] = off[wrap_i(at[i])]
+		var sum := 0.0
+		for d in range(-(stride / 2), stride / 2 + 1):   # a corner between two coarse samples still counts
+			sum += kappas[wrap_i(at[i] + d)]
+		k[i] = sum / (stride / 2 * 2 + 1)
+	var a := 1.0 / (h * h)
+	var first := 0 if closed else 1
+	var last := m if closed else m - 1
+	for sweep in sweeps:
+		for i in range(first, last):
+			var num := 0.0
+			var den := 0.0
+			for d in [-1, 0, 1]:
+				var j: int = i + d
+				if closed:
+					j = posmod(j, m)
+				elif j < 1 or j > m - 2:
+					continue
+				var r := k[j] + (e[posmod(j - 1, m)] - 2.0 * e[j] + e[(j + 1) % m]) * a + k[j] * k[j] * e[j]
+				var w := a if d != 0 else k[j] * k[j] - 2.0 * a
+				num += r * w
+				den += w * w
+			if den > 0.0:
+				e[i] = clampf(e[i] - num / den, -max_off, max_off)
+	for i in (m if closed else m - 1):   # back onto every sample
+		var from := at[i]
+		var to := at[(i + 1) % m] if i + 1 < m else count
+		var span := to - from
+		for s in span:
+			off[wrap_i(from + s)] = lerpf(e[i], e[(i + 1) % m], float(s) / span)
+	if not closed:
+		off[count - 1] = e[m - 1]
+
+
+## Signed curvature with the largest magnitude over the window ahead (sign = turn direction). ks: another curvature
+## array on the same samples (the racing line); the centreline's when empty.
+func peak_curvature_ahead(idx: int, distance: float, dir: int = 1, ks: PackedFloat32Array = PackedFloat32Array()) -> float:
+	var src := kappas if ks.is_empty() else ks
 	var n := mini(ceili(distance / ds) + 1, count)
 	var best := 0.0
 	for i in n:
@@ -189,6 +284,6 @@ func peak_curvature_ahead(idx: int, distance: float, dir: int = 1) -> float:
 			j = posmod(j, count)
 		elif j < 0 or j >= count:
 			break
-		if absf(kappas[j]) > absf(best):
-			best = kappas[j]
+		if absf(src[j]) > absf(best):
+			best = src[j]
 	return best
