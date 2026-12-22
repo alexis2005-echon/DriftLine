@@ -62,7 +62,8 @@
     "garage": "slide_right",
     "shop": "slide_left",
     "quests": "drop",
-    "settings": "rise"
+    "settings": "rise",
+    "hub": "rise"
   },
   "haptics": {
     "min_interval_s": 0.08,

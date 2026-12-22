@@ -6,6 +6,7 @@ extends Control
 var points: Array = []     # [[x, y], ...]
 var closed := true
 var highlight := false     # the selected route draws in orange, others in muted grey
+var line_color: Variant = null   # a Color draws the line alone, with no INK square (UI-13 Race button)
 
 
 func _init() -> void:
@@ -37,11 +38,14 @@ func _draw() -> void:
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = UiTheme.INK
 	bg.set_corner_radius_all(12)
-	draw_style_box(bg, Rect2(Vector2.ZERO, size))
+	if not line_color is Color:
+		draw_style_box(bg, Rect2(Vector2.ZERO, size))
 	var pts := fit(points, minf(size.x, size.y), 14.0)
 	if pts.size() < 2:
 		return
 	var col := UiTheme.ORANGE if highlight else UiTheme.MUTED
+	if line_color is Color:
+		col = line_color
 	var line := pts.duplicate()
 	if closed:
 		line.append(pts[0])

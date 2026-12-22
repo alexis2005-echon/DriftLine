@@ -34,6 +34,7 @@ var paint := {}              # car id (string) -> {color: swatch id, badge: inde
 var tutorial_done := false     # finished or skipped: never shown again (SYS-04)
 var tutorial_skipped := false
 var first_run_measured := false
+var last_event := {}             # {map, route, tier} of the last event started; empty = the hub default (UI-13)
 
 
 static func new_game(starter_id: int) -> Profile:
@@ -55,7 +56,7 @@ func to_dict() -> Dictionary:
 		"last_login_day": last_login_day, "login_streak": login_streak,
 		"parts_packages": parts_packages, "roulette_tickets": roulette_tickets,
 		"part_tokens": part_tokens.duplicate(true), "installed": installed.duplicate(true), "kit_tokens": kit_tokens,
-		"tutorial_done": tutorial_done, "tutorial_skipped": tutorial_skipped, "first_run_measured": first_run_measured,
+		"tutorial_done": tutorial_done, "tutorial_skipped": tutorial_skipped, "first_run_measured": first_run_measured, "last_event": last_event.duplicate(),
 		"quests": quests.duplicate(true), "unlocked_vehicles": unlocked_vehicles.duplicate(), "liveries": liveries.duplicate(), "paint": paint.duplicate(true),
 		"owned_kits": owned_kits.duplicate(), "equipped": equipped.duplicate(true), "roulette_seed": roulette_seed, "pity": pity, "spins": spins, "xp_boost_races": xp_boost_races, "roulette_log": roulette_log.duplicate(true),
 	}
@@ -105,6 +106,9 @@ static func from_dict(d: Variant) -> Profile:
 	p.tutorial_done = bool(d.get("tutorial_done", false))
 	p.tutorial_skipped = bool(d.get("tutorial_skipped", false))
 	p.first_run_measured = bool(d.get("first_run_measured", false))
+	var le: Variant = d.get("last_event", {})
+	if typeof(le) == TYPE_DICTIONARY:
+		p.last_event = (le as Dictionary).duplicate()
 	var qd: Variant = d.get("quests", {})
 	if typeof(qd) == TYPE_DICTIONARY:
 		p.quests = qd.duplicate(true)

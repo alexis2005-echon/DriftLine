@@ -4,6 +4,7 @@ extends Control
 
 var level := 1
 var fraction := 0.0
+var arc_color: Color = UiTheme.CYAN
 
 
 func _init() -> void:
@@ -21,7 +22,7 @@ func _draw() -> void:
 	var r := minf(size.x, size.y) * 0.5
 	draw_circle(c, r, UiTheme.INK)
 	if fraction > 0.001:
-		draw_arc(c, r - 8.0, -PI * 0.5, arc_end(fraction), 48, UiTheme.CYAN, 16.0, true)
+		draw_arc(c, r - 8.0, -PI * 0.5, arc_end(fraction), 48, arc_color, 16.0, true)
 	draw_circle(c, r - 24.0, UiTheme.PANEL)
 	var f := UiTheme.head_font()
 	var fsz := UiTheme.fs(48)

@@ -7,6 +7,10 @@ extends CanvasLayer
 signal back
 signal chosen(mode_id: String, track_spec: String, tier: String)
 
+var start_map := ""     # optional start values, set before add_child (UI-13)
+var start_route := ""
+var start_tier := ""
+
 const CARD_W := 760
 const CARD_H := 400
 
@@ -24,7 +28,7 @@ var _snapping := false
 func _ready() -> void:
 	layer = 20
 	_body = UiWidgets.shell(self, "Choose event", func() -> void: back.emit(), [UiWidgets.chip("1  Map", UiTheme.TEXT, UiTheme.INK), UiWidgets.chip("2  Route", UiTheme.INK, UiTheme.ORANGE)])
-	_tier = _default_tier()
+	_tier = start_tier if _allowed_tiers().has(start_tier) else _default_tier()
 	_build_carousel()
 	_below = VBoxContainer.new()
 	_below.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -35,7 +39,14 @@ func _ready() -> void:
 		if MapPack.exists(id):
 			first = id
 			break
-	_select_map(first, false)
+	var route := 0
+	if start_map != "" and MapPack.exists(start_map):
+		first = start_map
+		var routes := routes_of(MapPack.definition(first))
+		for i in routes.size():
+			if str(routes[i].id) == start_route:
+				route = i
+	_select_map(first, false, route)
 
 
 ## Called by Main for the Android back button: this screen has one step, so it never steps back inside itself.
@@ -168,9 +179,9 @@ func _scroll_to(id: String) -> void:
 	tw.tween_callback(func() -> void: _snapping = false)
 
 
-func _select_map(id: String, animate: bool) -> void:
+func _select_map(id: String, animate: bool, route: int = 0) -> void:
 	_map_id = id
-	_route = 0
+	_route = route
 	for k: String in _cards:
 		((_cards[k] as Control).get_node("Edge") as Panel).add_theme_stylebox_override("panel", _edge_style(k == id))
 		(_cards[k] as Control).modulate.a = 1.0 if k == id else 0.7
@@ -200,7 +211,7 @@ func _center_first(id: String) -> void:
 # --- routes, tier, start --------------------------------------------------------------------------------------
 
 ## Route entries of a map: its routes plus Police Pursuit where there is a road network.
-func _routes(def: Dictionary) -> Array[Dictionary]:
+static func routes_of(def: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for r: Dictionary in def.routes:
 		out.append(r)
@@ -221,7 +232,7 @@ func _refresh() -> void:
 	var def := MapPack.definition(_map_id)
 	var car := GameState.active_car()
 	var chk := Access.can_enter(car, str(def.environment), Config.access)
-	var routes := _routes(def)
+	var routes := routes_of(def)
 	_route = clampi(_route, 0, routes.size() - 1)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 20)

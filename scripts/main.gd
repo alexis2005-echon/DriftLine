@@ -1,10 +1,11 @@
 extends Node
-## Flow: menu -> (Events | Garage | Shop | Quest board | Settings) -> RaceDirector -> results.
+## Flow: hub (UI-13) -> (Events | Garage | Shop | Quest board | Settings) -> RaceDirector -> results.
 ## Short fade transitions (<= 220 ms) between screens; Android back button handled per screen.
 ## Launch directly for testing:
 ##   godot --path . -- mode=circuit|sprint|pursuit [car=<id>] [bot=1] | garage=1 | shop=1 | quests=1 | quest=<id> | settings=1 | events=1
 
-var _menu: ModeMenu
+var _hub: HubScreen
+var _return_tab := "race"   # the room a screen opened from, and returns to
 var _garage: CarSelect
 var _shop: ShopScreen
 var _quests: QuestBoard
@@ -69,7 +70,7 @@ func _ready() -> void:
 	elif not GameState.profile.tutorial_done and args.is_empty():
 		_start_tutorial()   # first launch: the guided first race (skippable)
 	else:
-		_show_menu()
+		_show_hub("race")
 
 
 ## Fade out, swap the screen, fade in (about 200 ms in total).
@@ -95,8 +96,11 @@ func _notification(what: int) -> void:
 	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
 		return
 	match _screen:
-		"menu":
-			get_tree().quit()
+		"hub":
+			if _hub.room == "race":
+				get_tree().quit()
+			else:
+				_hub.show_room("race")
 		"race":
 			if _director:
 				_director.toggle_pause()
@@ -104,16 +108,16 @@ func _notification(what: int) -> void:
 			_go(_show_garage)
 		"events":
 			if _events == null or not _events.step_back():
-				_go(_show_menu)
+				_back_to_hub()
 		_:
-			_go(_show_menu)
+			_back_to_hub()
 
 
 func _clear() -> void:
-	for n in [_menu, _garage, _shop, _quests, _events, _settings, _director]:
+	for n in [_hub, _garage, _shop, _quests, _events, _settings, _director]:
 		if n:
 			n.queue_free()
-	_menu = null
+	_hub = null
 	_garage = null
 	_shop = null
 	_quests = null
@@ -127,33 +131,59 @@ func _clear() -> void:
 ## Entrance animation per screen (data/feedback.json -> screen_anim): the new screen slides in while the fade clears.
 ## Skipped with Reduced motion.
 func _enter_anim() -> void:
-	var nodes := {"menu": _menu, "garage": _garage, "shop": _shop, "quests": _quests, "events": _events, "settings": _settings}
+	var nodes := {"hub": _hub, "garage": _garage, "shop": _shop, "quests": _quests, "events": _events, "settings": _settings}
 	var node: CanvasLayer = nodes.get(_screen)
 	ScreenTransition.enter(node, str(Config.feedback.get("screen_anim", {}).get(_screen, "")), bool(Prefs.get_s("reduced_motion")))   # UI-07
 
 
-func _show_menu() -> void:
+func _show_hub(tab: String) -> void:
 	AudioManager.music_for("menu")
 	_clear()
-	_screen = "menu"
-	_menu = ModeMenu.new()
-	add_child(_menu)
-	_menu.events.connect(func() -> void: _go(_show_events))
-	_menu.garage.connect(func() -> void: _go(_show_garage))
-	_menu.shop.connect(func() -> void: _go(_show_shop))
-	_menu.quests.connect(func() -> void: _go(_show_quests))
-	_menu.settings.connect(func() -> void: _go(_show_settings))
-	_menu.tutorial.connect(func() -> void: _go(_start_tutorial))
+	_screen = "hub"
+	_hub = HubScreen.new()
+	_hub.room = tab
+	add_child(_hub)
+	_hub.open.connect(_on_hub_open)
 
 
-func _show_events() -> void:
+## A screen opened from a room. args: the last event for Choose event (the Race button).
+func _on_hub_open(target: String, args: Dictionary) -> void:
+	_return_tab = _hub.room
+	match target:
+		"events":
+			_go(_show_events.bind(args))
+		"garage":
+			_go(_show_garage)
+		"shop":
+			_go(_show_shop)
+		"quests":
+			_go(_show_quests)
+		"settings":
+			_go(_show_settings)
+
+
+func _back_to_hub() -> void:
+	_go(_show_hub.bind(_return_tab))
+
+
+func _show_events(start: Dictionary = {}) -> void:
 	AudioManager.music_for("events")
 	_clear()
 	_screen = "events"
 	_events = EventSelect.new()
+	var last := start if not start.is_empty() else HubInfo.last_event(GameState.profile.last_event)
+	_events.start_map = str(last.map)
+	_events.start_route = str(last.route)
+	_events.start_tier = str(last.tier)
 	add_child(_events)
-	_events.back.connect(func() -> void: _go(_show_menu))
-	_events.chosen.connect(func(id: String, spec: String, tier: String) -> void: _go(func() -> void: _start(id, -1, {"track": spec, "tier": tier})))
+	_events.back.connect(_back_to_hub)
+	_events.chosen.connect(_on_event_chosen)
+
+
+func _on_event_chosen(id: String, spec: String, tier: String) -> void:
+	GameState.profile.last_event = {"map": spec.get_slice(":", 0), "route": spec.get_slice(":", 1), "tier": tier}
+	GameState.save()
+	_go(_start.bind(id, -1, {"track": spec, "tier": tier}))
 
 
 func _show_garage() -> void:
@@ -162,7 +192,7 @@ func _show_garage() -> void:
 	_screen = "garage"
 	_garage = CarSelect.new()
 	add_child(_garage)
-	_garage.back.connect(func() -> void: _go(_show_menu))
+	_garage.back.connect(_back_to_hub)
 	_garage.test_drive.connect(func(id: int) -> void: _go(func() -> void: _start("testdrive", id)))
 
 
@@ -172,7 +202,7 @@ func _show_shop() -> void:
 	_screen = "shop"
 	_shop = ShopScreen.new()
 	add_child(_shop)
-	_shop.back.connect(func() -> void: _go(_show_menu))
+	_shop.back.connect(_back_to_hub)
 
 
 func _show_quests() -> void:
@@ -181,7 +211,7 @@ func _show_quests() -> void:
 	_screen = "quests"
 	_quests = QuestBoard.new()
 	add_child(_quests)
-	_quests.back.connect(func() -> void: _go(_show_menu))
+	_quests.back.connect(_back_to_hub)
 	_quests.start_quest.connect(func(id: String) -> void: _go(func() -> void: _start_quest(id)))
 
 
@@ -191,7 +221,7 @@ func _show_settings() -> void:
 	_screen = "settings"
 	_settings = SettingsScreen.new()
 	add_child(_settings)
-	_settings.back.connect(func() -> void: _go(_show_menu))
+	_settings.back.connect(_back_to_hub)
 	_settings.replay_tutorial.connect(func() -> void: _go(_start_tutorial))
 
 
@@ -216,7 +246,7 @@ func _after_drive() -> void:
 	elif _mode == "quest":
 		_go(_show_quests)
 	elif _mode == "tutorial":
-		_go(_show_menu)
+		_go(_show_hub.bind("race"))
 	else:
 		_go(_show_events)
 

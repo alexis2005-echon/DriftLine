@@ -58,6 +58,22 @@ const SWATCH_EDGE := Color(0.0, 0.0, 0.0, 0.5)
 const HUD_TRACK := Color(0.078, 0.125, 0.18, 0.8)   # dark back arc of the speed gauge
 const BOOST_TRACK := Color(0.12, 0.655, 0.84, 0.25)
 
+# Hub (UI-13): room backgrounds (top, bottom), card fills and the Race room stage
+const ROOM_GARAGE: Array[Color] = [Color("#127079"), Color("#0A3340")]
+const ROOM_SHOP: Array[Color] = [Color("#5B3FA6"), Color("#281A52")]
+const ROOM_EVENTS: Array[Color] = [Color("#B8432B"), Color("#4A1824")]
+const ROOM_DRIVER: Array[Color] = [Color("#1C7550"), Color("#0B322D")]
+const ROOM_STREAK := Color(1.0, 1.0, 1.0, 0.055)
+const KERB_LIGHT := Color("#F4F1EA")
+const CARD_BLUE := Color("#1B3B8C")
+const CARD_RUST := Color("#E8622C")           # ink text on it
+const CARD_AMBER := Color("#9A5A0C")
+const STAGE_SKY := Color("#2B4F6E")
+const STAGE_GRASS := Color("#1F5B45")
+const STAGE_ASPHALT := Color("#2A3444")
+const STAGE_MARK := Color("#141A24")
+const STAGE_SMOKE := Color(0.86, 0.9, 0.95, 0.42)
+
 # Tier colours (UI mockup): F grey, D green, C cyan, B violet, A orange, S gold. Tier letters always sit next to them.
 const TIERS := {
 	"F": Color("#9AA8B6"), "D": Color("#6FD69A"), "C": Color("#55C8F0"),
@@ -88,6 +104,8 @@ const MIN_TEXT := 12
 const HERO_PX := 220                                 # the place readout on the results screen (outside the scale on purpose)
 const GRID := 8
 const RADIUS := 14
+const RADIUS_CARD := 28                              # hub cards and dock tabs
+const DOCK_H := 192                                  # dock height, plus the bottom safe inset
 const OUTLINE := 2
 const LIP_PX := 12                                   # button underside
 const BTN_PRIMARY := 144
@@ -103,7 +121,8 @@ const PRESS_UP_S := 0.12
 const FONT_HEAD := "res://assets/fonts/LilitaOne-Regular.ttf"
 const FONT_BODY := "res://assets/fonts/Rubik-Variable.ttf"
 const WGHT := 2003265652                              # OpenType 'wght' axis tag
-const ICON_NAMES: Array[String] = ["gear", "car", "cart", "flag", "star", "lock", "pause", "bolt", "back", "check", "diamond", "tri", "burst"]
+const ICON_NAMES: Array[String] = ["gear", "car", "cart", "flag", "star", "lock", "pause", "bolt", "back", "check", "diamond", "tri", "burst",
+	"shop_tab", "garage_tab", "race_tab", "events_tab", "driver_tab", "engine", "drivetrain", "suspension", "tire", "package", "road", "muscle", "crown"]
 
 static var colorblind := false
 static var colorblind_type := "deuteranopia"   # deuteranopia | protanopia | tritanopia (UI-08)

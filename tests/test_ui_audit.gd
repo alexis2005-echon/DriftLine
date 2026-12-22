@@ -22,6 +22,7 @@ func _race_data() -> Dictionary:
 
 func _screens() -> Dictionary:
 	var out := {}
+	out["hub"] = HubScreen.new()
 	out["menu"] = ModeMenu.new()
 	out["events"] = EventSelect.new()
 	out["garage"] = CarSelect.new()
