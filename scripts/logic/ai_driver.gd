@@ -47,6 +47,15 @@ var racer := false
 var lat_limit := 5.5             # furthest a racer's target may be from the centre
 var line_sweeps := 40
 
+# personality (racers); the defaults change nothing
+var archetype := ""
+var lane_bias := 0.0             # preferred place beside the racing line (m, + = right)
+var corner_speed := 1.0
+var aggression := 0.5
+var consistency := 0.75
+var kick_lead := 14.0
+var kick_s := 0.35
+
 var rng := RandomNumberGenerator.new()
 var laps := 0
 var _mistake_left := 0.0
@@ -54,6 +63,7 @@ var _boost_cd := 0.0
 var _prev_idx := 0
 var _edge_margin := 1.5
 var _racer_cfg: Dictionary = {}
+var _personality: Dictionary = {}
 var _kick_left := 0.0
 var _kick_cd := 0.0
 var _kick_dir := 0.0
@@ -92,6 +102,7 @@ func configure(ai_cfg: Dictionary, tier: String, seed_value: int, p_top_speed: f
 	_edge_margin = float(ln.get("edge_margin_m", _edge_margin))
 	line_sweeps = int(ln.get("sweeps", line_sweeps))
 	_racer_cfg = ai_cfg.get("racer", {})
+	_personality = ai_cfg.get("personality", {})
 	top_speed = p_top_speed
 
 
@@ -103,6 +114,42 @@ func race_on(road_width: float) -> void:
 	look_speed_s = float(_racer_cfg.get("look_speed_s", look_speed_s))
 	drift_kappa = float(_racer_cfg.get("drift_kappa", drift_kappa))
 	drift_push = float(_racer_cfg.get("drift_push", drift_push))
+
+
+## The archetype names in the order this race deals them: grid slot i gets deck[i % size], so two rivals never share
+## one while there are fewer rivals than archetypes.
+static func deck(names: Array, race_seed: int) -> Array:
+	var out := names.duplicate()
+	out.sort()
+	var shuffle := RandomNumberGenerator.new()
+	shuffle.seed = race_seed
+	for i in range(out.size() - 1, 0, -1):
+		var j := shuffle.randi() % (i + 1)
+		var keep: Variant = out[i]
+		out[i] = out[j]
+		out[j] = keep
+	return out
+
+
+## Seeded traits for the rival in this grid slot (0..). Call after configure and race_on.
+func set_personality(race_seed: int, slot: int) -> void:
+	var types: Dictionary = _personality.get("archetypes", {})
+	if types.is_empty():
+		return
+	var names := deck(types.keys(), race_seed)
+	archetype = str(names[slot % names.size()])
+	var a: Dictionary = types[archetype]
+	var jitter := float(_personality.get("jitter", 0.1))
+	var vary := func() -> float: return 1.0 + rng.randf_range(-jitter, jitter)
+	lane_bias = float(a.lane_bias_m) * rng.randf_range(0.4, 1.0) * (1.0 if rng.randf() < 0.5 else -1.0)
+	brake_look_s *= float(a.brake_look) * vary.call()
+	corner_speed = lerpf(1.0, float(a.corner_speed), vary.call())
+	aggression = clampf(float(a.aggression) * vary.call(), 0.0, 1.0)
+	consistency = clampf(float(a.consistency) * vary.call(), 0.0, 1.0)
+	mistake_per_s *= lerpf(2.0, 0.6, consistency)
+	drift_kappa *= float(a.drift_kappa) * vary.call()
+	kick_lead = float(a.kick_lead_m) * vary.call()
+	kick_s = float(a.kick_s) * vary.call()
 
 
 func set_route(r: PathSamples, pos: Vector2) -> void:
@@ -142,20 +189,23 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 	var goal := route.points[ti]
 	var ks := PackedFloat32Array()   # empty = the centreline's curvature
 	if racer:
-		goal += route.right_of(ti) * clampf(route.line_offsets[ti], -lat_limit, lat_limit)
+		goal += route.right_of(ti) * clampf(route.line_offsets[ti] + lane_bias, -lat_limit, lat_limit)
 		ks = route.line_kappas
 	var to := goal - model.pos
 	var err := wrapf(atan2(to.x, -to.y) - model.heading, -PI, PI)
 	var look := maxf(spd * brake_look_s, min_brake_look)
 	var peak := route.peak_curvature_ahead(idx, look, 1, ks)
 	var kappa := absf(peak)
+	if racer:   # off the line the radius changes: tighter on the inside of a corner, wider outside
+		var extra := clampf(route.line_offsets[idx] + lane_bias, -lat_limit, lat_limit) - route.line_offsets[idx]
+		kappa = absf(peak / clampf(1.0 - peak * extra, 0.7, 1.3))
 	# Drift behaviour: a short full-lock kick into tight corners (same physics as the player);
 	# afterwards the pursuit error counter-steers the slide.
 	_kick_cd -= dt
 	if _kick_left <= 0.0 and _kick_cd <= 0.0 and spd > drift_min_speed and not model.drifting:
-		var near := route.peak_curvature_ahead(idx, 14.0, 1, ks)
+		var near := route.peak_curvature_ahead(idx, kick_lead, 1, ks)
 		if absf(near) > drift_kappa:
-			_kick_left = 0.35
+			_kick_left = kick_s
 			_kick_cd = 3.0
 			_kick_dir = signf(near)
 	if _kick_left > 0.0:
@@ -172,7 +222,7 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 		mult *= mistake_speed_mult
 	elif rng.randf() < mistake_per_s * dt:
 		_mistake_left = mistake_len_s
-	target_speed = target_speed_for(kappa, mu, allowance, top_speed, scale * mult, g, straight_kappa)
+	target_speed = target_speed_for(kappa, mu, allowance, top_speed, scale * mult * corner_speed, g, straight_kappa)
 
 	# Boost: rivals fire a full meter on a straight; suspects fire when the police close in.
 	want_boost = false

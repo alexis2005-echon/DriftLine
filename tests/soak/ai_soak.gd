@@ -322,6 +322,7 @@ func _pack_race(track_id: String, tier: String, physics: Dictionary, surfaces: D
 		if i == 0:
 			ai.rubber_enabled = false
 		ai.race_on(track.road_width)
+		ai.set_personality(base_seed, i)
 		ai.set_route(track.routes[0], pose.pos)
 		var rp := RaceProgress.new()
 		rp.configure(track.main.length, track.closed, track.checkpoints_s, laps, 14.0)

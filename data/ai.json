@@ -25,6 +25,17 @@
   },
   "line": { "edge_margin_m": 1.5, "sweeps": 40 },
   "racer": { "steer_gain": 1.8, "look_speed_s": 0.5, "drift_kappa": 0.04, "drift_push": 0.8 },
+  "personality": {
+    "_comment": "Per rival, seeded. lane_bias_m: how far it may prefer to sit beside the racing line. brake_look: share of the braking look-ahead (lower = brakes later). corner_speed: multiplier. aggression 0..1. consistency 0..1 (low = more mistakes). drift_kappa: share of the kick threshold (lower = drifts more). kick_lead_m / kick_s: when the kick starts and how long it lasts. jitter: random share applied to each trait.",
+    "jitter": 0.1,
+    "archetypes": {
+      "clean":       { "lane_bias_m": 0.6, "brake_look": 1.0,  "corner_speed": 1.01, "aggression": 0.35, "consistency": 0.9, "drift_kappa": 1.2,  "kick_lead_m": 14.0, "kick_s": 0.3 },
+      "aggressive":  { "lane_bias_m": 1.8, "brake_look": 0.85, "corner_speed": 1.02, "aggression": 0.9,  "consistency": 0.5, "drift_kappa": 0.9,  "kick_lead_m": 14.0, "kick_s": 0.35 },
+      "drifter":     { "lane_bias_m": 2.2, "brake_look": 0.95, "corner_speed": 0.99, "aggression": 0.6,  "consistency": 0.6, "drift_kappa": 0.75, "kick_lead_m": 18.0, "kick_s": 0.45 },
+      "late_braker": { "lane_bias_m": 1.4, "brake_look": 0.7,  "corner_speed": 0.99, "aggression": 0.7,  "consistency": 0.55, "drift_kappa": 1.0, "kick_lead_m": 10.0, "kick_s": 0.35 },
+      "steady":      { "lane_bias_m": 2.5, "brake_look": 1.15, "corner_speed": 0.98, "aggression": 0.15, "consistency": 1.0, "drift_kappa": 1.3,  "kick_lead_m": 14.0, "kick_s": 0.3 }
+    }
+  },
   "rubber_band": { "enabled": true, "range_m": 80.0, "max_effect": 0.08 },
   "flee": { "shortcut_chance": 0.6, "boost_cooldown_s": 45.0, "boost_trigger_m": 35.0, "speed_bonus": 0.08 }
 }

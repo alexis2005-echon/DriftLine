@@ -151,6 +151,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 			ai.routes = track.routes
 		else:
 			ai.race_on(track.road_width)
+			ai.set_personality(int(Config.ai.get("seed", 1)), i)
 		c.ai = ai
 		rivals.append(c)
 
