@@ -117,7 +117,7 @@ func _apply_transform() -> void:
 		_gravel.emitting = on_dirt and model.drifting and _gravel_cap > 0
 
 
-# --- model (placeholder kit, replaceable per car id) -----------------------------
+# --- model (roster GLB, placeholder kit for specials) ----------------------------
 
 func _glow(col: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -149,11 +149,16 @@ func _build_visual() -> void:
 	for ch in node.get_children():
 		if ch is MeshInstance3D:
 			_body_meshes.append(ch)
-			var bm := (ch as MeshInstance3D).material_override as StandardMaterial3D
-			if bm != null and not (ch as MeshInstance3D).mesh.get_surface_count() == 0:
-				bm.rim_enabled = true   # rim light on the sun side (race only: the garage preview has its own world and the rim hides the body there)
-				bm.rim = 0.5
-				bm.rim_tint = 0.5
+			var mi := ch as MeshInstance3D
+			var mats: Array = [mi.material_override]
+			for s in mi.mesh.get_surface_count():
+				mats.append(mi.get_surface_override_material(s))   # GLB cars: paint, tail lamps, rest
+			for mat: Variant in mats:
+				var bm := mat as StandardMaterial3D
+				if bm != null:
+					bm.rim_enabled = true   # rim light on the sun side (race only: the garage preview has its own world and the rim hides the body there)
+					bm.rim = 0.5
+					bm.rim_tint = 0.5
 	_build_sparks()
 	if is_player:
 		_build_smoke()

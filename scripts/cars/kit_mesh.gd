@@ -29,9 +29,10 @@ func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
 	_tri(b, d, c, col)
 
 
-func _box(center: Vector3, size: Vector3, col: Color) -> void:
+## `shear` is the rise in y per metre of z, so hood parts can follow a sloping GLB hood.
+func _box(center: Vector3, size: Vector3, col: Color, shear: float = 0.0) -> void:
 	var h := size * 0.5
-	var p := func(x: float, y: float, z: float) -> Vector3: return center + Vector3(x * h.x, y * h.y, z * h.z)
+	var p := func(x: float, y: float, z: float) -> Vector3: return center + Vector3(x * h.x, y * h.y + z * h.z * shear, z * h.z)
 	_quad(p.call(-1, 1, -1), p.call(1, 1, -1), p.call(-1, 1, 1), p.call(1, 1, 1), col)
 	_quad(p.call(-1, -1, -1), p.call(1, -1, -1), p.call(-1, -1, 1), p.call(1, -1, 1), col)
 	_quad(p.call(-1, -1, -1), p.call(-1, 1, -1), p.call(-1, -1, 1), p.call(-1, 1, 1), col)
@@ -53,11 +54,12 @@ func _build(slot: String, fam: String, b: Dictionary, body: Color) -> Node3D:
 	var hw := float(b.width) * 0.5
 	var y0 := float(b.clearance)
 	var hood := float(b.hood_h)
+	var slope := float(b.get("hood_slope", 0.0))   # measured on GLB cars, flat on the placeholder
 	var deck := float(b.deck_h)
 	var roof := float(b.roof_h)
 	var wr := float(b.wheel_r)
-	var zf := -0.31 * L
-	var zr := 0.31 * L
+	var zf := float(b.get("axle_front", -0.31 * L))
+	var zr := float(b.get("axle_rear", 0.31 * L))
 	var acc: Color = ACCENT[fam]
 	var root := Node3D.new()
 	var emissive := slot == "neon"
@@ -74,7 +76,7 @@ func _build(slot: String, fam: String, b: Dictionary, body: Color) -> Node3D:
 				"rally":
 					_box(Vector3(0, y0 + 0.15, -L * 0.5 - 0.02), Vector3(hw * 1.4, 0.3, 0.12), Color(0.3, 0.3, 0.32))
 					for sx in [-1.0, 1.0]:
-						_box(Vector3(sx * hw * 0.5, hood + 0.0, -L * 0.5 + 0.55), Vector3(0.34, 0.18, 0.16), Color(1.0, 0.9, 0.5))
+						_box(Vector3(sx * hw * 0.5, hood + slope * (-L * 0.5 + 0.55 - (-0.36 * L + float(b.cabin_front) * L) * 0.5), -L * 0.5 + 0.55), Vector3(0.34, 0.18, 0.16), Color(1.0, 0.9, 0.5))
 				_:
 					_box(Vector3(0, y0 + 0.2, -L * 0.5 - 0.1), Vector3(hw * 2.04, 0.36, 0.3), CHROME)
 					_box(Vector3(0, y0 + 0.42, -L * 0.5 - 0.1), Vector3(hw * 2.04, 0.05, 0.3), acc)
@@ -139,10 +141,10 @@ func _build(slot: String, fam: String, b: Dictionary, body: Color) -> Node3D:
 			var roof_z := (float(b.roof_front) + float(b.roof_back)) * 0.5 * L
 			match fam:
 				"street":
-					_box(Vector3(0, hood + 0.02, hood_z), Vector3(hw * 0.6, 0.03, 0.5), DARK)
+					_box(Vector3(0, hood + 0.02, hood_z), Vector3(hw * 0.6, 0.03, 0.5), DARK, slope)
 				"track":
 					for sx in [-1.0, 1.0]:
-						_box(Vector3(sx * hw * 0.35, hood + 0.02, hood_z), Vector3(hw * 0.3, 0.03, 0.5), DARK)
+						_box(Vector3(sx * hw * 0.35, hood + 0.02, hood_z), Vector3(hw * 0.3, 0.03, 0.5), DARK, slope)
 					_box(Vector3(0, roof + 0.1, roof_z), Vector3(0.04, 0.2, L * 0.2), acc)
 				"rally":
 					_box(Vector3(0, roof + 0.12, roof_z), Vector3(0.46, 0.2, 0.5), DARK)
@@ -151,7 +153,7 @@ func _build(slot: String, fam: String, b: Dictionary, body: Color) -> Node3D:
 						_box(Vector3((i - 1.5) * hw * 0.28, roof + 0.12, float(b.roof_front) * L + 0.02), Vector3(0.16, 0.16, 0.1), Color(1.0, 0.92, 0.55))
 				_:
 					for sx in [-1.0, 1.0]:
-						_box(Vector3(sx * hw * 0.22, hood + 0.025, hood_z), Vector3(0.1, 0.02, L * 0.3), CHROME)
+						_box(Vector3(sx * hw * 0.22, hood + 0.025, hood_z), Vector3(0.1, 0.02, L * 0.3), CHROME, slope)
 						_box(Vector3(sx * hw * 0.22, roof + 0.025, roof_z), Vector3(0.1, 0.02, L * 0.2), CHROME)
 		"neon":
 			var c: Color = NEON[fam]

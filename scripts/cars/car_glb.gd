@@ -1,0 +1,242 @@
+class_name CarGlb
+extends RefCounted
+## Roster car models from assets/cars/Tier_<tier>/<NN>_<Name>.glb (used by CarModels). Each GLB is merged once
+## per car id into a cached mesh: surface 0 paint, 1 tail lamps, 2 everything else with the material colours
+## baked to vertex colours. The GLBs face +Z, the game drives towards -Z, so the merge turns them by 180 degrees.
+## Materials are per instance, so painting one car never recolours another.
+
+const PAINT := 0
+const TAIL := 1
+const REST := 2
+const STRIPE_HALF_W := 0.14   # of the body half width, as on the placeholder kit
+const STRIPE_LIFT := 0.012
+const MIRROR_Y := 0.7         # body width is measured below this height, so mirrors do not count
+
+static var _roster: Array[CarStats] = []
+static var _cache: Dictionary = {}   # car id -> {mesh, paint, fit, paint_tris, body_tris}
+
+
+## "" when the car has no GLB (the specials).
+static func path_for(car_id: int) -> String:
+	if _roster.is_empty():
+		_roster = CarDb.load_file("res://data/cars.json").roster
+	for c in _roster:
+		if c.id == car_id:
+			var path := "res://assets/cars/Tier_%s/%02d_%s.glb" % [c.tier, car_id, c.display_name]
+			return path if ResourceLoader.exists(path) else ""
+	return ""
+
+
+## Measured body parameters in the same keys as data/car_models.json bases, so KitMesh fits the GLB hull.
+static func fit_for(car_id: int) -> Dictionary:
+	return _data(car_id, path_for(car_id)).fit
+
+
+## Same contract as CarKit.build: a Node3D with metas tail_mat, length, width, roof_y, tris.
+static func build(car_id: int, path: String, color_override: Variant, badge_text: String, vis_scale: float, stripe: Color) -> Node3D:
+	var d := _data(car_id, path)
+	var fit: Dictionary = d.fit
+	var root := Node3D.new()
+	var paint := _mat()
+	paint.albedo_color = color_override if color_override is Color else d.paint
+	paint.roughness = 0.4          # glossy paint highlight (ENV-07)
+	paint.metallic_specular = 0.6  # no metallic: the garage and shop previews have no sky to reflect
+	var tail := _mat()
+	tail.albedo_color = Color(0.5, 0.0, 0.0)
+	tail.emission_enabled = true
+	tail.emission = Color(1.0, 0.1, 0.05)
+	tail.emission_energy_multiplier = 0.4
+	var rest := _mat()
+	rest.vertex_color_use_as_albedo = true
+	rest.vertex_color_is_srgb = true
+	rest.roughness = 0.45
+	var mi := MeshInstance3D.new()
+	mi.mesh = d.mesh
+	mi.set_surface_override_material(PAINT, paint)
+	mi.set_surface_override_material(TAIL, tail)
+	mi.set_surface_override_material(REST, rest)
+	root.add_child(mi)
+	if stripe.a > 0.0:
+		var sm := _mat()
+		sm.albedo_color = stripe
+		sm.roughness = 0.4
+		var strip := MeshInstance3D.new()
+		strip.mesh = _stripe_mesh(d.paint_tris, float(fit.width) * 0.5 * STRIPE_HALF_W)
+		strip.material_override = sm
+		root.add_child(strip)
+	if badge_text != "":
+		var z := 0.40 * float(fit.length)
+		var lab := Label3D.new()
+		lab.text = badge_text.to_upper()
+		lab.font_size = 48
+		lab.pixel_size = 0.006
+		lab.modulate = Color(0.95, 0.95, 0.95)
+		lab.shaded = false
+		lab.double_sided = true
+		lab.rotation_degrees = Vector3(-90, 0, 0)
+		lab.position = Vector3(0, _top_over(d.paint_tris, z - 0.15, z + 0.15, float(fit.deck_h)) + 0.03, z)
+		root.add_child(lab)
+	root.scale = Vector3.ONE * vis_scale
+	root.set_meta("tail_mat", tail)
+	root.set_meta("length", float(fit.length) * vis_scale)
+	root.set_meta("width", float(fit.width) * vis_scale)
+	root.set_meta("roof_y", float(fit.roof_h) * vis_scale)
+	root.set_meta("tris", CarKit.triangle_count(root))
+	return root
+
+
+static func _mat() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+static func _data(car_id: int, path: String) -> Dictionary:
+	if not _cache.has(car_id):
+		_cache[car_id] = _merge(path)
+	return _cache[car_id]
+
+
+static func _merge(path: String) -> Dictionary:
+	var scene := (load(path) as PackedScene).instantiate() as Node3D
+	var tools: Array[SurfaceTool] = []
+	for i in 3:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tools.append(st)
+	var turn := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+	var paint_color := Color.WHITE
+	var body := PackedVector3Array()    # triangle soup of the Body node, for measuring
+	var paint_tris := PackedVector3Array()
+	var glass := PackedVector3Array()
+	var axles := {}
+	for node: Node in scene.find_children("*", "MeshInstance3D", true, false):
+		var src := node as MeshInstance3D
+		var xf := src.transform
+		var p := src.get_parent() as Node3D
+		while p != null and p != scene:
+			xf = p.transform * xf
+			p = p.get_parent() as Node3D
+		xf = turn * xf
+		var wheel := String(src.name).begins_with("Wheel_")
+		if wheel:
+			axles[String(src.name).substr(6, 1)] = xf.origin   # "F" or "R"
+		for s in src.mesh.get_surface_count():
+			var mat := src.get_active_material(s) as BaseMaterial3D
+			var mat_name := mat.resource_name
+			var slot := REST
+			if mat_name.begins_with("Paint_"):
+				slot = PAINT
+				paint_color = mat.albedo_color
+			elif mat_name == "Tail_Lamp":
+				slot = TAIL
+			var st := tools[slot]
+			var arr := src.mesh.surface_get_arrays(s)
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var normals: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			for i in idx:
+				var v := xf * verts[i]
+				st.set_normal(xf.basis * normals[i])
+				st.set_color(mat.albedo_color)
+				st.add_vertex(v)
+				if not wheel:
+					body.append(v)
+					if slot == PAINT:
+						paint_tris.append(v)
+					elif mat_name == "Car_Glass":
+						glass.append(v)
+	scene.free()
+	var mesh := ArrayMesh.new()
+	for st in tools:
+		st.index()
+		st.commit(mesh)
+	return {"mesh": mesh, "paint": paint_color, "paint_tris": paint_tris,
+		"fit": _measure(body, paint_tris, glass, axles)}
+
+
+static func _measure(body: PackedVector3Array, paint_tris: PackedVector3Array, glass: PackedVector3Array, axles: Dictionary) -> Dictionary:
+	var lo := Vector3(INF, INF, INF)
+	var hi := Vector3(-INF, -INF, -INF)
+	var half_w := 0.0
+	for v in body:
+		lo = lo.min(v)
+		hi = hi.max(v)
+		if v.y < MIRROR_Y:
+			half_w = maxf(half_w, absf(v.x))
+	var length := hi.z - lo.z
+	var glass_lo := INF
+	var glass_hi := -INF
+	var glass_top := -INF
+	for v in glass:
+		glass_lo = minf(glass_lo, v.z)
+		glass_hi = maxf(glass_hi, v.z)
+		glass_top = maxf(glass_top, v.y)
+	var roof_lo := INF
+	var roof_hi := -INF
+	for v in glass:
+		if v.y > glass_top - 0.1:
+			roof_lo = minf(roof_lo, v.z)
+			roof_hi = maxf(roof_hi, v.z)
+	var roof_mid := (roof_lo + roof_hi) * 0.5
+	var hood_z := (-0.36 * length + glass_lo) * 0.5
+	var deck_z := 0.455 * length
+	var hood_fallback := hi.y * 0.6
+	var hood_a := _top_over(paint_tris, hood_z - 0.15 * length, hood_z - 0.15 * length, hood_fallback)
+	var hood_b := _top_over(paint_tris, hood_z + 0.15 * length, hood_z + 0.15 * length, hood_a)
+	var hood_mid := _top_over(paint_tris, hood_z, hood_z, hood_fallback)
+	var front: Vector3 = axles.get("F", Vector3(0, 0.33, -0.31 * length))
+	var rear: Vector3 = axles.get("R", Vector3(0, 0.33, 0.31 * length))
+	return {
+		"length": length, "width": half_w * 2.0, "clearance": lo.y, "wheel_r": front.y,
+		"axle_front": front.z, "axle_rear": rear.z,
+		"cabin_front": glass_lo / length, "cabin_back": glass_hi / length,
+		"roof_front": roof_lo / length, "roof_back": roof_hi / length,
+		"roof_h": _top_over(body, roof_mid - 0.2, roof_mid + 0.2, glass_top),
+		"hood_h": maxf(hood_mid, (hood_a + hood_b) * 0.5), "hood_slope": (hood_b - hood_a) / (0.3 * length),
+		"deck_h": _top_over(paint_tris, deck_z - 0.15, deck_z + 0.15, hi.y * 0.65),
+	}
+
+
+## Highest surface on the centre line between z0 and z1 (triangle soup), or `fallback` when nothing is there.
+static func _top_over(tris: PackedVector3Array, z0: float, z1: float, fallback: float) -> float:
+	var best := -INF
+	for k in 5:
+		var at := Vector3(0.001, 100.0, lerpf(z0, z1, k / 4.0))
+		for i in range(0, tris.size(), 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(at, Vector3.DOWN, tris[i], tris[i + 1], tris[i + 2])
+			if hit != null:
+				best = maxf(best, (hit as Vector3).y)
+	return best if best > -INF else fallback
+
+
+## Centre stripe: the upward facing paint triangles clipped to |x| <= half_w and lifted a little.
+static func _stripe_mesh(paint_tris: PackedVector3Array, half_w: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(0, paint_tris.size(), 3):
+		var n := (paint_tris[i + 2] - paint_tris[i]).cross(paint_tris[i + 1] - paint_tris[i]).normalized()
+		if n.y < 0.35:
+			continue
+		var poly := PackedVector3Array([paint_tris[i], paint_tris[i + 1], paint_tris[i + 2]])
+		for side: float in [1.0, -1.0]:
+			poly = _clip_x(poly, side, half_w)
+		for j in range(1, poly.size() - 1):
+			for v: Vector3 in [poly[0], poly[j], poly[j + 1]]:
+				st.set_normal(n)
+				st.add_vertex(v + n * STRIPE_LIFT)
+	return st.commit()
+
+
+static func _clip_x(poly: PackedVector3Array, side: float, half_w: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in poly.size():
+		var a := poly[i]
+		var b := poly[(i + 1) % poly.size()]
+		var da := half_w - a.x * side
+		var db := half_w - b.x * side
+		if da >= 0.0:
+			out.append(a)
+		if (da >= 0.0) != (db >= 0.0):
+			out.append(a.lerp(b, da / (da - db)))
+	return out
