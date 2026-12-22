@@ -1,0 +1,58 @@
+---
+id: MAP-05
+title: Complete Maps
+status: Draft
+depends_on: [MAP-02, MAP-04]
+---
+## Story
+As a player, each location is one complete map: the same roads, buildings, trees and landmarks whichever event I run.
+
+## Rules
+1. Each map has one road graph: junction nodes, and edges that carry their final road shape. Corners are eased and sharpened once, on the edges. Roads and routes both come from the graph.
+2. A route is an ordered list of edges with directions. Its points are made from those edges, with a rounded turn of at least 13 m radius at each junction.
+3. Every route point lies within 1 m of a road, except inside a junction. The length of each existing route stays within 5% of the baseline.
+4. Each junction has one paved area covering every turn used by any event on that map. The road looks the same whichever event runs.
+5. Police Pursuit on City and Suburban uses the same graph.
+6. Heights, buildings, trees, water and minimaps are generated so that nothing stands on a road. The generator stays deterministic.
+7. A track is built in two layers. World: terrain, water, all roads, kerbs, buildings, trees, props, landmarks, map life; it depends only on the map, the night setting and the quality preset. Event: start and finish, checkpoints, grid, brake markers, corner boards, barriers.
+8. Landmarks and props are placed from the whole road network. Each landmark stands at the nearest legal spot to its position in the plan. Structures across a road (river arch, tunnel, footbridge) always stand on their road.
+9. Roads are split into chunks with a visibility range. Every map stays inside the ENV-08 limits; if one does not, detail is reduced on roads far from the camera, never by removing roads. Load time grows by at most 40%.
+10. Coastal gains 4 roads and Closed Circuit 3, each joined to the nearest road as a proper junction, with slopes of 12% or less, off water and cliffs (a road may move up to 25 m). Coastal's new roads may have a few houses, at least 8 m from any road.
+11. Car physics, prices, rewards, map ids, route ids and the circuit_loop test track do not change.
+
+## Acceptance
+- GIVEN any map
+  THEN every edge joins two nodes and every route is a connected edge path
+- GIVEN any route
+  THEN its points lie on roads
+- GIVEN any map
+  THEN no building, tree or prop stands within the road
+- GIVEN two events on the same map
+  THEN the world is identical
+- GIVEN any existing route
+  THEN the AI finishes 2 laps with zero stuck or DNF and no more wall hits than the baseline
+
+## Open questions
+(none)
+
+## Baseline
+Measured before any change (commit fe2bd3f), headless, `ai_soak.gd -- laps=2` (seed 20261220, car 1) and one load of each route with meshes. Length and radius are the game's PathSamples values. Triangles are the whole map from the MAP print: terrain + water + buildings + trees + props + landmarks + grass (not on-screen counts; road meshes are not in the print). Load times were taken while another Godot session was open, so treat them as +-15%.
+
+| Route | Length m | Tightest R m | AI lap s | Wall hits | Stuck | DNF | Load ms | Triangles |
+|---|---|---|---|---|---|---|---|---|
+| mountain_pass:summit_run | 1407.4 | 13.5 | 74.4 | 0 | 0 | 0 | 4068 | 440773 |
+| mountain_pass:ridge_loop | 1475.6 | 14.1 | 74.5 | 0 | 0 | 0 | 3760 | 441211 |
+| city:downtown_loop | 1277.7 | 13.0 | 60.6 | 0 | 0 | 0 | 3224 | 444798 |
+| city:riverside_loop | 1228.3 | 14.5 | 60.6 | 0 | 0 | 0 | 3298 | 444938 |
+| city:bridge_run | 1659.3 | 15.1 | 80.9 | 0 | 0 | 0 | 3352 | 445828 |
+| suburban:hilltop_loop | 1385.3 | 13.7 | 68.1 | 0 | 0 | 0 | 3274 | 697082 |
+| suburban:cul_de_sac_sprint | 1346.8 | 13.0 | 66.7 | 0 | 0 | 0 | 3228 | 698584 |
+| suburban:pond_run | 1272.4 | 15.7 | 63.0 | 0 | 0 | 0 | 3005 | 695681 |
+| closed_circuit:closed_circuit_lap | 1552.5 | 13.4 | 74.4 | 0 | 0 | 0 | 3106 | 369954 |
+| closed_circuit:grand_circuit | 2057.8 | 24.5 | 97.4 | 0 | 0 | 0 | 3518 | 373363 |
+| coastal:coastal_run | 1886.4 | 13.0 | 91.5 | 0 | 0 | 0 | 4548 | 516813 |
+| dirt_rally:dirt_rally_loop | 1317.6 | 14.1 | 71.3 | 0 | 0 | 0 | 3026 | 390788 |
+
+Police Pursuit (150 s runs): city 4.4 km, suburban 5.2 km driven, both 0 stuck, 0 wall hits.
+
+## Implementation notes
