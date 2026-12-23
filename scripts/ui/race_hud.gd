@@ -108,6 +108,7 @@ func _ready() -> void:
 	_top.add_child(_centre)
 	_score = _label(_centre, 96, HORIZONTAL_ALIGNMENT_CENTER)
 	_score.theme_type_variation = &"Hero"
+	_score.clip_text = true   # a long score must not widen the row past the screen
 	_combo = _make_combo()
 	_centre.add_child(_combo)
 	_right = VBoxContainer.new()
@@ -293,7 +294,8 @@ func _chip(parent: Control) -> Label:
 	return l
 
 
-## The combo pill: an xN badge in the combo cue colour, the word COMBO and a 5-step meter, so the count never relies on colour.
+## The combo pill: an xN badge in the combo cue colour, the word COMBO over a 5-step meter, so the count never relies on
+## colour. Two lines, so it fits between the side columns of the top row at every text size.
 func _make_combo() -> PanelContainer:
 	var pc := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -324,19 +326,22 @@ func _make_combo() -> PanelContainer:
 	_combo_x = UiWidgets.label("x1", 48, &"Heading", UiTheme.INK)
 	badge.add_child(_combo_x)
 	row.add_child(badge)
-	row.add_child(UiWidgets.label("COMBO", 32, &"Heading"))
+	var word := VBoxContainer.new()
+	word.add_theme_constant_override("separation", 4)
+	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(word)
+	word.add_child(UiWidgets.label("COMBO", 32, &"Heading"))
 	var meter := HBoxContainer.new()
-	meter.add_theme_constant_override("separation", 8)
-	meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	meter.add_theme_constant_override("separation", 6)
 	meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in 5:
 		var seg := ColorRect.new()
-		seg.custom_minimum_size = Vector2(56, 14)
+		seg.custom_minimum_size = Vector2(32, 14)
 		seg.color = UiTheme.HUD_EDGE
 		seg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		meter.add_child(seg)
 		_combo_steps.append(seg)
-	row.add_child(meter)
+	word.add_child(meter)
 	return pc
 
 
@@ -502,7 +507,8 @@ func set_sight(state: int, at: Vector2) -> void:
 			sb.border_color = sb.bg_color
 			_sight.reset_size()
 	if state != SIGHT_NONE:
-		_sight.position = at - Vector2(_sight.size.x * 0.5, _sight.size.y)
+		var room := (_root.size - _sight.size).max(Vector2.ZERO)
+		_sight.position = (at - Vector2(_sight.size.x * 0.5, _sight.size.y)).clamp(Vector2.ZERO, room)
 
 
 ## GDM-19: word plus fill bar (never colour alone), display only.

@@ -1151,7 +1151,8 @@ func _feedback(dt: float) -> void:
 
 
 ## Wall hit / car bump reactions for the player (GDM-05, ENV-07): shake, haptic, sound, sparks (orange on a wall, white
-## on a bump), the red SLOWED / BUMP popup and tag, a 40 ms hit-stop and a paint flash. A graze shakes less than a hit.
+## on a bump), the red SLOWED tag on a wall or BUMP popup on a car, a 40 ms hit-stop and a paint flash. A graze shakes less
+## than a hit.
 func _wall_feedback() -> void:
 	var sim := player.sim
 	var graze := sim.wall_graze
@@ -1171,7 +1172,6 @@ func _impact_fx(ev: String, graze: bool) -> void:
 		var amp := float(w.shake.get("graze_amp", w.shake.hit_amp)) if graze else float(w.shake.hit_amp)
 		var dur := float(w.shake.get("graze_dur_s", w.shake.hit_dur_s)) if graze else float(w.shake.hit_dur_s)
 		cam.shake(amp, dur)
-		hud.popup("SLOWED", "SLOWED")
 		hud.tag_slowed()
 		player.spark_burst(Color.html(str(sp.get("wall", "#FF7A1A"))))
 	Haptics.pulse("collision")

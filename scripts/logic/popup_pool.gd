@@ -71,8 +71,14 @@ func visible_count() -> int:
 	return n
 
 
-## Starts a popup. Reuses a free slot, else replaces the oldest. Returns the slot index.
+## Starts a popup. Reuses a free slot, else replaces the oldest. Returns the slot index. A penalty that is still showing is
+## held at full size instead of being shown a second time.
 func push(kind: String, text: String) -> int:
+	if bool(style(kind).penalty):
+		for i in slots.size():
+			if slots[i].active and slots[i].kind == kind:
+				slots[i].age = minf(float(slots[i].age), float(cfg.get("pop_in_s", 0.12)))
+				return i
 	var pick := -1
 	for i in slots.size():
 		if not slots[i].active:
