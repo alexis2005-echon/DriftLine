@@ -1203,7 +1203,7 @@ def make_exit(net, spec, sprint_ends, mpp):
     cum = cumlen(curve)
     near_finish = bool(len(sprint_ends)) and float(np.linalg.norm(np.asarray(sprint_ends) - p0, axis=1).min()) < 45.0
     open_m = spec.get("open_m", 30.0 if (spec.get("end") and near_finish) else (6.0 if spec.get("end") else 13.0))
-    open_m = min(open_m, cum[-1] - 12.0)
+    open_m = min(open_m, cum[-1] - 4.0)
     at = at_s(curve, cum, open_m)
     f = at_s(curve, cum, open_m - 2.0) - at_s(curve, cum, open_m + 2.0)
     return dict(pts=curve, barrier=at, barrier_yaw=yaw_of(f / np.linalg.norm(f)), open_m=open_m, end=bool(spec.get("end")))
@@ -1278,7 +1278,7 @@ def place_lot(net, junctions, spec, exits, sprint_ends, water, lots, mpp):
     return dict(c=c, u=u, n=n, w=w, d=d, corners=corners, entrance=ent, yaw=yaw_of(n), bays=bays, style=spec.get("style", "asphalt"))
 
 
-def grade_roads(h, roads, exits, lots, grade=ROAD_GRADE, near_m=24.0, water=None, floor=None):
+def grade_roads(h, roads, exits, lots, grade=ROAD_GRADE, near_m=24.0, water=None, floor=None, cross_m=0.0):
     """Cut and fill along every road: a profile no steeper than `grade` (also between roads close to each other, so there
     is no wall between them), level lots, level ground beside the roads and banks of at most BANK_SLOPE beyond.
     Exit roads follow the heights of the real roads and never move them."""
@@ -1292,6 +1292,13 @@ def grade_roads(h, roads, exits, lots, grade=ROAD_GRADE, near_m=24.0, water=None
     rows = [pairs[:, 0]]
     cols = [pairs[:, 1]]
     vals = [np.maximum(np.linalg.norm(pts[pairs[:, 0]] - pts[pairs[:, 1]], axis=1), 1e-3)]
+    if cross_m:   # hilly maps: roads a little further apart may differ only as much as a bank between them can take
+        far = tree.query_pairs(cross_m, output_type="ndarray")
+        dd = np.linalg.norm(pts[far[:, 0]] - pts[far[:, 1]], axis=1)
+        far, dd = far[dd > near_m], dd[dd > near_m]
+        rows.append(far[:, 0])
+        cols.append(far[:, 1])
+        vals.append(near_m + np.maximum(dd - 2.0 * ROAD_CORE, 0.0) * BANK_SLOPE * 0.85 / grade)
     for i, lot in enumerate(lots):
         rel = pts - lot["c"]
         near = np.where((np.abs(rel @ lot["u"]) <= lot["w"] / 2 + 6.0) & (np.abs(rel @ lot["n"]) <= lot["d"] / 2 + 12.0))[0]
@@ -1355,6 +1362,23 @@ def dry_banks(m, margin_m=16.0):
     wet = m["water"] & (dist_to_polys(road_lines(m)) > margin_m)
     m["heights"] = np.where(m["water"] & ~wet, np.maximum(m["heights"], 2.4), m["heights"])
     m["water"] = wet
+
+
+def soften_banks(m, reach_m=14.0, max_deg=31.0):
+    """Where two roads at different heights leave no room for a gentle bank, smooth the ground until nothing within
+    reach_m of a road or lot is steep enough to count as a cliff."""
+    cell = CELL_PX * MPP
+    near = dist_to_polys(road_lines(m)) <= reach_m
+    h = m["heights"]
+    for _ in range(200):
+        hx = np.pad(h * 1.15, 1, mode="edge")
+        slope = np.hypot(hx[1:-1, 2:] - hx[1:-1, :-2], hx[2:, 1:-1] - hx[:-2, 1:-1]) / (2 * cell)
+        steep = near & (slope > math.tan(math.radians(max_deg))) & ~m["water"]
+        if not steep.any():
+            break
+        zone = ndimage.binary_dilation(steep, iterations=2) & ~m["water"]
+        h = np.where(zone, ndimage.uniform_filter(h, 3, mode="nearest"), h)
+    m["heights"] = h
 
 
 def sprint_end_points(routes):
@@ -1814,6 +1838,8 @@ def make_maps():
     co = route_spec("coastal_run", "Coastal Run", "sprint", net.path(top, bottom), False, None, ("F", "S"))
     finish_routes(net, junctions, [co])
     new_edges = add_new_roads(net, "coastal", [co])
+    mapping = clean_roads(net, [co], junctions)
+    new_edges = [mapping[k] for k in new_edges if k in mapping]
     pave_events("coastal", net, junctions)
     roads = [e["pts"] for e in net.edges]
     water = traced_water("coastal")
@@ -2066,11 +2092,11 @@ def house_clear(m, keep, c, road_m=15.5, water_m=11.0):
     return not (keep.water.any() and keep.water_d(c) < water_m)
 
 
-def neighbourhoods(m, slots, count, total, per, gap_m=16.2, reach_m=95.0):
+def neighbourhoods(m, slots, count, total, per, gap_m=16.2, reach_m=95.0, road_m=15.5):
     """Fills `count` neighbourhoods, spread over the road network, with up to `per` houses each (near rows first),
     `total` in all. Returns (buildings, yaws)."""
     keep = Keepout(dict(m, buildings=None))
-    slots = [sl for sl in slots if house_clear(m, keep, sl[0])]
+    slots = [sl for sl in slots if house_clear(m, keep, sl[0], road_m)]
     P = np.array([sl[0] for sl in slots])
     row = np.array([sl[3] for sl in slots])
     centres = [P[int(np.argmin(P[:, 1]))]]
@@ -2333,8 +2359,79 @@ def finish_city(m):
     m["ground_px"], m["forest_px"], m["placements"] = ground + more_ground, groves + more_groves, []
 
 
+def shore_areas(m, count, size_m=20.0, taken=()):
+    """Sand on the beaches: round patches between a road and the sea, spread along the coast."""
+    keep = Keepout(m)
+    mpp = m["mpp"]
+    X, Y = grid_coords()
+    cells = np.stack([X.ravel(), Y.ravel()], axis=1)
+    ok = (~m["water"].ravel()) & (keep.water_d(cells) < 9.0) & (keep.road_d(cells) > 20.0) & (keep.road_d(cells) < 90.0) & (keep.house_d(cells) > 14.0)
+    pts = cells[ok]
+    out = []
+    while len(pts) and len(out) < count:
+        c = pts[int(np.argmin(keep.road_d(pts) + 0.2 * keep.lot_d(pts).clip(0, 200)))]
+        for f in (1.0, 0.8, 0.6):
+            poly = blob(c[0] / mpp, c[1] / mpp, size_m * f * 1.2 / mpp, size_m * f * 0.8 / mpp, n=11, wob=0.22)
+            if keep.poly_px(poly, road_m=10.5, water_m=0.0):
+                out.append({"type": "sand", "px": poly})
+                break
+        pts = pts[np.linalg.norm(pts - c, axis=1) > 95.0]
+    return out
+
+
+COASTAL_SITES = dict(
+    lots=[{"at": (272, 765), "style": "asphalt", "radius_px": 90.0},
+          {"at": (398, 1301), "style": "asphalt", "radius_px": 90.0}],
+    exits=[{"from": (178, 59), "end": True, "to": (172, 0), "open_m": 27.0},
+           {"from": (773, 1774), "end": True, "to": (781, 1797), "open_m": 30.0}])
+
+
+def finish_coastal(m):
+    build_sites(m, COASTAL_SITES)
+    dry_banks(m)
+    real = [e["pts"] for e in m["net"].edges] + m["junctions"].lines()
+    graded = grade_roads(m["heights"], real, [x["pts"] for x in m["exits"]], m["lots"], near_m=18.0, floor=2.4, cross_m=70.0)
+    # the sea stays wherever the bank beside a road allows it
+    m["water"] = m["water"] & (graded <= 0.5)
+    m["heights"] = np.where(m["water"], np.minimum(m["heights"], graded), np.maximum(graded, 2.2))
+    soften_banks(m)
+    keep = Keepout(m)
+    slots = [sl for sl in house_slots(m, (23.0, 41.0)) if keep.water_d(sl[0]) < 75.0]
+    m["buildings"], m["building_yaw"] = neighbourhoods(m, slots, 7, 34, 5, gap_m=16.4, reach_m=60.0, road_m=22.0)
+    # models: a shack by each car park, jetties on the shore, boats off them
+    keep = Keepout(m)
+    mpp = m["mpp"]
+    placements, used = [], []
+    for o in m["lots"]:
+        spot = fit_spot(m, keep, o["c"][0] / mpp, o["c"][1] / mpp, used, road_m=15.0, search=90)
+        if spot:
+            placements.append({"kit": "Seafood_Shack", "px": spot, "yaw": o["yaw"], "scale": 1.0})
+            used.append(spot)
+    X, Y = grid_coords()
+    cells = np.stack([X.ravel(), Y.ravel()], axis=1)
+    land_d = ndimage.distance_transform_edt(m["water"]).ravel() * CELL_PX * mpp
+    inside = (cells[:, 0] > 10) & (cells[:, 1] > 10) & (cells[:, 0] < IW * mpp - 10) & (cells[:, 1] < IH * mpp - 10)
+    road_d = keep.road_d(cells)
+    for kit, off_lo, off_hi, count in (("Jetty_Section", 2.0, 5.0, 4), ("Fishing_Boat", 12.0, 30.0, 6)):
+        pool = cells[inside & (land_d > off_lo) & (land_d < off_hi) & (road_d > 16.0) & (road_d < 110.0)]
+        for _ in range(count):
+            if not len(pool):
+                break
+            c = pool[int(np.argmin(keep.road_d(pool)))]
+            a, b = int(c[1] / (CELL_PX * mpp)), int(c[0] / (CELL_PX * mpp))
+            gy, gx = np.gradient(ndimage.gaussian_filter(m["water"].astype(float), 3))
+            placements.append({"kit": kit, "px": [round(float(c[0] / mpp), 1), round(float(c[1] / mpp), 1)],
+                               "yaw": yaw_of((gx[a, b], gy[a, b])) if math.hypot(gx[a, b], gy[a, b]) > 1e-9 else 0.0, "scale": 1.0})
+            pool = pool[np.linalg.norm(pool - c, axis=1) > 110.0]
+    m["placements"] = placements
+    sand = shore_areas(m, 9)
+    ground, forest = fill_land(m, ["field_a", "park", "field_b", "park"], 12, 30, "palm", 1100, max_r=55.0,
+                               taken=[(g["px"], 4.0) for g in sand])
+    m["ground_px"], m["forest_px"] = sand + ground, forest
+
+
 # Each entry runs after the plan events are in: lots, exit roads, grading, buildings and the new keys of one map.
-FINISH = {"mountain_pass": finish_mountain_pass, "suburban": finish_suburban, "city": finish_city}
+FINISH = {"mountain_pass": finish_mountain_pass, "suburban": finish_suburban, "city": finish_city, "coastal": finish_coastal}
 
 
 # --------------------------------------------------------------------------- writers

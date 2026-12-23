@@ -16,7 +16,7 @@ City/Parking_04F | done | 136 | 18.00 x 15.00 x 16.60 m
 - [x] mountain_pass
 - [x] suburban
 - [x] city
-- [ ] coastal
+- [x] coastal
 - [ ] dirt_rally
 - [ ] closed_circuit
 
@@ -35,3 +35,8 @@ Leftovers: none.
 Checker PASS: routes 5.6 % max in game, 420 buildings in rows facing the streets (taller to the centre), main square, park, 4 small car parks, 2 lots, 2 exit roads (south-east and west).
 Knot by the north bridge: 4 tiny links merged into 2 junctions, 3 unused roads removed, the second lane to the bridge approach removed (Crosstown Run now drives the other one). Roads within 40 m of the bridges did not move.
 Leftovers: the main square is only 38 x 32 m at px (314,816), the largest free block near downtown. Building count capped at 420 for phones.
+
+### Coastal (done 2026-12-24)
+Checker PASS: routes 7.8 % max in game (was about 43 % at the worst spot), sharp joins and stubs gone, 34 houses in 7 groups near the water, 2 beach car parks, exits north and south, sand, fields, palm groves, shacks, jetties and boats.
+Leftovers: the south exit barrier stands only 13 m past the Coastal Run finish (checker WARN): the map border is 17 m away and a longer exit would need a sharp turn.
+The graded heights are lower on the old hill tops (cut) and higher in the dips (fill).
