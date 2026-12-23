@@ -35,6 +35,7 @@ var tutorial_done := false     # finished or skipped: never shown again (SYS-04)
 var tutorial_skipped := false
 var first_run_measured := false
 var last_event := {}             # {map, route, tier} of the last event started; empty = the hub default (UI-13)
+var clock_hour := 12.0           # ENV-10: game time of day; advances while racing
 
 
 static func new_game(starter_id: int) -> Profile:
@@ -42,6 +43,7 @@ static func new_game(starter_id: int) -> Profile:
 	p.owned = [starter_id]
 	p.active_car = starter_id
 	p.roulette_seed = randi()
+	p.clock_hour = float(WorldClock.load_config().get("start_hour", 12.0))
 	return p
 
 
@@ -57,7 +59,7 @@ func to_dict() -> Dictionary:
 		"parts_packages": parts_packages, "roulette_tickets": roulette_tickets,
 		"part_tokens": part_tokens.duplicate(true), "installed": installed.duplicate(true), "kit_tokens": kit_tokens,
 		"tutorial_done": tutorial_done, "tutorial_skipped": tutorial_skipped, "first_run_measured": first_run_measured, "last_event": last_event.duplicate(),
-		"quests": quests.duplicate(true), "unlocked_vehicles": unlocked_vehicles.duplicate(), "liveries": liveries.duplicate(), "paint": paint.duplicate(true),
+		"clock_hour": clock_hour, "quests": quests.duplicate(true), "unlocked_vehicles": unlocked_vehicles.duplicate(), "liveries": liveries.duplicate(), "paint": paint.duplicate(true),
 		"owned_kits": owned_kits.duplicate(), "equipped": equipped.duplicate(true), "roulette_seed": roulette_seed, "pity": pity, "spins": spins, "xp_boost_races": xp_boost_races, "roulette_log": roulette_log.duplicate(true),
 	}
 
@@ -106,6 +108,7 @@ static func from_dict(d: Variant) -> Profile:
 	p.tutorial_done = bool(d.get("tutorial_done", false))
 	p.tutorial_skipped = bool(d.get("tutorial_skipped", false))
 	p.first_run_measured = bool(d.get("first_run_measured", false))
+	p.clock_hour = fposmod(float(d.get("clock_hour", WorldClock.load_config().get("start_hour", 12.0))), 24.0)
 	var le: Variant = d.get("last_event", {})
 	if typeof(le) == TYPE_DICTIONARY:
 		p.last_event = (le as Dictionary).duplicate()

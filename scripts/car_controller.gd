@@ -29,7 +29,11 @@ var _flash_mat: StandardMaterial3D
 var _body_meshes: Array[MeshInstance3D] = []
 var _tag: Label3D                # rival name tag (flashes on contact)
 var _tag_left := 0.0
-var _night := false
+var _lit := false                        # ENV-10: lamps on (the clock decides)
+var light_nodes: Array[MeshInstance3D] = []   # headlamps and beams
+static var _light_cache := {}            # "width|length|reach" -> [lamp mesh, beam mesh]
+static var _lamp_mat: StandardMaterial3D
+static var _cone_mat: ShaderMaterial
 var _blob: BlobShadow          # ENV-01: soft blob shadow on Medium and Low (real shadows on High)
 
 
@@ -123,12 +127,7 @@ func _process(dt: float) -> void:
 func _apply_transform() -> void:
 	position = Vector3(model.pos.x, sim.track.height_at(model.pos), model.pos.y)
 	rotation.y = -model.heading
-	if _tail_mat:
-		var lt: Dictionary = Config.feedback.get("lights", {})
-		if _night:   # brake lights stay bright (and pass the glow threshold) while the auto-brake is on
-			_tail_mat.emission_energy_multiplier = float(lt.get("tail_glow_braking", 6.0)) if sim.braking else float(lt.get("tail_glow_idle", 0.8))
-		else:
-			_tail_mat.emission_energy_multiplier = 4.0 if sim.braking else 0.4
+	_apply_tail()
 	if _smoke:
 		_smoke.emitting = model.drifting and smoke_max > 0
 	if _flame:
@@ -139,6 +138,24 @@ func _apply_transform() -> void:
 		_dust.emitting = on_dirt and _dust_cap > 0
 	if _gravel:
 		_gravel.emitting = on_dirt and model.drifting and _gravel_cap > 0
+
+
+func _apply_tail() -> void:
+	if _tail_mat == null:
+		return
+	var lt: Dictionary = Config.feedback.get("lights", {})
+	if _lit:   # brake lights stay bright (and pass the glow threshold) while the auto-brake is on
+		_tail_mat.emission_energy_multiplier = float(lt.get("tail_glow_braking", 6.0)) if sim.braking else float(lt.get("tail_glow_idle", 0.8))
+	else:
+		_tail_mat.emission_energy_multiplier = 4.0 if sim.braking else 0.4
+
+
+## ENV-10: headlamps, beams and the idle tail lights on or off.
+func set_lights(on: bool) -> void:
+	_lit = on
+	for n in light_nodes:
+		n.visible = on
+	_apply_tail()
 
 
 # --- model (roster GLB, placeholder kit for specials) ----------------------------
@@ -169,7 +186,6 @@ func _build_visual() -> void:
 		_light_box(Vector3(-0.45, y, 0.0), _bar_a)
 		_light_box(Vector3(0.45, y, 0.0), _bar_b)
 	set_process(police)
-	_night = sim.track != null and sim.track.night
 	for ch in node.get_children():
 		if ch is MeshInstance3D:
 			_body_meshes.append(ch)
@@ -190,6 +206,7 @@ func _build_visual() -> void:
 	else:
 		_build_name_tag(node)
 	_build_night_lights(node)
+	set_lights(sim.track != null and sim.track.night)
 
 
 func _light_box(pos: Vector3, mat: Material) -> void:
@@ -299,45 +316,54 @@ func _build_name_tag(node: Node3D) -> void:
 	add_child(_tag)
 
 
-## Headlight glow and cones at night (emissive, unshaded, additive: no real lights, so it stays cheap on phones).
+## Headlight glow and cones (emissive, unshaded, additive: no real lights, so it stays cheap on phones). Always built and
+## shown by the clock. Both lamps are one mesh and both beams another: two draw calls a car.
 func _build_night_lights(node: Node3D) -> void:
-	if not _night:
-		return
 	var reach := float(Config.feedback.get("lights", {}).get("night_headlight_len_m", 9.0))
 	var w := float(node.get_meta("width", 1.8))
-	var cone_mat := ShaderMaterial.new()
-	cone_mat.shader = load("res://assets/shaders/headlight.gdshader")
-	var lamp_mat := StandardMaterial3D.new()
-	lamp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lamp_mat.albedo_color = Color(1.0, 0.95, 0.75)
-	lamp_mat.emission_enabled = true
-	lamp_mat.emission = Color(1.0, 0.95, 0.75)
-	lamp_mat.emission_energy_multiplier = 4.0
+	if _cone_mat == null:
+		_cone_mat = ShaderMaterial.new()
+		_cone_mat.shader = load("res://assets/shaders/headlight.gdshader")
+		_lamp_mat = StandardMaterial3D.new()
+		_lamp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_lamp_mat.albedo_color = Color(1.0, 0.95, 0.75)
+		_lamp_mat.emission_enabled = true
+		_lamp_mat.emission = Color(1.0, 0.95, 0.75)
+		_lamp_mat.emission_energy_multiplier = 4.0
+	var key := "%.2f|%.2f|%.1f" % [w, _length, reach]
+	if not _light_cache.has(key):
+		_light_cache[key] = [_pair_mesh(w, _length, 0.0), _pair_mesh(w, _length, reach)]
+	for k in 2:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _light_cache[key][k]
+		mi.material_override = _lamp_mat if k == 0 else _cone_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		light_nodes.append(mi)
+
+
+## Left and right headlamp (reach 0) or their beams, as one mesh.
+static func _pair_mesh(w: float, length: float, reach: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
 	for sx in [-1.0, 1.0]:
 		var x: float = sx * w * 0.3
-		var z := -_length * 0.5
-		var lamp := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.34, 0.14, 0.1)
-		lamp.mesh = bm
-		lamp.material_override = lamp_mat
-		lamp.position = Vector3(x, 0.62, z)
-		add_child(lamp)
-		var cone := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.1
-		cm.bottom_radius = 1.6
-		cm.cap_top = false
-		cm.cap_bottom = false
-		cm.height = reach
-		cm.radial_segments = 8
-		cm.rings = 1
-		cone.mesh = cm
-		cone.material_override = cone_mat
-		cone.rotation_degrees = Vector3(90, 0, 0)    # the narrow end (top) at the lamp, the beam opening forward (-Z)
-		cone.position = Vector3(x, 0.55, z - reach * 0.5)
-		cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(cone)
+		var z := -length * 0.5
+		if reach <= 0.0:
+			var box := BoxMesh.new()
+			box.size = Vector3(0.34, 0.14, 0.1)
+			st.append_from(box, 0, Transform3D(Basis(), Vector3(x, 0.62, z)))
+		else:
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.1
+			cm.bottom_radius = 1.6
+			cm.cap_top = false
+			cm.cap_bottom = false
+			cm.height = reach
+			cm.radial_segments = 8
+			cm.rings = 1
+			# the narrow end (top) at the lamp, the beam opening forward (-Z)
+			st.append_from(cm, 0, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(x, 0.55, z - reach * 0.5)))
+	return st.commit()
 
 
 ## Paint flash and name-tag flash when this car is hit (ENV-07). Off with Reduced motion.

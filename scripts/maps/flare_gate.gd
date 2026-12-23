@@ -24,6 +24,7 @@ var _stands: Array[Transform3D] = []
 var _fx: Array[Dictionary] = []      # {xf, kind, phase, size, color, gate}
 var _gate_s: Array[float] = []
 var _mm: MultiMesh
+var _mat: ShaderMaterial
 var _burst_gate := -1
 var _burst_left := 0.0
 
@@ -131,6 +132,7 @@ func _commit(light: float) -> void:
 		box = box.expand(_fx[i].xf.origin)
 	_mm.custom_aabb = box.grow(16.0)   # the shader moves the quads, so the real bounds are larger than the transforms
 	var mat := ShaderMaterial.new()
+	_mat = mat
 	mat.shader = load("res://assets/shaders/flare_fx.gdshader")
 	mat.set_shader_parameter("light", light)
 	mat.render_priority = 1   # after the water, which is transparent too and would cover the smoke
@@ -148,6 +150,12 @@ func _node(mm: MultiMesh, mat: Material, node_name: String) -> void:
 
 func _set_burst(i: int, amount: float) -> void:
 	_mm.set_instance_custom_data(i, Color(_fx[i].kind, _fx[i].phase, amount, _fx[i].size))
+
+
+## ENV-10: brighter at night, dimmer by day.
+func set_light(light: float) -> void:
+	if _mat != null:
+		_mat.set_shader_parameter("light", light)
 
 
 # --- pass effect ----------------------------------------------------------------------------------------

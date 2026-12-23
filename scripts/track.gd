@@ -32,6 +32,11 @@ const ROLE_PAINT := 1.0
 const ROLE_NEUTRAL := 5.0
 var _role := 0.0
 var road_mat: ShaderMaterial           # set by _build_meshes; the map builder adds the ground colour to it
+var terrain_mat: Material              # ENV-10: set by the map builder
+# ENV-10: materials that change with the time of day, kept by whoever builds them
+var glow_mats: Array[ShaderMaterial] = []     # props, landmarks, bridges: lamp glow
+var window_mats: Array[ShaderMaterial] = []   # building walls: lit windows
+var water_mat: ShaderMaterial
 var road_surface := "asphalt"          # surface of the roads (dirt on Dirt Rally); off-road is always dirt
 var brake_markers := PackedFloat32Array()   # s (m) of AI brake markers
 var laps := 3
@@ -108,6 +113,30 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 			build_stats = MapBuilder.build(self, map_def, terrain)
 			build_stats["load_ms"] = Time.get_ticks_msec() - t0
 			print("MAP %s built in %d ms: %s" % [track_id, build_stats.load_ms, str(build_stats)])
+
+
+## ENV-10: applies a blended preset (EnvPreset.blend) to the built world. Only shader parameters change.
+func apply_time(p: Dictionary) -> void:
+	for m in glow_mats:
+		m.set_shader_parameter("glow", float(p.lamp))
+	for m in window_mats:
+		m.set_shader_parameter("lit", float(p.windows))
+	if water_mat != null:
+		water_mat.set_shader_parameter("shallow_color", p.water.shallow)
+		water_mat.set_shader_parameter("deep_color", p.water.deep)
+		water_mat.set_shader_parameter("sky_color", p.sky.horizon)
+	if road_mat != null:
+		road_mat.set_shader_parameter("damp", float(p.damp))
+	if terrain_mat is ShaderMaterial:
+		terrain_mat.set_shader_parameter("lift", float(p.ground_lift))
+		terrain_mat.set_shader_parameter("moon_color", p.moon)
+	elif terrain_mat is StandardMaterial3D:
+		terrain_mat.emission = (terrain_mat.get_meta("ground") as Color) * (p.moon as Color)
+		terrain_mat.emission_energy_multiplier = float(p.ground_lift)
+	if flares != null:
+		var w: Vector3 = p.w
+		var fg: Dictionary = flares.cfg
+		flares.set_light(w.x * float(fg.light_day) + w.y * float(fg.light_dusk) + w.z * float(fg.light_night))
 
 
 ## True if the plane position is inside a wall. edge_ok = false near the ends of an open route (start grid, finish run-off). road_lat = distance to the nearest road. Roads are never walls

@@ -6,36 +6,20 @@ extends RefCounted
 
 ## Fills env and sun from the preset. Safe to call again on live settings changes.
 static func apply(p: Dictionary, env: Environment, sun: DirectionalLight3D) -> void:
-	var sky_cfg: Dictionary = p.sky
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = sky_cfg.top
-	sm.sky_horizon_color = sky_cfg.horizon
-	sm.ground_horizon_color = sky_cfg.horizon.lerp(sky_cfg.ground, 0.35)
-	sm.ground_bottom_color = sky_cfg.ground
 	var sky := Sky.new()
-	sky.sky_material = sm
+	sky.sky_material = ProceduralSkyMaterial.new()
 	sky.radiance_size = Sky.RADIANCE_SIZE_64   # the sky only lights the scene (ambient), so a tiny radiance map is enough
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = p.ambient
 	# tonemap
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES if str(p.tonemap.mode) == "aces" else Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = p.tonemap.exposure
-	env.tonemap_white = p.tonemap.white
 	# depth fog (+ height fog on High), tinted by the map
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = p.fog.color
-	env.fog_depth_begin = p.fog.start
-	env.fog_depth_end = p.fog["end"]
 	env.fog_sky_affect = 0.35
 	env.fog_height = 12.0
-	env.fog_height_density = p.fog.height_density
 	# glow: headlights, brake lights and the boost flame pass the threshold
-	env.glow_enabled = bool(p.get("glow_on", true))
-	env.glow_hdr_threshold = p.glow.threshold
-	env.glow_strength = p.glow.strength
 	env.glow_intensity = 0.8
 	env.glow_bloom = 0.0
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
@@ -47,12 +31,35 @@ static func apply(p: Dictionary, env: Environment, sun: DirectionalLight3D) -> v
 		env.adjustment_saturation = 1.0
 		env.adjustment_color_correction = GradeLut.texture(str(p.map_id), p.grade)   # a generated 3D LUT per map
 	# sun by day, dim moon by night
-	sun.light_color = p.sun.color
-	sun.light_energy = p.sun.energy
+	update(p, env, sun)
 	sun.rotation_degrees = Vector3(p.sun.pitch, p.sun.yaw, 0.0)
-	sun.shadow_enabled = bool(p.get("shadows", false))
 	if not sun.is_in_group("sun"):
 		sun.add_to_group("sun")
+
+
+## ENV-10: the values that change with the time of day, written into the objects apply() made. The sun's direction is set
+## by the caller (every frame in a race).
+static func update(p: Dictionary, env: Environment, sun: DirectionalLight3D) -> void:
+	var sm := env.sky.sky_material as ProceduralSkyMaterial
+	var sky_cfg: Dictionary = p.sky
+	sm.sky_top_color = sky_cfg.top
+	sm.sky_horizon_color = sky_cfg.horizon
+	sm.ground_horizon_color = sky_cfg.horizon.lerp(sky_cfg.ground, 0.35)
+	sm.ground_bottom_color = sky_cfg.ground
+	env.ambient_light_energy = p.ambient
+	env.tonemap_exposure = p.tonemap.exposure
+	env.tonemap_white = p.tonemap.white
+	env.fog_light_color = p.fog.color
+	env.fog_depth_begin = p.fog.start
+	env.fog_depth_end = p.fog["end"]
+	env.fog_height_density = p.fog.height_density
+	env.glow_enabled = bool(p.get("glow_on", true))
+	env.glow_hdr_threshold = p.glow.threshold
+	env.glow_strength = p.glow.strength
+	sun.light_color = p.sun.color
+	sun.light_energy = p.sun.energy
+	sun.shadow_enabled = bool(p.get("shadows", false))
+	sun.shadow_opacity = float(p.get("shadow_opacity", 1.0))
 
 
 static func build(p: Dictionary) -> Dictionary:

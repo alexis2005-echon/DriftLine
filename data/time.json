@@ -1,0 +1,20 @@
+{
+ "_comment": "ENV-10 day / night cycle. One game day lasts day_real_minutes while racing. keyframes: hour -> preset of data/environments.json, blended in between; mirror_sun flips the sun yaw (dawn). start_hour: a new save. event_night_hour: S-tier events and night quests. lamps_on_glow: street lamps and headlights count as lit from this lamp glow. damp_night: wet sheen on the road at night. ground_lift: moonlight floor on the ground only (a share of its own colour), so the black road stays 3:1 against it on screen. refresh_s: how often colours are updated in a race.",
+ "day_real_minutes": 12.0,
+ "start_hour": 12.0,
+ "event_night_hour": 21.5,
+ "lamps_on_glow": 0.3,
+ "damp_night": 0.85,
+ "ground_lift": { "color": "#AFCBEA", "dusk": 0.2, "night": 0.8 },
+ "shadow_fade_end": 0.5,
+ "refresh_s": 0.5,
+ "keyframes": [
+  { "hour": 0.0, "preset": "night" },
+  { "hour": 4.8, "preset": "night" },
+  { "hour": 6.0, "preset": "dusk", "mirror_sun": true },
+  { "hour": 7.5, "preset": "day" },
+  { "hour": 16.5, "preset": "day" },
+  { "hour": 18.0, "preset": "dusk" },
+  { "hour": 19.6, "preset": "night" }
+ ]
+}

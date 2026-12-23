@@ -43,6 +43,7 @@ var _slip_bar: ProgressBar
 var _slip_base := 0.0            # px above the screen bottom that clears the gauge
 var _chip_place: Label
 var _chip_lap: Label
+var _chip_time: Label          # ENV-10
 var _pool := PopupPool.new()
 var _pop_labels: Array[Label] = []
 var _last_banked := 0.0
@@ -84,6 +85,7 @@ func _ready() -> void:
 	_top.add_child(_left)
 	_chip_place = _chip(_left)
 	_chip_lap = _chip(_left)
+	_chip_time = _chip(_left)
 	_info = _label(_left, 32, HORIZONTAL_ALIGNMENT_LEFT)
 	_info.custom_minimum_size = Vector2(250, 0)
 	_centre = VBoxContainer.new()
@@ -242,6 +244,12 @@ func _label(parent: Control, size: int, align: int) -> Label:
 
 
 ## Screen rectangle of the mini-map (the pause menu keeps it visible).
+## ENV-10: the game time, "HH:MM".
+func set_time(text: String) -> void:
+	_chip_time.text = text
+	_chip_time.get_parent().visible = true
+
+
 func minimap_rect() -> Rect2:
 	return _map.get_global_rect() if _map != null else Rect2()
 

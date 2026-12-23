@@ -72,6 +72,14 @@ var _rule: QuestRule            # special mode rule script (null for Tier King D
 var _duel := false
 var _scripted := false
 var _night := false
+var _night_race := false      # ENV-10: night at race start (decides the night style bonus)
+var clock: WorldClock         # ENV-10 game time of this race
+var _time_cfg: Dictionary = {}
+var _day: Dictionary = {}     # the map's day / dusk / night presets
+var _sample: Dictionary = {}  # the blended preset last applied
+var _refresh := 0.0
+var _clock_moved := false     # the saved hour needs writing when the race is left
+var lamps_lit := false
 var _env_map := ""
 var _env_cfg: Dictionary = {}
 var _world_env: WorldEnvironment
@@ -107,8 +115,14 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		cfg = {"track": _quest.track, "laps": int(_quest.params.get("laps", 1)), "ai_count": 1 if _duel else 0}
 	_laps = int(cfg.get("laps", 1))
 
-	if mode_id == "circuit" and _quest.is_empty() and not p_event.is_empty():
+	if _quest.is_empty() and not p_event.is_empty():
 		_night = _night or EventVariants.night(_tier, Config.modes.get("tier_variants", {}))   # top tier races at night
+	_time_cfg = WorldClock.load_config()
+	clock = WorldClock.for_race(_time_cfg, GameState.profile.clock_hour, _night)
+	_env_cfg = EnvPreset.load_config()
+	_day = EnvPreset.day_frames(_env_cfg, EnvPreset.map_of_track(str(cfg.get("track", ""))))
+	_night = bool(EnvPreset.blend(_day, _time_cfg, clock.hour).night)
+	_night_race = _night
 	_setup_world(_night)
 	track = Track.new()
 	add_child(track)
@@ -227,6 +241,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		if _rule is TutorialRule:
 			hud.skip_pressed.connect((_rule as TutorialRule).skip)
 	_setup_feedback()
+	_apply_time()
 	_begin_countdown()
 	print("DRIFTLINE %s: track %s %.0f m, %d cars" % [mode_id, track.track_id, track.main.length, rivals.size() + 1])
 
@@ -235,7 +250,6 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 ## night), then the quality preset trims it. Called again on live setting changes.
 func _setup_world(night: bool = false) -> void:
 	_env_map = EnvPreset.map_of_track(str(cfg.get("track", "")))
-	_env_cfg = EnvPreset.load_config()
 	_world_env = WorldEnvironment.new()
 	_world_env.environment = Environment.new()
 	add_child(_world_env)
@@ -247,10 +261,41 @@ func _setup_world(night: bool = false) -> void:
 
 
 func _apply_world() -> void:
-	var p := EnvPreset.for_quality(EnvPreset.get_preset(_env_cfg, _env_map, _night), Config.physics.get("perf", {}))
-	if not p.is_empty():
-		WorldEnv.apply(p, _world_env.environment, _sun)
-		_haze.apply(bool(p.get("haze", false)), bool(Config.physics.get("perf", {}).get("haze", false)))
+	_sample = EnvPreset.blend(_day, _time_cfg, clock.hour)
+	var p := EnvPreset.for_quality(_sample, Config.physics.get("perf", {}))
+	WorldEnv.apply(p, _world_env.environment, _sun)
+	_haze.apply(bool(p.get("haze", false)), bool(Config.physics.get("perf", {}).get("haze", false)))
+
+
+## ENV-10: sky, fog, light, water, windows, lamps, road sheen, flares and headlights for the clock's hour. Twice a second.
+func _apply_time() -> void:
+	_sample = EnvPreset.blend(_day, _time_cfg, clock.hour)
+	var p := EnvPreset.for_quality(_sample, Config.physics.get("perf", {}))
+	WorldEnv.update(p, _world_env.environment, _sun)
+	_haze.apply(bool(p.get("haze", false)), bool(Config.physics.get("perf", {}).get("haze", false)))
+	track.apply_time(_sample)
+	lamps_lit = WorldClock.lamps_lit(_time_cfg, _sample)
+	_apply_car_lights()
+	hud.set_time(WorldClock.text(clock.hour))
+
+
+func _apply_car_lights() -> void:
+	for c: CarController in [player] + rivals + (traffic.cars if traffic != null else []):
+		c.set_lights(lamps_lit)
+
+
+## The clock runs only while racing. The sun moves every frame; everything else twice a second.
+func _tick_clock(dt: float) -> void:
+	clock.advance(dt)
+	if clock.persists and not bot_enabled:
+		GameState.profile.clock_hour = clock.hour
+		_clock_moved = true
+	var sun := EnvPreset.sun_angles(_day, _time_cfg, clock.hour)
+	_sun.rotation_degrees = Vector3(sun.x, sun.y, 0.0)
+	_refresh += dt
+	if _refresh >= float(_time_cfg.refresh_s):
+		_refresh = 0.0
+		_apply_time()
 
 
 func _car(i: int) -> CarController:
@@ -364,6 +409,8 @@ func _tick_racing(dt: float) -> void:
 			push_error("PERF_FAIL %s: %d draw calls, %d primitives (limits 150 / 400000)" % [track.track_id, calls, prims])
 			print("PERF_FAIL %s" % track.track_id)
 	race_time += dt
+	if not _free and str(_quest.get("id", "")) != "tutorial":
+		_tick_clock(dt)
 	if not bot_enabled:   # SYS-06: log a stuck event once per episode (under 2 m/s for 5 s)
 		if player.model.speed() < 2.0:
 			_slow_t += dt
@@ -515,7 +562,7 @@ func _finish_race() -> void:
 	var lv0: int = 1 if bot_enabled else GameState.profile.level
 	var xp0: int = 0 if bot_enabled else GameState.profile.xp
 	var clean := ResultsCalc.is_clean(player.sim.wall_hits, player.sim.car_bumps)   # UI-06 clean-race bonus
-	var res := _award({"mode": mode_id, "track": track.track_id, "tier": _tier, "place": place, "points": banked, "night": track.night, "clean": clean})
+	var res := _award({"mode": mode_id, "track": track.track_id, "tier": _tier, "place": place, "points": banked, "night": _night_race, "clean": clean})
 	var lines: Array[String] = []
 	lines.append("TIME  %s" % RaceHud.fmt_time(finish_time[0]))
 	if penalty > 0.0:
@@ -887,6 +934,8 @@ func _on_pref_changed(key: String) -> void:
 
 
 func _exit_tree() -> void:
+	if _clock_moved:
+		GameState.save()
 	Engine.time_scale = 1.0
 	AudioManager.engine_stop()
 	if Prefs.changed.is_connected(_on_pref_changed):

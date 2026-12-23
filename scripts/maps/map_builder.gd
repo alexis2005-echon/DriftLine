@@ -114,6 +114,11 @@ func _material() -> StandardMaterial3D:
 func _build_terrain() -> void:
 	var pal := _palette()
 	var mat: Material = EnvMaterials.terrain(str(_def.environment) == "dirt", Color(0.46, 0.43, 0.41))
+	_track.terrain_mat = mat
+	if mat is StandardMaterial3D:            # LOW: no vertex colour in emission, so a flat floor of the low ground colour
+		mat.emission_enabled = true
+		mat.emission_energy_multiplier = 0.0
+		mat.set_meta("ground", pal.low)
 	if _track.road_mat != null:
 		_track.road_mat.set_shader_parameter("ground_tint", pal.low)   # the road shoulder fades toward the ground colour
 	var cell := _terrain.cell_m
@@ -208,6 +213,7 @@ func _shore_at(x: float, z: float) -> Color:
 
 func _build_water() -> void:
 	var m := water_material()
+	_track.water_mat = m as ShaderMaterial
 	var cell := _terrain.cell_m
 	var cx_n := ceili(float(_terrain.cols) / CHUNK_CELLS)
 	var cz_n := ceili(float(_terrain.rows) / CHUNK_CELLS)
@@ -387,6 +393,7 @@ func _building_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/building.gdshader")
 	m.set_shader_parameter("lit", EnvPreset.window_lit(env))
+	_track.window_mats.append(m)
 	return m
 
 
@@ -463,7 +470,9 @@ func _build_buildings() -> void:
 	_add_multimesh(_roof_mesh(), roofs, mat)
 	if not houses.is_empty():
 		var env := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
-		_add_multimesh(house, houses, EnvMaterials.prop(EnvPreset.lamp_glow(env)), Vector2(0.0, LOD_NEAR_M), LOD_CHUNK)
+		var house_mat := EnvMaterials.prop(EnvPreset.lamp_glow(env))
+		_track.glow_mats.append(house_mat)
+		_add_multimesh(house, houses, house_mat, Vector2(0.0, LOD_NEAR_M), LOD_CHUNK)
 		_add_multimesh(_box_mesh(), far_walls, _building_material(), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
 		_add_multimesh(_roof_mesh(), far_roofs, mat, Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
 
@@ -662,6 +671,7 @@ func _build_props() -> void:
 		var fam := EnvMaterials.family_of(kit)
 		if not fam_mats.has(fam):
 			fam_mats[fam] = EnvMaterials.prop(glow, fam)
+			_track.glow_mats.append(fam_mats[fam])
 		var mat: ShaderMaterial = fam_mats[fam]
 		var items: Array = full[key]
 		var mm := MultiMesh.new()
@@ -716,6 +726,7 @@ func _build_landmarks() -> void:
 		return
 	var env := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
 	var mat := MeshBuilder.prop_material(EnvPreset.lamp_glow(env))
+	_track.glow_mats.append(mat)
 	var accent: Color = env.get("accent", Color(0.85, 0.27, 0.23))
 	for l: Dictionary in _landmarks:
 		var mi := MeshInstance3D.new()

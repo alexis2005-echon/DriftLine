@@ -11,6 +11,8 @@ uniform float fine_scale : hint_range(0.01, 1.0) = 0.12;
 uniform float macro_scale : hint_range(0.002, 0.1) = 0.011;
 uniform float dirt_mix : hint_range(0.0, 1.0) = 0.0;          // 1 on dirt / straw maps
 uniform vec3 rock_color : source_color = vec3(0.46, 0.43, 0.41);
+uniform float lift : hint_range(0.0, 1.0) = 0.0;          // ENV-10: moonlight floor, a share of the ground colour
+uniform vec3 moon_color : source_color = vec3(0.69, 0.80, 0.92);
 
 varying vec3 world_pos;
 varying float n_up;
@@ -37,4 +39,5 @@ void fragment() {
 	vec3 col = mix(base, rock_color * (0.92 + (f.a - 0.5) * 0.3), steep * 0.55 * detail_strength);
 	ALBEDO = col * pow(max(1.0 + detail_strength * (fine + macro), 0.2), 2.2);   // sRGB-space tone, +-15% perceptual
 	ROUGHNESS = 1.0;
+	EMISSION = ALBEDO * moon_color * lift;
 }

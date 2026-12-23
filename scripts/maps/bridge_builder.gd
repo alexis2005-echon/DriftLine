@@ -30,6 +30,7 @@ static func build(track: Track, far: float) -> void:
 		return
 	var env := EnvPreset.get_preset(EnvPreset.load_config(), track.map_id, track.night)
 	var mat := MeshBuilder.prop_material(EnvPreset.lamp_glow(env))
+	track.glow_mats.append(mat)
 	for span in track.bridges:
 		var mi := MeshInstance3D.new()
 		mi.name = "Bridge_" + span.id
