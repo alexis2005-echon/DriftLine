@@ -1059,7 +1059,18 @@ def rebuild_routes(net, routes, junctions):
     junctions.reach.clear()
     for r in routes:
         seq = [(k, net.edges[k]["a" if d == 1 else "b"]) for k, d in r["edges"]]
-        r["points"], turns, reach = build_route(net, seq, r["closed"], start_ref=r["points"][0] if r["closed"] else None)
+        old = r["points"]
+        for margin in (0.3, 1.0, 2.0):   # two junctions close together can need rounder turns
+            pts, turns, reach = build_route(net, seq, r["closed"], start_ref=old[0] if r["closed"] else None, margin=margin)
+            if route_stats(pts, r["closed"])[1] >= CORNER_FLOOR + 0.05:
+                break
+        if not r["closed"]:   # a sprint starts and finishes where it did (a plan sprint stops short of its junctions)
+            n = len(pts)
+            i0 = int(np.argmin(np.linalg.norm(pts[:max(2, int(n * 0.4))] - old[0], axis=1)))
+            j0 = int(n * 0.6)
+            i1 = j0 + int(np.argmin(np.linalg.norm(pts[j0:] - old[-1], axis=1)))
+            pts = pts[i0:i1 + 1]
+        r["points"] = pts
         junctions.add(turns, reach)
 
 
@@ -1093,7 +1104,7 @@ def join_vectors(net, node):
     return out
 
 
-def widen_joins(net, fixed=(), reach_m=45.0):
+def widen_joins(net, fixed=(), reach_m=45.0, frozen=None):
     """Bends the roads apart where two of them leave a junction at less than JOIN_MIN_DEG: the first metres of each road
     are turned about the node, fading out over reach_m. Edges in `fixed` stay (bridges). Returns the changed edges."""
     changed = set()
@@ -1113,16 +1124,16 @@ def widen_joins(net, fixed=(), reach_m=45.0):
                         continue
                     step = math.radians(min(JOIN_MIN_DEG - ang, 24.0)) / len(movers)
                     for k, end, sg in movers:
-                        turn_end(net, node, k, end, sg * step, reach_m)
-                        changed.add(k)
-                    worst = True
+                        if turn_end(net, node, k, end, sg * step, reach_m, frozen):
+                            changed.add(k)
+                            worst = True
                     vecs = join_vectors(net, node)
         if not worst:
             break
     return changed
 
 
-def turn_end(net, node, k, end, angle, reach_m):
+def turn_end(net, node, k, end, angle, reach_m, frozen=None):
     e = net.edges[k]
     line = np.asarray(e["pts"], float)
     if end == "b":
@@ -1135,15 +1146,20 @@ def turn_end(net, node, k, end, angle, reach_m):
     d = line - c
     ca, sa = np.cos(angle * w), np.sin(angle * w)
     out = c + np.stack([d[:, 0] * ca - d[:, 1] * sa, d[:, 0] * sa + d[:, 1] * ca], axis=1)
+    if frozen is not None:
+        moved = np.linalg.norm(out - line, axis=1) > 0.6
+        if moved.any() and frozen(line[moved]).any():
+            return False
     out = resample(out, ROUTE_DS, False)[0]
     out[0], out[-1] = line[0], line[-1]
     e["pts"] = out if end == "a" else out[::-1]
+    return True
 
 
-def clean_roads(net, routes, junctions, fixed=()):
+def clean_roads(net, routes, junctions, fixed=(), frozen=None):
     """Stub removal, then wider joins. Returns {old edge number: new edge number}; call pave_events() after this."""
     mapping = remove_dead_end_stubs(net, routes, junctions, 25.0)
-    changed = widen_joins(net, fixed={mapping[k] for k in fixed if k in mapping})
+    changed = widen_joins(net, fixed={mapping[k] for k in fixed if k in mapping}, frozen=frozen)
     if changed:
         rebuild_routes(net, routes, junctions)
         print("  joins widened on edges %s" % sorted(changed))
@@ -2133,8 +2149,192 @@ def finish_suburban(m):
     m["ground_px"], m["forest_px"] = fill_land(m, ["park", "field_a", "park", "field_b"], 26, 22, "suburb", 1400)
 
 
+def edit_net(net, routes, junctions, delete=(), contract=(), reroute=()):
+    """Simplifies a knot of junctions: removes unused roads (delete) and shrinks tiny links to one junction (contract).
+    reroute: [(edges, via)] takes a second lane out and sends the routes that drove it along `via` instead.
+    Edge numbers are those before the edit."""
+    for drop, via in reroute:
+        for r in routes:
+            steps, done = [], False
+            for k, d in r["edges"]:
+                if k not in drop:
+                    steps.append([k, d])
+                elif not done:
+                    steps.append([via, 0])   # direction set below, once the nodes are merged
+                    done = True
+            r["edges"] = steps
+        delete = list(delete) + list(drop)
+    used = {k for r in routes for k, _d in r["edges"]}
+    assert not used & set(delete), "a route drives a road that was to be removed: %s" % sorted(used & set(delete))
+    parent = list(range(len(net.nodes)))
+
+    def root(n):
+        while parent[n] != n:
+            n = parent[n]
+        return n
+
+    for k in contract:
+        parent[root(net.edges[k]["a"])] = root(net.edges[k]["b"])
+    groups = {}
+    for n in range(len(net.nodes)):
+        groups.setdefault(root(n), []).append(n)
+    target = {}
+    for members in groups.values():
+        c = np.mean([net.nodes[n] for n in members], axis=0)
+        for n in members:
+            target[n] = c
+    gone = set(delete) | set(contract)
+    mapping, edges = {}, []
+    for k, e in enumerate(net.edges):
+        if k in gone:
+            continue
+        a, b = e["a"], e["b"]
+        if np.linalg.norm(target[a] - net.nodes[a]) + np.linalg.norm(target[b] - net.nodes[b]) > 0.1:
+            line = resample(e["pts"], 1.0, False)[0]
+            span = min(30.0, 0.8 * polylen(line))
+            e["pts"] = resample(blend_ends(line, target[a], target[b], span), ROUTE_DS, False)[0]
+            e["len"] = polylen(e["pts"])
+        e["a"], e["b"] = root(a), root(b)
+        mapping[k] = len(edges)
+        edges.append(e)
+    nodes, renum = [], {}
+    for e in edges:
+        for end in ("a", "b"):
+            if e[end] not in renum:
+                renum[e[end]] = len(nodes)
+                nodes.append(target[e[end]])
+            e[end] = renum[e[end]]
+    net.nodes, net.edges = nodes, edges
+    net.link()
+    for r in routes:
+        r["edges"] = [[mapping[k], d] for k, d in r["edges"] if k in mapping]
+        for i, (k, d) in enumerate(r["edges"]):
+            if d == 0:
+                e = net.edges[k]
+                if i > 0:
+                    pk, pd = r["edges"][i - 1]
+                    at = net.edges[pk]["b" if pd > 0 else "a"]
+                    r["edges"][i][1] = 1 if e["a"] == at else -1
+                else:
+                    nk, nd = r["edges"][1]
+                    at = net.edges[nk]["a" if nd > 0 else "b"]
+                    r["edges"][i][1] = 1 if e["b"] == at else -1
+    rebuild_routes(net, routes, junctions)
+    return mapping
+
+
+def near_bridges(map_id, reach_m=40.0):
+    """A test for points (metres) within reach_m of a bridge span of data/bridges.json: the road there must not move."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "bridges.json")
+    spans = [(np.array(b["from"], float), np.array(b["to"], float)) for b in json.load(open(path))["bridges"] if b["map"] == map_id]
+
+    def test(q):
+        out = np.zeros(len(q), bool)
+        for a, b in spans:
+            out |= np.linalg.norm(q - (a + np.clip((q - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)[:, None] * (b - a)), axis=1) < reach_m
+        return out
+
+    return test
+
+
+def open_rect(m, target_px, size_m, road_m=10.0, search_px=110, avoid=()):
+    """A rectangle of size_m (or a little less) near target_px, lined up with the nearest road. avoid: (centre m, radius)."""
+    keep = Keepout(m)
+    mpp = m["mpp"]
+    road_pts = np.vstack([resample(np.asarray(p, float), 4.0, False)[0] for p in road_lines(m)])
+    tree = cKDTree(road_pts)
+    offs = sorted(((dx, dy) for dx in range(-search_px, search_px + 1, 8) for dy in range(-search_px, search_px + 1, 8)),
+                  key=lambda o: o[0] * o[0] + o[1] * o[1])
+    for f in (1.0, 0.85, 0.7, 0.55):
+        w, h = size_m[0] * f, size_m[1] * f
+        for dx, dy in offs:
+            c = np.array([target_px[0] + dx, target_px[1] + dy], float) * mpp
+            j = int(tree.query(c)[1])
+            u = road_pts[min(j + 1, len(road_pts) - 1)] - road_pts[max(j - 1, 0)]
+            u /= max(np.linalg.norm(u), 1e-6)
+            v = np.array([-u[1], u[0]])
+            if any(np.linalg.norm(c - ac) < ar + 0.5 * math.hypot(w, h) for ac, ar in avoid):
+                continue
+            corners = [c - u * w / 2 - v * h / 2, c + u * w / 2 - v * h / 2, c + u * w / 2 + v * h / 2, c - u * w / 2 + v * h / 2]
+            poly = [[round(float(p[0] / mpp), 1), round(float(p[1] / mpp), 1)] for p in corners]
+            if keep.poly_px(poly, road_m=road_m):
+                return poly, (c, 0.5 * math.hypot(w, h))
+    print("  no room for a rectangle near %s" % (target_px,))
+    return None, None
+
+
+CITY_MAX_BUILDINGS = 420
+
+
+def city_blocks(m, centre, reserved, rng):
+    """Buildings in rows along the streets, facing them, with further rows behind; taller towards the centre.
+    Kept apart so that each may be turned to any angle and still leave 3 m to its neighbours."""
+    keep = Keepout(dict(m, buildings=None))
+    W, H = IW * m["mpp"], IH * m["mpp"]
+    out, yaws, placed = [], [], []
+    slots = house_slots(m, (19.0, 45.0, 71.0), step=3.0)
+    slots.sort(key=lambda sl: (sl[3], float(np.hypot(*(sl[0] - centre))) if sl[3] else 0.0))   # every street front first, then the blocks behind, from the centre outwards
+    for c, f, u, row in slots:
+        dist_c = float(np.hypot(*(c - centre)))
+        if len(out) >= CITY_MAX_BUILDINGS:   # a phone draws these
+            break
+        long_m, short_m = round(float(rng.uniform(16.0, 18.5)), 1), round(float(rng.uniform(13.5, 15.0)), 1)
+        r = 0.5 * math.hypot(long_m, short_m)
+        if not (r + 2 < c[0] < W - r - 2 and r + 2 < c[1] < H - r - 2):
+            continue
+        if keep.road_d(c) < r + 7.4 or keep.lot_d(c) < r + 3.0 or (keep.water.any() and keep.water_d(c) < r + 3.0):
+            continue
+        if any((c[0] - q[0]) ** 2 + (c[1] - q[1]) ** 2 < (r + qr + 3.1) ** 2 for q, qr in placed):
+            continue
+        if any(np.hypot(*(c - q)) < r + qr + 1.0 for q, qr in reserved):
+            continue
+        floors = int(round(2 + 14 * math.exp(-dist_c / 330.0) + float(rng.uniform(0, 2))))
+        placed.append((c, r))
+        out.append(house_box(c, u, long_m, short_m) [:4] + [floors])
+        yaws.append(yaw_of(f))
+    return out, yaws
+
+
+CITY_SITES = dict(
+    lots=[{"at": (377, 1135), "style": "asphalt", "radius_px": 80.0},
+          {"at": (452, 930), "style": "asphalt", "radius_px": 110.0}],
+    exits=[{"from": (792, 1661), "end": True, "via": [(840, 1712)], "to": (888, 1752)},
+           {"from": (78, 422), "via": [(42, 424)], "to": (0, 430)}])
+
+
+def finish_city(m):
+    net, routes, junctions = m["net"], m["routes"], m["junctions"]
+    # the knot by the north bridge: the unused links go, the tiny ones become single junctions
+    edit_net(net, routes, junctions, delete=[14, 26, 38], contract=[32, 24, 27, 28], reroute=[([31, 37], 25)])
+    clean_roads(net, routes, junctions, frozen=near_bridges("city"))
+    m["roads"] = [e["pts"] for e in net.edges]
+    build_sites(m, CITY_SITES)
+    dry_banks(m)
+    real = m["roads"] + junctions.lines()
+    m["heights"] = grade_roads(m["heights"], real, [x["pts"] for x in m["exits"]], m["lots"], water=m["water"], floor=2.4)
+    # open spaces first: the main square, the park and small car parks; the blocks fill the rest
+    ground, reserved = [], []
+    wanted = [("plaza", (420, 930), (54.0, 46.0)), ("park", (690, 500), (84.0, 70.0)), ("parking", (250, 830), (34.0, 24.0)),
+              ("parking", (600, 1080), (34.0, 24.0)), ("parking", (300, 1300), (34.0, 24.0)), ("parking", (420, 230), (34.0, 24.0))]
+    for kind, at, size in wanted:
+        poly, spot = open_rect(m, at, size, road_m=9.0, search_px=130 if kind == "plaza" else 110, avoid=reserved)
+        if poly:
+            ground.append({"type": kind, "px": poly})
+            reserved.append(spot)
+    centre = np.vstack([e["pts"] for e in net.edges]).mean(axis=0)
+    m["buildings"], m["building_yaw"] = city_blocks(m, centre, reserved, np.random.default_rng(7001))
+    park = next((g for g in ground if g["type"] == "park"), None)
+    groves = []
+    if park:
+        c = np.mean(park["px"], axis=0)
+        groves.append({"biome": "street", "density_per_km2": 2600, "px": [[round(float(c[0] + (x - c[0]) * 0.9), 1), round(float(c[1] + (y - c[1]) * 0.9), 1)] for x, y in park["px"]]})
+    more_ground, more_groves = fill_land(m, ["field_a", "field_b"], 12, 18, "street", 1500, max_r=60.0,
+                                         taken=[(g["px"], 4.0) for g in ground])
+    m["ground_px"], m["forest_px"], m["placements"] = ground + more_ground, groves + more_groves, []
+
+
 # Each entry runs after the plan events are in: lots, exit roads, grading, buildings and the new keys of one map.
-FINISH = {"mountain_pass": finish_mountain_pass, "suburban": finish_suburban}
+FINISH = {"mountain_pass": finish_mountain_pass, "suburban": finish_suburban, "city": finish_city}
 
 
 # --------------------------------------------------------------------------- writers

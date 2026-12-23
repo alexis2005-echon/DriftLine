@@ -15,7 +15,7 @@ City/Parking_04F | done | 136 | 18.00 x 15.00 x 16.60 m
 ## Overhaul status (Claude Code)
 - [x] mountain_pass
 - [x] suburban
-- [ ] city
+- [x] city
 - [ ] coastal
 - [ ] dirt_rally
 - [ ] closed_circuit
@@ -30,3 +30,8 @@ Leftovers: east exit starts just south of the east bend (the bend itself has no 
 ### Suburban (done 2026-12-24)
 Checker PASS: routes 10.5 % max in game, 322 houses with no overlap in 17 neighbourhoods with second rows, both sharp joins and both stubs gone, 1 exit road (east), 1 lot at the cul-de-sac, 26 ground areas, 22 groves, 36 garden placements.
 Leftovers: none.
+
+### City (done 2026-12-24)
+Checker PASS: routes 5.6 % max in game, 420 buildings in rows facing the streets (taller to the centre), main square, park, 4 small car parks, 2 lots, 2 exit roads (south-east and west).
+Knot by the north bridge: 4 tiny links merged into 2 junctions, 3 unused roads removed, the second lane to the bridge approach removed (Crosstown Run now drives the other one). Roads within 40 m of the bridges did not move.
+Leftovers: the main square is only 38 x 32 m at px (314,816), the largest free block near downtown. Building count capped at 420 for phones.
