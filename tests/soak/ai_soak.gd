@@ -323,6 +323,8 @@ func _pack_race(track_id: String, tier: String, physics: Dictionary, surfaces: D
 			ai.rubber_enabled = false
 		ai.race_on(track.road_width)
 		ai.set_personality(base_seed, i)
+		if i > 0:
+			ai.gap_target = AIDriver.gap_targets(ai_cfg, rival_n, base_seed)[i - 1]
 		ai.set_route(track.routes[0], pose.pos)
 		var rp := RaceProgress.new()
 		rp.configure(track.main.length, track.closed, track.checkpoints_s, laps, 14.0)
@@ -354,10 +356,9 @@ func _pack_race(track_id: String, tier: String, physics: Dictionary, surfaces: D
 		for i in n:
 			field.set_car(i, track.main, sims[i].model.pos, sims[i].main_idx, sims[i].model.speed())
 		for i in n:
-			if prog[i].finished:
-				continue
-			sims[i].drive_ai(ais[i], prog[i].unwrapped - prog[0].unwrapped, DT)
-			live.append(sims[i])
+			sims[i].drive_ai(ais[i], prog[i].unwrapped - prog[0].unwrapped, DT)   # finished cars drive on, as in the race
+			if not prog[i].finished:
+				live.append(sims[i])   # but they no longer collide or count
 		for i in n:
 			var rp := prog[i]
 			if rp.finished:
@@ -374,6 +375,9 @@ func _pack_race(track_id: String, tier: String, physics: Dictionary, surfaces: D
 				lap_t[i] = t
 			if rp.finished:
 				finish.append(t)
+				sum.bumps += sims[i].car_bumps
+				sum.walls += sims[i].wall_hits
+				sum.respawns += sims[i].respawns
 		CarCollision.resolve_all(live, cc, bumped)
 		for i in n:
 			if prog[i].finished:
@@ -409,9 +413,10 @@ func _pack_race(track_id: String, tier: String, physics: Dictionary, surfaces: D
 	sum.passes += passes
 	sum.races_passed += 1 if passes > 0 else 0
 	for i in n:
-		sum.bumps += sims[i].car_bumps
-		sum.walls += sims[i].wall_hits
-		sum.respawns += sims[i].respawns
+		if not prog[i].finished:
+			sum.bumps += sims[i].car_bumps
+			sum.walls += sims[i].wall_hits
+			sum.respawns += sims[i].respawns
 		sum.car_laps += maxf(prog[i].unwrapped / track.main.length, 0.0)
 	if finish.size() < n:
 		sum.dnf += n - finish.size()

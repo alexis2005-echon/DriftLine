@@ -35,6 +35,11 @@ var top_speed := 27.0
 var rubber_enabled := true
 var rubber_range := 80.0
 var rubber_effect := 0.08
+# catch-up (racers): hold a personal gap to the player
+var gap_target := 0.0
+var catch_dead := 12.0
+var catch_range := 60.0
+var catch_effect := 0.0
 # flee
 var flee := false
 var shortcut_chance := 0.6
@@ -69,7 +74,10 @@ var _mistake_left := 0.0
 var _boost_cd := 0.0
 var _prev_idx := 0
 var _edge_margin := 1.5
+var _line_margin := 2.5        # the line itself keeps further in than a pass may go
+var _line_limit := 4.5
 var _racer_cfg: Dictionary = {}
+var _racer_scale := 0.0
 var _personality: Dictionary = {}
 var _racecraft: Dictionary = {}
 var _tier := "F"
@@ -110,6 +118,10 @@ func configure(ai_cfg: Dictionary, tier: String, seed_value: int, p_top_speed: f
 	rubber_enabled = bool(rb.get("enabled", rubber_enabled))
 	rubber_range = float(rb.get("range_m", rubber_range))
 	rubber_effect = float(rb.get("max_effect", rubber_effect))
+	var cu: Dictionary = ai_cfg.get("catch_up", {})
+	catch_dead = float(cu.get("dead_zone_m", catch_dead))
+	catch_range = float(cu.get("range_m", catch_range))
+	catch_effect = float(cu.get("max_effect", {}).get(tier, catch_effect))
 	var f: Dictionary = ai_cfg.get("flee", {})
 	shortcut_chance = float(f.get("shortcut_chance", shortcut_chance))
 	boost_cooldown_s = float(f.get("boost_cooldown_s", boost_cooldown_s))
@@ -117,8 +129,11 @@ func configure(ai_cfg: Dictionary, tier: String, seed_value: int, p_top_speed: f
 	flee_speed_bonus = float(f.get("speed_bonus", flee_speed_bonus))
 	var ln: Dictionary = ai_cfg.get("line", {})
 	_edge_margin = float(ln.get("edge_margin_m", _edge_margin))
+	_line_margin = maxf(float(ln.get("line_margin_m", _line_margin)), _edge_margin)
 	line_sweeps = int(ln.get("sweeps", line_sweeps))
 	_racer_cfg = ai_cfg.get("racer", {})
+	# a better line is faster, so rivals have their own speed table; suspects, traffic and the bot keep `tiers`
+	_racer_scale = float(_racer_cfg.get("speed_scale", {}).get(tier, skill.get("speed_scale", 0.0))) - float(skill.get("speed_scale", 0.0))
 	_personality = ai_cfg.get("personality", {})
 	_racecraft = ai_cfg.get("racecraft", {})
 	_tier = tier
@@ -132,10 +147,31 @@ func configure(ai_cfg: Dictionary, tier: String, seed_value: int, p_top_speed: f
 func race_on(road_width: float) -> void:
 	racer = true
 	lat_limit = maxf(road_width * 0.5 - _edge_margin, 0.0)
+	_line_limit = maxf(road_width * 0.5 - _line_margin, 0.0)
+	speed_scale += _racer_scale   # keeps the skill spread and a boss bonus already applied
 	steer_gain = float(_racer_cfg.get("steer_gain", steer_gain))   # a tighter hold on the line than the centre follower
 	look_speed_s = float(_racer_cfg.get("look_speed_s", look_speed_s))
 	drift_kappa = float(_racer_cfg.get("drift_kappa", drift_kappa))
 	drift_push = float(_racer_cfg.get("drift_push", drift_push))
+	mistake_speed_mult = minf(mistake_speed_mult, float(_racer_cfg.get("mistake_speed_mult", mistake_speed_mult)))
+
+
+## Speed multiplier that draws a rival towards its own gap: none inside the dead zone, `effect` once range_m past it.
+static func catch_up_mult(gap_m: float, target_m: float, dead_m: float, range_m: float, effect: float) -> float:
+	var off := gap_m - target_m
+	var past := signf(off) * maxf(absf(off) - dead_m, 0.0)
+	return 1.0 - clampf(past / maxf(range_m, 1.0), -1.0, 1.0) * effect
+
+
+## One wanted gap to the player per rival, spread evenly from ahead_m to behind_m and dealt by the race seed.
+static func gap_targets(cfg: Dictionary, n: int, race_seed: int) -> Array:
+	var cu: Dictionary = cfg.get("catch_up", {})
+	var ahead := float(cu.get("ahead_m", 40.0))
+	var behind := float(cu.get("behind_m", -50.0))
+	var out := []
+	for i in n:
+		out.append(lerpf(ahead, behind, float(i) / (n - 1)) if n > 1 else 0.0)
+	return deck(out, race_seed + 1)
 
 
 ## The archetype names in the order this race deals them: grid slot i gets deck[i % size], so two rivals never share
@@ -183,7 +219,7 @@ func set_personality(race_seed: int, slot: int) -> void:
 func set_route(r: PathSamples, pos: Vector2) -> void:
 	route = r
 	if racer:
-		route.build_line(lat_limit, line_sweeps)
+		route.build_line(_line_limit, line_sweeps)
 	idx = route.nearest_index(pos, -1)
 	_prev_idx = idx
 	if racer:   # the grid lane, held for the first metres
@@ -232,7 +268,7 @@ func _mistake(bend: float, spd: float) -> void:
 			_mistake_left = mistake_len_s
 		2:
 			if spd > drift_min_speed and absf(bend) > straight_kappa:
-				_kick_left = kick_s * 1.6
+				_kick_left = kick_s * float(_racer_cfg.get("slide_kick_mult", 1.2))
 				_kick_cd = 3.0
 				_kick_dir = signf(bend)
 			else:
@@ -283,6 +319,9 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 			_kick_left = kick_s
 			_kick_cd = 3.0
 			_kick_dir = signf(near)
+	if racer and absf((model.pos - route.points[idx]).dot(route.right_of(idx))) > lat_limit:
+		_kick_left = 0.0   # already at the edge: catch the car instead of throwing it further
+		_wide_left = 0.0
 	if _kick_left > 0.0:
 		_kick_left -= dt
 		steer = _kick_dir * drift_push
@@ -291,7 +330,8 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 	var scale := speed_scale + (flee_speed_bonus if flee else 0.0)
 	var mult := 1.0
 	if rubber_enabled and not flee:
-		mult = rubber_mult(other_gap_m, rubber_range, rubber_effect)
+		mult = catch_up_mult(other_gap_m, gap_target, catch_dead, catch_range, catch_effect) if racer \
+				else rubber_mult(other_gap_m, rubber_range, rubber_effect)
 	if _mistake_left > 0.0:
 		_mistake_left -= dt
 		mult *= mistake_speed_mult
@@ -300,7 +340,9 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 			_mistake(peak, spd)
 		else:
 			_mistake_left = mistake_len_s
-	target_speed = minf(target_speed_for(kappa, mu, allowance, top_speed, scale * mult * corner_speed, g, straight_kappa), cap)
+	var free_speed := target_speed_for(kappa, mu, allowance, top_speed, scale * mult * corner_speed, g, straight_kappa)
+	craft.pace = free_speed   # for the next tick's "am I faster than the car ahead"
+	target_speed = minf(free_speed, cap)
 
 	# Boost: rivals fire a full meter on a straight; suspects fire when the police close in.
 	want_boost = false

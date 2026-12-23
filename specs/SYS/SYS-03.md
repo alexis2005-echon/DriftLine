@@ -1,7 +1,7 @@
 ---
 id: SYS-03
 title: AI Driver
-status: In progress
+status: Built
 depends_on: [GDM-04, GDM-05, MAP-02]
 ---
 ## Story
@@ -68,3 +68,19 @@ bridge_run, coastal_run (4 cars). Do not re-measure after behaviour has changed.
 | A | 1.68 | 12.5 | 42.3 | 3.2 (5/6) | 6.8 | 59.40 | 0 | 0 | 0 |
 | S | 1.79 | 10.6 | 43.3 | 1.8 (5/6) | 5.3 | 56.99 | 0 | 0 | 0 |
 | all | 1.50 | 11.0 | 51.7 | 2.2 (26/36) | 6.4 | 65.16 | 0 | 0 | 0 |
+
+## Pack result (Stage 4, all stages in)
+Same command, seed and routes as the baseline.
+
+| tier | lateral RMS m | within 3 m % | bumps/car/lap | overtakes/race (races with one) | finish gap s | lap avg s (vs baseline) | wall hits | stuck | DNF |
+|---|---|---|---|---|---|---|---|---|---|
+| F | 3.10 | 1.3 | 0.60 | 14.0 (6/6) | 12.2 | 77.85 (-1.3%) | 0 | 0 | 0 |
+| D | 3.13 | 1.8 | 1.05 | 11.8 (6/6) | 5.5 | 67.32 (-0.5%) | 1 | 0 | 0 |
+| C | 3.11 | 2.3 | 1.25 | 17.5 (6/6) | 4.4 | 64.02 (-2.1%) | 2 | 0 | 0 |
+| B | 3.21 | 2.0 | 1.09 | 13.5 (6/6) | 4.7 | 61.34 (-2.1%) | 1 | 0 | 0 |
+| A | 3.17 | 2.3 | 1.25 | 17.0 (6/6) | 5.2 | 57.89 (-2.5%) | 2 | 0 | 0 |
+| S | 3.19 | 1.8 | 0.84 | 11.7 (6/6) | 7.7 | 55.73 (-2.2%) | 1 | 0 | 0 |
+| all | 3.15 | 1.9 | 1.01 | 14.3 (36/36) | 6.6 | 64.03 (-1.7%) | 7 | 0 | 0 |
+
+Every target is met except wall hits (7 against 0). All of them come from visible mistakes: with mistakes off there are none.
+Lap times are matched in a pack, so a rival alone on the road is slower than before these rules.

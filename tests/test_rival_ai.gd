@@ -84,3 +84,16 @@ func test_following_never_closes_to_contact() -> void:
 		least = minf(least, other - me)
 	assert_gt(least, contact, "closest %.2f m" % least)
 	assert_almost_eq(v, other_v, 1.0, "matches its speed")
+
+
+func test_catch_up_targets_are_spread_out_with_a_dead_zone() -> void:
+	var gaps := AIDriver.gap_targets(Config.ai, 5, 7)
+	assert_eq(gaps, AIDriver.gap_targets(Config.ai, 5, 7), "same seed")
+	gaps.sort()
+	assert_lt(gaps[0], -20.0, "someone behind")
+	assert_gt(gaps[4], 20.0, "someone ahead")
+	for i in 4:
+		assert_gt(gaps[i + 1] - gaps[i], 10.0)
+	assert_eq(AIDriver.catch_up_mult(30.0, 25.0, 12.0, 60.0, 0.05), 1.0, "close enough to its place")
+	assert_lt(AIDriver.catch_up_mult(100.0, 25.0, 12.0, 60.0, 0.05), 1.0, "too far ahead: slower")
+	assert_almost_eq(AIDriver.catch_up_mult(-200.0, 25.0, 12.0, 60.0, 0.05), 1.05, 0.0001, "capped")

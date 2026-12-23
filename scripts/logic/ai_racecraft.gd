@@ -21,6 +21,7 @@ var may_defend := false
 var target := -1            # the car being passed
 var side := 0               # +1 right of it, -1 left
 var speed_cap := INF
+var pace := 0.0             # the speed this car would do on an empty road
 var _lost := 0.0
 var _defending := false
 var _defended := false
@@ -83,7 +84,7 @@ func plan(field: AiField, me: int, base: float, kappa: float, limit: float, dt: 
 			if j != me and g > 0.0 and g < near and minf(absf(field.lat[j] - my_lat), absf(field.lat[j] - base)) < block_m:
 				ahead = j
 				near = g
-		if ahead >= 0 and spd > field.speed[ahead] + lerpf(1.5, 0.0, aggression):
+		if ahead >= 0 and maxf(spd, pace) > field.speed[ahead] + lerpf(1.5, 0.0, aggression):
 			var inside := 0 if absf(kappa) < straight_kappa else (1 if kappa > 0.0 else -1)
 			var pick := choose_side(field.lat[ahead], limit, pass_sep_m, inside)
 			if pick != 0:
@@ -107,7 +108,7 @@ func plan(field: AiField, me: int, base: float, kappa: float, limit: float, dt: 
 			if (want - other) * away < side_min_m:
 				want = clampf(other + away * side_min_m, -limit, limit)
 				if g > 0.0 and absf(want - other) < side_min_m - 0.3:
-					speed_cap = minf(speed_cap, maxf(field.speed[j] - 2.0, 0.0))   # squeezed at the edge: drop back
+					speed_cap = minf(speed_cap, maxf(field.speed[j] - 2.0, 4.0))   # squeezed at the edge: drop back, never stop
 		if g > 0.0 and g < look and (absf(other - my_lat) < block_m or (absf(other - want) < block_m and g < gap_wanted * 1.5)):
 			speed_cap = minf(speed_cap, follow_speed(field.speed[j], g, gap_wanted, follow_gain))
 	return want

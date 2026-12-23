@@ -135,6 +135,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 
 	var n := 0 if (_free or _scripted) else int(cfg.get("suspects", cfg.get("ai_count", 1)))
 	var rival_ids := _rival_car_ids(n, car_id)
+	var gaps := AIDriver.gap_targets(Config.ai, n, int(Config.ai.get("seed", 1)))
 	for i in n:
 		var c := CarController.new()
 		c.car_id = rival_ids[i]
@@ -153,6 +154,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		else:
 			ai.race_on(track.road_width)
 			ai.set_personality(int(Config.ai.get("seed", 1)), i)
+			ai.gap_target = gaps[i]
 		c.ai = ai
 		rivals.append(c)
 
