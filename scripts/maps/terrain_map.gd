@@ -107,6 +107,9 @@ func flatten_under(paths: Array, road_width: float, fade_m: float = 12.0) -> voi
 	best_w.resize(cols * rows)
 	var best_h := PackedFloat32Array()
 	best_h.resize(cols * rows)
+	var best_d := PackedFloat32Array()   # the nearest road sample sets the height, whichever road came first
+	best_d.resize(cols * rows)
+	best_d.fill(INF)
 	for path: PathSamples in paths:
 		var n := path.count
 		var prof := PackedFloat32Array()
@@ -117,18 +120,12 @@ func flatten_under(paths: Array, road_width: float, fade_m: float = 12.0) -> voi
 		smooth.resize(n)
 		var win := maxi(2, int(40.0 / path.ds))   # +-40 m moving average
 		for i in n:
+			# the window stays centred: at a road end it shrinks to nothing, so roads meeting at a junction agree there
+			var reach_i := win if path.closed else mini(win, mini(i, n - 1 - i))
 			var s := 0.0
-			var k := 0
-			for o in range(-win, win + 1):
-				var j := i + o
-				if j < 0 or j >= n:
-					if path.closed:
-						j = posmod(j, n)
-					else:
-						continue
-				s += prof[j]
-				k += 1
-			smooth[i] = s / maxf(k, 1)
+			for o in range(-reach_i, reach_i + 1):
+				s += prof[posmod(i + o, n)]
+			smooth[i] = s / (reach_i * 2 + 1)
 		var stride := maxi(1, int(cell_m * 2.5 / path.ds))
 		var rc := int(ceil(reach / cell_m))
 		for i in range(0, n, stride):
@@ -146,7 +143,8 @@ func flatten_under(paths: Array, road_width: float, fade_m: float = 12.0) -> voi
 						continue
 					var w := 1.0 if d <= hw else smoothstep(1.0, 0.0, (d - hw) / fade_m)
 					var k2 := r * cols + c
-					if w > best_w[k2]:
+					if d < best_d[k2]:
+						best_d[k2] = d
 						best_w[k2] = w
 						best_h[k2] = smooth[i]
 	for k in heights.size():

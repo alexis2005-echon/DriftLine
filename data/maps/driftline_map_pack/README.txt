@@ -29,9 +29,11 @@ JSON fields (all coordinates are IMAGE PIXELS, x right / y down; metres = px * m
   turns_px           [[ [x,y], ... ], ...] the paved turns, road width, covering every turn any event drives
   routes             [{id, name, mode circuit|sprint, closed, edges [[edge, 1|-1]], points_px (made from those edges),
                        laps, tiers, length_m, min_radius_m}]
-  buildings_px       [[x, y, w, h, floors], ...] footprints (city: floors by distance to centre; suburban: houses)
+  buildings_px       [[x, y, w, h, floors], ...] footprints (city: floors by distance to centre; suburban and coastal: houses)
   trees              {density_per_km2, biome (sparse|palm|pine|street|suburb)}
   areas, landmarks   [{name, px}] labels and landmark positions
+  new_edges          (coastal, closed_circuit) edge indices of the roads added from tools/map_plan.json; on
+                     Coastal the heights are cut and filled along them (at most 8 % in game)
   pursuit            (city, suburban) {time_limit_s}: Police Pursuit drives the same graph
   bridges_px         (city, suburban) centre of every stretch of road over water
 

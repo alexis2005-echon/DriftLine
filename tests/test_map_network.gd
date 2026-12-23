@@ -147,3 +147,41 @@ func test_no_tree_or_prop_stands_within_the_road() -> void:
 		assert_gt(t.tree_points.size(), 0, id + " has trees")
 		assert_eq(trees, 0, id + ": trees in the road")
 		assert_eq(props, 0, id + ": props in the road")
+
+
+func test_the_new_roads_are_gentle_dry_and_free_of_cliffs() -> void:
+	for m in ["coastal", "closed_circuit"]:
+		var def := MapPack.definition(m)
+		var added: Array = def.get("new_edges", [])
+		assert_gt(added.size(), 2, "%s: new roads" % m)
+		var t := Track.new()
+		add_child_autofree(t)
+		t.load_from(Config.track_data("%s:%s" % [m, def.routes[0].id]), false, true)
+		for e in added:
+			var road: PathSamples = t.world_roads[int(e)]
+			var steepest := 0.0
+			var bad := 0
+			var span := 6   # 12 m
+			for i in road.count:
+				var p := road.points[i]
+				if t.terrain.is_water(p.x, p.y) or t.terrain.is_cliff(p.x, p.y):
+					bad += 1
+				if i >= span:
+					var run := road.points[i].distance_to(road.points[i - span])
+					if run > 6.0:
+						steepest = maxf(steepest, absf(t.height_at(p) - t.height_at(road.points[i - span])) / run)
+			assert_eq(bad, 0, "%s edge %d: on water or a cliff" % [m, e])
+			assert_lte(steepest, 0.12, "%s edge %d: slope" % [m, e])
+
+
+func test_coastal_houses_stand_at_least_8_m_from_any_road() -> void:
+	var def := MapPack.definition("coastal")
+	var m := MapPack.mpp(def)
+	assert_gt(def.buildings_px.size(), 0, "a few houses")
+	var t := Track.new()
+	add_child_autofree(t)
+	t.load_from(Config.track_data("coastal:coastal_run"), false, true)
+	for b: Array in def.buildings_px:
+		var box := Rect2(float(b[0]) * m, float(b[1]) * m, float(b[2]) * m, float(b[3]) * m)
+		for q in [box.position, box.end, Vector2(box.end.x, box.position.y), Vector2(box.position.x, box.end.y)]:
+			assert_gte(t.road_index.distance(q, 30.0), t.road_width * 0.5 + 8.0, "house at %s" % str(box.position))

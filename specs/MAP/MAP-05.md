@@ -92,3 +92,9 @@ Whole-map triangles and load time after stage 2 (road meshes are not in the tria
 | coastal | 515129 | 4.5 | 3.9 |
 | dirt_rally | 425105 | 3.0 | 3.4 |
 | closed_circuit | 374816 | 3.1-3.5 | 2.9 |
+
+### Stage 4: new roads (built)
+- All planned roads are in: Coastal 4, Closed Circuit 3. Each end joins the nearest road; an edge is split there unless a junction is within 20 m. Existing routes drive both halves, so their points do not change.
+- The planned Coastal roads climb about 63 m, which was 40-46% on the generated hills. Moving a road 25 m could not fix that, so the generator cuts and fills the heights along the new roads. No road moved and none was left out. Tested in game: slopes 12% or less, no water, no cliffs.
+- `TerrainMap.flatten_under` now keeps its averaging window centred and lets the nearest road sample set a cell's height. Before, each edge averaged one side only at its ends, so heights stepped at junctions (from stage 2).
+- Coastal has 6 houses beside the new roads, at least 8 m from any road.

@@ -18,6 +18,8 @@ from heapq import heappop, heappush
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import shortest_path
 from scipy.spatial import cKDTree
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "maps", "driftline_map_pack")
@@ -708,6 +710,136 @@ def pave_events(name, net, junctions):
         junctions.add(turns, reach)
 
 
+# --------------------------------------------------------------------------- new roads of the plan (MAP-05)
+JOIN_M = 20.0        # a new road ending this close (along the road) to a junction joins that junction
+NEW_GRADE = 0.07     # steepest new road profile before the game's vertical exaggeration (1.15 -> 8 %, margin for the grid)
+
+
+def nearest_on(line, q):
+    """(distance, arc position, point) of the closest point of a polyline to q."""
+    a, b = line[:-1], line[1:]
+    v = b - a
+    t = np.clip(((q - a) * v).sum(axis=1) / np.maximum((v * v).sum(axis=1), 1e-9), 0.0, 1.0)
+    p = a + v * t[:, None]
+    d = np.linalg.norm(p - q, axis=1)
+    i = int(np.argmin(d))
+    return float(d[i]), float(cumlen(line)[i] + t[i] * np.linalg.norm(v[i])), p[i]
+
+
+def split_edge(net, k, point, routes):
+    """Cuts edge k at `point`: a new node there, the far half becomes a new edge, routes drive both halves."""
+    e = net.edges[k]
+    node = len(net.nodes)
+    halves = {}
+    for key in ("sel", "pts"):
+        line = np.asarray(e[key], float)
+        _d, s, _p = nearest_on(line, point)
+        cum = cumlen(line)
+        halves[key] = (np.vstack([line[cum < s - 0.5], point]), np.vstack([point, line[cum > s + 0.5]]))
+    net.nodes.append(point)
+    far = e["b"]
+    e.update(b=node, sel=halves["sel"][0], pts=halves["pts"][0], len=polylen(halves["sel"][0]))
+    new = len(net.edges)
+    net.add_edge(node, far, halves["sel"][1], halves["pts"][1])
+    net.edges[new]["new"] = e.get("new", False)
+    for r in routes:
+        out = []
+        for edge, way in r["edges"]:
+            out += ([[k, 1], [new, 1]] if way > 0 else [[new, -1], [k, -1]]) if edge == k else [[edge, way]]
+        r["edges"] = out
+    return node
+
+
+def join_point(net, q, routes):
+    """The node where a road ending near q meets the network (splitting an edge when it must)."""
+    best = min(range(len(net.edges)), key=lambda k: nearest_on(np.asarray(net.edges[k]["pts"], float), q)[0])
+    e = net.edges[best]
+    line = np.asarray(e["pts"], float)
+    _d, s, p = nearest_on(line, q)
+    if s < JOIN_M:
+        return e["a"]
+    if s > cumlen(line)[-1] - JOIN_M:
+        return e["b"]
+    return split_edge(net, best, p, routes)
+
+
+def add_new_roads(net, name, routes):
+    """Adds the plan's new roads, each end joined to the nearest road. Returns the new edge indices."""
+    for line in PLAN[name].get("new_roads", []):
+        pts = np.array(line, float) * MPP
+        a = join_point(net, pts[0], routes)
+        b = join_point(net, pts[-1], routes)
+        inner = pts[1:-1]
+        inner = inner[(np.linalg.norm(inner - net.nodes[a], axis=1) > 6.0) & (np.linalg.norm(inner - net.nodes[b], axis=1) > 6.0)]
+        sel = np.vstack([net.nodes[a], inner, net.nodes[b]])
+        net.add_edge(a, b, sel)
+        net.edges[-1]["new"] = True
+        net.link()
+    return [k for k, e in enumerate(net.edges) if e.get("new")]
+
+
+def grade_new_roads(h, net, new_edges):
+    """Cut and fill: the hills are generated, so they are shaped to give the new roads a gentle profile.
+    Heights on the old roads stay; the new profile meets them where it joins."""
+    cell = CELL_PX * MPP
+    old = [net.edges[k]["pts"] for k in range(len(net.edges)) if k not in new_edges]
+    old_tree = cKDTree(np.vstack([resample(p, 2.0, False)[0] for p in old]))
+    index, pts, links = {}, [], []
+
+    def point(p):
+        key = (round(float(p[0]), 1), round(float(p[1]), 1))
+        if key not in index:
+            index[key] = len(pts)
+            pts.append(p)
+        return index[key]
+
+    for k in new_edges:
+        line = resample(net.edges[k]["pts"], 3.0, False)[0]
+        line[0], line[-1] = net.nodes[net.edges[k]["a"]], net.nodes[net.edges[k]["b"]]
+        ids = [point(p) for p in line]
+        links += [(i, j, float(np.linalg.norm(pts[i] - pts[j]))) for i, j in zip(ids, ids[1:]) if i != j]
+    pts = np.array(pts)
+    n = len(pts)
+    rows, cols, vals = zip(*links)
+    dist = shortest_path(csr_matrix((vals, (rows, cols)), shape=(n, n)), directed=False)
+    raw = ndimage.map_coordinates(h, [pts[:, 1] / cell - 0.5, pts[:, 0] / cell - 0.5], order=1, mode="nearest")
+    reach = NEW_GRADE * dist
+    z = 0.5 * ((raw[None, :] + reach).min(axis=1) + (raw[None, :] - reach).max(axis=1))
+    anchors = np.where(old_tree.query(pts)[0] < 3.0)[0]
+    if len(anchors):
+        z = np.clip(z, (raw[anchors][None, :] - reach[:, anchors]).max(axis=1), (raw[anchors][None, :] + reach[:, anchors]).min(axis=1))
+        z[anchors] = raw[anchors]
+    X, Y = grid_coords()
+    cells = np.stack([X.ravel(), Y.ravel()], axis=1)
+    d_new, near = cKDTree(pts).query(cells, k=12)
+    w = 1.0 / (d_new ** 2 + 25.0) ** 2
+    target = ((z[near] * w).sum(axis=1) / w.sum(axis=1)).reshape(h.shape)
+    d_new = d_new[:, 0].reshape(h.shape)
+    d_old = old_tree.query(cells)[0].reshape(h.shape)
+    blend = smoothstep((110.0 - d_new) / 92.0)
+    blend *= np.maximum(smoothstep((d_old - 8.0) / 24.0), smoothstep((24.0 - d_new) / 8.0))
+    return h * (1.0 - blend) + target * blend
+
+
+def roadside_houses(water, net, new_edges, rng):
+    """A few houses beside the new roads, at least 8 m from the edge of any road."""
+    d = dist_to_polys([e["pts"] for e in net.edges])
+    dw = ndimage.distance_transform_edt(~water) * CELL_PX * MPP
+    w, hh = 10.0, 8.0
+    half = 0.5 * math.hypot(w, hh)
+    out = []
+    for k in new_edges:
+        line = resample(net.edges[k]["pts"], 4.0, False)[0]
+        for i in range(12, len(line) - 12, 18):
+            u = line[i + 1] - line[i - 1]
+            u /= max(np.linalg.norm(u), 1e-6)
+            c = line[i] + np.array([-u[1], u[0]]) * (1 if rng.random() < 0.5 else -1) * 24.0
+            if sample(d, c[0], c[1]) < ROAD_W / 2 + 8.0 + half + 2.0 or sample(dw, c[0], c[1]) < 12.0 or rng.random() < 0.35:
+                continue
+            out.append([round(float(c[0] - w / 2), 1), round(float(c[1] - hh / 2), 1), w, hh, 1])
+    return out
+
+
 def building_field(water, roads, rng, centre, kind):
     """Footprints from road distance: city = blocks that fill the land beside the roads (taller toward the centre);
     suburban = small houses on both sides of every road. Nothing overlaps a road or the water."""
@@ -792,6 +924,7 @@ def make_maps():
     lap_seq = [(long_arc, long_arc), (2, 1 - long_arc)]
     lap = route_spec("closed_circuit_lap", "Closed Circuit", "circuit", lap_seq, True, 3, ("F", "S"), start_ref=short[0])
     finish_routes(net, junctions, [grand, lap], adopt=False)
+    new_edges = add_new_roads(net, "closed_circuit", [grand, lap])
     pave_events("closed_circuit", net, junctions)
     roads = [e["pts"] for e in net.edges]
     d = dist_to_polys(roads + junctions.lines())
@@ -800,7 +933,7 @@ def make_maps():
     h = plateau + noise(rng, (GH, GW), 6, 2.5) + 4.0
     maps["closed_circuit"] = dict(
         name="Closed Circuit Track", environment="track", surface="asphalt", modes=["circuit"], night=False, mpp=MPP,
-        heights=h, water=np.zeros((GH, GW), bool), roads=roads, routes=[lap, grand], net=net, junctions=junctions,
+        heights=h, water=np.zeros((GH, GW), bool), roads=roads, routes=[lap, grand], net=net, junctions=junctions, new_edges=new_edges,
         buildings=[], trees=dict(density_per_km2=180, biome="sparse"), network=None)
 
     # ===== 2. Coastal: the shoreline road, sea on the left ============================
@@ -814,6 +947,7 @@ def make_maps():
     junctions = Junctions()
     co = route_spec("coastal_run", "Coastal Run", "sprint", net.path(top, bottom), False, None, ("F", "S"))
     finish_routes(net, junctions, [co])
+    new_edges = add_new_roads(net, "coastal", [co])
     pave_events("coastal", net, junctions)
     roads = [e["pts"] for e in net.edges]
     water = traced_water("coastal")
@@ -824,10 +958,13 @@ def make_maps():
     sea_depth = ndimage.distance_transform_edt(water) * CELL_PX * MPP
     h = np.where(water, -2.0 - 12.0 * smoothstep(sea_depth / 260.0), h)
     h = np.where(d < ROAD_W, np.maximum(h, 2.2), h)
+    h = grade_new_roads(h, net, new_edges)
+    h = np.where(water, np.minimum(h, -2.0), np.maximum(h, 2.2))
+    houses = roadside_houses(water, net, new_edges, np.random.default_rng(20261223))
     maps["coastal"] = dict(
         name="Coastal", environment="track", surface="asphalt", modes=["sprint"], night=False, mpp=MPP,
-        heights=h, water=water, roads=roads, routes=[co], net=net, junctions=junctions,
-        buildings=[], trees=dict(density_per_km2=420, biome="palm"), network=None)
+        heights=h, water=water, roads=roads, routes=[co], net=net, junctions=junctions, new_edges=new_edges,
+        buildings=houses, trees=dict(density_per_km2=420, biome="palm"), network=None)
 
     # ===== 3. Dirt Rally ==============================================================
     MPP = MPP_BY_MAP["dirt_rally"]
@@ -1046,6 +1183,8 @@ def write_map(mid, m):
         roads_px=roads_px, graph=graph, junctions=areas, turns_px=[px(t) for t in junctions.lines()], routes=routes, buildings_px=[[round(b[0] / MPP, 1), round(b[1] / MPP, 1), round(b[2] / MPP, 1), round(b[3] / MPP, 1), b[4]] for b in m["buildings"]], trees=m["trees"])
     doc["areas"] = PLAN[mid]["areas"]
     doc["landmarks"] = PLAN[mid]["landmarks"]
+    if m.get("new_edges"):
+        doc["new_edges"] = m["new_edges"]
     if m.get("pursuit"):
         doc["pursuit"] = m["pursuit"]
         doc["bridges_px"] = px(m["bridges"]) if m["bridges"] else []
@@ -1085,9 +1224,11 @@ JSON fields (all coordinates are IMAGE PIXELS, x right / y down; metres = px * m
   turns_px           [[ [x,y], ... ], ...] the paved turns, road width, covering every turn any event drives
   routes             [{id, name, mode circuit|sprint, closed, edges [[edge, 1|-1]], points_px (made from those edges),
                        laps, tiers, length_m, min_radius_m}]
-  buildings_px       [[x, y, w, h, floors], ...] footprints (city: floors by distance to centre; suburban: houses)
+  buildings_px       [[x, y, w, h, floors], ...] footprints (city: floors by distance to centre; suburban and coastal: houses)
   trees              {density_per_km2, biome (sparse|palm|pine|street|suburb)}
   areas, landmarks   [{name, px}] labels and landmark positions
+  new_edges          (coastal, closed_circuit) edge indices of the roads added from tools/map_plan.json; on
+                     Coastal the heights are cut and filled along them (at most 8 % in game)
   pursuit            (city, suburban) {time_limit_s}: Police Pursuit drives the same graph
   bridges_px         (city, suburban) centre of every stretch of road over water
 

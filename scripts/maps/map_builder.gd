@@ -399,7 +399,7 @@ func _build_buildings() -> void:
 	var far_walls := {}   # stand-ins for the houses beyond LOD_NEAR_M
 	var far_roofs := {}
 	var houses := {}
-	var house: Mesh = PropKits.mesh("house_suburban") if str(_def.id) == "suburban" else null
+	var house: Mesh = PropKits.mesh("house_suburban") if str(_def.id) in ["suburban", "coastal"] else null
 	var roads: PropPlacer = null
 	if house != null:
 		roads = PropPlacer.new()
