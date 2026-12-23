@@ -15,6 +15,8 @@ var track: Track
 var cars: Array[CarController] = []   # in recording order: the player first
 var cam_rig: CameraRig
 var skid: SkidMarks
+var rival_skid: SkidMarks
+var rivals: Array[CarController] = []
 var pursuit := false
 
 var t := 0.0
@@ -78,6 +80,8 @@ func seek(to: float) -> void:
 	t = clampf(to, rec.start_time(), rec.end_time())
 	if skid != null:
 		skid.clear()
+	if rival_skid != null:
+		rival_skid.clear()
 	_cut = true
 	_pose_cars(true)
 	cam_rig.apply_config(cam_rig.cfg)   # snaps the follow camera
@@ -123,6 +127,9 @@ func _physics_process(dt: float) -> void:
 		_play_events(before, t)
 		if skid != null:
 			skid.update(cars[0], dt * speed)
+		if rival_skid != null:
+			for c in rivals:
+				rival_skid.update(c, dt * speed)
 		AudioManager.drive_update(cars[0])
 		controls.set_time(t)
 		if t >= rec.end_time():   # stop on the last frame

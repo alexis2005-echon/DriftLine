@@ -27,6 +27,8 @@ var _kick_min := 0.2
 var _steer_max := deg_to_rad(28.0)
 var _steer_s := 0.08
 var _spin_max := 0.5
+var _counter_from := deg_to_rad(6.0)
+var _counter_full := deg_to_rad(11.0)
 
 var _a_lat := 0.0
 var _a_long := 0.0
@@ -54,6 +56,8 @@ func configure(cfg: Dictionary) -> void:
 	_steer_max = deg_to_rad(float(cfg.get("steer_max_deg", 28.0)))
 	_steer_s = float(cfg.get("steer_smooth_s", _steer_s))
 	_spin_max = float(cfg.get("spin_max_rad", _spin_max))
+	_counter_from = deg_to_rad(float(cfg.get("counter_from_deg", 6.0)))
+	_counter_full = deg_to_rad(float(cfg.get("counter_full_deg", 11.0)))
 
 
 func reset() -> void:
@@ -81,11 +85,13 @@ func kick(dir: Vector2, dv: float) -> void:
 
 
 ## `speed_fwd` m/s along the heading, `yaw_rate` rad/s (+ = turning right), `accel_long` m/s2 (+ = speeding up),
-## `steer_in` -1..1. dt <= 0 (paused) changes nothing.
-func tick(speed_fwd: float, yaw_rate: float, accel_long: float, steer_in: float, boosting: bool, wheel_r: float, dt: float) -> void:
+## `steer_in` -1..1. `slip` is the drift angle (CarModel.beta, + = moving right of the nose): past counter_from the front
+## wheels leave the steering and point along the travel, which is counter-steer. dt <= 0 (paused) changes nothing.
+func tick(speed_fwd: float, yaw_rate: float, accel_long: float, steer_in: float, boosting: bool, wheel_r: float, dt: float, slip: float = 0.0) -> void:
 	if dt <= 0.0:
 		return
-	steer = lerpf(steer, clampf(steer_in, -1.0, 1.0) * _steer_max, 1.0 - exp(-dt / maxf(_steer_s, 0.001)))
+	var wheels := lerpf(clampf(steer_in, -1.0, 1.0) * _steer_max, clampf(slip, -_steer_max, _steer_max), smoothstep(_counter_from, _counter_full, absf(slip)))
+	steer = lerpf(steer, wheels, 1.0 - exp(-dt / maxf(_steer_s, 0.001)))
 	# capped per tick, so fast wheels never seem to spin backwards
 	spin = wrapf(spin + clampf(speed_fwd / maxf(wheel_r, 0.05) * dt, -_spin_max, _spin_max), -PI, PI)
 	if reduced:

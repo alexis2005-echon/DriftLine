@@ -11,7 +11,7 @@ As a player, I see my car lean, squat and shudder, and its wheels turn, so it fe
 1. Visual only. It reads the car's motion and never changes CarModel, collisions, AI or results.
 2. Body roll: leans to the outside of the turn in proportion to lateral acceleration, at most 6°.
 3. Pitch: the nose lifts on acceleration and boost and dips on braking, at most 3°.
-4. Front wheels turn with steering (at most 28°, smoothed). All wheels spin with speed; the spin per physics tick is capped so wheels never seem to turn backwards.
+4. Front wheels turn with steering (at most 28°, smoothed). All wheels spin with speed; the spin per physics tick is capped so wheels never seem to turn backwards. In a drift the front wheels counter-steer: from a 6° slip angle they leave the steering and point along the direction of travel, fully by 11°, still at most 28°.
 5. Wall hits and car bumps give a short damped wobble towards what was hit, larger for a harder hit than for a graze.
 6. Only the body pivots, about axle height. Paint, stripe, badge, body kits, police light bar, headlamps and tail lamps move with it. Wheels, beams, blob shadow, name tag, player ring and particles do not.
 7. Applies to every roster car, the specials, rivals, police and traffic. Each car has three wheel meshes: two front, one rear pair.

@@ -60,6 +60,7 @@ var _pause_menu: PauseMenu
 var _slow_t := 0.0
 var _stuck_logged := false
 var _skid: SkidMarks
+var _rival_skid: SkidMarks   # the rivals' own buffer, so theirs never replace the player's marks
 var _prev_drift := false
 var _prev_boost := false
 var _respawning := false
@@ -369,6 +370,7 @@ func apply_config() -> void:
 	_slip.configure(Config.physics.get("slipstream", {}))
 	if _skid:
 		_skid.set_cap(SkidMarks.cap_for(Config.physics.get("perf", {})))
+		_rival_skid.set_cap(SkidMarks.cap_for(Config.physics.get("perf", {})))
 
 
 func _physics_process(dt: float) -> void:
@@ -801,6 +803,8 @@ func open_replay() -> void:
 	_replay.cars = _rec_cars
 	_replay.cam_rig = cam
 	_replay.skid = _skid
+	_replay.rival_skid = _rival_skid
+	_replay.rivals = rivals
 	_replay.pursuit = _pursuit
 	_replay.close_requested.connect(close_replay)
 	add_child(_replay)
@@ -1025,6 +1029,9 @@ func _setup_feedback() -> void:
 	_skid = SkidMarks.new()
 	add_child(_skid)
 	_skid.set_cap(SkidMarks.cap_for(Config.physics.get("perf", {})))
+	_rival_skid = SkidMarks.new()
+	add_child(_rival_skid)
+	_rival_skid.set_cap(SkidMarks.cap_for(Config.physics.get("perf", {})))
 
 
 ## Per tick: edge-triggered effects (drift start, boost, wall hit, car bump, respawn) + engine/skid sound + skid marks.
@@ -1051,6 +1058,9 @@ func _feedback(dt: float) -> void:
 	_wall_feedback()
 	_player_respawn()
 	_skid.update(player, dt)
+	for c in rivals:
+		if not c.frozen:
+			_rival_skid.update(c, dt)
 	AudioManager.drive_update(player)
 
 

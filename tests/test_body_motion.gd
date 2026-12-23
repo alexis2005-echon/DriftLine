@@ -71,3 +71,17 @@ func test_stable_at_any_dt_and_spin_is_capped() -> void:
 	b.reset()
 	b.tick(60.0, 0.0, 0.0, 0.0, false, R, DT)
 	assert_between(b.spin, 0.01, float(_cfg.get("spin_max_rad", 0.0)) + 0.001)
+
+
+func test_front_wheels_counter_steer_in_a_drift() -> void:
+	var b := _motion()
+	var settle := func(steer: float, slip_deg: float) -> float:
+		b.reset()
+		for i in 30:
+			b.tick(20.0, 1.0, 0.0, steer, false, R, DT, deg_to_rad(slip_deg))
+		return rad_to_deg(b.steer)
+	# +slip = the car moves to the right of its nose, so a right-hand drift has negative slip
+	assert_gt(settle.call(0.5, -3.0), 10.0, "small slip: wheels follow the steering")
+	assert_almost_eq(settle.call(0.5, -15.0), -15.0, 0.5, "right drift: wheels point left, along the travel")
+	assert_almost_eq(settle.call(-0.5, 15.0), 15.0, 0.5, "left drift: mirrored")
+	assert_almost_eq(settle.call(1.0, -40.0), -28.0, 0.5, "never past full lock")

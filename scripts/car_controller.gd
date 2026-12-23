@@ -263,7 +263,7 @@ func _move_body(dt: float) -> void:
 	_hit_pending = false
 	_hits_seen = hits
 	motion.tick(model.vel.dot(fwd), wrapf(model.heading - _prev_heading, -PI, PI) / dt, (spd - _prev_speed) / dt,
-		sim.steer, sim.boost.is_active(), _wheel_r * _vis, dt)
+		sim.steer, sim.boost.is_active(), _wheel_r * _vis, dt, model.beta if model.drifting else 0.0)
 	_prev_heading = model.heading
 	_prev_speed = spd
 	_vel_lag = _vel_lag.lerp(model.vel, 1.0 - exp(-dt / 0.08))

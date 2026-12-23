@@ -8,7 +8,7 @@ var _mmi: MultiMeshInstance3D
 var _mm: MultiMesh
 var _next := 0
 var _filled := 0
-var _t := 0.0
+var _since := {}   # car -> seconds since its last mark: several cars can share one buffer
 var _mat: StandardMaterial3D
 var _cap := 0
 
@@ -39,6 +39,7 @@ func set_cap(cap: int) -> void:
 	_cap = cap
 	_next = 0
 	_filled = 0
+	_since.clear()
 	if _mmi != null:
 		_mmi.queue_free()
 		_mmi = null
@@ -64,6 +65,7 @@ func set_cap(cap: int) -> void:
 func clear() -> void:
 	_next = 0
 	_filled = 0
+	_since.clear()
 	if _mm != null:
 		_mm.visible_instance_count = 0
 
@@ -83,13 +85,15 @@ func update(car: CarController, dt: float) -> void:
 	if _cap == 0:
 		return
 	var v: Dictionary = Config.feedback.vfx.skid
-	_t += dt
+	# capped, so the first mark of a drift does not stretch back to the one before it
+	var since := minf(float(_since.get(car, 0.0)) + dt, float(v.interval_s) + dt)
+	_since[car] = since
 	var fx := DriftScorer.fx_strength(car.model.slip_deg(), car.model.drifting, Config.feedback.vfx.drift_fx)
-	if fx <= 0.0 or car.model.speed() < float(v.min_speed_mps) or _t < float(v.interval_s):
+	if fx <= 0.0 or car.model.speed() < float(v.min_speed_mps) or since < float(v.interval_s):
 		return
 	var m := car.model
 	var dir := m.vel.normalized()
-	var length := m.speed() * _t * 1.15
+	var length := m.speed() * since * 1.15
 	var right := Vector2(-dir.y, dir.x)
 	var rear := m.pos - Vector2(sin(m.heading), -cos(m.heading)) * float(v.rear_offset_m)
 	var side := 0.9
@@ -99,4 +103,4 @@ func update(car: CarController, dt: float) -> void:
 		_next = (_next + 1) % _cap
 		_filled = mini(_filled + 1, _cap)
 	_mm.visible_instance_count = _filled
-	_t = 0.0
+	_since[car] = 0.0

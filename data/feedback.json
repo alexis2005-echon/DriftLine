@@ -138,7 +138,8 @@
     "roll_max_deg": 6.0, "pitch_max_deg": 3.0, "lat_ref_mps2": 35.0, "long_ref_mps2": 14.0, "boost_lift": 0.5, "accel_smooth_s": 0.1,
     "freq_hz": 2.5, "damping": 0.8,
     "wobble_deg": 5.0, "wobble_freq_hz": 4.0, "wobble_damping": 0.22, "kick_ref_mps": 10.0, "kick_min": 0.2, "kick_cooldown_s": 0.25,
-    "steer_max_deg": 28.0, "steer_smooth_s": 0.08, "spin_max_rad": 0.5
+    "steer_max_deg": 28.0, "steer_smooth_s": 0.08, "spin_max_rad": 0.5,
+    "counter_from_deg": 6.0, "counter_full_deg": 11.0
   },
   "camera_shake_max_m": 0.6,
   "popups": {
