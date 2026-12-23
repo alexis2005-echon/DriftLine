@@ -1,8 +1,8 @@
 class_name CarGlb
 extends RefCounted
 ## Roster car models from assets/cars/Tier_<tier>/<NN>_<Name>.glb (used by CarModels). Each GLB is merged once
-## per car id into a cached mesh: surface 0 paint, 1 tail lamps, 2 everything else with the material colours
-## baked to vertex colours. The GLBs face +Z, the game drives towards -Z, so the merge turns them by 180 degrees.
+## per car id into cached meshes: the body (surface 0 paint, 1 tail lamps, 2 everything else with the material colours
+## baked to vertex colours), each front wheel about its axle and the rear pair as one (ENV-12). The GLBs face +Z, the game drives towards -Z, so the merge turns them by 180 degrees.
 ## Materials are per instance, so painting one car never recolours another.
 
 const PAINT := 0
@@ -13,7 +13,7 @@ const STRIPE_LIFT := 0.012
 const MIRROR_Y := 0.7         # body width is measured below this height, so mirrors do not count
 
 static var _roster: Array[CarStats] = []
-static var _cache: Dictionary = {}   # car id -> {mesh, paint, fit, paint_tris, body_tris}
+static var _cache: Dictionary = {}   # car id -> {mesh, paint, fit, paint_tris, wheels}
 
 
 ## "" when the car has no GLB (the specials).
@@ -55,7 +55,19 @@ static func build(car_id: int, path: String, color_override: Variant, badge_text
 	mi.set_surface_override_material(PAINT, paint)
 	mi.set_surface_override_material(TAIL, tail)
 	mi.set_surface_override_material(REST, rest)
+	mi.name = "Body"
 	root.add_child(mi)
+	var wheels: Array = d.wheels   # [front left, front right, rear pair], each [mesh, axle position]
+	var nodes: Array[MeshInstance3D] = []
+	for k in wheels.size():
+		var w := MeshInstance3D.new()
+		w.name = ["Wheel_FL", "Wheel_FR", "Wheels_R"][k]
+		w.mesh = wheels[k][0]
+		w.position = wheels[k][1]
+		w.material_override = rest
+		root.add_child(w)
+		nodes.append(w)
+	CarKit.set_rig(root, mi, [nodes[0], nodes[1]], nodes[2], float(fit.wheel_r))
 	if stripe.a > 0.0:
 		var sm := _mat()
 		sm.albedo_color = stripe
@@ -63,7 +75,7 @@ static func build(car_id: int, path: String, color_override: Variant, badge_text
 		var strip := MeshInstance3D.new()
 		strip.mesh = _stripe_mesh(d.paint_tris, float(fit.width) * 0.5 * STRIPE_HALF_W)
 		strip.material_override = sm
-		root.add_child(strip)
+		mi.add_child(strip)
 	if badge_text != "":
 		var z := 0.40 * float(fit.length)
 		var lab := Label3D.new()
@@ -75,7 +87,7 @@ static func build(car_id: int, path: String, color_override: Variant, badge_text
 		lab.double_sided = true
 		lab.rotation_degrees = Vector3(-90, 0, 0)
 		lab.position = Vector3(0, _top_over(d.paint_tris, z - 0.15, z + 0.15, float(fit.deck_h)) + 0.03, z)
-		root.add_child(lab)
+		mi.add_child(lab)
 	root.scale = Vector3.ONE * vis_scale
 	root.set_meta("tail_mat", tail)
 	root.set_meta("length", float(fit.length) * vis_scale)
@@ -110,6 +122,12 @@ static func _merge(path: String) -> Dictionary:
 	var paint_tris := PackedVector3Array()
 	var glass := PackedVector3Array()
 	var axles := {}
+	var wheel_tools: Array[SurfaceTool] = []   # front left, front right, rear pair
+	var wheel_at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+	for i in 3:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		wheel_tools.append(st)
 	for node: Node in scene.find_children("*", "MeshInstance3D", true, false):
 		var src := node as MeshInstance3D
 		var xf := src.transform
@@ -119,8 +137,12 @@ static func _merge(path: String) -> Dictionary:
 			p = p.get_parent() as Node3D
 		xf = turn * xf
 		var wheel := String(src.name).begins_with("Wheel_")
+		var at := -1
 		if wheel:
 			axles[String(src.name).substr(6, 1)] = xf.origin   # "F" or "R"
+			# side and end come from where the wheel is after the turn, not from its name
+			at = 2 if xf.origin.z > 0.0 else (0 if xf.origin.x < 0.0 else 1)
+			wheel_at[at] = Vector3(0.0, xf.origin.y, xf.origin.z) if at == 2 else xf.origin
 		for s in src.mesh.get_surface_count():
 			var mat := src.get_active_material(s) as BaseMaterial3D
 			var mat_name := mat.resource_name
@@ -130,7 +152,8 @@ static func _merge(path: String) -> Dictionary:
 				paint_color = mat.albedo_color
 			elif mat_name == "Tail_Lamp":
 				slot = TAIL
-			var st := tools[slot]
+			var st := wheel_tools[at] if wheel else tools[slot]
+			var pivot := wheel_at[at] if wheel else Vector3.ZERO
 			var arr := src.mesh.surface_get_arrays(s)
 			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var normals: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
@@ -139,7 +162,7 @@ static func _merge(path: String) -> Dictionary:
 				var v := xf * verts[i]
 				st.set_normal(xf.basis * normals[i])
 				st.set_color(mat.albedo_color)
-				st.add_vertex(v)
+				st.add_vertex(v - pivot)
 				if not wheel:
 					body.append(v)
 					if slot == PAINT:
@@ -151,7 +174,11 @@ static func _merge(path: String) -> Dictionary:
 	for st in tools:
 		st.index()
 		st.commit(mesh)
-	return {"mesh": mesh, "paint": paint_color, "paint_tris": paint_tris,
+	var wheels := []
+	for k in 3:
+		wheel_tools[k].index()
+		wheels.append([wheel_tools[k].commit(), wheel_at[k]])
+	return {"mesh": mesh, "wheels": wheels, "paint": paint_color, "paint_tris": paint_tris,
 		"fit": _measure(body, paint_tris, glass, axles)}
 
 

@@ -38,6 +38,23 @@ static var _lamp_mat: StandardMaterial3D
 static var _cone_mat: ShaderMaterial
 var _blob: BlobShadow          # ENV-01: soft blob shadow on Medium and Low (real shadows on High)
 
+# ENV-12 body motion (visual only; reads the car's motion, never writes it)
+var motion := BodyMotion.new()
+var _body: Node3D                # the part of the model that rolls and pitches
+var _sway: Node3D                # the controller's own parts that roll with it (lamps, police bar)
+var _front_wheels: Array = []
+var _rear_wheels: Node3D
+var _wheel_r := 0.33             # in the model's own units
+var _vis := 1.0                  # model scale
+var _prev_heading := 0.0
+var _prev_speed := 0.0
+var _vel_lag := Vector2.ZERO     # velocity a moment ago: what a hit took away
+var _hits_seen := 0
+var _respawns_seen := 0
+var _hit_pending := false
+var _kick_cd := 0.0
+var _kick_cooldown := 0.25
+
 
 func setup(track: Track, p_car_id: int, p_is_player: bool) -> void:
 	car_id = p_car_id
@@ -63,6 +80,7 @@ func apply_config() -> void:
 func place(pose: Dictionary) -> void:
 	sim.place(pose.pos, pose.heading)
 	_apply_transform()
+	_reset_motion()
 	reset_physics_interpolation()
 
 
@@ -70,19 +88,20 @@ func tick_player(steer: float, fire_boost: bool, dt: float) -> void:
 	if frozen:
 		return
 	sim.drive_player(steer, fire_boost, dt)
-	_apply_transform()
+	_apply_transform(dt)
 
 
 func tick_ai(gap_m: float, dt: float) -> void:
 	if frozen:
 		return
 	sim.drive_ai(ai, gap_m, dt)
-	_apply_transform()
+	_apply_transform(dt)
 
 
 ## GDM-21: poses the car from a recording, for the visuals only (nothing is simulated). `rate` is the playback speed of the
 ## particles (0 = paused); `cut` is a seek: old particles go and the car does not glide to the new spot.
 func show_pose(pos: Vector2, heading: float, vel: Vector2, steer: float, flags: int, rate: float, cut: bool) -> void:
+	var jumped := model.pos.distance_to(pos) > float(Config.feedback.get("replay", {}).get("snap_m", 8.0))   # a recorded respawn
 	model.pos = pos
 	model.heading = heading
 	model.vel = vel
@@ -99,7 +118,9 @@ func show_pose(pos: Vector2, heading: float, vel: Vector2, steer: float, flags: 
 			e.restart()
 			e.emitting = false
 		e.speed_scale = rate
-	_apply_transform()
+	_apply_transform(0.0 if cut else rate * get_physics_process_delta_time())
+	if cut or jumped:
+		_reset_motion()
 	if cut:
 		reset_physics_interpolation()
 
@@ -126,9 +147,11 @@ func _process(dt: float) -> void:
 		_bar_b.emission_energy_multiplier = 0.2 if a else 5.0
 
 
-func _apply_transform() -> void:
+## `dt` > 0 also moves the body and wheels on.
+func _apply_transform(dt: float = 0.0) -> void:
 	position = Vector3(model.pos.x, sim.track.height_at(model.pos), model.pos.y)
 	rotation.y = -model.heading
+	_move_body(dt)
 	_apply_tail()
 	var fx := DriftScorer.fx_strength(model.slip_deg(), model.drifting, Config.feedback.get("vfx", {}).get("drift_fx", {}))
 	if _smoke:
@@ -207,6 +230,63 @@ func _make_ring() -> MeshInstance3D:
 	return mi
 
 
+# --- ENV-12 body motion ----------------------------------------------------------
+
+## Body level, wheels straight: after place(), a seek or a respawn.
+func _reset_motion() -> void:
+	motion.reset()
+	_prev_heading = model.heading
+	_prev_speed = model.speed()
+	_vel_lag = model.vel
+	_hits_seen = sim.wall_hits + sim.car_bumps
+	_respawns_seen = sim.respawns
+	_hit_pending = false
+	_kick_cd = 0.0
+	_pose_body()
+
+
+func _move_body(dt: float) -> void:
+	if sim.respawns != _respawns_seen:
+		_reset_motion()
+		return
+	if dt <= 0.0:
+		return
+	motion.reduced = UiTheme.reduced_motion
+	var fwd := Vector2(sin(model.heading), -cos(model.heading))
+	var spd := model.speed()
+	var hits := sim.wall_hits + sim.car_bumps
+	_kick_cd -= dt
+	if (_hit_pending or hits > _hits_seen) and _kick_cd <= 0.0:
+		var lost := _vel_lag - model.vel
+		motion.kick(Vector2(lost.dot(Vector2(-fwd.y, fwd.x)), lost.dot(fwd)), lost.length())
+		_kick_cd = _kick_cooldown
+	_hit_pending = false
+	_hits_seen = hits
+	motion.tick(model.vel.dot(fwd), wrapf(model.heading - _prev_heading, -PI, PI) / dt, (spd - _prev_speed) / dt,
+		sim.steer, sim.boost.is_active(), _wheel_r * _vis, dt)
+	_prev_heading = model.heading
+	_prev_speed = spd
+	_vel_lag = _vel_lag.lerp(model.vel, 1.0 - exp(-dt / 0.08))
+	_pose_body()
+
+
+func _pose_body() -> void:
+	if _body == null:
+		return
+	var tilt := Basis.from_euler(Vector3(motion.pitch, 0.0, motion.roll))
+	_body.transform = _about_axle(tilt, _wheel_r)
+	_sway.transform = _about_axle(tilt, _wheel_r * _vis)
+	for w: Node3D in _front_wheels:
+		w.rotation = Vector3(-motion.spin, -motion.steer, 0.0)
+	_rear_wheels.rotation = Vector3(-motion.spin, 0.0, 0.0)
+
+
+## Turns about the point `h` above the ground (axle height), so the wheel arches do not slide off the wheels.
+static func _about_axle(tilt: Basis, h: float) -> Transform3D:
+	var pivot := Vector3(0.0, h, 0.0)
+	return Transform3D(tilt, pivot - tilt * pivot)
+
+
 # --- model (roster GLB, placeholder kit for specials) ----------------------------
 
 func _glow(col: Color) -> StandardMaterial3D:
@@ -222,6 +302,16 @@ func _build_visual() -> void:
 	var override: Variant = Color.WHITE if police else body_color
 	var node := CarModels.instance_for(car_id, Config.car_models, badge_text if badge_text != "" else _stats.display_name, override, is_player, kits, stripe_color)
 	add_child(node)
+	_body = node.get_meta("body", null)   # hand-made scenes have no rig and stay rigid
+	_front_wheels = node.get_meta("front_wheels", [])
+	_rear_wheels = node.get_meta("rear_wheels", null)
+	_wheel_r = float(node.get_meta("wheel_r", _wheel_r))
+	_vis = node.scale.x
+	_sway = Node3D.new()
+	add_child(_sway)
+	var bm_cfg: Dictionary = Config.feedback.get("body_motion", {})
+	motion.configure(bm_cfg)
+	_kick_cooldown = float(bm_cfg.get("kick_cooldown_s", _kick_cooldown))
 	_tail_mat = node.get_meta("tail_mat", null)
 	_length = float(node.get_meta("length", 4.6))
 	_blob = BlobShadow.new()
@@ -235,19 +325,21 @@ func _build_visual() -> void:
 		_light_box(Vector3(-0.45, y, 0.0), _bar_a)
 		_light_box(Vector3(0.45, y, 0.0), _bar_b)
 	set_process(police)
-	for ch in node.get_children():
-		if ch is MeshInstance3D:
-			_body_meshes.append(ch)
-			var mi := ch as MeshInstance3D
-			var mats: Array = [mi.material_override]
-			for s in mi.mesh.get_surface_count():
-				mats.append(mi.get_surface_override_material(s))   # GLB cars: paint, tail lamps, rest
-			for mat: Variant in mats:
-				var bm := mat as StandardMaterial3D
-				if bm != null:
-					bm.rim_enabled = true   # rim light on the sun side (race only: the garage preview has its own world and the rim hides the body there)
-					bm.rim = 0.5
-					bm.rim_tint = 0.5
+	# contact flash covers the whole car (kits and wheels too); rim light the car's own parts
+	for ch in node.find_children("*", "MeshInstance3D", true, false):
+		var mi := ch as MeshInstance3D
+		_body_meshes.append(mi)
+		if mi.get_parent() != node and mi.get_parent() != _body:
+			continue   # kit meshes keep their own look
+		var mats: Array = [mi.material_override]
+		for s in mi.mesh.get_surface_count():
+			mats.append(mi.get_surface_override_material(s))   # GLB cars: paint, tail lamps, rest
+		for mat: Variant in mats:
+			var bm := mat as StandardMaterial3D
+			if bm != null:
+				bm.rim_enabled = true   # rim light on the sun side (race only: the garage preview has its own world and the rim hides the body there)
+				bm.rim = 0.5
+				bm.rim_tint = 0.5
 	_build_sparks()
 	if is_player:
 		_build_smoke()
@@ -265,7 +357,7 @@ func _light_box(pos: Vector3, mat: Material) -> void:
 	mi.mesh = bm
 	mi.position = pos
 	mi.material_override = mat
-	add_child(mi)
+	_sway.add_child(mi)
 
 
 ## One capped low-poly smoke emitter at the rear axle (GDM-05 smoke). Amount is the hard cap.
@@ -387,7 +479,10 @@ func _build_night_lights(node: Node3D) -> void:
 		mi.mesh = _light_cache[key][k]
 		mi.material_override = _lamp_mat if k == 0 else _cone_mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
+		if k == 0:
+			_sway.add_child(mi)   # the lamps move with the body; the beams stay level on the road
+		else:
+			add_child(mi)
 		light_nodes.append(mi)
 
 
@@ -417,6 +512,7 @@ static func _pair_mesh(w: float, length: float, reach: float) -> ArrayMesh:
 
 ## Paint flash and name-tag flash when this car is hit (ENV-07). Off with Reduced motion.
 func contact_flash() -> void:
+	_hit_pending = true   # ENV-12: the body wobbles on the next tick
 	if UiTheme.reduced_motion:
 		return
 	var f: Dictionary = Config.feedback.get("flash", {})

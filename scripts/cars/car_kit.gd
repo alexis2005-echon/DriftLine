@@ -14,16 +14,24 @@ const HEADLIGHT := Color(0.98, 0.95, 0.75)
 var _st := SurfaceTool.new()
 
 
-## Returns a Node3D with meta: tail_mat (brake-light material), length, width, tris.
+## Returns a Node3D with meta: tail_mat (brake-light material), length, width, tris, plus the rig (set_rig).
 static func build(base: Dictionary, body_color: Color, badge_text: String = "", vis_scale: float = 1.0, stripe: Color = Color(0, 0, 0, 0)) -> Node3D:
 	var kit := CarKit.new()
 	return kit._build(base, body_color, badge_text, vis_scale, stripe)
 
 
+## ENV-12: the parts that move. `body` carries everything that rolls with it; wheel_r is in the root's own units.
+static func set_rig(root: Node3D, body: Node3D, front: Array, rear: Node3D, wheel_r: float) -> void:
+	root.set_meta("body", body)
+	root.set_meta("front_wheels", front)
+	root.set_meta("rear_wheels", rear)
+	root.set_meta("wheel_r", wheel_r)
+
+
 static func triangle_count(root: Node) -> int:
 	var n := 0
-	for ch in root.get_children():
-		if ch is MeshInstance3D and (ch as MeshInstance3D).mesh:
+	for ch in root.find_children("*", "MeshInstance3D", true, false):
+		if (ch as MeshInstance3D).mesh:
 			var mesh := (ch as MeshInstance3D).mesh
 			for s in mesh.get_surface_count():
 				var arr := mesh.surface_get_arrays(s)
@@ -153,10 +161,9 @@ func _build(b: Dictionary, body: Color, badge_text: String, vis_scale: float, st
 		_quad(Vector3(-sw, roof_h + 0.012, rf), Vector3(sw, roof_h + 0.012, rf), Vector3(-sw, roof_h + 0.012, rb), Vector3(sw, roof_h + 0.012, rb), stripe)
 		_quad(Vector3(-sw, deck_h + 0.015, cb), Vector3(sw, deck_h + 0.015, cb), Vector3(-sw, deck_h + 0.015, 0.47 * L), Vector3(sw, deck_h + 0.015, 0.47 * L), stripe)
 
-	# --- wheels + dark arch discs --------------------------------------------------
+	# --- dark arch discs (the wheels are their own meshes, below) -------------------
 	for fz in [-0.31, 0.31]:
 		for sx in [-1.0, 1.0]:
-			_wheel(Vector3(sx * (hw - ww * 0.5 + 0.03), wr, fz * L), sx, wr, ww)
 			_arch(Vector3(sx * (hw + 0.012), wr, fz * L), sx, wr * 1.22)
 
 	# --- grille, headlights (nose top), wing, rear wing struts ------------------------
@@ -178,7 +185,17 @@ func _build(b: Dictionary, body: Color, badge_text: String, vis_scale: float, st
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = _mat()
+	mi.name = "Body"
 	root.add_child(mi)
+
+	# --- wheels: two front ones about their own axle, the rear pair as one mesh (ENV-12) ------
+	var wheel_x := hw - ww * 0.5 + 0.03
+	var fl := _wheel_node("Wheel_FL", mi.material_override, Vector3(-wheel_x, wr, -0.31 * L), [[0.0, -1.0]], wr, ww)
+	var fr := _wheel_node("Wheel_FR", mi.material_override, Vector3(wheel_x, wr, -0.31 * L), [[0.0, 1.0]], wr, ww)
+	var rear := _wheel_node("Wheels_R", mi.material_override, Vector3(0, wr, 0.31 * L), [[-wheel_x, -1.0], [wheel_x, 1.0]], wr, ww)
+	for w: MeshInstance3D in [fl, fr, rear]:
+		root.add_child(w)
+	set_rig(root, mi, [fl, fr], rear, wr)
 
 	# --- tail lights as their own emissive mesh (brake lights) -------------------------
 	lights.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -201,7 +218,7 @@ func _build(b: Dictionary, body: Color, badge_text: String, vis_scale: float, st
 	var lmi := MeshInstance3D.new()
 	lmi.mesh = lights.commit()
 	lmi.material_override = tail_mat
-	root.add_child(lmi)
+	mi.add_child(lmi)
 
 	# --- fictional badge: the car's own name, lying on the boot lid -----------------------
 	if badge_text != "":
@@ -214,7 +231,7 @@ func _build(b: Dictionary, body: Color, badge_text: String, vis_scale: float, st
 		lab.double_sided = true
 		lab.rotation_degrees = Vector3(-90, 0, 0)
 		lab.position = Vector3(0, deck_h + 0.03, 0.40 * L)
-		root.add_child(lab)
+		mi.add_child(lab)
 
 	root.scale = Vector3.ONE * vis_scale
 	root.set_meta("tail_mat", tail_mat)
@@ -223,6 +240,21 @@ func _build(b: Dictionary, body: Color, badge_text: String, vis_scale: float, st
 	root.set_meta("roof_y", roof_h * vis_scale)
 	root.set_meta("tris", triangle_count(root))
 	return root
+
+
+## `wheels` = [x offset from the node, side] each.
+func _wheel_node(node_name: String, mat: Material, at: Vector3, wheels: Array, r: float, w: float) -> MeshInstance3D:
+	_st = SurfaceTool.new()
+	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for wh: Array in wheels:
+		_wheel(Vector3(wh[0], 0.0, 0.0), wh[1], r, w)
+	_st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = _st.commit()
+	mi.material_override = mat
+	mi.position = at
+	return mi
 
 
 func _cab_ring(z: float, hw_b: float, hw_t: float, y_b: float, y_t: float) -> PackedVector3Array:

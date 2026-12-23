@@ -30,14 +30,6 @@ static func instance_for(car_id: int, models: Dictionary, car_name: String, colo
 	for slot: String in kits:
 		var k := KitMesh.build(slot, str(kits[slot].family), base, col)
 		k.scale = Vector3.ONE   # root carries the visual scale already: kits live in hull space
-		root.add_child(k)
-	root.set_meta("tris", CarKit.triangle_count(root) + _kit_tris(root))
+		(root.get_meta("body") as Node3D).add_child(k)   # kits roll with the body
+	root.set_meta("tris", CarKit.triangle_count(root))
 	return root
-
-
-static func _kit_tris(root: Node) -> int:
-	var n := 0
-	for ch in root.get_children():
-		if ch is Node3D and not (ch is MeshInstance3D) and not (ch is Label3D):
-			n += CarKit.triangle_count(ch)
-	return n
