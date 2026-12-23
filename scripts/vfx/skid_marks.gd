@@ -11,6 +11,7 @@ var _filled := 0
 var _since := {}   # car -> seconds since its last mark: several cars can share one buffer
 var _mat: StandardMaterial3D
 var _cap := 0
+var last_length := 0.0   # metres covered by the newest drift mark
 
 
 func _init() -> void:
@@ -94,6 +95,7 @@ func update(car: CarController, dt: float) -> void:
 	var m := car.model
 	var dir := m.vel.normalized()
 	var length := m.speed() * since * 1.15
+	last_length = length
 	var right := Vector2(-dir.y, dir.x)
 	var rear := m.pos - Vector2(sin(m.heading), -cos(m.heading)) * float(v.rear_offset_m)
 	var side := 0.9
