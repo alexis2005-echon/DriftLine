@@ -10,6 +10,7 @@ const STEP_M := 0.5
 const START_RUN_M := 18.0    # sprint: open road behind A (the grid stands there)
 const FINISH_RUN_M := 30.0   # sprint: open road past B
 const MAX_WALK_M := 90.0
+const END_AT_NODE_M := 25.0  # a sprint ending farther than this from its end junction stops part-way along the road
 
 var half_width := 7.0
 var faces := PackedVector2Array()       # barrier face centres
@@ -74,26 +75,59 @@ func _build(map_def: Dictionary, rdef: Dictionary, main: PathSamples) -> void:
 			past.append(main.points[main.count - 1] + main.tangents[main.count - 1] * i * 2.0)
 		_event.add_points(behind)
 		_event.add_points(past)
+	var nodes := route_nodes(map_def, rdef)
+	var short_ends: Array[int] = []   # which ends of a sprint stop before their junction
+	if not main.closed:
+		for k in [0, nodes.size() - 1]:
+			var at := Vector2(map_def.graph.nodes[nodes[k]][0], map_def.graph.nodes[nodes[k]][1]) * m
+			if at.distance_to(main.points[0 if k == 0 else main.count - 1]) > END_AT_NODE_M:
+				short_ends.append(k)
+	for k in nodes.size():
+		if not short_ends.has(k):
+			_route_nodes[nodes[k]] = true
 	var done := {}
-	for node in route_nodes(map_def, rdef):
-		_route_nodes[node] = true
-	for node in route_nodes(map_def, rdef):
+	for node: int in _route_nodes:
 		for edge: int in _incident.get(node, []):
 			if _route_edges.has(edge) or done.has(Vector2i(node, edge)):
 				continue
 			done[Vector2i(node, edge)] = true
-			_walk(Vector2i(node, edge), node, edge, PackedVector2Array(), {}, 0.0)
+			var line := _lines[edge].duplicate()
+			var far := int(_edges[edge][1])
+			if int(_edges[edge][0]) != node:
+				line.reverse()
+				far = int(_edges[edge][0])
+			_walk(Vector2i(node, edge), line, far, edge, PackedVector2Array(), {}, 0.0)
+	# a sprint that stops part-way along a road: that road is closed behind the start / past the finish
+	for k in short_ends:
+		var edge := int(rdef.edges[0 if k == 0 else rdef.edges.size() - 1][0])
+		var from := main.points[0 if k == 0 else main.count - 1]
+		_walk(Vector2i(nodes[k], edge), _piece(edge, from, nodes[k]), nodes[k], edge, PackedVector2Array(), {}, 0.0)
 
 
-## Follow a side road away from `node` until there is room for a barrier; fork where the road forks first.
-func _walk(origin: Vector2i, node: int, edge: int, stub: PackedVector2Array, seen: Dictionary, walked: float) -> void:
+## The part of an edge from the point nearest `from` to the end at `node`.
+func _piece(edge: int, from: Vector2, node: int) -> PackedVector2Array:
+	var line := _lines[edge].duplicate()
+	if int(_edges[edge][1]) != node:
+		line.reverse()
+	var best := 0
+	var best_d := INF
+	var best_p := line[0]
+	for i in line.size() - 1:
+		var p := Geometry2D.get_closest_point_to_segment(from, line[i], line[i + 1])
+		if p.distance_to(from) < best_d:
+			best_d = p.distance_to(from)
+			best_p = p
+			best = i
+	var out := PackedVector2Array([best_p])
+	out.append_array(line.slice(best + 1))
+	return out
+
+
+## Follow a side road (`line`, on `edge`, ending at node `far`) until there is room for a barrier; fork where the road
+## forks first.
+func _walk(origin: Vector2i, line: PackedVector2Array, far: int, edge: int, stub: PackedVector2Array, seen: Dictionary, walked: float) -> void:
 	seen = seen.duplicate()
 	seen[edge] = true
-	var line := _lines[edge].duplicate()
-	var far := int(_edges[edge][1])
-	if int(_edges[edge][0]) != node:
-		line.reverse()
-		far = int(_edges[edge][0])
 	stub = stub.duplicate()
 	if stub.is_empty():
 		stub.append(line[0])
@@ -122,7 +156,12 @@ func _walk(origin: Vector2i, node: int, edge: int, stub: PackedVector2Array, see
 		for next: int in _incident.get(far, []):
 			if not seen.has(next):
 				went = true
-				_walk(origin, far, next, stub, seen, walked)
+				var on := _lines[next].duplicate()
+				var beyond := int(_edges[next][1])
+				if int(_edges[next][0]) != far:
+					on.reverse()
+					beyond = int(_edges[next][0])
+				_walk(origin, on, beyond, next, stub, seen, walked)
 	if went:
 		return
 	var end := stub[stub.size() - 1]

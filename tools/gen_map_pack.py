@@ -460,7 +460,7 @@ def turn_curve(line, cum, a, b):
     return (1 - u) ** 3 * p1 + 3 * (1 - u) ** 2 * u * (p1 + t1 * h) + 3 * (1 - u) * u ** 2 * (p2 - t2 * h) + u ** 3 * p2
 
 
-def fillet(line, joints):
+def fillet(line, joints, margin=0.3):
     """Rounds `line` at the arc positions `joints` with turns of at least CORNER_FLOOR radius. A turn starts 10 m
     either side of its junction and grows until it is wide enough; turns that overlap become one. Returns
     (polyline, [(joint indices, curve)])."""
@@ -479,7 +479,7 @@ def fillet(line, joints):
         for a, b, members in wins:
             as_built = line[(cum >= a) & (cum <= b)]
             around = line[(cum >= a - 8.0) & (cum <= b + 8.0)]
-            if len(as_built) > 1 and poly_radius(around) >= CORNER_FLOOR + 0.3:   # the road already turns widely enough here
+            if len(as_built) > 1 and poly_radius(around) >= CORNER_FLOOR + margin:   # the road already turns widely enough here
                 curve = as_built
             else:
                 curve = turn_curve(line, cum, a, b)
@@ -488,7 +488,7 @@ def fillet(line, joints):
             curves.append((members, curve))
             cursor = b + 1e-6
             near = np.vstack([line[(cum >= a - 8.0) & (cum < a)], curve, line[(cum > b) & (cum <= b + 8.0)]])
-            if poly_radius(near) < CORNER_FLOOR + 0.3:
+            if poly_radius(near) < CORNER_FLOOR + margin:
                 bad += [m for m in members if reach[m] < 70.0]
         if not bad:
             break
@@ -498,7 +498,7 @@ def fillet(line, joints):
     return np.vstack(out), curves
 
 
-def build_route(net, seq, closed, from_m=0.0, to_m=None, start_ref=None):
+def build_route(net, seq, closed, from_m=0.0, to_m=None, start_ref=None, margin=0.3):
     """seq = [(edge, from_node)]. A sprint starts from_m along its first edge and ends to_m along its last one.
     A circuit starts at the point nearest start_ref. Returns (control points, turns {key: polyline}, per-node reach)."""
     pieces = [resample(net.edge_poly(k, frm), 1.0, False)[0] for k, frm in seq]
@@ -521,7 +521,7 @@ def build_route(net, seq, closed, from_m=0.0, to_m=None, start_ref=None):
     for part in parts[1:]:
         joints.append(cumlen(line)[-1])
         line = np.vstack([line, part[1:]])
-    line, curves = fillet(line, joints) if joints else (line, [])
+    line, curves = fillet(line, joints, margin) if joints else (line, [])
     if closed:
         pts = resample(line[:-1], ROUTE_DS, True)[0]
         if start_ref is not None:
@@ -689,6 +689,7 @@ def match_event(net, pts, closed):
         else:   # one edge only: travel towards the end the line finishes nearer to
             frm = e["a"] if np.linalg.norm(net.nodes[e["b"]] - q[i1]) < np.linalg.norm(net.nodes[e["a"]] - q[i1]) else e["b"]
         seq.append((k, frm))
+    seq = drop_spurs(net, seq, closed)
     from_m, to_m = 0.0, None
     if not closed:
         first = net.edge_poly(*seq[0])
@@ -696,6 +697,24 @@ def match_event(net, pts, closed):
         from_m = float(cumlen(first)[int(np.argmin(np.linalg.norm(first - q[0], axis=1)))])
         to_m = float(cumlen(last)[int(np.argmin(np.linalg.norm(last - q[-1], axis=1)))])
     return seq, from_m, to_m
+
+
+def drop_spurs(net, seq, closed):
+    """A side road the matched line only brushes shows up as an edge the path does not need: it starts and ends where
+    its neighbours already meet. Such edges are taken out."""
+    def to(step):
+        k, frm = step
+        return net.edges[k]["b"] if net.edges[k]["a"] == frm else net.edges[k]["a"]
+
+    seq = list(seq)
+    i = 0
+    while len(seq) > 2 and i < len(seq):
+        if (closed or 0 < i < len(seq) - 1) and to(seq[i - 1]) == seq[(i + 1) % len(seq)][1]:
+            del seq[i]
+            i = 0
+        else:
+            i += 1
+    return seq
 
 
 def pave_events(name, net, junctions):
@@ -837,6 +856,106 @@ def roadside_houses(water, net, new_edges, rng):
             if sample(d, c[0], c[1]) < ROAD_W / 2 + 8.0 + half + 2.0 or sample(dw, c[0], c[1]) < 12.0 or rng.random() < 0.35:
                 continue
             out.append([round(float(c[0] - w / 2), 1), round(float(c[1] - hh / 2), 1), w, hh, 1])
+    return out
+
+
+# --------------------------------------------------------------------------- new events of the plan (MAP-06)
+END_CLEAR_M = 30.0     # a sprint starts and finishes this far from any junction
+DEAD_END_M = 18.0      # and this far from a dead end, so the grid stands on the road
+STRAIGHT_M = 60.0      # a circuit's start line stands on a straight this long
+STRAIGHT_DEV_M = 1.5
+
+
+def sprint_route(net, seq, from_m, to_m, ref, margin=0.3):
+    """The sprint with both ends moved inwards until they are clear of every junction. None when nothing is left."""
+    degree = {n: len(net.adj[n]) for n in net.adj}
+    junction = np.array([net.nodes[n] for n in degree if degree[n] >= 3])
+    dead = np.array([net.nodes[n] for n in degree if degree[n] == 1]).reshape(-1, 2)
+    pts, turns, reach = build_route(net, seq, False, from_m, to_m, ref, margin)
+    s = cumlen(pts)
+
+    def clear(p):
+        return (np.linalg.norm(junction - p, axis=1).min() >= END_CLEAR_M + 0.5
+                and (not len(dead) or np.linalg.norm(dead - p, axis=1).min() >= DEAD_END_M))
+
+    ok = [i for i in range(len(pts)) if clear(pts[i])]
+    if not ok:
+        return None
+    first, last = ok[0], ok[-1]
+    pts = pts[first:last + 1]
+    # edges the trimmed line no longer drives are side roads again
+    def driven(k):
+        line = resample(net.edges[k]["pts"], 2.0, False)[0]
+        return int((cKDTree(pts).query(line)[0] < 4.0).sum()) * 2.0 > min(12.0, 0.5 * polylen(line))
+    seq = [(k, frm) for i, (k, frm) in enumerate(seq) if (0 < i < len(seq) - 1) or driven(k)]
+    return pts, seq, turns, reach, float(s[last] - s[first])
+
+
+def straight_start(pts):
+    """Rotates a closed loop so the start line stands on a straight, the nearest one to the drawn start. None if none."""
+    n = len(pts)
+    step = polylen(np.vstack([pts, pts[:1]])) / n
+    span = int(math.ceil(STRAIGHT_M / step))
+    best = None
+    for i in range(n):
+        seg = pts[(i + np.arange(span + 1)) % n]
+        chord = seg[-1] - seg[0]
+        length = float(np.linalg.norm(chord))
+        if length < STRAIGHT_M * 0.97:
+            continue
+        dev = np.abs((seg - seg[0]) @ np.array([-chord[1], chord[0]]) / length).max()
+        if dev > STRAIGHT_DEV_M:
+            continue
+        at = (i + int(round(span * 0.65))) % n   # the grid reaches about 30 m back from the line
+        away = min(at, n - at)
+        if best is None or away < best[0]:
+            best = (away, at)
+    return None if best is None else np.roll(pts, -best[1], axis=0)
+
+
+def plan_events(name, net, junctions):
+    """The plan's new events as routes. One that breaks a rule of MAP-06 is left out and reported."""
+    out = []
+    for ev in PLAN[name]["new_events"]:
+        pts_in = np.array(ev["points_px"], float) * MPP
+        closed = ev["closed"]
+        seq, from_m, to_m = match_event(net, pts_in, closed)
+        why = None
+        if seq is None:
+            why = from_m
+        elif len({k for k, _ in seq}) != len(seq):
+            why = "uses a road twice"
+        else:
+            for margin in (0.3, 1.0, 2.0):   # two junctions close together can need rounder turns
+                why = None
+                edges = seq
+                if closed:
+                    pts, turns, reach = build_route(net, seq, True, start_ref=pts_in[0], margin=margin)
+                    pts = straight_start(pts)
+                    if pts is None:
+                        why = "no straight of %d m for the start line" % STRAIGHT_M
+                        continue
+                else:
+                    built = sprint_route(net, seq, from_m, to_m, pts_in[0], margin)
+                    if built is None:
+                        why = "no start or finish %d m from a junction" % END_CLEAR_M
+                        break
+                    pts, edges, turns, reach, _len = built
+                total, radius = route_stats(pts, closed)
+                if radius >= CORNER_FLOOR - 0.05:
+                    break
+                why = "turns at %.1f m radius" % radius
+            seq = edges if why is None else seq
+        if why is not None:
+            print("  event %-18s LEFT OUT: %s" % (ev["id"], why))
+            continue
+        junctions.add(turns, reach)
+        r = dict(id=ev["id"], name=ev["name"], mode=ev["mode"], closed=closed, points=pts,
+                 tiers=["F", "C"] if name == "dirt_rally" else ["F", "S"],
+                 edges=[[k, 1 if net.edges[k]["a"] == frm else -1] for k, frm in seq])
+        if closed:
+            r["laps"] = 2 if total > 1600.0 else 3
+        out.append(r)
     return out
 
 
@@ -1244,7 +1363,13 @@ if __name__ == "__main__":
     maps = make_maps()
     for mid in ["mountain_pass", "city", "suburban", "closed_circuit", "coastal", "dirt_rally"]:
         print(mid)
-        write_map(mid, maps[mid])
+        m = maps[mid]
+        MPP = m["mpp"]
+        m["routes"] = m["routes"] + plan_events(mid, m["net"], m["junctions"])
+        for r in m["routes"]:
+            if r["mode"] not in m["modes"]:
+                m["modes"] = m["modes"] + [r["mode"]]
+        write_map(mid, m)
     with open(os.path.join(OUT, "README.txt"), "w") as f:
         f.write(README)
     print("done")

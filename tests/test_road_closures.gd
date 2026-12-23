@@ -29,6 +29,9 @@ func test_every_side_road_is_closed_and_no_barrier_stands_on_the_route() -> void
 		for o in c.origins:
 			closed[o] = true
 		for o in c.open_sides:   # only a short dead end, or a road that never leaves the event road's width, has none
+			if route_edges.has(o.y):   # the road past a sprint end that stops mid-way
+				closed[o] = true
+				continue
 			var m := MapPack.mpp(rr.def)
 			var line: Array = rr.def.roads_px[o.y]
 			var length := 0.0
@@ -40,7 +43,14 @@ func test_every_side_road_is_closed_and_no_barrier_stands_on_the_route() -> void
 					length += q.distance_to(Vector2(line[i - 1][0], line[i - 1][1]) * m)
 			assert_true(widest <= c.half_width + 1.0 or length < RoadClosures.BARRIER_M, "%s: side road %d is part of the event road" % [id, o.y])
 			closed[o] = true
-		for node in RoadClosures.route_nodes(rr.def, rr.rdef):
+		var nodes := RoadClosures.route_nodes(rr.def, rr.rdef)
+		for k in nodes.size():
+			var node := nodes[k]
+			var at := Vector2(rr.def.graph.nodes[node][0], rr.def.graph.nodes[node][1]) * MapPack.mpp(rr.def)
+			var sprint_end := not t.main.closed and (k == 0 or k == nodes.size() - 1)
+			if sprint_end and at.distance_to(t.main.points[0 if k == 0 else t.main.count - 1]) > RoadClosures.END_AT_NODE_M:
+				assert_true((c.origins + c.open_sides).any(func(o: Vector2i) -> bool: return o.x == node), "%s: the road at the end by node %d is closed" % [id, node])
+				continue
 			for e in rr.def.graph.edges.size():
 				var ends: Array = rr.def.graph.edges[e]
 				if route_edges.has(e) or (int(ends[0]) != node and int(ends[1]) != node):

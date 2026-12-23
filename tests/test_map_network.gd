@@ -185,3 +185,41 @@ func test_coastal_houses_stand_at_least_8_m_from_any_road() -> void:
 		var box := Rect2(float(b[0]) * m, float(b[1]) * m, float(b[2]) * m, float(b[3]) * m)
 		for q in [box.position, box.end, Vector2(box.end.x, box.position.y), Vector2(box.position.x, box.end.y)]:
 			assert_gte(t.road_index.distance(q, 30.0), t.road_width * 0.5 + 8.0, "house at %s" % str(box.position))
+
+
+func test_new_events_follow_the_event_rules() -> void:
+	var existing := ["summit_run", "ridge_loop", "downtown_loop", "riverside_loop", "bridge_run", "hilltop_loop", "cul_de_sac_sprint", "pond_run", "closed_circuit_lap", "grand_circuit", "coastal_run", "dirt_rally_loop"]
+	var added := 0
+	for rr in MapPack.all_routes():
+		if existing.has(rr.route):
+			continue
+		added += 1
+		var id: String = rr.map + ":" + rr.route
+		var m := MapPack.mpp(rr.def)
+		var used := {}
+		for step: Array in rr.rdef.edges:
+			assert_false(used.has(int(step[0])), "%s: road %d used twice" % [id, step[0]])
+			used[int(step[0])] = true
+		assert_gte(float(rr.rdef.min_radius_m), 12.95, id + ": tightest turn")
+		var degree := {}
+		for e: Array in rr.def.graph.edges:
+			for n in e:
+				degree[int(n)] = int(degree.get(int(n), 0)) + 1
+		var pts: Array = rr.rdef.points_px
+		var at := func(i: int) -> Vector2: return Vector2(pts[posmod(i, pts.size())][0], pts[posmod(i, pts.size())][1]) * m
+		if rr.rdef.closed:
+			assert_eq(int(rr.rdef.laps), 2 if float(rr.rdef.length_m) > 1600.0 else 3, id + ": laps")
+			# the line stands on a straight: 36 m behind it to 20 m ahead stay within 2 m of one chord
+			var a: Vector2 = at.call(-9)
+			var b: Vector2 = at.call(5)
+			for i in range(-9, 6):
+				var p: Vector2 = at.call(i)
+				assert_lt(p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)), 2.0, id + ": start line on a straight")
+		else:
+			for n: int in degree:
+				if degree[n] >= 3:
+					var node := Vector2(rr.def.graph.nodes[n][0], rr.def.graph.nodes[n][1]) * m
+					assert_gte(at.call(0).distance_to(node), 30.0, id + ": start clear of junctions")
+					assert_gte(at.call(pts.size() - 1).distance_to(node), 30.0, id + ": finish clear of junctions")
+		assert_eq(rr.rdef.tiers, ["F", "C"] if rr.map == "dirt_rally" else ["F", "S"], id + ": tiers")
+	assert_eq(added, 16, "every planned event is in")
