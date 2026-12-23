@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DRIFTLINE Visual Overhaul Plan</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  :root {
+    --ink: #14202e; --muted: #5b6b7d; --line: #d5dde6; --paper: #ffffff; --tint: #f3f6fa;
+    --accent: #ff7a1a; --accent-ink: #b84a00; --accent2: #1fa7d6; --accent2-ink: #0b6f93; --good: #2e9e5b; --bad: #d8453a;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 10.2pt/1.45 "Segoe UI", Arial, sans-serif; color: var(--ink); background: var(--paper); }
+  h1 { font-size: 24pt; line-height: 1.15; margin: 0 0 6pt; }
+  h2 { font-size: 16pt; margin: 0 0 6pt; padding-bottom: 4pt; border-bottom: 2.5pt solid var(--accent); }
+  h3 { font-size: 11.5pt; margin: 12pt 0 3pt; color: var(--ink); }
+  p { margin: 0 0 6pt; }
+  ul { margin: 0 0 6pt; padding-left: 15pt; }
+  li { margin: 0 0 2.5pt; }
+  code { font: 9pt Consolas, "Courier New", monospace; background: var(--tint); padding: 0 3pt; border-radius: 2pt; }
+  .page { page-break-after: always; break-after: page; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  .kicker { font-size: 9pt; letter-spacing: 1.6pt; text-transform: uppercase; color: var(--accent-ink); font-weight: 700; margin-bottom: 4pt; }
+  .lede { font-size: 12pt; color: var(--muted); margin-bottom: 10pt; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; }
+  .cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 9pt; }
+  .card { border: 1pt solid var(--line); border-radius: 6pt; padding: 8pt 10pt; background: var(--tint); break-inside: avoid; }
+  .card h3 { margin-top: 0; }
+  .note { border-left: 3pt solid var(--accent2); background: #eaf6fb; padding: 6pt 9pt; margin: 8pt 0; break-inside: avoid; }
+  .warn { border-left: 3pt solid var(--accent); background: #fff3e8; padding: 6pt 9pt; margin: 8pt 0; break-inside: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9.2pt; break-inside: avoid; }
+  th { text-align: left; background: var(--ink); color: #fff; padding: 4pt 6pt; font-weight: 600; }
+  td { padding: 4pt 6pt; border-bottom: 1pt solid var(--line); vertical-align: top; }
+  tr:nth-child(even) td { background: var(--tint); }
+  .pill { display: inline-block; padding: 0 6pt; border-radius: 8pt; font-size: 8.2pt; font-weight: 700; color: #fff; background: var(--muted); }
+  .pill.new { background: var(--accent-ink); } .pill.chg { background: var(--accent2-ink); } .pill.rm { background: #b53228; }
+  .pill { background: #475669; }
+  .sw { display: inline-block; width: 22pt; height: 14pt; border-radius: 3pt; border: 1pt solid rgba(0,0,0,.25); vertical-align: middle; margin-right: 3pt; }
+  .swrow { margin: 3pt 0; white-space: nowrap; }
+  .swrow span.t { font-size: 8.4pt; color: var(--muted); }
+  .small { font-size: 8.8pt; color: var(--muted); }
+  .cover { display: flex; flex-direction: column; justify-content: space-between; min-height: 255mm; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; margin: 12pt 0; }
+  .stat { border: 1pt solid var(--line); border-radius: 6pt; padding: 8pt; text-align: center; }
+  .stat b { display: block; font-size: 20pt; color: var(--accent-ink); }
+  svg { display: block; max-width: 100%; height: auto; }
+  .fig { text-align: center; }
+  .fig .cap { font-size: 8.6pt; color: var(--muted); margin-top: 3pt; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1 COVER ============ -->
+<section class="page cover">
+  <div>
+    <div class="kicker">DRIFTLINE &middot; Visual overhaul plan &middot; v1.1 &middot; December 2026</div>
+    <h1>Visual overhaul plan</h1>
+    <p class="lede">The goal is a look and feel like a polished drift racer. This plan covers the look of the game: environments for all six maps, a redesigned HUD and menus, and the effects that make a drift feel good. It also records the rule changes made on 21 Dec 2026 that the visuals have to support.</p>
+    <svg viewBox="0 0 520 190" role="img" aria-label="Pillars">
+      <rect width="520" height="190" rx="10" fill="#14202e"/>
+      <g font-family="Segoe UI, Arial" fill="#fff">
+        <text x="24" y="38" font-size="13" fill="#ff7a1a" font-weight="700" letter-spacing="2">THREE PILLARS</text>
+        <g transform="translate(24,54)">
+          <rect width="150" height="112" rx="8" fill="#1f3246"/><text x="14" y="30" font-size="17" font-weight="700">Readable</text>
+          <text x="14" y="52" font-size="10.5" fill="#b8c6d6">Road, car and corner</text><text x="14" y="67" font-size="10.5" fill="#b8c6d6">stand out from the</text><text x="14" y="82" font-size="10.5" fill="#b8c6d6">ground at a glance.</text>
+        </g>
+        <g transform="translate(184,54)">
+          <rect width="150" height="112" rx="8" fill="#1f3246"/><text x="14" y="30" font-size="17" font-weight="700">Juicy</text>
+          <text x="14" y="52" font-size="10.5" fill="#b8c6d6">Smoke, sparks, shake,</text><text x="14" y="67" font-size="10.5" fill="#b8c6d6">sound and popups pay</text><text x="14" y="82" font-size="10.5" fill="#b8c6d6">off every slide.</text>
+        </g>
+        <g transform="translate(344,54)">
+          <rect width="150" height="112" rx="8" fill="#1f3246"/><text x="14" y="30" font-size="17" font-weight="700">Alive</text>
+          <text x="14" y="52" font-size="10.5" fill="#b8c6d6">Props, water, dust and</text><text x="14" y="67" font-size="10.5" fill="#b8c6d6">rival cars give each</text><text x="14" y="82" font-size="10.5" fill="#b8c6d6">map its own mood.</text>
+        </g>
+      </g>
+    </svg>
+    <div class="stats">
+      <div class="stat"><b>6</b>maps dressed</div>
+      <div class="stat"><b>8</b>UI specs</div>
+      <div class="stat"><b>8</b>ENV specs</div>
+      <div class="stat"><b>~20 wk</b>one developer</div>
+    </div>
+  </div>
+  <div class="small">
+    Original art direction in the same genre as Tapcheer's Hot Slide (low-poly, high tilted camera, chunky HUD). No assets, names, logos, UI art or tracks are copied. Source: <code>docs/plan_src/plan.html</code>. Re-render with headless Edge (see the last page).
+  </div>
+</section>
+
+<!-- ============ 2 RULE CHANGES ============ -->
+<section class="page">
+  <div class="kicker">Section 1</div>
+  <h2>Rule changes this plan builds on</h2>
+  <p>Five gameplay changes were made in code on 21 Dec 2026. They are already built and tested; the visual work below has to show them clearly.</p>
+  <table>
+    <tr><th style="width:22%">Change</th><th>What the game does now</th><th style="width:30%">What the visuals must show</th></tr>
+    <tr><td><span class="pill rm">REMOVED</span> Wall Kiss</td><td>No reward for scraping a wall. Every wall contact is a penalty: a graze slides along the wall and costs 15% speed (once per 0.6 s); a harder hit costs 30% and bounces. Both cut the throttle for 0.4 s and break the drift combo.</td><td>Orange spark burst, short camera shake, red "SLOWED" tag next to the speed readout. No "WALL KISS +500" popup.</td></tr>
+    <tr><td><span class="pill new">NEW</span> Car collisions</td><td>The player and every AI car collide (two circles per car). Equal-mass bounce, both cars lose 12% speed, 0.35 s cooldown. Combo breaks.</td><td>White spark and a "BUMP" tick, a small shake, paint-scrape decal optional. Rival name tag flashes.</td></tr>
+    <tr><td><span class="pill chg">CHANGED</span> Boost needs a Turbo</td><td>No Turbo part, no boost: the meter never fills and a tap does nothing. The tutorial lends a Turbo for its boost lesson; Pursuit suspects carry one.</td><td>Boost gauge, flame and speed lines only appear on cars with a Turbo. Garage shows a "No Turbo" slot warning.</td></tr>
+    <tr><td><span class="pill chg">CHANGED</span> Sharper corners</td><td>Road chains are sharpened after smoothing, down to a 13 m radius (was 20 m). Lap and sprint lengths still fit their time windows.</td><td>Red/white curbs and chevron boards on every corner under 25 m, so the player reads the bend early.</td></tr>
+    <tr><td><span class="pill chg">CHANGED</span> Balanced stats</td><td>All 69 cars and 6 special vehicles are pulled toward the starter car. S-tier top speed is now about 1.9x the starter (it was 2.7x).</td><td>Garage stat bars keep a fixed 0-100 scale, so tier differences look smaller and tier badges matter more.</td></tr>
+  </table>
+  <div class="warn"><b>Open point.</b> Sharper roads do not by themselves force a drift. The auto-brake still slows the car to a speed it can hold with plain steering. To make the drift mandatory, raise <code>drift_allowance</code> in <code>data/physics.json</code> (cars enter corners faster) and lower <code>grip_high</code> a little. Both are tuning numbers, not code. They need a tester pass, so they are listed as task ENV-00 in the roadmap.</div>
+  <h3>Tuning files touched</h3>
+  <ul>
+    <li><code>data/walls.json</code>: <code>graze</code> and <code>collision</code> blocks replace <code>kiss</code>.</li>
+    <li><code>scripts/logic/car_collision.gd</code> (new), <code>scripts/logic/boost_meter.gd</code> (<code>equipped()</code>), <code>scripts/logic/walls.gd</code>.</li>
+    <li><code>tools/gen_map_pack.py</code> (<code>SHARPEN</code>, <code>CORNER_FLOOR</code>) and <code>tools/balance_stats.py</code> (new).</li>
+  </ul>
+</section>
+
+<!-- ============ 3 AUDIT ============ -->
+<section class="page">
+  <div class="kicker">Section 2</div>
+  <h2>Current-state audit</h2>
+  <p>The game plays, but it looks unfinished. Each gap below is tied to the file that causes it.</p>
+  <table>
+    <tr><th style="width:26%">Gap</th><th style="width:30%">File</th><th>Detail</th></tr>
+    <tr><td>Flat green terrain, no props</td><td><code>scripts/maps/map_builder.gd</code></td><td>Vertex-colour terrain with prism trees and box buildings only. No rocks, fences, lamps or signs.</td></tr>
+    <tr><td>Bare grey road</td><td><code>scripts/track.gd</code></td><td>Road strips with flat colour. No edge lines, dashes, curbs or guardrail meshes (guardrail <i>collision</i> exists, the visuals do not).</td></tr>
+    <tr><td>No sky, fog or post-processing</td><td><code>scripts/race/race_director.gd</code> <code>_setup_world()</code></td><td>Background is one flat colour, ambient light is flat, one sun. No sky gradient, depth fog, tonemap or glow.</td></tr>
+    <tr><td>Fallback font</td><td><code>scripts/ui/ui_theme.gd</code></td><td>The engine default font is used everywhere. No type scale, no outline or shadow.</td></tr>
+    <tr><td>Hard-to-read popups</td><td><code>scripts/ui/race_hud.gd</code></td><td>Plain label banners. One size for every message. The old "WALL KISS" popup is gone, but the same banner style is used for everything else.</td></tr>
+    <tr><td>Debug text on screen</td><td><code>scripts/debug_overlay.gd</code></td><td>Already hidden by default (<code>dev=1</code> or the dev pref). Keep it that way and make sure no screenshot gate depends on it.</td></tr>
+    <tr><td>Hard-coded boost bar</td><td><code>scripts/ui/race_hud.gd</code></td><td>Now hidden when the car has no Turbo. The new gauge design must keep that rule.</td></tr>
+    <tr><td>Results screen is a placeholder</td><td><code>scripts/ui/*.gd</code></td><td>Text list only. No stars, count-up or reward cards.</td></tr>
+  </table>
+  <h3>Existing strengths to keep</h3>
+  <ul>
+    <li>Pooled, capped particle emitters with quality presets (<code>data/settings.json</code>).</li>
+    <li><code>screen_anim.gd</code> screen transitions, <code>safe_area.gd</code>, <code>tap_px()</code> 48 dp targets, reduced-motion flags.</li>
+    <li>Chunked MultiMesh trees and buildings in <code>map_builder.gd</code>: reuse for every new prop.</li>
+    <li>Camera tunables in <code>data/physics.json</code> (<code>camera</code> block).</li>
+  </ul>
+</section>
+
+<!-- ============ 4 ART DIRECTION ============ -->
+<section class="page">
+  <div class="kicker">Section 3</div>
+  <h2>Art direction</h2>
+  <p>Bright stylised low-poly. Soft flat shading, saturated warm sunlight, cool shadows. Every map has its own colour script so a screenshot says which map it is before any text does.</p>
+  <div class="cols">
+    <div>
+      <h3>Rules</h3>
+      <ul>
+        <li><b>Silhouettes first.</b> Cars, props and signs read as one clear shape from 50 m up.</li>
+        <li><b>Road contrast.</b> Road against terrain at least 3:1 luminance, so the racing line is never lost on a phone in sunlight.</li>
+        <li><b>Three value bands.</b> Sky and far hills light, ground mid, road and cars darkest or most saturated.</li>
+        <li><b>One accent per map</b> (a landmark colour) used on curbs, signs and the minimap pin.</li>
+        <li><b>Corners are the stars.</b> Anything that helps read a tight bend (curbs, chevrons, lamps on the outside) gets the highest contrast.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Shared palette</h3>
+      <div class="swrow"><span class="sw" style="background:#14202e"></span><span class="t">Ink / UI base #14202E</span></div>
+      <div class="swrow"><span class="sw" style="background:#ff7a1a"></span><span class="t">Drift orange #FF7A1A (score, sparks)</span></div>
+      <div class="swrow"><span class="sw" style="background:#1fa7d6"></span><span class="t">Turbo cyan #1FA7D6 (boost, speed lines)</span></div>
+      <div class="swrow"><span class="sw" style="background:#ffd23f"></span><span class="t">Gold #FFD23F (rewards, active boost)</span></div>
+      <div class="swrow"><span class="sw" style="background:#d8453a"></span><span class="t">Warn red #D8453A (slowed, bump, wrong way)</span></div>
+      <div class="swrow"><span class="sw" style="background:#2e9e5b"></span><span class="t">Go green #2E9E5B (checkpoints, OK)</span></div>
+    </div>
+  </div>
+  <h3>Camera</h3>
+  <p>Keep the high tilted camera (<code>scripts/camera_rig.gd</code>; FOV 42, 36 m back, 48 m up). Add: a slight roll into corners (max 3&deg;), a 0.1 s zoom-out on boost, and a hit-stop of 40 ms on a wall hit or car bump. All three obey reduced motion.</p>
+  <h3>Lighting budget</h3>
+  <table>
+    <tr><th>Item</th><th>Medium (default)</th><th>High</th></tr>
+    <tr><td>Sun shadow</td><td>Blob shadows under cars only</td><td>Real cascade shadow, 1 light</td></tr>
+    <tr><td>Fog</td><td>Linear depth fog, tinted by map</td><td>Same plus height fog in valleys</td></tr>
+    <tr><td>Post</td><td>Filmic tonemap, light glow</td><td>Plus colour grade LUT per map</td></tr>
+    <tr><td>Draw calls / triangles</td><td colspan="2">Under 150 calls and under 400k triangles on every map. 60 fps on the reference phone.</td></tr>
+  </table>
+</section>
+
+<!-- ============ 5 RENDERING ============ -->
+<section class="page">
+  <div class="kicker">Section 4</div>
+  <h2>Rendering and lighting pipeline</h2>
+  <p>Today <code>_setup_world()</code> sets a colour background, flat ambient light and one sun. Replace it with a data-driven preset per map.</p>
+  <h3>New file: <code>data/environments.json</code></h3>
+  <table>
+    <tr><th style="width:24%">Field</th><th>Use</th></tr>
+    <tr><td><code>sky</code></td><td>Top, horizon and ground colours of a ProceduralSky (day, dusk, night variants).</td></tr>
+    <tr><td><code>fog</code></td><td>Colour, start and end distance, optional height fog.</td></tr>
+    <tr><td><code>sun</code></td><td>Rotation, colour, energy. Night variant uses a dim moon and street lamps.</td></tr>
+    <tr><td><code>ambient</code></td><td>Taken from the sky, with an energy value.</td></tr>
+    <tr><td><code>tonemap</code></td><td>Filmic or ACES, exposure, white point.</td></tr>
+    <tr><td><code>glow</code></td><td>Threshold and strength; headlights, brake lights and boost flame pass it.</td></tr>
+    <tr><td><code>water</code></td><td>Shallow and deep colour, wave scroll speed (Coastal, City river, Suburban pond).</td></tr>
+  </table>
+  <h3>Rules</h3>
+  <ul>
+    <li>Presets load in <code>_setup_world()</code> by <code>map_id</code> and time of day (the tier variants already pick night for top-tier events).</li>
+    <li>Vertex-baked ambient occlusion on props: free at run time, no extra light.</li>
+    <li>Cars get a rim light and glossy paint. Headlights and tail lights glow at night; brake lights stay bright while the auto-brake is on.</li>
+    <li>Quality presets (<code>data/settings.json</code>) switch shadows, fog quality and glow. Low turns glow and fog tint off.</li>
+  </ul>
+  <div class="note"><b>Performance gate.</b> The soak harness already prints <code>PERF:</code> draw calls and primitives for a bot run. Add the 150-call and 400k-triangle limits as asserts, per map.</div>
+</section>
+
+<!-- ============ 6 ROAD ============ -->
+<section class="page">
+  <div class="kicker">Section 5</div>
+  <h2>Road and track dressing</h2>
+  <p>The roads now have sharp corners (13 m minimum radius). The dressing makes those corners readable and rewarding.</p>
+  <div class="fig">
+    <svg viewBox="0 0 520 210" role="img" aria-label="Corner dressing diagram">
+      <rect width="520" height="210" rx="8" fill="#8fc27a"/>
+      <path d="M300 170 Q380 170 380 110" fill="none" stroke="#fff" stroke-width="56"/>
+      <path d="M300 170 Q380 170 380 110" fill="none" stroke="#d8453a" stroke-width="56" stroke-dasharray="12 12"/>
+      <path d="M-10 170 L300 170 Q380 170 380 110 L380 -10" fill="none" stroke="#fff" stroke-width="50"/>
+      <path d="M-10 170 L300 170 Q380 170 380 110 L380 -10" fill="none" stroke="#3a3f47" stroke-width="45"/>
+      <path d="M-10 170 L300 170 Q380 170 380 110 L380 -10" fill="none" stroke="#f2f2f2" stroke-width="2" stroke-dasharray="12 10"/>
+      <!-- chevrons -->
+      <g fill="#ffd23f" stroke="#14202e" stroke-width="1.5">
+        <rect x="430" y="60" width="26" height="20" rx="3"/><rect x="430" y="95" width="26" height="20" rx="3"/><rect x="430" y="130" width="26" height="20" rx="3"/>
+      </g>
+      <g stroke="#14202e" stroke-width="2.5" fill="none"><path d="M437 64 L447 70 L437 76"/><path d="M437 99 L447 105 L437 111"/><path d="M437 134 L447 140 L437 146"/></g>
+      <text x="14" y="26" font-family="Segoe UI, Arial" font-size="12" font-weight="700" fill="#14202e">Corner under 25 m radius</text>
+      <text x="14" y="44" font-family="Segoe UI, Arial" font-size="10.5" fill="#14202e">curbs on the bend, chevron boards beside it</text>
+    </svg>
+    <div class="cap">Planned dressing for a sharp bend (illustrative, not a render).</div>
+  </div>
+  <div class="cols">
+    <div>
+      <h3>Surface</h3>
+      <ul>
+        <li>Asphalt shader with low-frequency noise, edge lines, a dashed centre line, faint tyre-wear lanes.</li>
+        <li>Run-off strips (grass, sand or gravel by map). Dirt Rally gets a gravel road with a darker driven line.</li>
+        <li>Skid-mark decals already exist (<code>skid_max</code> cap); add persistence for the whole lap on High.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Furniture</h3>
+      <ul>
+        <li>Red/white curbs along every corner under 25 m radius (outside edge first), found from the route curvature (<code>kappas</code> in <code>PathSamples</code>).</li>
+        <li>Chevron boards 30 m before each such corner. They replace the "drift zone" idea: the board says where to slide.</li>
+        <li>Guardrail meshes exactly where the wall collision already is (<code>road_edge_walls</code> in <code>data/walls.json</code>); tyre walls on the circuit.</li>
+        <li>Checkpoint gates, start/finish gantry, cones.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note">Because wall contact now slows the car, guardrails and cliffs must look solid and unfriendly. Use hard, dark rails and rock faces; keep soft grass for harmless run-off.</div>
+</section>
+
+<!-- ============ 7 ENV BIBLE 1 ============ -->
+<section class="page">
+  <div class="kicker">Section 6</div>
+  <h2>Environment bible (1 of 2)</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>City (river crossing)</h3>
+      <div class="swrow"><span class="sw" style="background:#2b3347"></span><span class="sw" style="background:#5e6b86"></span><span class="sw" style="background:#e8b04a"></span><span class="sw" style="background:#2fb8c9"></span><span class="t">dusk teal, steel, lamp amber</span></div>
+      <ul>
+        <li><b>Ground:</b> dark asphalt, pale pavement, canal water.</li>
+        <li><b>Props:</b> towers with lit windows, billboards (sponsor-free), street lamps, crosswalks, parked cars, bridge rails.</li>
+        <li><b>Landmark:</b> the river bridge with a lit arch.</li>
+        <li><b>Life:</b> moving water, steam vents, lit windows flicker.</li>
+        <li><b>Density:</b> buildings on every block; open sight line along the road.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Suburban</h3>
+      <div class="swrow"><span class="sw" style="background:#8fd16a"></span><span class="sw" style="background:#f2e3b8"></span><span class="sw" style="background:#e46a5a"></span><span class="sw" style="background:#5aa9e6"></span><span class="t">lawn, cream, roof red, pool blue</span></div>
+      <ul>
+        <li><b>Ground:</b> lawns with stripe pattern, light driveways.</li>
+        <li><b>Props:</b> houses with yards, fences, mailboxes, round trees, pools, a pond with ducks.</li>
+        <li><b>Landmark:</b> the hilltop water tower.</li>
+        <li><b>Life:</b> sprinklers, a dog on a lawn, garden lights at dusk.</li>
+        <li><b>Density:</b> low; houses set back so the corners stay visible.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Coastal</h3>
+      <div class="swrow"><span class="sw" style="background:#f4d9a0"></span><span class="sw" style="background:#2fb8c9"></span><span class="sw" style="background:#fff"></span><span class="sw" style="background:#3da16b"></span><span class="t">sand, sea, foam, palm</span></div>
+      <ul>
+        <li><b>Ground:</b> sand, wet-sand band, cliff rock inland.</li>
+        <li><b>Props:</b> palms, piers, beach huts, a lighthouse, surf boards, rock stacks.</li>
+        <li><b>Landmark:</b> the lighthouse on the headland.</li>
+        <li><b>Life:</b> animated water with a foam line, gulls, sun glints.</li>
+        <li><b>Walls:</b> guardrails on the sea side (collision already exists).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Mountain Pass</h3>
+      <div class="swrow"><span class="sw" style="background:#8a9bb0"></span><span class="sw" style="background:#2f6b4a"></span><span class="sw" style="background:#f4f7fb"></span><span class="sw" style="background:#c98a4a"></span><span class="t">rock, pine, snow, ochre</span></div>
+      <ul>
+        <li><b>Ground:</b> grey rock, thin grass, snow above the ridge.</li>
+        <li><b>Props:</b> pines, boulders, hairpin barriers, a tunnel mouth, a stone chapel.</li>
+        <li><b>Landmark:</b> the summit lookout.</li>
+        <li><b>Life:</b> valley fog, drifting cloud shadows, falling-rock warning signs.</li>
+        <li><b>Walls:</b> cliff faces and guardrails; make them look hard.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8 ENV BIBLE 2 ============ -->
+<section class="page">
+  <div class="kicker">Section 6</div>
+  <h2>Environment bible (2 of 2)</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>Dirt Rally</h3>
+      <div class="swrow"><span class="sw" style="background:#c98a4a"></span><span class="sw" style="background:#e8c98a"></span><span class="sw" style="background:#6b8f3a"></span><span class="sw" style="background:#a64a2f"></span><span class="t">clay, straw, scrub, barn red</span></div>
+      <ul>
+        <li><b>Ground:</b> clay road with a darker driven line, scrub, hay fields.</li>
+        <li><b>Props:</b> hay bales, barns, wooden fences, tyre stacks, a windmill.</li>
+        <li><b>Landmark:</b> the red barn at the start line.</li>
+        <li><b>Life:</b> dust trail behind every car (the dust and gravel emitters already exist), crows, heat haze.</li>
+        <li><b>Note:</b> mu 0.75 here. Keep chevrons large; the surface is slippery.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Closed Circuit</h3>
+      <div class="swrow"><span class="sw" style="background:#3a3f47"></span><span class="sw" style="background:#d8453a"></span><span class="sw" style="background:#fff"></span><span class="sw" style="background:#5fb04a"></span><span class="t">tarmac, curb red, white, striped grass</span></div>
+      <ul>
+        <li><b>Ground:</b> mown grass stripes, tarmac run-off, gravel traps.</li>
+        <li><b>Props:</b> grandstands, pit lane, gantries, sponsor-free banners, tyre walls, marshal posts.</li>
+        <li><b>Landmark:</b> the start/finish gantry and the neck link between the two lobes.</li>
+        <li><b>Life:</b> crowd blobs that cheer on drift combos, flag waving at the finish.</li>
+        <li><b>Corners:</b> the sharpest on the pack (about 13 m); full curb and chevron set.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Prop budget per map</h3>
+  <table>
+    <tr><th>Map</th><th>Unique props</th><th>Instances (MultiMesh)</th><th>Triangles</th></tr>
+    <tr><td>City</td><td>16</td><td>about 900</td><td>under 90k</td></tr>
+    <tr><td>Suburban</td><td>14</td><td>about 700</td><td>under 70k</td></tr>
+    <tr><td>Coastal</td><td>10</td><td>about 600</td><td>under 60k</td></tr>
+    <tr><td>Mountain Pass</td><td>9</td><td>about 1200</td><td>under 80k</td></tr>
+    <tr><td>Dirt Rally</td><td>9</td><td>about 500</td><td>under 50k</td></tr>
+    <tr><td>Closed Circuit</td><td>12</td><td>about 400</td><td>under 60k</td></tr>
+  </table>
+  <p class="small">Triangle numbers are budgets, not measurements. The map builder reports the real counts in <code>build_stats</code>; check them against this table after each map is dressed.</p>
+</section>
+
+<!-- ============ 9 PROPS ============ -->
+<section class="page">
+  <div class="kicker">Section 7</div>
+  <h2>Props pipeline</h2>
+  <ul>
+    <li><b>Procedural kit generator:</b> new <code>tools/gen_props.gd</code>, same pattern as <code>gen_kits.gd</code> and <code>gen_car_models.gd</code>. It writes small low-poly meshes with baked vertex colour and AO.</li>
+    <li><b>Optional packs:</b> CC0 sets (Kenney, Quaternius) are allowed for filler props if the licence is noted in <code>assets/LICENSES.md</code>. Nothing from another game.</li>
+    <li><b>Placement:</b> extend <code>tools/gen_map_pack.py</code> and the map JSON with a <code>props_px</code> layer, the same way <code>buildings_px</code> and <code>trees</code> work today. Placement rules keep props at least 6 m off the road edge and never on a corner's inside line.</li>
+    <li><b>Rendering:</b> chunked MultiMesh through <code>map_builder.gd</code> with distance culling and two LODs (full, simple box). Props beyond 250 m are hidden.</li>
+    <li><b>Corner furniture</b> (curbs, chevrons, tyre walls) is generated from route curvature at track load, not hand placed, so new routes get it for free.</li>
+  </ul>
+  <div class="cols">
+    <div class="card">
+      <h3>Prop checklist per kit</h3>
+      <ul>
+        <li>Under 300 triangles each, one material.</li>
+        <li>Pivot on the ground, facing +Z.</li>
+        <li>Collision only if it is a wall (buildings already stamp a footprint).</li>
+        <li>Shadow blob, not a real shadow, on Medium.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Tests</h3>
+      <ul>
+        <li>GUT: every prop kit builds and stays inside its triangle cap.</li>
+        <li>GUT: placement never puts a prop within 6 m of a road sample.</li>
+        <li>Soak: wall hit counts on every route stay at zero for the AI (props are not walls).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10 VFX ============ -->
+<section class="page">
+  <div class="kicker">Section 8</div>
+  <h2>Cars and VFX juice</h2>
+  <table>
+    <tr><th style="width:22%">Event</th><th style="width:38%">Effect</th><th>Notes</th></tr>
+    <tr><td>Drift</td><td>Tyre smoke puffs, skid marks, squeal, small haptic tick.</td><td>Exists. Add colour puffs on the S-tier Wizard turbo (exists for the cyan to violet smoke).</td></tr>
+    <tr><td>Boost (Turbo cars only)</td><td>Flame from the exhaust, speed lines, 0.1 s zoom-out, cyan glow.</td><td>The flame and speed lines already require an active boost, which now requires a Turbo.</td></tr>
+    <tr><td>Wall hit / graze</td><td>Orange sparks, 0.3 s shake, hit-stop 40 ms, "SLOWED" tag.</td><td>Replaces the kiss reaction. Graze uses a smaller shake than a head-on hit.</td></tr>
+    <tr><td>Car bump</td><td>White sparks, 0.25 s shake, "BUMP" tick, paint flash on both cars.</td><td>New. Rival cars also spark so the player can see AI-versus-AI contact.</td></tr>
+    <tr><td>Dirt</td><td>Dust and gravel emitters.</td><td>Exists (capped by quality).</td></tr>
+    <tr><td>Big combo (x4+)</td><td>Slow-motion for 0.3 s, camera punch, crowd cheer on the circuit.</td><td>Respects reduced motion.</td></tr>
+  </table>
+  <h3>Car shading</h3>
+  <ul>
+    <li>Rim light on the sun side, glossy paint highlight, darker tyres, light-up tail lamps while auto-braking (already on <code>_tail_mat</code>).</li>
+    <li>Headlight cones at night; police light bar already flashes.</li>
+    <li>Damage-free: contact does not dent cars. Sparks and a paint flash are enough and keep the models cheap.</li>
+  </ul>
+  <div class="note"><b>Reduced motion.</b> Shake, hit-stop, zoom, slow-motion, flash and speed lines all switch off with the existing reduced-motion preference (<code>ui_theme.gd</code> flags). Sparks and tags stay, because they carry information.</div>
+</section>
+
+<!-- ============ 11 UI SYSTEM + HUD ============ -->
+<section class="page">
+  <div class="kicker">Section 9</div>
+  <h2>UI/UX redesign: system and HUD</h2>
+  <div class="cols">
+    <div>
+      <h3>Design system</h3>
+      <ul>
+        <li><b>Font:</b> bundle one OFL display face (Lilita One for headings, Rubik for body). Text style: 2 px dark outline plus a soft drop shadow.</li>
+        <li><b>Type scale:</b> 12 / 16 / 22 / 32 / 48 / 96 px at 1080 wide.</li>
+        <li><b>Spacing:</b> 8 px grid. Corner radius 14 px. Chunky rounded buttons with a press animation.</li>
+        <li><b>Icons:</b> one consistent set (play, garage, shop, quests, settings, pause, turbo, lock).</li>
+        <li>Tokens extend the constants in <code>ui_theme.gd</code>; nothing is hard-coded in screens.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>HUD rules</h3>
+      <ul>
+        <li>The bottom 35% is the swipe zone: nothing tappable there.</li>
+        <li>Score and combo centred at the top; minimap compact in a corner.</li>
+        <li>Curved speed gauge bottom centre. <b>The boost arc only exists when the car has a Turbo.</b></li>
+        <li>Popup tiers: OK, GREAT, PERFECT for drifts; SLOWED and BUMP in red for penalties. Pop in, float up, fade in 0.8 s.</li>
+        <li>Debug overlay hidden in release.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="fig">
+    <svg viewBox="0 0 330 560" width="250" role="img" aria-label="HUD mockup">
+      <rect width="330" height="560" rx="22" fill="#9bd0f0"/>
+      <rect y="250" width="330" height="310" fill="#8fc27a"/>
+      <path d="M120 560 L165 250 L215 250 L270 560 Z" fill="#3a3f47"/>
+      <path d="M195 560 L190 250" stroke="#fff" stroke-width="3" stroke-dasharray="14 12" fill="none"/>
+      <!-- car -->
+      <g transform="translate(205 420)"><rect x="-22" y="-34" width="44" height="68" rx="9" fill="#ff7a1a"/><rect x="-16" y="-14" width="32" height="22" rx="5" fill="#1f3246"/><rect x="-22" y="26" width="44" height="6" fill="#d8453a"/></g>
+      <g fill="#fff" opacity=".85"><circle cx="160" cy="448" r="12"/><circle cx="142" cy="458" r="16"/><circle cx="124" cy="470" r="12"/></g>
+      <!-- top -->
+      <g font-family="Segoe UI, Arial" text-anchor="middle">
+        <rect x="95" y="20" width="140" height="56" rx="14" fill="#14202e" opacity=".88"/>
+        <text x="165" y="52" font-size="28" font-weight="800" fill="#fff">12,480</text>
+        <text x="165" y="68" font-size="11" font-weight="700" fill="#ff7a1a">x3 COMBO</text>
+        <rect x="14" y="20" width="62" height="62" rx="12" fill="#14202e" opacity=".88"/>
+        <path d="M30 66 L38 36 L52 50 L60 30" stroke="#1fa7d6" stroke-width="3" fill="none"/>
+        <rect x="254" y="20" width="62" height="30" rx="10" fill="#14202e" opacity=".88"/>
+        <text x="285" y="41" font-size="14" font-weight="800" fill="#fff">LAP 2/3</text>
+        <rect x="254" y="56" width="62" height="26" rx="10" fill="#14202e" opacity=".88"/>
+        <text x="285" y="74" font-size="13" font-weight="800" fill="#ffd23f">P 2/4</text>
+        <!-- popups -->
+        <text x="165" y="150" font-size="30" font-weight="900" fill="#ffd23f" stroke="#14202e" stroke-width="3" paint-order="stroke">PERFECT +800</text>
+        <text x="95" y="330" font-size="22" font-weight="900" fill="#d8453a" stroke="#fff" stroke-width="3" paint-order="stroke">SLOWED</text>
+        <!-- gauge -->
+        <path d="M70 540 A95 95 0 0 1 260 540" stroke="#14202e" stroke-width="16" fill="none" opacity=".85" stroke-linecap="round"/>
+        <path d="M70 540 A95 95 0 0 1 188 450" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <path d="M205 458 A95 95 0 0 1 250 505" stroke="#1fa7d6" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <text x="165" y="528" font-size="30" font-weight="800" fill="#fff" stroke="#14202e" stroke-width="3" paint-order="stroke">142</text>
+        <text x="165" y="546" font-size="10" fill="#fff">km/h</text>
+      </g>
+    </svg>
+    <div class="cap">HUD mock-up: score and combo (top centre), minimap, lap and place chips, popups, curved speed gauge with a cyan Turbo arc (shown only on a car with a Turbo part). Illustrative only.</div>
+  </div>
+</section>
+
+<!-- ============ 12 SCREENS ============ -->
+<section class="page">
+  <div class="kicker">Section 9</div>
+  <h2>UI/UX redesign: screens</h2>
+  <table>
+    <tr><th style="width:20%">Screen</th><th>Design</th></tr>
+    <tr><td>Main menu</td><td>3D hero shot of the active car on a turntable, big PLAY button, small garage, shop and quest buttons under the thumb.</td></tr>
+    <tr><td>Event select</td><td>Map cards with the minimap thumbnail, tier chips, lap or sprint length, a lock overlay for unavailable tiers.</td></tr>
+    <tr><td>Garage</td><td>Car turntable, stat bars (fixed 0-100 scale), tier badge, category icon, <b>Turbo slot with a clear "No Turbo - no boost" warning</b>, parts and kits tabs.</td></tr>
+    <tr><td>Shop and roulette</td><td>Card grid for parts and kits, price pills, a wheel with a tick animation and a pity meter.</td></tr>
+    <tr><td>Quests</td><td>One card per quest with a progress ring and reward icons.</td></tr>
+    <tr><td>Results (rebuilt)</td><td>Star rating, count-up for score and Drift Dollars, XP bar with level-up flash, reward cards, Retry and Next buttons. Shows a "Clean race" bonus line if the player had no wall hits and no bumps (needs a spec, see UI-06).</td></tr>
+    <tr><td>Settings</td><td>Grouped list: controls, assist calibrator, audio, accessibility, quality preset.</td></tr>
+    <tr><td>Pause</td><td>Resume, restart, settings, quit. Dim the scene, keep the minimap visible.</td></tr>
+  </table>
+  <h3>Rules for every screen</h3>
+  <ul>
+    <li>Transitions through <code>screen_anim.gd</code> (rise, slide, drop already defined in <code>data/feedback.json</code>).</li>
+    <li>Haptic and sound hooks on every confirm and back action.</li>
+    <li>48 dp minimum tap targets (<code>tap_px()</code>); respect the safe area (<code>safe_area.gd</code>).</li>
+    <li>Colour-blind variants for combo, penalty and checkpoint colours; left-hand flip stays.</li>
+    <li>No text smaller than 12 px at 1080 wide; contrast at least 4.5:1.</li>
+  </ul>
+  <div class="note">Because balanced stats shrink the gap between tiers, the garage should lean on tier badges, PR value and paint rather than raw stat bars to show progress.</div>
+</section>
+
+<!-- ============ 13 ROADMAP ============ -->
+<section class="page">
+  <div class="kicker">Section 10</div>
+  <h2>Roadmap and new specs</h2>
+  <p>New spec folders follow the repo format (frontmatter, Story, Rules with numbers, Acceptance). Estimates assume one developer.</p>
+  <div class="cols">
+    <div>
+      <h3>specs/UI</h3>
+      <table>
+        <tr><th>ID</th><th>Scope</th></tr>
+        <tr><td>UI-01</td><td>Theme, font, type scale, buttons</td></tr>
+        <tr><td>UI-02</td><td>Race HUD and gauge (Turbo rule)</td></tr>
+        <tr><td>UI-03</td><td>Popups: OK / GREAT / PERFECT, SLOWED, BUMP</td></tr>
+        <tr><td>UI-04</td><td>Menu, event select, pause</td></tr>
+        <tr><td>UI-05</td><td>Garage and shop</td></tr>
+        <tr><td>UI-06</td><td>Results screen, clean-race bonus</td></tr>
+        <tr><td>UI-07</td><td>Transitions, haptics, sound hooks</td></tr>
+        <tr><td>UI-08</td><td>Accessibility pass</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>specs/ENV</h3>
+      <table>
+        <tr><th>ID</th><th>Scope</th></tr>
+        <tr><td>ENV-00</td><td>Corner tuning pass (drift allowance, grip)</td></tr>
+        <tr><td>ENV-01</td><td>Environment presets (sky, fog, tonemap)</td></tr>
+        <tr><td>ENV-02</td><td>Road dressing, curbs, chevrons</td></tr>
+        <tr><td>ENV-03</td><td>Prop kit generator</td></tr>
+        <tr><td>ENV-04</td><td>City and Suburban dressing</td></tr>
+        <tr><td>ENV-05</td><td>Coastal and Mountain dressing</td></tr>
+        <tr><td>ENV-06</td><td>Dirt Rally and Closed Circuit dressing</td></tr>
+        <tr><td>ENV-07</td><td>VFX: sparks, bump, boost, combo</td></tr>
+        <tr><td>ENV-08</td><td>Performance budget gate</td></tr>
+      </table>
+    </div>
+  </div>
+  <h3>Phases</h3>
+  <svg viewBox="0 0 520 190" role="img" aria-label="Phase timeline">
+    <g font-family="Segoe UI, Arial" font-size="10">
+      <g stroke="#d5dde6"><line x1="150" y1="14" x2="150" y2="180"/><line x1="220" y1="14" x2="220" y2="180"/><line x1="290" y1="14" x2="290" y2="180"/><line x1="360" y1="14" x2="360" y2="180"/><line x1="430" y1="14" x2="430" y2="180"/><line x1="500" y1="14" x2="500" y2="180"/></g>
+      <g fill="#5b6b7d"><text x="150" y="10">W4</text><text x="220" y="10">W8</text><text x="290" y="10">W12</text><text x="360" y="10">W16</text><text x="430" y="10">W20</text></g>
+      <g fill="#14202e"><text x="6" y="34">A  Foundations (UI-01, ENV-01)</text><text x="6" y="64">B  Roads and props (ENV-02, 03)</text><text x="6" y="94">C  HUD and VFX (UI-02, 03, ENV-07)</text><text x="6" y="124">D  Six maps (ENV-04 to 06)</text><text x="6" y="154">E  Menus and results (UI-04 to 08)</text><text x="6" y="178">ENV-00 tuning runs alongside A</text></g>
+      <rect x="150" y="24" width="70" height="14" rx="4" fill="#ff7a1a"/>
+      <rect x="205" y="54" width="85" height="14" rx="4" fill="#ff7a1a"/>
+      <rect x="240" y="84" width="85" height="14" rx="4" fill="#1fa7d6"/>
+      <rect x="290" y="114" width="140" height="14" rx="4" fill="#1fa7d6"/>
+      <rect x="360" y="144" width="140" height="14" rx="4" fill="#2e9e5b"/>
+    </g>
+  </svg>
+  <p class="small">Dependencies: B needs A (presets and tokens). C needs the UI theme from A. D needs the prop generator and road dressing from B. E can start once the theme exists, in parallel with D.</p>
+</section>
+
+<!-- ============ 14 GATES ============ -->
+<section class="page">
+  <div class="kicker">Section 11</div>
+  <h2>Performance, risks and acceptance gates</h2>
+  <h3>Gates</h3>
+  <table>
+    <tr><th style="width:26%">Gate</th><th>Pass condition</th></tr>
+    <tr><td>Frame rate</td><td>60 fps average on the reference phone on every map, Medium preset. Checked with the existing <code>PERF60</code> probe.</td></tr>
+    <tr><td>Budget</td><td>Under 150 draw calls and 400k triangles per map (see <code>PERF:</code> line).</td></tr>
+    <tr><td>Unit tests</td><td>All GUT tests pass: <code>godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit</code>.</td></tr>
+    <tr><td>AI soak</td><td>Zero stuck, DNF or NaN on every route; <code>cars=all</code> lap times inside the tier windows.</td></tr>
+    <tr><td>Screenshots</td><td>One agreed screenshot per map at the start line and at a sharp corner. Road contrast at least 3:1.</td></tr>
+    <tr><td>Tester rating</td><td>4 of 5 testers rate the look 4/5 or better, and 4 of 5 can name the map from a screenshot.</td></tr>
+  </table>
+  <h3>Risks</h3>
+  <table>
+    <tr><th style="width:30%">Risk</th><th>Mitigation</th></tr>
+    <tr><td>Sharp corners still do not force drifting</td><td>ENV-00: raise <code>drift_allowance</code>, lower <code>grip_high</code>, then test with 5 players. Keep the old values in a git tag.</td></tr>
+    <tr><td>Dressed maps change lap length or block the AI</td><td>Props are never walls. Run the soak after every map is dressed.</td></tr>
+    <tr><td>Car-to-car bumps make racing frustrating</td><td>Tune <code>collision.speed_loss</code> and <code>cooldown_s</code> in <code>data/walls.json</code>; grid slots start apart so nobody is bumped at the start.</td></tr>
+    <tr><td>Balanced stats make upgrades feel weak</td><td>Parts add flat points (up to 100 cap), so upgrades matter more after the balance pass. Re-check the shop previews.</td></tr>
+    <tr><td>Draw-call blow-up from props</td><td>Chunked MultiMesh and distance culling only; no per-prop nodes.</td></tr>
+    <tr><td>Low-end phones</td><td>Quality presets turn off glow, fog tint, shadows and high-count props.</td></tr>
+  </table>
+  <h3>Re-rendering this document</h3>
+  <p class="small"><code>"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --disable-gpu --no-pdf-header-footer --print-to-pdf="C:\Users\User\Desktop\DriftLine\docs\plan.pdf" "file:///C:/Users/User/Desktop/DriftLine/docs/plan_src/plan.html"</code></p>
+</section>
+
+</body>
+</html>
