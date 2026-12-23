@@ -182,7 +182,7 @@ func _build_terrain() -> void:
 			mi.material_override = mat
 			mi.visibility_range_end = _far
 			mi.visibility_range_end_margin = 20.0
-			_track.add_child(mi)
+			_track.world_root.add_child(mi)
 			_stats.terrain_tris += idx.size() / 3
 			_stats.chunks += 1
 
@@ -263,7 +263,7 @@ func _build_water() -> void:
 			mi.mesh = mesh
 			mi.material_override = m
 			mi.visibility_range_end = _far
-			_track.add_child(mi)
+			_track.world_root.add_child(mi)
 			_stats.water_tris += idx.size() / 3
 
 
@@ -283,7 +283,7 @@ func _make_blocked_mask() -> void:
 	var cell := _terrain.cell_m
 	var reach := _track.road_width * 0.5 + 8.0
 	var rc := int(ceil(reach / cell))
-	for path: PathSamples in _track.roads:
+	for path: PathSamples in _track.world_roads + _track.world_turns:
 		for i in range(0, path.count, maxi(1, int(cell * 2.0 / path.ds))):
 			var p := path.points[i]
 			var cc := int(p.x / cell)
@@ -315,7 +315,7 @@ func is_blocked(x: float, z: float) -> bool:
 
 ## range_m: visibility range [begin, end] in m (default 0 to the far plane). chunk_m > 0 gives the chunk a fixed box,
 ## so a near and a far MultiMesh of the same chunk switch at exactly the same distance.
-func _add_multimesh(mesh: Mesh, groups: Dictionary, mat: Material, range_m: Vector2 = Vector2(0.0, -1.0), chunk_m: float = 0.0, shadows: bool = true) -> void:
+func _add_multimesh(mesh: Mesh, groups: Dictionary, mat: Material, range_m: Vector2 = Vector2(0.0, -1.0), chunk_m: float = 0.0, shadows: bool = true, parent: Node3D = null) -> void:
 	for key in groups:
 		var items: Array = groups[key]
 		var mm := MultiMesh.new()
@@ -336,7 +336,7 @@ func _add_multimesh(mesh: Mesh, groups: Dictionary, mat: Material, range_m: Vect
 			mmi.custom_aabb = AABB(Vector3(key.x * chunk_m, y - 20.0, key.y * chunk_m), Vector3(chunk_m, 40.0, chunk_m))
 		if not shadows:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_track.add_child(mmi)
+		(parent if parent != null else _track.world_root).add_child(mmi)
 
 
 static func _chunk(x: float, z: float, size: float) -> Vector2i:
@@ -408,7 +408,7 @@ func _build_buildings() -> void:
 	var far_walls := {}   # stand-ins for the houses beyond LOD_NEAR_M
 	var far_roofs := {}
 	var houses := {}
-	var house: Mesh = PropKits.mesh("house_suburban") if str(_def.id) == "suburban" else null
+	var house: Mesh = PropKits.mesh("house_suburban") if str(_def.id) in ["suburban", "coastal"] else null
 	var roads: PropPlacer = null
 	if house != null:
 		roads = PropPlacer.new()
@@ -559,6 +559,7 @@ func _build_trees() -> void:
 				continue
 			var s := rng.randf_range(0.8, 1.5)
 			var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(s, s * rng.randf_range(0.9, 1.3), s))
+			_track.tree_points.append(Vector2(x, z))
 			groups.get_or_add(_chunk(x, z, LOD_CHUNK), []).append({"t": Transform3D(basis, Vector3(x, h - 0.1, z)), "c": Color.WHITE.lerp(Color(0.8, 0.9, 0.7), rng.randf())})
 			count += 1
 	var biome := str(tr.get("biome", "pine"))
@@ -591,7 +592,7 @@ func _build_brake_markers() -> void:
 		items.append({"t": Transform3D(Basis.from_scale(Vector3(0.5, 1.6, 0.5)), Vector3(p.x, y + 0.8, p.y)), "c": Color(1.0, 0.25, 0.2)})
 		var p2 := main.pos_at_s(s) - right * (hw + 1.4)
 		items.append({"t": Transform3D(Basis.from_scale(Vector3(0.5, 1.6, 0.5)), Vector3(p2.x, _terrain.height_at(p2.x, p2.y) + 0.8, p2.y)), "c": Color(1.0, 0.25, 0.2)})
-	_add_multimesh(mesh, {Vector2i(0, 0): items}, _flat_material())
+	_add_multimesh(mesh, {Vector2i(0, 0): items}, _flat_material(), Vector2(0.0, -1.0), 0.0, true, _track.event_root)
 
 
 # --- grass and ferns ----------------------------------------------------------------------------
@@ -604,13 +605,11 @@ func _build_grass() -> void:
 	var kits := ["grass_tuft"]
 	if str(_def.id) in ["mountain_pass", "suburban"]:
 		kits.append("fern_leaves")
-	var roads := PropPlacer.new()
-	roads.setup(_track, JsonData.load_file("res://data/props.json"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(_def.id)) + 41
 	var hw := _track.road_width * 0.5
 	var groups := {}   # kit -> chunk -> instances
-	for path: PathSamples in _track.roads:
+	for path: PathSamples in _track.world_roads:
 		var s := 0.0
 		while s < path.length:
 			var i := path.index_at_s(s)
@@ -620,7 +619,7 @@ func _build_grass() -> void:
 			s += rng.randf_range(4.0, 9.0) / density
 			if not _terrain.in_bounds(p.x, p.y) or _terrain.is_water(p.x, p.y) or _terrain.is_cliff(p.x, p.y) or _terrain.is_building(p.x, p.y):
 				continue
-			if roads.road_distance(p, hw + 2.0) < hw + 1.0:   # another road of the map runs here
+			if _track.road_index.distance(p, hw + 2.0) < hw + 1.0:   # another road of the map runs here
 				continue
 			var kit: String = kits[rng.randi() % kits.size()]
 			var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * rng.randf_range(0.8, 1.3)), Vector3(p.x, _terrain.height_at(p.x, p.y), p.y))
@@ -690,7 +689,7 @@ func _build_props() -> void:
 		mmi.material_override = mat
 		mmi.visibility_range_end = near
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_track.add_child(mmi)
+		_track.world_root.add_child(mmi)
 		_stats.prop_multimeshes += 1
 	var box := _box_mesh()
 	for key: String in far:
@@ -714,7 +713,7 @@ func _build_props() -> void:
 		mmi.visibility_range_begin = near
 		mmi.visibility_range_end = cull
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_track.add_child(mmi)
+		_track.world_root.add_child(mmi)
 		_stats.prop_multimeshes += 1
 
 
@@ -740,7 +739,7 @@ func _build_landmarks() -> void:
 		mi.position = Vector3(l.pos.x, l.y, l.pos.y)
 		mi.rotation.y = float(l.yaw)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_track.add_child(mi)
+		_track.world_root.add_child(mi)
 		_stats.landmark_count += 1
 		_stats.landmark_tris += (mi.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() / 3
 		_stats.landmarks.append(str(l.id))
@@ -761,7 +760,7 @@ func _build_life() -> void:
 	var perf: Dictionary = _physics().get("perf", {})
 	var life := MapLife.new()
 	life.name = "MapLife"
-	_track.add_child(life)
+	_track.world_root.add_child(life)
 	life.build(_track, _placed, _landmarks, JsonData.load_file("res://data/life.json"), perf)
 	_track.life = life
 	_stats.life = life.stats

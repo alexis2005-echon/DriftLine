@@ -37,3 +37,5 @@ Tunables: data/bridges.json
 - Files: data/bridges.json, tools/carve_bridges.py, scripts/maps/bridge_span.gd, scripts/maps/bridge_builder.gd, scripts/maps/terrain_map.gd, scripts/track.gd, tests/test_bridges.gd.
 - The terrain mesh already pokes up to 0.3 m through the road about 23 m before the north crossing on the pursuit network. This predates MAP-07.
 - Not done: phone check of the bridges from the race camera.
+- Merged with MAP-05/06: decks are traced from every road of the map, the river is re-carved over the new generator
+  output, event marks sit in the Event node, and side roads over a deck get their street lamps first.

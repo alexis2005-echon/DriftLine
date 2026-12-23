@@ -1,5 +1,5 @@
 {
- "_comment": "ENV-03 prop placement per map. rules: road_gap_m = least distance beyond the road edge, inside_clear_m = extra clear radius around the inside of a sharp corner, corner_radius_m = what counts as sharp, cull_m / lod_switch_m = props hide beyond cull_m and switch to a box stand-in beyond lod_switch_m, kit_gap_m = least distance between two props. budget per map: unique kits, instances and triangles at High (prop_density 1.0); Medium and Low scale the counts by prop_density. Layers: see scripts/props/prop_placer.gd. Landmarks and per-map life (ENV-04 to 06) are added as more layers and kits.",
+ "_comment": "ENV-03 prop placement per map. rules: road_gap_m = least distance beyond the road edge, inside_clear_m = extra clear radius around the inside of a sharp corner, corner_radius_m = what counts as sharp, cull_m / lod_switch_m = props hide beyond cull_m and switch to a box stand-in beyond lod_switch_m, kit_gap_m = least distance between two props. budget per map: unique kits, instances and triangles over the whole road network (MAP-05; only chunks near the camera draw) at High (prop_density 1.0); Medium and Low scale the counts by prop_density. Layers: see scripts/props/prop_placer.gd. Landmarks and per-map life (ENV-04 to 06) are added as more layers and kits.",
  "rules": {
   "road_gap_m": 6.0,
   "inside_clear_m": 10.0,
@@ -14,7 +14,7 @@
   "city": {
    "budget": {
     "unique": 16,
-    "instances": 900,
+    "instances": 1400,
     "tris": 90000
    },
    "layers": [
@@ -195,8 +195,8 @@
   "suburban": {
    "budget": {
     "unique": 14,
-    "instances": 700,
-    "tris": 70000
+    "instances": 1300,
+    "tris": 110000
    },
    "layers": [
     {
@@ -484,7 +484,7 @@
   "mountain_pass": {
    "budget": {
     "unique": 9,
-    "instances": 1200,
+    "instances": 1500,
     "tris": 80000
    },
    "layers": [
@@ -580,7 +580,7 @@
   "dirt_rally": {
    "budget": {
     "unique": 9,
-    "instances": 500,
+    "instances": 1000,
     "tris": 50000
    },
    "layers": [

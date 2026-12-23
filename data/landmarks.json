@@ -1,10 +1,10 @@
 {
- "_comment": "ENV-04 to ENV-06 landmarks per map. kit: a standing kit from data/prop_kits.json placed off the road on legal ground; builder: a structure across the road (arch, portal, footbridge) built by scripts/props/landmark_meshes.gd, visual only. anchor: bridge | hill | summit | water_edge | start | s_frac | neck (see scripts/props/landmarks.gd). off_m: metres beyond the road edge; footprint_m: clear radius; window_m: how far from the anchor a straight stretch may be. A landmark that cannot be placed on a route is skipped.",
+ "_comment": "ENV-04 to ENV-06, MAP-05 landmarks per map. kit: a standing kit from data/prop_kits.json at the legal spot nearest its position; builder: a structure across a road (arch, portal, footbridge) built by scripts/props/landmark_meshes.gd, visual only, on the straight stretch nearest its position. The position is the map plan's landmark named by plan (tools/map_plan.json, carried into the map JSON); without one, s_frac of the map's first route. anchor bridge = the river crossing nearest the position. footprint_m: clear radius.",
  "maps": {
   "city": [],
   "suburban": [
    {
-    "id": "water_tower",
+    "id": "water_tower", "plan": "Water tower",
     "kit": "water_tower",
     "anchor": "hill",
     "off_m": [
@@ -16,7 +16,7 @@
   ],
   "coastal": [
    {
-    "id": "lighthouse",
+    "id": "lighthouse", "plan": "Lighthouse",
     "kit": "lighthouse",
     "anchor": "water_edge",
     "off_m": [
@@ -28,7 +28,7 @@
   ],
   "mountain_pass": [
    {
-    "id": "summit_lookout",
+    "id": "summit_lookout", "plan": "Lookout",
     "kit": "summit_lookout",
     "anchor": "summit",
     "off_m": [
@@ -38,7 +38,7 @@
     "footprint_m": 7.0
    },
    {
-    "id": "stone_chapel",
+    "id": "stone_chapel", "plan": "Chapel",
     "kit": "stone_chapel",
     "anchor": "s_frac",
     "s_frac": 0.55,
@@ -58,7 +58,7 @@
   ],
   "dirt_rally": [
    {
-    "id": "red_barn",
+    "id": "red_barn", "plan": "Red barn",
     "kit": "barn",
     "anchor": "start",
     "off_m": [
@@ -69,7 +69,7 @@
     "side": "outside"
    },
    {
-    "id": "windmill",
+    "id": "windmill", "plan": "Windmill",
     "kit": "windmill",
     "anchor": "hill",
     "off_m": [
@@ -81,7 +81,7 @@
   ],
   "closed_circuit": [
    {
-    "id": "neck_footbridge",
+    "id": "neck_footbridge", "plan": "Footbridge",
     "builder": "footbridge",
     "anchor": "neck",
     "window_m": 80.0

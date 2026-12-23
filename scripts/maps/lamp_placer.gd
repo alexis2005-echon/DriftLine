@@ -57,7 +57,7 @@ func _line() -> void:
 	var every := float(_rule.every_m)
 	var sides := str(_rule.sides)
 	var sea := 1.0
-	for pi in _t.roads.size():
+	for pi: int in _line_order():
 		var path: PathSamples = _t.roads[pi]
 		var count := maxi(roundi(path.length / every), 1)
 		var step := path.length / count if path.closed else every
@@ -81,6 +81,23 @@ func _line() -> void:
 					side = sea
 			_try(pi, i, s, side, k, every * 0.6)
 			s += step
+
+
+## The main road first, then the side roads over a bridge, so that a short deck keeps its lamp.
+func _line_order() -> Array[int]:
+	var order: Array[int] = [0]
+	var rest: Array[int] = []
+	for pi in range(1, _t.roads.size()):
+		var path: PathSamples = _t.roads[pi]
+		var crosses := _t.bridges.any(func(br: BridgeSpan) -> bool:
+			var mid := br.centre_point(br.length * 0.5)
+			return path.points[path.nearest_index(mid, -1)].distance_to(mid) < br.deck_half)
+		if crosses:
+			order.append(pi)
+		else:
+			rest.append(pi)
+	order.append_array(rest)
+	return order
 
 
 func _corners() -> void:
@@ -175,8 +192,9 @@ func _pole_ok(p: Vector2) -> bool:
 	return true
 
 
+## Every drawn road of the map (MAP-05), plus the event's own (the police network is coarser than the map's).
 func _index_segments() -> void:
-	for path: PathSamples in _t.roads:
+	for path: PathSamples in _t.roads + _t.world_roads + _t.world_turns:
 		var edges := path.count if path.closed else path.count - 1
 		for i in edges:
 			var a := path.points[i]

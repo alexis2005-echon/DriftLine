@@ -69,22 +69,21 @@ func test_kit_landmarks_stand_on_legal_ground_off_the_road() -> void:
 func test_straddling_landmarks_stand_on_a_straight_stretch_of_road() -> void:
 	var seen := 0
 	for m in MapPack.MAP_IDS:
-		for r in _routes(m):
-			var t := _track(m, r)
-			for l in Landmarks.find(t, _props, _lm):
-				if not l.has("builder"):
-					continue
-				seen += 1
-				var i := t.main.index_at_s(float(l.s))
-				assert_lt(t.main.points[i].distance_to(l.pos), 1.0, "%s %s is on the road centre" % [m, l.id])
-				var worst := 0.0
-				for d in range(-15, 16, 5):
-					worst = maxf(worst, absf(t.main.kappas[t.main.index_at_s(clampf(float(l.s) + d, 0.0, t.main.length - 0.1))]))
-				assert_lt(worst, 1.0 / 60.0, "%s %s sits on a straight (radius over 60 m)" % [m, l.id])
-				# the structure spans the road: its local -Z runs along the road
-				var fwd := Basis(Vector3.UP, float(l.yaw)) * Vector3(0, 0, -1)
-				var tg := t.main.tangents[i]
-				assert_gt(Vector2(fwd.x, fwd.z).dot(tg), 0.98, "%s %s is aligned with the road" % [m, l.id])
+		var t := _track(m, _routes(m)[0])
+		for l in Landmarks.find(t, _props, _lm):
+			if not l.has("builder"):
+				continue
+			seen += 1
+			var road: PathSamples = t.world_roads[int(l.road)]
+			var i := road.index_at_s(float(l.s))
+			assert_lt(road.points[i].distance_to(l.pos), 1.0, "%s %s is on the road centre" % [m, l.id])
+			var worst := 0.0
+			for d in range(-15, 16, 5):
+				worst = maxf(worst, absf(road.kappas[road.index_at_s(clampf(float(l.s) + d, 0.0, road.length - 0.1))]))
+			assert_lt(worst, 1.0 / 60.0, "%s %s sits on a straight (radius over 60 m)" % [m, l.id])
+			# the structure spans the road: its local -Z runs along the road
+			var fwd := Basis(Vector3.UP, float(l.yaw)) * Vector3(0, 0, -1)
+			assert_gt(Vector2(fwd.x, fwd.z).dot(road.tangents[i]), 0.98, "%s %s is aligned with the road" % [m, l.id])
 	assert_gte(seen, 2, "the tunnel mouth and the footbridge")
 
 

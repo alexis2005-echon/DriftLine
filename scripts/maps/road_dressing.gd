@@ -1,21 +1,25 @@
 class_name RoadDressing
 extends RefCounted
 ## ENV-02: dresses a Track's roads. Everything flat (run-off strips, tyre-wear lanes or ruts, curbs on sharp corners,
-## tyre walls) is added to the road mesh (one draw call, one shader). Standing furniture (chevron boards, checkpoint
-## gates, start/finish gantry, cones) is chunk-free MultiMeshes, one per kind. Corner furniture comes from the route
-## curvature at track load (CornerFinder), so new routes get it for free. Nothing here changes collision or the AI line.
+## tyre walls) goes into the chunked road mesh and belongs to the map (build_world: every road, so it is the same for
+## every event). Standing furniture (chevron boards, checkpoint gates, start/finish gantry, cones) belongs to the event
+## (build_event) and is chunk-free MultiMeshes, one per kind. Corner furniture comes from curvature (CornerFinder).
+## Nothing here changes collision or the AI line.
 ## Settings: data/dressing.json (default plus per map).
 
 const POST_COLOR := Color(0.16, 0.17, 0.2)
+const ROAD_TOP := 0.19   # the drawn road surface above the ground (Track.ROAD_Y + ROAD_LIFT)
 
 static var _mesh_cache := {}
 
 var _t: Track
 var _cfg: Dictionary
 var _hw := 7.0
-var corners: Array[Dictionary] = []
+var corners: Array[Dictionary] = []   # the event route's corners (boards)
+var world_corners: Array = []         # [PathSamples, corner] over every road and turn of the map (curbs, tyre walls)
 var _role := 4.0
-var stats := {"crosswalks": 0, "trap_quads": 0, "corners": 0, "curb_corners": 0, "chevrons": 0, "gates": 0, "cones": 0, "runoff_quads": 0, "lane_quads": 0, "tyre_wall_m": 0.0, "multimeshes": 0}
+var stats := {"crosswalks": 0, "trap_quads": 0, "corners": 0, "curb_corners": 0, "chevrons": 0, "gates": 0, "cones": 0, "runoff_quads": 0, "lane_quads": 0, "tyre_wall_m": 0.0, "multimeshes": 0, "barriers": 0, "junction_boards": 0}
+var _event_index := RoadIndex.new()   # the event road, for "no board on it"
 
 
 ## data/dressing.json merged for a map (runoff is merged key by key).
@@ -48,23 +52,38 @@ static func chevron_s(path: PathSamples, corner: Dictionary, lead_m: float) -> f
 	return s if s >= 0.0 else -1.0
 
 
-func build(track: Track, st: SurfaceTool, y_base: float) -> Dictionary:
+func setup(track: Track) -> void:
 	_t = track
 	_hw = track.road_width * 0.5
 	_cfg = load_settings(track.map_id)
 	corners = CornerFinder.find(track.main, float(_cfg.corner_radius_m), float(_cfg.merge_gap_m), float(_cfg.min_corner_len_m))
 	stats.corners = corners.size()
+	_event_index = RoadIndex.new()
+	_event_index.add([track.main])
+	world_corners.clear()
+	for path: PathSamples in track.world_roads + track.world_turns:
+		for c in CornerFinder.find(path, float(_cfg.corner_radius_m), float(_cfg.merge_gap_m), float(_cfg.min_corner_len_m)):
+			world_corners.append([path, c])
+
+
+## Flat dressing of every road of the map.
+func build_world(out: ChunkedSurface, y_base: float) -> void:
 	_role = 4.0
-	_runoff(st)
-	_corner_runoff(st)
+	_runoff(out)
+	_corner_runoff(out)
 	_role = 2.0
-	_lanes(st, y_base)
+	_lanes(out, y_base)
 	_role = 1.0
-	_crosswalks(st)
+	_crosswalks(out)
 	_role = 3.0
-	_curbs(st)
+	_curbs(out)
 	if bool(_cfg.tyre_walls):
-		_tyre_walls(st)
+		_tyre_walls(out)
+
+
+## Standing furniture of this event.
+func build_event() -> Dictionary:
+	_barriers()
 	_chevrons()
 	if bool(_cfg.gates):
 		_gates()
@@ -87,8 +106,14 @@ func _on_water(path: PathSamples, i: int, off: float) -> bool:
 	return _t.at_railing(p) or _t.terrain.is_water(p.x, p.y)
 
 
+func _in_a_road(path: PathSamples, i: int, off: float, clear_m: float) -> bool:
+	var t := path.tangents[i]
+	return _t.road_index.distance(path.points[i] + Vector2(-t.y, t.x) * off, clear_m + 1.0) < clear_m
+
+
 ## UV = (role, lateral) for road.gdshader: role 1 paint, 2 wear lane, 3 curb, 4 run-off, 5 neutral; lateral is -1..1 across the road.
-func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, lat_a: float = 0.0, lat_b: float = 0.0) -> void:
+func _quad(out: ChunkedSurface, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, lat_a: float = 0.0, lat_b: float = 0.0) -> void:
+	var st := out.at(a)
 	var verts: Array[Vector3] = [a, b, c, b, d, c]
 	var lats: Array[float] = [lat_a, lat_b, lat_a, lat_b, lat_b, lat_a]
 	for k in 6:
@@ -98,7 +123,8 @@ func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col:
 		st.add_vertex(verts[k])
 
 
-func _wall_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+func _wall_quad(out: ChunkedSurface, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+	var st := out.at(a)
 	var n := (b - a).cross(c - a).normalized()
 	for v: Vector3 in [a, b, c, b, d, c]:
 		st.set_color(col)
@@ -108,88 +134,83 @@ func _wall_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3,
 
 
 ## Strip between two lateral offsets along samples i0..i1 (inclusive of the segment i1-1 -> i1), optional alternating colours.
-func _band(st: SurfaceTool, path: PathSamples, i0: int, i1: int, off_a: float, off_b: float, y: float, col_a: Color, col_b: Color = Color(0, 0, 0, 0), block: int = 0, skip_water: bool = false) -> int:
+## clear_m > 0 leaves out pieces that would lie inside another road (curbs and traps at a junction).
+func _band(out: ChunkedSurface, path: PathSamples, i0: int, i1: int, off_a: float, off_b: float, y: float, col_a: Color, col_b: Color = Color(0, 0, 0, 0), block: int = 0, skip_water: bool = false, clear_m: float = 0.0) -> int:
 	var n := 0
 	for i in range(i0, i1):
 		var a := path.wrap_i(i)
 		var b := path.wrap_i(i + 1)
 		if skip_water and (_on_water(path, a, off_b) or _on_water(path, b, off_b)):
 			continue
+		if clear_m > 0.0 and _in_a_road(path, a, off_b, clear_m):
+			continue
 		var col := col_a
 		if block > 0 and (i / block) % 2 == 1:
 			col = col_b
-		_quad(st, _pt(path, a, off_a, y), _pt(path, a, off_b, y), _pt(path, b, off_a, y), _pt(path, b, off_b, y), col, off_a / _hw, off_b / _hw)
+		_quad(out, _pt(path, a, off_a, y), _pt(path, a, off_b, y), _pt(path, b, off_a, y), _pt(path, b, off_b, y), col, off_a / _hw, off_b / _hw)
 		n += 1
 	return n
 
 
 # --- flat dressing ---------------------------------------------------------------------------------
 
-func _runoff(st: SurfaceTool) -> void:
+func _runoff(out: ChunkedSurface) -> void:
 	var ro: Dictionary = _cfg.runoff
 	var col := Color.html(str(_cfg.runoff_colors.get(str(ro.type), "#4E7A3A")))
 	var w := float(ro.width_m)
-	for path in _t.roads:
+	for path in _t.world_roads:
 		var edges := path.count if path.closed else path.count - 1
 		for side in [-1.0, 1.0]:
-			stats.runoff_quads += _band(st, path, 0, edges, side * _hw, side * (_hw + w), 0.045, col, Color(), 0, true)
+			stats.runoff_quads += _band(out, path, 0, edges, side * _hw, side * (_hw + w), 0.045, col, Color(), 0, true)
 
 
 ## A different run-off strip on the outside of every sharp corner: the Closed Circuit's gravel traps.
-func _corner_runoff(st: SurfaceTool) -> void:
+func _corner_runoff(out: ChunkedSurface) -> void:
 	if not _cfg.has("corner_runoff"):
 		return
 	var cr: Dictionary = _cfg.corner_runoff
 	var col := Color.html(str(_cfg.runoff_colors.get(str(cr.type), "#8C877C")))
 	var w := float(cr.width_m)
-	for c in corners:
+	for pc: Array in world_corners:
+		var path: PathSamples = pc[0]
+		var c: Dictionary = pc[1]
 		var side: float = -float(c.sign)
 		var i0: int = int(c.start) - 3
 		var i1: int = int(c.start) + int(c.count) + 3
-		if not _t.main.closed:
+		if not path.closed:
 			i0 = maxi(i0, 0)
-			i1 = mini(i1, _t.main.count - 1)
-		stats.trap_quads += _band(st, _t.main, i0, i1, side * _hw, side * (_hw + w), 0.052, col, Color(), 0, true)
-
+			i1 = mini(i1, path.count - 1)
+		stats.trap_quads += _band(out, path, i0, i1, side * _hw, side * (_hw + w), 0.052, col, Color(), 0, true, _hw)
 
 ## Zebra crossings on straight stretches (City): bars run along the road, side by side across it. Flat road paint.
-func _crosswalks(st: SurfaceTool) -> void:
+func _crosswalks(out: ChunkedSurface) -> void:
 	var cw: Variant = _cfg.get("crosswalks")
 	if typeof(cw) != TYPE_DICTIONARY:
 		return
-	var path := _t.main
 	var col := Color.html(str(cw.colour))
-	var len_n := maxi(roundi(float(cw.len_m) / path.ds), 1)
 	var step := float(cw.bar_m) + float(cw.gap_m)
-	var s := float(cw.every_m) * 0.5
-	while s < path.length - 30.0:
-		var i0 := path.index_at_s(s)
-		var ok := not _avoid_gate(s)
-		for d in range(-10, len_n + 10, 2):   # straight over the crossing and a little either side
-			if absf(path.kappas[path.wrap_i(i0 + d)]) > float(cw.max_curvature):
+	var s := float(cw.every_m) * 0.5   # running distance over all roads, so short roads get their share
+	for path: PathSamples in _t.world_roads:
+		var len_n := maxi(roundi(float(cw.len_m) / path.ds), 1)
+		while s < path.length - 24.0:
+			var i0 := path.index_at_s(s)
+			var ok := s > 24.0   # not in a junction
+			for d in range(-10, len_n + 10, 2):   # straight over the crossing and a little either side
+				if absf(path.kappas[path.wrap_i(i0 + d)]) > float(cw.max_curvature):
+					ok = false
+					break
+			if ok and _on_water(path, i0, 0.0):
 				ok = false
-				break
-		if ok and _on_water(path, i0, 0.0):
-			ok = false
-		if ok:
-			var off := -_hw + 1.0
-			while off + float(cw.bar_m) < _hw - 1.0:
-				_band(st, path, i0, i0 + len_n, off, off + float(cw.bar_m), 0.095, col)
-				off += step
-			stats.crosswalks += 1
-		s += float(cw.every_m)
+			if ok:
+				var off := -_hw + 1.0
+				while off + float(cw.bar_m) < _hw - 1.0:
+					_band(out, path, i0, i0 + len_n, off, off + float(cw.bar_m), 0.095, col)
+					off += step
+				stats.crosswalks += 1
+			s += float(cw.every_m)
+		s = maxf(s - path.length, 0.0)
 
-
-func _avoid_gate(s: float) -> bool:
-	if s < 24.0 or s > _t.main.length - 24.0:
-		return true
-	for c in _t.checkpoints_s:
-		if absf(s - float(c)) < 20.0:
-			return true
-	return false
-
-
-func _lanes(st: SurfaceTool, _y_base: float) -> void:
+func _lanes(out: ChunkedSurface, _y_base: float) -> void:
 	var asphalt := _t.road_surface == "asphalt"
 	var base := road_color(_cfg, _t.road_surface)
 	var col: Color
@@ -203,41 +224,41 @@ func _lanes(st: SurfaceTool, _y_base: float) -> void:
 		col = Color.html(str(_cfg.lane_dirt))   # the darker driven line of a gravel road
 		centre = 1.25
 		width = 1.0
-	for path in _t.roads:
+	for path in _t.world_roads:
 		var edges := path.count if path.closed else path.count - 1
 		for side in [-1.0, 1.0]:
-			stats.lane_quads += _band(st, path, 0, edges, side * (centre - width * 0.5), side * (centre + width * 0.5), 0.065, col)
+			stats.lane_quads += _band(out, path, 0, edges, side * (centre - width * 0.5), side * (centre + width * 0.5), 0.065, col)
 
 
-func _curbs(st: SurfaceTool) -> void:
+func _curbs(out: ChunkedSurface) -> void:
 	var a := Color.html(str(_cfg.curb_a))
 	var b := Color.html(str(_cfg.curb_b))
 	var cw := float(_cfg.curb_width_m)
-	var block := maxi(roundi(float(_cfg.curb_block_m) / _t.main.ds), 1)
 	var pad := 2
-	for c in corners:
-		var i0: int = int(c.start) - pad
-		var i1: int = int(c.start) + int(c.count) - 1 + pad
-		var edge_i0: int = i0
-		var edge_i1: int = i1
-		if not _t.main.closed:
-			edge_i0 = maxi(i0, 0)
-			edge_i1 = mini(i1, _t.main.count - 1)
+	for pc: Array in world_corners:
+		var path: PathSamples = pc[0]
+		var c: Dictionary = pc[1]
+		var block := maxi(roundi(float(_cfg.curb_block_m) / path.ds), 1)
+		var edge_i0: int = int(c.start) - pad
+		var edge_i1: int = int(c.start) + int(c.count) - 1 + pad
+		if not path.closed:
+			edge_i0 = maxi(edge_i0, 0)
+			edge_i1 = mini(edge_i1, path.count - 1)
 		for side in [-int(c.sign), int(c.sign)]:   # outside edge first, then the inside (apex) edge
 			var off_a: float = side * (_hw - 0.1)
 			var off_b: float = side * (_hw - 0.1 + cw)
-			_band(st, _t.main, edge_i0, edge_i1, off_a, off_b, 0.09, a, b, block)
+			_band(out, path, edge_i0, edge_i1, off_a, off_b, 0.09, a, b, block, false, _hw - 0.6)
 		stats.curb_corners += 1
 
-
-func _tyre_walls(st: SurfaceTool) -> void:
+func _tyre_walls(out: ChunkedSurface) -> void:
 	var dark := Color(0.06, 0.06, 0.07)
 	var red := Color.html(str(_cfg.curb_a))
 	var white := Color.html(str(_cfg.curb_b))
 	var off: float = _hw + _t.guardrail_offset + 0.6   # just behind the invisible wall
-	var block := maxi(roundi(1.6 / _t.main.ds), 1)
-	var path := _t.main
-	for c in corners:
+	for pc: Array in world_corners:
+		var path: PathSamples = pc[0]
+		var c: Dictionary = pc[1]
+		var block := maxi(roundi(1.6 / path.ds), 1)
 		var side: float = -float(c.sign) * off   # outside of the bend
 		var i0: int = int(c.start) - 4
 		var i1: int = int(c.start) + int(c.count) + 3
@@ -247,14 +268,15 @@ func _tyre_walls(st: SurfaceTool) -> void:
 		for i in range(i0, i1):
 			var a := path.wrap_i(i)
 			var b := path.wrap_i(i + 1)
+			if _in_a_road(path, a, side, off - 0.8):
+				continue
 			var k := (i / block) % 2
 			var top_col := white if k == 0 else red
 			var a0 := _pt(path, a, side, 0.0)
 			var b0 := _pt(path, b, side, 0.0)
-			_wall_quad(st, a0, a0 + Vector3(0, 0.75, 0), b0, b0 + Vector3(0, 0.75, 0), dark)
-			_wall_quad(st, a0 + Vector3(0, 0.75, 0), a0 + Vector3(0, 1.15, 0), b0 + Vector3(0, 0.75, 0), b0 + Vector3(0, 1.15, 0), top_col)
+			_wall_quad(out, a0, a0 + Vector3(0, 0.75, 0), b0, b0 + Vector3(0, 0.75, 0), dark)
+			_wall_quad(out, a0 + Vector3(0, 0.75, 0), a0 + Vector3(0, 1.15, 0), b0 + Vector3(0, 0.75, 0), b0 + Vector3(0, 1.15, 0), top_col)
 			stats.tyre_wall_m += path.ds
-
 
 # --- standing furniture --------------------------------------------------------------------------------
 
@@ -272,7 +294,7 @@ func _mm(mesh: Mesh, items: Array, mm_name: String) -> void:
 	mmi.multimesh = mm
 	mmi.material_override = MeshBuilder.material()
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_t.add_child(mmi)
+	_t.event_root.add_child(mmi)
 	stats.multimeshes += 1
 
 
@@ -327,16 +349,80 @@ func _chevrons() -> void:
 		var i := path.index_at_s(s)
 		var side: float = -float(c.sign)   # outside of the bend
 		var p := _pt(path, i, side * (_hw + 3.4 * scale), 0.0)
-		if _t.at_railing(Vector2(p.x, p.z)):
-			continue   # MAP-07: no furniture on a bridge
-		# looking_at points -Z along the road, so +Z (the board face) already faces the oncoming car and +X is the driver's right
-		var basis := _basis_at(path, i)
-		var flip := -1.0 if float(c.sign) < 0.0 else 1.0
-		basis = basis * Basis.from_scale(Vector3(scale * flip, scale, scale))
-		items.append(Transform3D(basis, p))
+		if not (_on_event_road(p) or _t.at_railing(Vector2(p.x, p.z))):   # MAP-07: no furniture on a bridge
+			items.append(_board(path, i, p, float(c.sign), scale))
+	for turn: Array in junction_turns():   # MAP-06: a board on the outside of each turn at a junction
+		var i: int = turn[0]
+		var turn_sign: float = turn[1]
+		var p := _pt(path, i, -turn_sign * (_hw + 3.4 * scale), 0.0)
+		if _on_event_road(p) or _t.at_railing(Vector2(p.x, p.z)) or items.any(func(t: Transform3D) -> bool: return t.origin.distance_to(p) < 10.0):
+			continue
+		items.append(_board(path, path.wrap_i(i - roundi(6.0 / path.ds)) if path.closed else maxi(i - roundi(6.0 / path.ds), 0), p, turn_sign, scale))
+		stats.junction_boards += 1
 	var mesh := _cached("chevron_%s" % accent.to_html(false), func() -> Mesh: return chevron_mesh(accent))
 	_mm(mesh, items, "ChevronBoards")
 	stats.chevrons = items.size()
+
+
+# looking_at points -Z along the road, so +Z (the board face) already faces the oncoming car and +X is the driver's right
+func _board(path: PathSamples, i: int, p: Vector3, turn_sign: float, scale: float) -> Transform3D:
+	var flip := -1.0 if turn_sign < 0.0 else 1.0
+	return Transform3D(_basis_at(path, i) * Basis.from_scale(Vector3(scale * flip, scale, scale)), p)
+
+
+func _on_event_road(p: Vector3) -> bool:
+	return _event_index.distance(Vector2(p.x, p.z), _hw + 1.0) < _hw + 0.5
+
+
+## [sample index of the event road, +1 right / -1 left] wherever the route turns at a junction of the map.
+func junction_turns() -> Array:
+	var out: Array = []
+	if _t.closures == null:
+		return out
+	var path := _t.main
+	var rdef := MapPack.route_def(_t.map_def, _t.track_id.get_slice(":", 1))
+	var m := MapPack.mpp(_t.map_def)
+	var reach := roundi(20.0 / path.ds)
+	var seen := {}
+	for node in RoadClosures.route_nodes(_t.map_def, rdef):
+		if seen.has(node):
+			continue
+		seen[node] = true
+		var c := Vector2(_t.map_def.graph.nodes[node][0], _t.map_def.graph.nodes[node][1]) * m
+		var i := path.nearest_index(c, -1)
+		if path.points[i].distance_to(c) > 30.0 or (not path.closed and (i < reach or i >= path.count - reach)):
+			continue
+		var turn := path.tangents[path.wrap_i(i - reach)].angle_to(path.tangents[path.wrap_i(i + reach)])
+		if absf(turn) > deg_to_rad(35.0):
+			out.append([i, signf(turn)])
+	return out
+
+
+## MAP-06: the red and white barriers that close the side roads, just behind their wall faces.
+func _barriers() -> void:
+	if _t.closures == null:
+		return
+	var red: Array = []
+	var white: Array = []
+	var blocks := roundi(_t.closures.half_width)   # 2 m blocks across the road
+	var width := _t.closures.half_width * 2.0 / blocks
+	for b in _t.closures.faces.size():
+		var d: Vector2 = _t.closures.dirs[b]
+		var across := Vector2(-d.y, d.x)
+		var basis := Basis.looking_at(Vector3(d.x, 0.0, d.y), Vector3.UP)
+		for k in blocks:
+			var q: Vector2 = _t.closures.faces[b] + d * 1.6 + across * (-_t.closures.half_width + width * (k + 0.5))
+			var item := Transform3D(basis, Vector3(q.x, ROAD_TOP + _t.height_at(q), q.y))
+			(red if k % 2 == 0 else white).append(item)
+	_mm(_cached("barrier_red", func() -> Mesh: return barrier_mesh(Color.html(str(_cfg.curb_a)))), red, "SideBarriersRed")
+	_mm(_cached("barrier_white", func() -> Mesh: return barrier_mesh(Color.html(str(_cfg.curb_b)))), white, "SideBarriersWhite")
+	stats.barriers = _t.closures.faces.size()
+
+
+static func barrier_mesh(col: Color) -> ArrayMesh:
+	var mb := MeshBuilder.new()
+	mb.box(Vector3(0, 0.6, 0), Vector3(1.96, 1.2, 0.6), col)
+	return mb.commit(0.3)
 
 
 func _gates() -> void:
@@ -357,7 +443,7 @@ func _gates() -> void:
 	var preset := EnvPreset.get_preset(EnvPreset.load_config(), _t.map_id, _t.night or _t.force_night)
 	var light := float(fg.light_night) if bool(preset.get("night", false)) else (float(fg.light_dusk) if bool(preset.get("lamps", false)) else float(fg.light_day))
 	var flares := FlareGate.new()
-	_t.add_child(flares)
+	_t.event_root.add_child(flares)
 	_t.flares = flares
 	flares.build(_t, gates, fg, UiTheme.checkpoint_color() if UiTheme.colorblind else Color.html(str(fg.checkpoint_color)), puffs, light)
 	stats.gates = gates.size()

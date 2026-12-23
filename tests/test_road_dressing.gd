@@ -86,14 +86,14 @@ func test_the_closed_circuit_gets_curbs_chevrons_gates_and_tyre_walls() -> void:
 	var t := _built_track("closed_circuit", "closed_circuit_lap")
 	var d := t.dressing_stats
 	assert_gte(d.corners, 1, "the circuit lap has a 13 m corner")
-	assert_eq(d.curb_corners, d.corners)
+	assert_gte(d.curb_corners, d.corners, "curbs on every corner of the map, not only the route's")
 	assert_gt(d.chevrons, 0)
-	assert_lte(d.chevrons, d.corners)
+	assert_lte(d.chevrons - d.junction_boards, d.corners)
 	assert_gt(d.gates, 1, "checkpoint and start / finish flares")
 	assert_gt(d.cones, 0)
 	assert_gt(d.tyre_wall_m, 10.0)
-	assert_not_null(t.get_node_or_null("ChevronBoards"))
-	assert_not_null(t.get_node_or_null("FlareGates/FlareFx"))
+	assert_not_null(t.get_node_or_null("Event/ChevronBoards"))
+	assert_not_null(t.get_node_or_null("Event/FlareGates/FlareFx"))
 
 
 func test_every_corner_under_25_m_is_dressed_and_none_above() -> void:
@@ -137,21 +137,23 @@ func test_road_is_at_least_3_to_1_darker_than_the_ground_on_every_map() -> void:
 			assert_gte(r, 3.0, "%s road vs %s ground = %.2f" % [m, key, r])
 
 
-func _road_mesh(t: Track) -> ArrayMesh:
-	for c in t.get_children():
+func _road_meshes(t: Track) -> Array[ArrayMesh]:
+	var out: Array[ArrayMesh] = []
+	for c in t.world_root.get_children():
 		if c is MeshInstance3D and (c as MeshInstance3D).material_override is ShaderMaterial:
 			var sh := ((c as MeshInstance3D).material_override as ShaderMaterial).shader
 			if sh != null and sh.resource_path.ends_with("road.gdshader"):
-				return (c as MeshInstance3D).mesh
-	return null
+				out.append((c as MeshInstance3D).mesh)
+	return out
 
 
-func _rail_vertices(mesh: ArrayMesh) -> int:
+func _rail_vertices(meshes: Array[ArrayMesh]) -> int:
 	var rail := Color(0.20, 0.21, 0.25)
 	var n := 0
-	for col: Color in mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
-		if absf(col.r - rail.r) < 0.01 and absf(col.g - rail.g) < 0.01 and absf(col.b - rail.b) < 0.01:
-			n += 1
+	for mesh in meshes:
+		for col: Color in mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+			if absf(col.r - rail.r) < 0.01 and absf(col.g - rail.g) < 0.01 and absf(col.b - rail.b) < 0.01:
+				n += 1
 	return n
 
 
@@ -160,9 +162,9 @@ func test_guardrails_are_dark_steel_and_exist_only_on_walled_maps() -> void:
 	for m: String in walls.road_edge_walls:
 		var def := MapPack.definition(m)
 		var t := _built_track(m, str(def.routes[0].id))
-		var mesh := _road_mesh(t)
-		assert_not_null(mesh, m + " has a road mesh")
-		var rails := _rail_vertices(mesh)
+		var meshes := _road_meshes(t)
+		assert_gt(meshes.size(), 1, m + " has a chunked road mesh")
+		var rails := _rail_vertices(meshes)
 		if bool(walls.road_edge_walls[m]):
 			assert_true(t.edge_walls, m)
 			assert_gt(rails, 100, m + " has guardrail geometry")

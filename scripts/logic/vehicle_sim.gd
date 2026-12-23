@@ -113,6 +113,8 @@ func update_roads() -> void:
 			best_lat = lat
 			road_i = r
 			road_idx = idx
+	if best_lat > hw and track.closures != null:   # MAP-06: a side road is road up to its barrier
+		best_lat = minf(best_lat, track.closures.stub_distance(p))
 	road_lat = best_lat
 	surface_name = track.road_surface if best_lat <= hw else "dirt"
 	surface = Surface.lookup(_surfaces, surface_name)

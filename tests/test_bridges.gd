@@ -9,10 +9,10 @@ func _track(spec: String, meshes: bool = false) -> Track:
 	return t
 
 
-## Road samples of the track that lie on a deck: [{p, span}]
+## Samples of the map's drawn roads that lie on a deck (MAP-05 draws every road, whichever event is loaded).
 func _on_deck(t: Track, span: BridgeSpan) -> Array[Vector2]:
 	var out: Array[Vector2] = []
-	for path: PathSamples in t.roads:
+	for path: PathSamples in t.world_roads:
 		for i in path.count:
 			var p := path.points[i]
 			var s := span.s_of(p)

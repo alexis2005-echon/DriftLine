@@ -1,0 +1,114 @@
+extends GutTest
+## UI-19: choose event on the location map.
+
+const VIEW := Vector2(984, 700)
+
+
+func _screen(map: String = "", route: String = "") -> EventSelect:
+	var s := EventSelect.new()
+	s.start_map = map
+	s.start_route = route
+	s.start_tier = "F"
+	add_child_autofree(s)
+	return s
+
+
+func _map(s: EventSelect) -> LocationMap:
+	return s.find_child("LocationMap", true, false) as LocationMap
+
+
+func _rows(s: EventSelect) -> Array:
+	return s.find_children("Route_*", "Button", true, false)
+
+
+func _swipe(m: LocationMap, dx: float) -> void:
+	for pressed in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = pressed
+		e.position = Vector2(500, 400) + Vector2(0.0 if pressed else dx, 0.0)
+		m._gui_input(e)
+
+
+func test_every_route_is_framed_inside_the_map_area() -> void:
+	var bad: Array[String] = []
+	var m := LocationMap.new()
+	add_child_autofree(m)
+	m.size = VIEW
+	for id in MapPack.MAP_IDS:
+		var def := MapPack.definition(id)
+		m.show_map(def)
+		for r: Dictionary in def.routes:
+			m.show_route(r.points_px, bool(r.closed))
+			for p in r.points_px:
+				if not Rect2(Vector2.ZERO, VIEW).has_point(m.to_view(Vector2(float(p[0]), float(p[1])))):
+					bad.append("%s:%s" % [id, r.id])
+					break
+	assert_eq(bad, [] as Array[String])
+
+
+func test_markers_are_s_for_a_circuit_and_a_b_for_a_sprint() -> void:
+	var m := LocationMap.new()
+	add_child_autofree(m)
+	var def := MapPack.definition("city")
+	m.show_map(def)
+	m.show_route(def.routes[0].points_px, true)
+	assert_eq(m.marker_texts(), ["S"] as Array[String])
+	m.show_route(def.routes[2].points_px, false)
+	assert_eq(m.marker_texts(), ["A", "B"] as Array[String])
+
+
+func test_a_swipe_changes_the_location() -> void:
+	var s := _screen()
+	await wait_frames(3)
+	assert_eq(s.view, "location")
+	var first := s.map_id
+	_swipe(_map(s), -300.0)
+	assert_ne(s.map_id, first)
+	_swipe(_map(s), 300.0)
+	assert_eq(s.map_id, first)
+
+
+func test_see_events_lists_every_event_and_back_returns_to_the_location() -> void:
+	var s := _screen()
+	await wait_frames(3)
+	(s.find_child("SeeEvents", true, false) as Button).pressed.emit()
+	await wait_frames(3)
+	assert_eq(s.view, "event")
+	assert_eq(_rows(s).size(), EventSelect.routes_of(MapPack.definition(s.map_id)).size())
+	assert_true(s.step_back(), "back stays inside the screen")
+	assert_eq(s.view, "location")
+	assert_false(s.step_back(), "then Main goes to the hub")
+
+
+func test_a_last_event_opens_the_event_view_on_it() -> void:
+	var s := _screen("city", "bridge_run")
+	await wait_frames(4)
+	assert_eq(s.view, "event")
+	assert_eq(s.map_id, "city")
+	assert_eq(s.selected_route().id, "bridge_run")
+	var chosen := []
+	s.chosen.connect(func(mode: String, spec: String, tier: String) -> void: chosen.append_array([mode, spec, tier]))
+	(s.find_child("Start", true, false) as Button).pressed.emit()
+	assert_eq(chosen, ["sprint", "city:bridge_run", "F"])
+
+
+func test_the_selected_route_is_visible_above_the_list() -> void:
+	var s := _screen("coastal", "bay_circuit")
+	await wait_frames(4)
+	var m := _map(s)
+	var list := s.find_child("EventList", true, false) as Control
+	assert_lte(m.get_global_rect().end.y, list.get_global_rect().position.y)
+	assert_gt(m.size.y, 400.0, "the map keeps room above the list")
+	for p in s.selected_route().points_px:
+		assert_true(Rect2(Vector2.ZERO, m.size).has_point(m.to_view(Vector2(float(p[0]), float(p[1])))))
+
+
+func test_picking_a_row_keeps_the_list_where_it_was() -> void:
+	var s := _screen("city", "crosstown_run")
+	await wait_frames(4)
+	var before := (s.find_child("EventList", true, false) as ScrollContainer).scroll_vertical
+	assert_gt(before, 0, "the list scrolled to the last event")
+	(s.find_child("Route_%d" % (s.routes_of(MapPack.definition("city")).size() - 3), true, false) as Button).pressed.emit()
+	await wait_frames(4)
+	assert_eq((s.find_child("EventList", true, false) as ScrollContainer).scroll_vertical, before)
