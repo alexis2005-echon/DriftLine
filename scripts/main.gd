@@ -20,6 +20,8 @@ var _quest_id := ""
 var _event: Dictionary = {}
 var _fade: ColorRect
 var _busy := false
+var _splash: SplashScreen
+var _hold_music := false   # the splash starts the menu music when its wordmark lands
 
 
 func _ready() -> void:
@@ -38,12 +40,23 @@ func _ready() -> void:
 		if a.begins_with("winsize="):
 			var wh := a.substr(8).split("x")
 			get_window().size = Vector2i(int(wh[0]), int(wh[1]))
+	var splash := SplashScreen.wanted(args)
+	if args.has("splash=1"):   # dev: force the splash; everything else starts as without it
+		args.remove_at(args.find("splash=1"))
 	if args.has("bot=1"):
 		GameState.save_path = "user://save_bot.json"   # headless bot runs never touch the real save
 		GameState.reset_progress()
 		for a in args:
 			if a.begins_with("quality="):
 				Prefs.set_s("quality", a.substr(8))
+	if splash:
+		_play_splash(args)
+	else:
+		_boot(args)
+
+
+## The screen the launch arguments ask for; without any, the tutorial or the hub.
+func _boot(args: PackedStringArray) -> void:
 	var car := -1
 	for a in args:
 		if a.begins_with("car="):
@@ -74,6 +87,45 @@ func _ready() -> void:
 		_show_hub("race")
 
 
+## UI-18: the still first frame goes up, the hub is built behind it, then the clock starts. On a first launch there is no hub:
+## the splash fades to ink and the tutorial loads under the fade layer (built earlier, its race would run unseen).
+func _play_splash(args: PackedStringArray) -> void:
+	var tutorial := args.is_empty() and not GameState.profile.tutorial_done
+	_hold_music = true
+	_splash = SplashScreen.new()
+	_splash.reduced = UiTheme.reduced_motion
+	_splash.to_ink = tutorial
+	add_child(_splash)
+	_splash.landed.connect(func() -> void:
+		_hold_music = false
+		AudioManager.music_for("menu"))
+	_splash.finished.connect(_end_splash.bind(tutorial))
+	await _on_screen()
+	if not tutorial:
+		var t0 := Time.get_ticks_msec()
+		_boot(args)
+		move_child(_splash, -1)   # the last child gets input first
+		await _on_screen()
+		print("Splash: hub built in %d ms" % (Time.get_ticks_msec() - t0))
+	_splash.begin()
+
+
+## Returns once the frame as it is now has been drawn. Headless draws nothing.
+func _on_screen() -> void:
+	await get_tree().process_frame
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+
+
+func _end_splash(tutorial: bool) -> void:
+	_splash.queue_free()
+	_splash = null
+	if tutorial:
+		_fade.color.a = 1.0
+		_start_tutorial()
+		create_tween().tween_property(_fade, "color:a", 0.0, 0.11)
+
+
 ## Fade out, swap the screen, fade in (about 200 ms in total).
 func _go(action: Callable) -> void:
 	if _busy:
@@ -95,6 +147,9 @@ func _go(action: Callable) -> void:
 
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
+		return
+	if _splash:
+		_splash.skip()   # never quits the app
 		return
 	match _screen:
 		"hub":
@@ -138,7 +193,8 @@ func _enter_anim() -> void:
 
 
 func _show_hub(tab: String) -> void:
-	AudioManager.music_for("menu")
+	if not _hold_music:
+		AudioManager.music_for("menu")
 	_clear()
 	_screen = "hub"
 	_hub = HubScreen.new()

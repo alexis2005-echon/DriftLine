@@ -93,7 +93,7 @@ func apply_config() -> void:
 
 ## First run: measure frame time for about 2 s, pick Low on slow devices.
 func _process(dt: float) -> void:
-	if not _measuring:
+	if not _measuring or get_tree().has_group("splash"):   # UI-18: the splash is not a fair frame-time sample
 		return
 	_measure_frames += 1
 	var ad: Dictionary = cfg().auto_detect

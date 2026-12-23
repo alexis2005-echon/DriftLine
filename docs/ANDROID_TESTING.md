@@ -75,3 +75,14 @@ CI (`.github/workflows/tests.yml`) runs these two commands on every push and pul
 2. AI soak on every map route, 10 laps or sprints each: `godot --headless --path . --script res://tests/soak/ai_soak.gd -- laps=10`
 
 Run `godot --headless --path . --import` once first on a fresh checkout. The soak exits with code 1 on any stuck event, did-not-finish or NaN, and prints respawn and wall-hit counts per route. Add `cars=all` to the soak command for the per-car lap-time check against the tier targets.
+
+## Icon and splash phone check (UI-18)
+
+Uninstall the old build first: launchers cache icons.
+
+1. Launcher icon: the D and the car sit inside the launcher's shape, nothing important is cut off. Check the app list and Settings > Apps too.
+2. Themed icon (Android 13+, Wallpaper & style > Themed icons): the one-colour D and car are readable.
+3. System splash to first game frame: film it in slow motion. The icon must not jump in size or position, and no black frame or second logo may show. Android 11 and older show a different system splash, so check one if you have it.
+4. Cold start time: `adb shell am force-stop com.alekchi.driftline`, then `adb shell am start -W com.alekchi.driftline/com.godot.game.GodotApp` and note `TotalTime`. Time how long the still orange frame holds, and read `Splash: hub built in N ms` from `adb logcat -s godot`.
+5. Tap and Back during the splash both skip to the hub. Returning from the background shows no splash.
+6. The screen background colour is now orange: during a race, check that no orange strip shows beside a camera cutout or the system bars.
