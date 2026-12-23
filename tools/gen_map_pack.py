@@ -1334,6 +1334,13 @@ def grade_roads(h, roads, exits, lots, grade=ROAD_GRADE, near_m=24.0, water=None
     return out
 
 
+def dry_banks(m, margin_m=16.0):
+    """Takes the water back to margin_m from every road and exit, so no bank beside one is steep enough to be a cliff."""
+    wet = m["water"] & (dist_to_polys(road_lines(m)) > margin_m)
+    m["heights"] = np.where(m["water"] & ~wet, np.maximum(m["heights"], 2.4), m["heights"])
+    m["water"] = wet
+
+
 def sprint_end_points(routes):
     return [p for r in routes if not r["closed"] for p in (r["points"][0], r["points"][-1])]
 
@@ -1364,6 +1371,10 @@ class Keepout:
         lots = m.get("lots", [])
         self.lot = cKDTree(np.vstack([rect_points(o["c"], o["u"], o["n"], o["w"], o["d"], 2.0) for o in lots])) if lots else None
         self.water = m["water"]
+        self.houses = None
+        if m.get("buildings"):
+            pts = [rect_points(np.array([x + w / 2, y + h / 2]), np.array([1.0, 0]), np.array([0, 1.0]), w, h, 3.0) for x, y, w, h, _f in m["buildings"]]
+            self.houses = cKDTree(np.vstack(pts))
         self.dw = ndimage.distance_transform_edt(~m["water"]) * CELL_PX * MPP
         self.mpp = m["mpp"]
 
@@ -1372,6 +1383,9 @@ class Keepout:
 
     def lot_d(self, q):
         return self.lot.query(q)[0] if self.lot is not None else np.full(np.shape(q)[:-1], 1e9)
+
+    def house_d(self, q):
+        return self.houses.query(q)[0] if self.houses is not None else np.full(np.shape(q)[:-1], 1e9)
 
     def water_d(self, q):
         q = np.asarray(q, float)
@@ -1389,7 +1403,7 @@ class Keepout:
         W, H = IW * self.mpp, IH * self.mpp
         if q[:, 0].min() < 0 or q[:, 1].min() < 0 or q[:, 0].max() > W or q[:, 1].max() > H:
             return False
-        return (self.road_d(q).min() >= road_m and self.lot_d(q).min() >= lot_m
+        return (self.road_d(q).min() >= road_m and self.lot_d(q).min() >= lot_m and self.house_d(q).min() >= 3.0
                 and (not self.water.any() or self.water_d(q).min() >= water_m))
 
 
@@ -1908,6 +1922,9 @@ def make_maps():
     X, Y = grid_coords()
     net = Net("suburban", MPP)
     roads = [e["pts"] for e in net.edges]
+    # the stream as it stood before the City was reworked, so City changes cannot move the Suburban hills
+    rng.bit_generator.state = {"bit_generator": "PCG64", "has_uint32": 0, "uinteger": 0,
+                               "state": {"state": 48911790514002600104439378448843268907, "inc": 73243756881998895577771214811386004613}}
     pond = traced_water("suburban")
     pond = ndimage.binary_dilation(pond, iterations=2)
     junctions = Junctions()
@@ -1927,6 +1944,7 @@ def make_maps():
         t_ = min(cand, key=lambda t2: abs(dist[t2] - target))
         sub_routes.append(route_spec(rid, nm, "sprint", net.path(src, t_), False))
     finish_routes(net, junctions, sub_routes)
+    clean_roads(net, sub_routes, junctions)
     roads = [e["pts"] for e in net.edges]
     pave_events("suburban", net, junctions)
     paved = roads + junctions.lines()
@@ -1936,7 +1954,7 @@ def make_maps():
     h -= 9.0 * ndimage.gaussian_filter(pond.astype(float), 3) * 1.5
     h = np.where(pond, np.minimum(h, -1.5), h)
     h = np.where(d < ROAD_W, np.maximum(h, 2.4), h)
-    bld = building_field(pond, paved, rng, (0, 0), "suburb")
+    bld = []   # finish_suburban() places the houses, once the exit road and lot are known
     sub_routes.sort(key=lambda r: 0 if r["closed"] else 1)
     maps["suburban"] = dict(
         name="Suburban", environment="city", surface="asphalt", modes=["circuit", "sprint", "pursuit"], night=False, mpp=MPP,
@@ -1946,8 +1964,177 @@ def make_maps():
     return maps
 
 
+def fill_land(m, kinds, n_ground, forests, biome, density, min_r=17.0, max_r=72.0, taken=None):
+    """Puts ground areas and groves into the largest open spaces: fields and yards as rectangles lined up with the
+    nearest road, parks and woods as irregular shapes, in mixed sizes. kinds: ground types, used in turn.
+    Returns (ground_px, forest_px)."""
+    keep = Keepout(m)
+    mpp = m["mpp"]
+    X, Y = grid_coords()
+    cells = np.stack([X.ravel(), Y.ravel()], axis=1)
+    room = np.minimum(keep.road_d(cells) - 11.0, keep.lot_d(cells) - 4.0)
+    room = np.minimum(room, keep.house_d(cells) - 5.0)
+    if keep.water.any():
+        room = np.minimum(room, keep.water_d(cells) - 5.0)
+    room = np.minimum(room, np.minimum(np.minimum(X, IW * mpp - X), np.minimum(Y, IH * mpp - Y)).ravel() - 3.0)
+    for p in list(m.get("placements", [])):
+        room = np.minimum(room, np.linalg.norm(cells - np.array(p["px"]) * mpp, axis=1) - 9.0)
+    for poly, pad in (taken or []):
+        c = np.mean(poly, axis=0) * mpp
+        r = np.linalg.norm(np.asarray(poly) * mpp - c, axis=1).max()
+        room = np.minimum(room, np.linalg.norm(cells - c, axis=1) - r - pad)
+    road_pts = np.vstack([resample(np.asarray(p, float), 4.0, False)[0] for p in road_lines(m)])
+    road_tree = cKDTree(road_pts)
+    ground, forest, gi = [], [], 0
+    want = n_ground + forests
+    for n in range(want * 4):
+        if len(ground) + len(forest) >= want:
+            break
+        i = int(np.argmax(room))
+        if room[i] < min_r:
+            break
+        c = cells[i]
+        size = 0.55 + 0.45 * ((n * 0.618034) % 1.0)
+        r = min(float(room[i]), max_r * size)
+        make_forest = len(forest) < forests and (len(ground) >= n_ground or (len(ground) + len(forest)) % 2 == 1)
+        kind = kinds[gi % len(kinds)] if kinds else ""
+        j = int(road_tree.query(c)[1])
+        u = road_pts[min(j + 1, len(road_pts) - 1)] - road_pts[max(j - 1, 0)]
+        ang = math.atan2(u[1], u[0])
+        u, v = np.array([math.cos(ang), math.sin(ang)]), np.array([-math.sin(ang), math.cos(ang)])
+        for f in (1.0, 0.85, 0.7, 0.55):
+            if not make_forest and kind in ("field_a", "field_b", "parking", "paddock", "plaza"):
+                a_, b_ = r * f * (1.15 if n % 2 else 0.95), r * f * (0.68 if n % 2 else 0.85)
+                corners = [c - u * a_ - v * b_, c + u * a_ - v * b_ * 0.86, c + u * a_ * 0.92 + v * b_, c - u * a_ + v * b_ * 0.93]
+                poly = [[round(float(p[0] / mpp), 1), round(float(p[1] / mpp), 1)] for p in corners]
+            else:
+                poly = blob(c[0] / mpp, c[1] / mpp, r * f * 1.1 / mpp, r * f * (0.72 if n % 3 == 0 else 0.95) / mpp, n=11, wob=0.24)
+            if keep.poly_px(poly, road_m=10.5):
+                if make_forest:
+                    forest.append({"biome": biome, "density_per_km2": density, "px": poly})
+                else:
+                    ground.append({"type": kind, "px": poly})
+                    gi += 1
+                break
+        room = np.minimum(room, np.linalg.norm(cells - c, axis=1) - r - 6.0)
+    return ground, forest
+
+
+def house_slots(m, offsets, step=4.0):
+    """Places a house could stand: rows beside every road, facing it. (centre, facing, along-road direction, row)."""
+    out = []
+    for k, e in enumerate(m["net"].edges):
+        line = resample(e["pts"], step, False)[0]
+        for i in range(1, len(line) - 1):
+            u = line[i + 1] - line[i - 1]
+            u /= max(np.linalg.norm(u), 1e-6)
+            n = np.array([-u[1], u[0]])
+            for row, off in enumerate(offsets):
+                for side in (-1.0, 1.0):
+                    out.append((line[i] + side * n * off, -side * n, u, row))
+    return out
+
+
+def house_box(c, u, long_m, short_m):
+    """Axis-aligned [x, y, w, h, floors] with the long side along the road."""
+    w, h = (long_m, short_m) if abs(u[0]) > abs(u[1]) else (short_m, long_m)
+    return [float(c[0] - w / 2), float(c[1] - h / 2), w, h, 1]
+
+
+def house_clear(m, keep, c, road_m=15.5, water_m=11.0):
+    W, H = IW * m["mpp"], IH * m["mpp"]
+    if not (9.0 < c[0] < W - 9.0 and 9.0 < c[1] < H - 9.0):
+        return False
+    if keep.road_d(c) < road_m or keep.lot_d(c) < 11.0:
+        return False
+    return not (keep.water.any() and keep.water_d(c) < water_m)
+
+
+def neighbourhoods(m, slots, count, total, per, gap_m=16.2, reach_m=95.0):
+    """Fills `count` neighbourhoods, spread over the road network, with up to `per` houses each (near rows first),
+    `total` in all. Returns (buildings, yaws)."""
+    keep = Keepout(dict(m, buildings=None))
+    slots = [sl for sl in slots if house_clear(m, keep, sl[0])]
+    P = np.array([sl[0] for sl in slots])
+    row = np.array([sl[3] for sl in slots])
+    centres = [P[int(np.argmin(P[:, 1]))]]
+    dmin = np.linalg.norm(P - centres[0], axis=1)
+    while len(centres) < count:
+        i = int(np.argmax(np.where(row == 0, dmin, -1.0)))
+        centres.append(P[i])
+        dmin = np.minimum(dmin, np.linalg.norm(P - P[i], axis=1))
+    cell = max(gap_m, 1.0)
+    grid, out, yaws = {}, [], []
+
+    def free(c):
+        gx, gy = int(c[0] // cell), int(c[1] // cell)
+        return all(np.hypot(*(c - q)) >= gap_m for dx in (-1, 0, 1) for dy in (-1, 0, 1) for q in grid.get((gx + dx, gy + dy), []))
+
+    def put(i):
+        c, f, u, _r = slots[i]
+        grid.setdefault((int(c[0] // cell), int(c[1] // cell)), []).append(c)
+        out.append(house_box(c, u, 10.0, 8.0))
+        yaws.append(yaw_of(f))
+
+    D = np.stack([np.linalg.norm(P - c, axis=1) for c in centres], axis=1)
+    owner = np.argmin(D, axis=1)
+    order = [sorted(np.where(owner == k)[0], key=lambda i: D[i, k] + 6.0 * row[i]) for k in range(count)]
+    got, pos = [0] * count, [0] * count
+    moved = True
+    while moved and len(out) < total:   # one house for each neighbourhood in turn
+        moved = False
+        for k in range(count):
+            while got[k] < per and pos[k] < len(order[k]) and len(out) < total:
+                i = order[k][pos[k]]
+                pos[k] += 1
+                if D[i, k] <= reach_m and free(P[i]):
+                    put(i)
+                    got[k] += 1
+                    moved = True
+                    break
+    for i in sorted(range(len(slots)), key=lambda i: D[i, owner[i]] + 6.0 * row[i]):   # top up
+        if len(out) >= total:
+            break
+        if free(P[i]):
+            put(i)
+    return out, yaws
+
+
+SUBURB_SITES = dict(
+    lots=[{"at": (725, 428), "style": "asphalt", "radius_px": 75.0, "sizes": [(36.0, 26.0), (35.0, 25.0)]}],
+    exits=[{"from": (690, 772), "via": [(760, 775), (830, 790)], "to": (888, 795)}])
+
+
+def finish_suburban(m):
+    build_sites(m, SUBURB_SITES)
+    dry_banks(m)
+    real = [e["pts"] for e in m["net"].edges] + m["junctions"].lines()
+    m["heights"] = grade_roads(m["heights"], real, [x["pts"] for x in m["exits"]], m["lots"], water=m["water"], floor=2.4)
+    m["buildings"], m["building_yaw"] = neighbourhoods(m, house_slots(m, (17.0, 34.0)), 17, 322, 21)
+    # one thing in most back gardens
+    keep = Keepout(m)
+    placements, used = [], []
+    kits = ["Shed", "Trampoline", "Swing_Set"]
+    for i in range(0, len(m["buildings"]), 5):
+        if len(placements) >= 36:
+            break
+        x, y, w, h, _f = m["buildings"][i]
+        yaw = math.radians(m["building_yaw"][i])
+        back = np.array([math.sin(yaw), -math.cos(yaw)])
+        q = np.array([x + w / 2, y + h / 2]) + back * 10.5
+        if keep.road_d(q) < 14.0 or keep.lot_d(q) < 9.0 or keep.water_d(q) < 8.0 or keep.house_d(q) < 3.0:
+            continue
+        px = [round(float(q[0] / m["mpp"]), 1), round(float(q[1] / m["mpp"]), 1)]
+        if not (8 <= px[0] <= IW - 8 and 8 <= px[1] <= IH - 8) or any(math.hypot(px[0] - a, px[1] - b) < 14 for a, b in used):
+            continue
+        used.append(px)
+        placements.append({"kit": kits[len(placements) % 3], "px": px, "yaw": m["building_yaw"][i], "scale": 1.0})
+    m["placements"] = placements
+    m["ground_px"], m["forest_px"] = fill_land(m, ["park", "field_a", "park", "field_b"], 26, 22, "suburb", 1400)
+
+
 # Each entry runs after the plan events are in: lots, exit roads, grading, buildings and the new keys of one map.
-FINISH = {"mountain_pass": finish_mountain_pass}
+FINISH = {"mountain_pass": finish_mountain_pass, "suburban": finish_suburban}
 
 
 # --------------------------------------------------------------------------- writers

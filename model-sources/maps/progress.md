@@ -14,7 +14,7 @@ City/Parking_04F | done | 136 | 18.00 x 15.00 x 16.60 m
 
 ## Overhaul status (Claude Code)
 - [x] mountain_pass
-- [ ] suburban
+- [x] suburban
 - [ ] city
 - [ ] coastal
 - [ ] dirt_rally
@@ -26,3 +26,7 @@ Set-up checked 2026-12-24: next/ scripts copied to tools/. Mountain Pass PASS, o
 Checker PASS: routes 10.8 % max in game, wall and drop on 65 % of Summit Run, 3 exit roads, 1 lookout lot, 15 ground areas, 9 forests, 14 placements.
 Changed: east-cliff node raised 1.8 m (Switchback Loop slope), long ridges instead of round bumps, foothills and valley in the south.
 Leftovers: east exit starts just south of the east bend (the bend itself has no room).
+
+### Suburban (done 2026-12-24)
+Checker PASS: routes 10.5 % max in game, 322 houses with no overlap in 17 neighbourhoods with second rows, both sharp joins and both stubs gone, 1 exit road (east), 1 lot at the cul-de-sac, 26 ground areas, 22 groves, 36 garden placements.
+Leftovers: none.
