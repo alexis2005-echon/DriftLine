@@ -63,7 +63,7 @@ The new keys are ignored until the code below exists. Road, height, water and bu
 ## Changes these two keys need in existing code
 
 1. **Terrain.** Add the whole exit line, including the part behind the barrier, to the paths given to `terrain.flatten_under()` ([track.gd:122](../../scripts/track.gd#L122)). The map checker assumes this.
-2. **Edge walls.** `wall_at()` ([track.gd:203](../../scripts/track.gd#L203)) treats ground more than 2.5 m past a road edge as a wall on Mountain Pass, Coastal and Closed Circuit. Lots and the open part of exits must be free.
+2. **Edge walls.** `wall_at()` ([track.gd:202](../../scripts/track.gd#L202)) treats ground more than 2.5 m past a road edge as a wall on Mountain Pass, Coastal and Closed Circuit. Lots and the open part of exits must be free.
 3. **Guardrails.** `_guardrails()` must leave a gap at each lot entrance and exit mouth, and no invisible wall there.
 4. **Respawn and road distance.** A car on a lot or an open exit must not count as off track.
 5. **Trees, lamps and props.** Add lots, exits and placements to the blocked mask (`map_builder.gd` `_make_blocked_mask()`) and to prop placement.
