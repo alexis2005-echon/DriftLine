@@ -27,6 +27,12 @@ func _screens() -> Dictionary:
 		h.room = id
 		out["room_" + id] = h
 	out["events"] = EventSelect.new()
+	for start: Array in [["city", "bridge_run"], ["mountain_pass", "ridge_loop"], ["suburban", "pursuit"]]:
+		var e := EventSelect.new()
+		e.start_map = start[0]
+		e.start_route = start[1]
+		e.start_tier = "F"
+		out["events_%s" % start[1]] = e
 	out["garage"] = CarSelect.new()
 	out["shop"] = ShopScreen.new()
 	out["quests"] = QuestBoard.new()
