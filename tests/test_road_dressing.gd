@@ -88,7 +88,7 @@ func test_the_closed_circuit_gets_curbs_chevrons_gates_and_tyre_walls() -> void:
 	assert_gte(d.corners, 1, "the circuit lap has a 13 m corner")
 	assert_gte(d.curb_corners, d.corners, "curbs on every corner of the map, not only the route's")
 	assert_gt(d.chevrons, 0)
-	assert_lte(d.chevrons, d.corners)
+	assert_lte(d.chevrons - d.junction_boards, d.corners)
 	assert_gt(d.gates, 1, "gates and the start/finish gantry")
 	assert_gt(d.cones, 0)
 	assert_gt(d.tyre_wall_m, 10.0)

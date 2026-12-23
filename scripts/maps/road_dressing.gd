@@ -9,6 +9,7 @@ extends RefCounted
 
 const GATE_COLOR := Color(0.12, 0.62, 0.84)
 const POST_COLOR := Color(0.16, 0.17, 0.2)
+const ROAD_TOP := 0.19   # the drawn road surface above the ground (Track.ROAD_Y + ROAD_LIFT)
 
 static var _mesh_cache := {}
 
@@ -18,7 +19,8 @@ var _hw := 7.0
 var corners: Array[Dictionary] = []   # the event route's corners (boards)
 var world_corners: Array = []         # [PathSamples, corner] over every road and turn of the map (curbs, tyre walls)
 var _role := 4.0
-var stats := {"crosswalks": 0, "trap_quads": 0, "corners": 0, "curb_corners": 0, "chevrons": 0, "gates": 0, "cones": 0, "runoff_quads": 0, "lane_quads": 0, "tyre_wall_m": 0.0, "multimeshes": 0}
+var stats := {"crosswalks": 0, "trap_quads": 0, "corners": 0, "curb_corners": 0, "chevrons": 0, "gates": 0, "cones": 0, "runoff_quads": 0, "lane_quads": 0, "tyre_wall_m": 0.0, "multimeshes": 0, "barriers": 0, "junction_boards": 0}
+var _event_index := RoadIndex.new()   # the event road, for "no board on it"
 
 
 ## data/dressing.json merged for a map (runoff is merged key by key).
@@ -57,6 +59,8 @@ func setup(track: Track) -> void:
 	_cfg = load_settings(track.map_id)
 	corners = CornerFinder.find(track.main, float(_cfg.corner_radius_m), float(_cfg.merge_gap_m), float(_cfg.min_corner_len_m))
 	stats.corners = corners.size()
+	_event_index = RoadIndex.new()
+	_event_index.add([track.main])
 	world_corners.clear()
 	for path: PathSamples in track.world_roads + track.world_turns:
 		for c in CornerFinder.find(path, float(_cfg.corner_radius_m), float(_cfg.merge_gap_m), float(_cfg.min_corner_len_m)):
@@ -80,6 +84,7 @@ func build_world(out: ChunkedSurface, y_base: float) -> void:
 
 ## Standing furniture of this event.
 func build_event() -> Dictionary:
+	_barriers()
 	_chevrons()
 	if bool(_cfg.gates):
 		_gates()
@@ -375,14 +380,80 @@ func _chevrons() -> void:
 		var i := path.index_at_s(s)
 		var side: float = -float(c.sign)   # outside of the bend
 		var p := _pt(path, i, side * (_hw + 3.4 * scale), 0.0)
-		# looking_at points -Z along the road, so +Z (the board face) already faces the oncoming car and +X is the driver's right
-		var basis := _basis_at(path, i)
-		var flip := -1.0 if float(c.sign) < 0.0 else 1.0
-		basis = basis * Basis.from_scale(Vector3(scale * flip, scale, scale))
-		items.append(Transform3D(basis, p))
+		if not _on_event_road(p):
+			items.append(_board(path, i, p, float(c.sign), scale))
+	for turn: Array in junction_turns():   # MAP-06: a board on the outside of each turn at a junction
+		var i: int = turn[0]
+		var turn_sign: float = turn[1]
+		var p := _pt(path, i, -turn_sign * (_hw + 3.4 * scale), 0.0)
+		if _on_event_road(p) or items.any(func(t: Transform3D) -> bool: return t.origin.distance_to(p) < 10.0):
+			continue
+		items.append(_board(path, path.wrap_i(i - roundi(6.0 / path.ds)) if path.closed else maxi(i - roundi(6.0 / path.ds), 0), p, turn_sign, scale))
+		stats.junction_boards += 1
 	var mesh := _cached("chevron_%s" % accent.to_html(false), func() -> Mesh: return chevron_mesh(accent))
 	_mm(mesh, items, "ChevronBoards")
 	stats.chevrons = items.size()
+
+
+# looking_at points -Z along the road, so +Z (the board face) already faces the oncoming car and +X is the driver's right
+func _board(path: PathSamples, i: int, p: Vector3, turn_sign: float, scale: float) -> Transform3D:
+	var flip := -1.0 if turn_sign < 0.0 else 1.0
+	return Transform3D(_basis_at(path, i) * Basis.from_scale(Vector3(scale * flip, scale, scale)), p)
+
+
+func _on_event_road(p: Vector3) -> bool:
+	return _event_index.distance(Vector2(p.x, p.z), _hw + 1.0) < _hw + 0.5
+
+
+## [sample index of the event road, +1 right / -1 left] wherever the route turns at a junction of the map.
+func junction_turns() -> Array:
+	var out: Array = []
+	if _t.closures == null:
+		return out
+	var path := _t.main
+	var rdef := MapPack.route_def(_t.map_def, _t.track_id.get_slice(":", 1))
+	var m := MapPack.mpp(_t.map_def)
+	var reach := roundi(20.0 / path.ds)
+	var seen := {}
+	for node in RoadClosures.route_nodes(_t.map_def, rdef):
+		if seen.has(node):
+			continue
+		seen[node] = true
+		var c := Vector2(_t.map_def.graph.nodes[node][0], _t.map_def.graph.nodes[node][1]) * m
+		var i := path.nearest_index(c, -1)
+		if path.points[i].distance_to(c) > 30.0 or (not path.closed and (i < reach or i >= path.count - reach)):
+			continue
+		var turn := path.tangents[path.wrap_i(i - reach)].angle_to(path.tangents[path.wrap_i(i + reach)])
+		if absf(turn) > deg_to_rad(35.0):
+			out.append([i, signf(turn)])
+	return out
+
+
+## MAP-06: the red and white barriers that close the side roads, just behind their wall faces.
+func _barriers() -> void:
+	if _t.closures == null:
+		return
+	var red: Array = []
+	var white: Array = []
+	var blocks := roundi(_t.closures.half_width)   # 2 m blocks across the road
+	var width := _t.closures.half_width * 2.0 / blocks
+	for b in _t.closures.faces.size():
+		var d: Vector2 = _t.closures.dirs[b]
+		var across := Vector2(-d.y, d.x)
+		var basis := Basis.looking_at(Vector3(d.x, 0.0, d.y), Vector3.UP)
+		for k in blocks:
+			var q: Vector2 = _t.closures.faces[b] + d * 1.6 + across * (-_t.closures.half_width + width * (k + 0.5))
+			var item := Transform3D(basis, Vector3(q.x, ROAD_TOP + _t.height_at(q), q.y))
+			(red if k % 2 == 0 else white).append(item)
+	_mm(_cached("barrier_red", func() -> Mesh: return barrier_mesh(Color.html(str(_cfg.curb_a)))), red, "SideBarriersRed")
+	_mm(_cached("barrier_white", func() -> Mesh: return barrier_mesh(Color.html(str(_cfg.curb_b)))), white, "SideBarriersWhite")
+	stats.barriers = _t.closures.faces.size()
+
+
+static func barrier_mesh(col: Color) -> ArrayMesh:
+	var mb := MeshBuilder.new()
+	mb.box(Vector3(0, 0.6, 0), Vector3(1.96, 1.2, 0.6), col)
+	return mb.commit(0.3)
 
 
 func _gates() -> void:

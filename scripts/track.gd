@@ -27,6 +27,7 @@ var ref_path: PathSamples                  # fixed path of the map for scenery p
 var world_root: Node3D                     # terrain, water, roads, scenery: depends only on the map, night and quality
 var event_root: Node3D                     # start, finish, checkpoints, gates, corner boards, barriers
 var tree_points := PackedVector2Array()    # where the builder put the trees
+var closures: RoadClosures                 # MAP-06: barriers on the side roads of a circuit or sprint; null otherwise
 var routes: Array[PathSamples] = []   # AI route variants (main first, then one per branch)
 var checkpoints_s := PackedFloat32Array()
 var grid_slots: Array = []            # [[s_offset, lateral_m], ...]
@@ -114,6 +115,9 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 		ref_path = main
 	road_index = RoadIndex.new()
 	road_index.add(world_roads + world_turns)
+	closures = null
+	if not map_def.is_empty() and not data.has("network"):
+		closures = RoadClosures.build(map_def, str(data.get("route_id", "")), main, road_width)
 	if with_meshes:
 		world_root = Node3D.new()
 		world_root.name = "World"
@@ -149,6 +153,8 @@ func _load_world_roads() -> void:
 func wall_at(p: Vector2, road_lat: float, edge_ok: bool = true) -> bool:
 	if terrain == null:
 		return false
+	if closures != null and closures.barrier_at(p) >= 0:
+		return true
 	var hw := road_width * 0.5
 	if road_lat <= hw + 1.0:
 		return false
@@ -162,6 +168,10 @@ func wall_at(p: Vector2, road_lat: float, edge_ok: bool = true) -> bool:
 ## Direction from the wall into free space at p (unit vector). road_pt = nearest point on the road.
 func wall_normal(p: Vector2, road_pt: Vector2, road_lat: float, edge_ok: bool = true) -> Vector2:
 	var hw := road_width * 0.5
+	if closures != null:
+		var b := closures.barrier_at(p)
+		if b >= 0:
+			return closures.normal(b, p)
 	if edge_ok and edge_walls and road_lat > hw + guardrail_offset and not (terrain.is_cliff(p.x, p.y) or terrain.is_water(p.x, p.y) or terrain.is_building(p.x, p.y)):
 		return (road_pt - p).normalized()
 	var n := Vector2.ZERO

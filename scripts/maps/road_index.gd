@@ -9,11 +9,15 @@ var _grid := {}   # Vector2i -> PackedVector2Array
 
 func add(paths: Array) -> void:
 	for path: PathSamples in paths:
-		for p in path.points:
-			var k := Vector2i(floori(p.x / CELL), floori(p.y / CELL))
-			var arr: PackedVector2Array = _grid.get(k, PackedVector2Array())   # packed arrays are values: write back
-			arr.append(p)
-			_grid[k] = arr
+		add_points(path.points)
+
+
+func add_points(points: PackedVector2Array) -> void:
+	for p in points:
+		var k := Vector2i(floori(p.x / CELL), floori(p.y / CELL))
+		var arr: PackedVector2Array = _grid.get(k, PackedVector2Array())   # packed arrays are values: write back
+		arr.append(p)
+		_grid[k] = arr
 
 
 ## Distance from p to the nearest road sample, searched up to `cap` metres; cap if none is closer.

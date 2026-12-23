@@ -25,6 +25,7 @@ func bind(track: Track, p_player: CarController, p_rivals: Array[CarController])
 	if track.map_id != "":   # the pin wears the map's accent colour
 		pin_color = EnvPreset.get_preset(EnvPreset.load_config(), track.map_id, false).get("accent", UiTheme.GOLD)
 	_roads.clear()
+	_whole = Rect2()
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
 	_tex = null
@@ -42,7 +43,13 @@ func bind(track: Track, p_player: CarController, p_rivals: Array[CarController])
 		lo = lo.min(path.bounds.position)
 		hi = hi.max(path.bounds.end)
 	var sz := custom_minimum_size
-	if track.map_id != "":   # use the map pack's minimap image, zoomed on the route (square window)
+	if fit_main_only:   # MAP-06: the whole map, dimmed, with the event road bright on top
+		_tex = MapPack.minimap_texture(track.map_def)
+		_whole = Rect2(Vector2.ZERO, Vector2(track.map_def.image_px[0], track.map_def.image_px[1]) * MapPack.mpp(track.map_def))
+		_region = Rect2(Vector2.ZERO, _tex.get_size())
+		lo = _whole.position
+		hi = _whole.end
+	elif track.map_id != "":   # pursuit: the map pack's minimap image, zoomed on the roads (square window)
 		lo -= Vector2(40, 40)
 		hi += Vector2(40, 40)
 		var side := maxf(hi.x - lo.x, hi.y - lo.y)
@@ -67,6 +74,7 @@ var _main_line := PackedVector2Array()
 var _prepared := false
 var _tex: Texture2D
 var _region := Rect2()
+var _whole := Rect2()   # world metres of the whole map; empty when the window is zoomed (pursuit, test track)
 
 
 func _prepare_lines() -> void:
@@ -87,7 +95,10 @@ func _to_local_pt(p: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	if _tex != null:
+	if _tex != null and _whole.has_area():
+		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.MAP_BG, true)
+		draw_texture_rect_region(_tex, Rect2(_to_local_pt(_whole.position), _whole.size * _scale), _region, UiTheme.MAP_DIM)
+	elif _tex != null:
 		draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, size), _region)
 		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.SHADE_SOFT, true)
 	else:

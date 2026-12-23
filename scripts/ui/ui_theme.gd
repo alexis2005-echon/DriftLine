@@ -36,6 +36,7 @@ const PREVIEW_AMBIENT := Color("#CCD9F2")
 const DIM := Color(0.04, 0.067, 0.102, 0.78) # modal scrim (pause, results)
 const SHADE_SOFT := Color(0.0, 0.0, 0.0, 0.25)
 const MAP_BG := Color(0.078, 0.125, 0.18, 0.86)   # HUD chips and mini-map backing
+const MAP_DIM := Color(0.55, 0.55, 0.6)   # the whole map behind a bright route (MAP-06)
 const HUD_EDGE := Color(1.0, 1.0, 1.0, 0.12)
 const PANEL_DARK := Color(0.05, 0.06, 0.09, 0.88)
 const FLASH := Color(1.0, 1.0, 1.0, 0.85)
