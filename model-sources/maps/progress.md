@@ -17,7 +17,7 @@ City/Parking_04F | done | 136 | 18.00 x 15.00 x 16.60 m
 - [x] suburban
 - [x] city
 - [x] coastal
-- [ ] dirt_rally
+- [x] dirt_rally
 - [ ] closed_circuit
 
 Set-up checked 2026-12-24: next/ scripts copied to tools/. Mountain Pass PASS, other five maps equal to backup/.
@@ -40,3 +40,7 @@ Leftovers: the main square is only 38 x 32 m at px (314,816), the largest free b
 Checker PASS: routes 7.8 % max in game (was about 43 % at the worst spot), sharp joins and stubs gone, 34 houses in 7 groups near the water, 2 beach car parks, exits north and south, sand, fields, palm groves, shacks, jetties and boats.
 Leftovers: the south exit barrier stands only 13 m past the Coastal Run finish (checker WARN): the map border is 17 m away and a longer exit would need a sharp turn.
 The graded heights are lower on the old hill tops (cut) and higher in the dips (fill).
+
+### Dirt Rally (done 2026-12-24)
+Checker PASS: routes 8.2 % max in game (was about 38 %), sharp join and stubs gone, gravel yard, exits east and south, fields, dirt tracks, pine woods, 4 farmyards and loose bales.
+Leftovers: the two southern hill tops are cut down (road height range 49 m -> 32 m) so that roads close to each other keep gentle banks.

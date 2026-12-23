@@ -1197,12 +1197,18 @@ def make_exit(net, spec, sprint_ends, mpp):
         t = np.array([-t[1], t[0]])
         if np.dot(t, ahead - p0) < 0:
             t = -t
+        if spec.get("dir"):   # at a corner or a fork the nearest road does not say which way is out
+            t = np.array(spec["dir"], float) / np.linalg.norm(spec["dir"])
     lead = min(28.0, 0.5 * float(np.linalg.norm(ahead - p0)))
     ctrl = [p0, p0 + t * lead] + via + [border]
     curve = resample(spline(ctrl, False), 4.0, False)[0]
     cum = cumlen(curve)
     near_finish = bool(len(sprint_ends)) and float(np.linalg.norm(np.asarray(sprint_ends) - p0, axis=1).min()) < 45.0
     open_m = spec.get("open_m", 30.0 if (spec.get("end") and near_finish) else (6.0 if spec.get("end") else 13.0))
+    if not spec.get("end"):   # about 13 m from the centre of every road at the mouth
+        roads = cKDTree(np.vstack([resample(np.asarray(e["pts"], float), 1.0, False)[0] for e in net.edges]))
+        while open_m < cum[-1] - 4.0 and roads.query(at_s(curve, cum, open_m))[0] < 12.05:
+            open_m += 1.0
     open_m = min(open_m, cum[-1] - 4.0)
     at = at_s(curve, cum, open_m)
     f = at_s(curve, cum, open_m - 2.0) - at_s(curve, cum, open_m + 2.0)
@@ -1866,6 +1872,7 @@ def make_maps():
     junctions = Junctions()
     dr = route_spec("dirt_rally_loop", "Dirt Rally Loop", "circuit", cyc[2], True, 3, ("F", "C"))
     finish_routes(net, junctions, [dr])
+    clean_roads(net, [dr], junctions)
     pave_events("dirt_rally", net, junctions)
     roads = [e["pts"] for e in net.edges]
     d = dist_to_polys(roads + junctions.lines())
@@ -2430,8 +2437,121 @@ def finish_coastal(m):
     m["ground_px"], m["forest_px"] = sand + ground, forest
 
 
+def path_area(m, keep, points_m, width_m=5.0, road_m=10.5):
+    """A thin winding polygon (a dirt track) along points, cut off where it would reach a road, lot or water."""
+    line = resample(spline(np.asarray(points_m, float), False), 6.0, False)[0]
+    ok = (keep.road_d(line) >= road_m) & (keep.lot_d(line) >= 4.0)
+    if keep.water.any():
+        ok &= keep.water_d(line) >= 4.0
+    W, H = IW * m["mpp"], IH * m["mpp"]
+    ok &= (line[:, 0] > 4) & (line[:, 1] > 4) & (line[:, 0] < W - 4) & (line[:, 1] < H - 4)
+    best, run = (0, 0), None
+    for i, good in enumerate(list(ok) + [False]):
+        if good and run is None:
+            run = i
+        elif not good and run is not None:
+            if i - run > best[1] - best[0]:
+                best = (run, i)
+            run = None
+    line = line[best[0]:best[1]]
+    if len(line) < 6:
+        return None
+    d = np.gradient(line, axis=0)
+    d /= np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]
+    n = np.stack([-d[:, 1], d[:, 0]], axis=1) * width_m / 2.0
+    ring = np.vstack([line + n, (line - n)[::-1]])
+    return [[round(float(x / m["mpp"]), 1), round(float(y / m["mpp"]), 1)] for x, y in ring]
+
+
+def open_spots(m, keep, count, min_room_m, apart_m):
+    """The most open places of a map, spread apart (metres)."""
+    X, Y = grid_coords()
+    cells = np.stack([X.ravel(), Y.ravel()], axis=1)
+    room = np.minimum(keep.road_d(cells), keep.lot_d(cells) + 8.0)
+    if keep.water.any():
+        room = np.minimum(room, keep.water_d(cells) + 8.0)
+    room = np.minimum(room, np.minimum(np.minimum(X, IW * m["mpp"] - X), np.minimum(Y, IH * m["mpp"] - Y)).ravel())
+    room = np.minimum(room, 70.0)
+    gy, gx = np.gradient(m["heights"] * 1.15, CELL_PX * MPP)
+    room = np.where(np.hypot(gx, gy).ravel() > 0.3, 0.0, room)
+    ok = np.where(room >= min_room_m)[0]
+    if not len(ok):
+        return []
+    out = [cells[ok[int(np.argmax(room[ok]))]]]
+    far = np.linalg.norm(cells[ok] - out[0], axis=1)
+    while len(out) < count:   # each next one as far from the others as it can be
+        i = int(np.argmax(far))
+        if far[i] < apart_m:
+            break
+        out.append(cells[ok[i]])
+        far = np.minimum(far, np.linalg.norm(cells[ok] - out[-1], axis=1))
+    return out
+
+
+DIRT_SITES = dict(
+    lots=[{"at": (508, 1285), "style": "gravel", "radius_px": 80.0}],
+    exits=[{"from": (790, 1292), "dir": (1, -0.2), "via": [(840, 1284)], "to": (888, 1284)},
+           {"from": (541, 1459), "dir": (-0.1, 1), "via": [(544, 1560), (554, 1680)], "to": (556, 1797)}])
+
+
+def finish_dirt_rally(m):
+    build_sites(m, DIRT_SITES)
+    real = [e["pts"] for e in m["net"].edges] + m["junctions"].lines()
+    m["heights"] = grade_roads(m["heights"], real, [x["pts"] for x in m["exits"]], m["lots"], near_m=18.0, floor=3.5, cross_m=70.0)
+    soften_banks(m)
+    keep = Keepout(m)
+    mpp = m["mpp"]
+    # farmyards on the most open ground, each with a track to the nearest road
+    placements, used, tracks = [], [], []
+    road_pts = np.vstack([resample(np.asarray(p, float), 3.0, False)[0] for p in real])
+    road_tree = cKDTree(road_pts)
+    farms = open_spots(m, keep, 4, 30.0, 190.0)
+    for n, c in enumerate(farms):
+        yaw = yaw_of(road_pts[int(road_tree.query(c)[1])] - c)
+        for kit, off in (("Farmhouse", (0, 0)), ("Grain_Silo", (15, -6)), ("Stacked_Bales", (-14, 8)), ("Tractor", (6, 15))):
+            spot = fit_spot(m, keep, (c[0] + off[0]) / mpp, (c[1] + off[1]) / mpp, used, road_m=15.0, search=40)
+            if spot:
+                placements.append({"kit": kit, "px": spot, "yaw": yaw, "scale": 1.0})
+                used.append(spot)
+        q = road_pts[int(road_tree.query(c)[1])]
+        mid = (c + q) / 2.0 + np.array([-(q - c)[1], (q - c)[0]]) * (0.18 if n % 2 else -0.18)
+        away = c + (c - q) / max(np.linalg.norm(c - q), 1e-9) * 55.0
+        for pts in ([c + (q - c) * 0.12, mid, q], [c + (c - q) * 0.1, away]):
+            poly = path_area(m, keep, pts)
+            if poly:
+                tracks.append({"type": "dirt_path", "px": poly})
+    # bales left out in the fields
+    for c in open_spots(dict(m, heights=m["heights"]), keep, 16, 18.0, 85.0):
+        if len(placements) >= 28:
+            break
+        px = [c[0] / mpp, c[1] / mpp]
+        if all(math.hypot(px[0] - a, px[1] - b) * mpp > 45.0 for a, b in used):
+            spot = [round(float(px[0]), 1), round(float(px[1]), 1)]
+            placements.append({"kit": "Stacked_Bales", "px": spot, "yaw": float((len(placements) * 47) % 180), "scale": 1.0})
+            used.append(spot)
+    m["placements"] = placements
+    ground, forest = fill_land(m, ["field_a", "field_b", "field_b", "field_a"], 30, 20, "pine", 1300, max_r=62.0,
+                               )
+    def on_track(a):
+        return any(point_in_area(q, a["px"]) for t in tracks for q in t["px"])
+
+    ground = [g for g in ground if not on_track(g)]
+    forest = [g for g in forest if not on_track(g)]
+    m["ground_px"], m["forest_px"] = ground + tracks, forest
+
+
+def point_in_area(q, poly):
+    x, y = q
+    inside = False
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            inside = not inside
+    return inside
+
+
 # Each entry runs after the plan events are in: lots, exit roads, grading, buildings and the new keys of one map.
-FINISH = {"mountain_pass": finish_mountain_pass, "suburban": finish_suburban, "city": finish_city, "coastal": finish_coastal}
+FINISH = {"mountain_pass": finish_mountain_pass, "suburban": finish_suburban, "city": finish_city, "coastal": finish_coastal,
+          "dirt_rally": finish_dirt_rally}
 
 
 # --------------------------------------------------------------------------- writers
