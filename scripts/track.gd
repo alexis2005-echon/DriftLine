@@ -7,6 +7,8 @@ extends Node3D
 const ROAD_Y := 0.05
 const LINE_Y := 0.08
 const ROAD_LIFT := 0.14
+const PAVE_Y := 0.085                 # junction paving: over the lines and wear lanes of the roads that meet there
+const ROAD_DRAW_M := 420.0            # a road chunk is hidden beyond this (the camera sits 48 m up and 36 m back)
 
 var track_id := ""
 var display_name := ""
@@ -16,7 +18,15 @@ var modes: Array = []
 var night := false
 var force_night := false               # set by the race before load_from: night event (ENV-01 uses the night preset)
 var main: PathSamples
-var roads: Array[PathSamples] = []    # main first, then branch roads
+var roads: Array[PathSamples] = []    # what the car simulation drives: main first, then branch roads
+# MAP-05: the complete map, the same for every event on it (the flat test track: the event's own roads)
+var world_roads: Array[PathSamples] = []   # one per graph edge
+var world_turns: Array[PathSamples] = []   # paved junction turns
+var road_index := RoadIndex.new()          # every world road and turn
+var ref_path: PathSamples                  # fixed path of the map for scenery placed "along the start" (its first route)
+var world_root: Node3D                     # terrain, water, roads, scenery: depends only on the map, night and quality
+var event_root: Node3D                     # start, finish, checkpoints, gates, corner boards, barriers
+var tree_points := PackedVector2Array()    # where the builder put the trees
 var routes: Array[PathSamples] = []   # AI route variants (main first, then one per branch)
 var checkpoints_s := PackedFloat32Array()
 var grid_slots: Array = []            # [[s_offset, lateral_m], ...]
@@ -88,8 +98,9 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 	if map_id != "" and MapPack.exists(map_id):
 		map_def = MapPack.definition(map_id)
 		if load_terrain:
+			_load_world_roads()
 			terrain = TerrainMap.from_map(map_def)
-			terrain.flatten_under(roads, road_width)
+			terrain.flatten_under(world_roads + world_turns, road_width)
 			var wc := JsonData.load_file("res://data/walls.json")
 			edge_walls = bool(wc.road_edge_walls.get(map_id, false))
 			guardrail_offset = float(wc.guardrail_offset_m)
@@ -98,12 +109,39 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 			for b: Array in map_def.buildings_px:
 				rects.append([float(b[0]) * m, float(b[1]) * m, float(b[2]) * m, float(b[3]) * m])
 			terrain.stamp_buildings(rects)
+	if world_roads.is_empty():
+		world_roads = roads.duplicate()
+		ref_path = main
+	road_index = RoadIndex.new()
+	road_index.add(world_roads + world_turns)
 	if with_meshes:
+		world_root = Node3D.new()
+		world_root.name = "World"
+		add_child(world_root)
+		event_root = Node3D.new()
+		event_root.name = "Event"
+		add_child(event_root)
 		_build_meshes()
 		if terrain != null:
 			build_stats = MapBuilder.build(self, map_def, terrain)
 			build_stats["load_ms"] = Time.get_ticks_msec() - t0
 			print("MAP %s built in %d ms: %s" % [track_id, build_stats.load_ms, str(build_stats)])
+
+
+## The map's whole road network, built the same way whichever event is being loaded.
+func _load_world_roads() -> void:
+	world_roads.clear()
+	world_turns.clear()
+	var m := MapPack.mpp(map_def)
+	var to_m := func(q: Array) -> Array: return [float(q[0]) * m, float(q[1]) * m]
+	for lists: Array in [[map_def.roads_px, world_roads], [map_def.turns_px, world_turns]]:
+		for line: Array in lists[0]:
+			var path := PathSamples.new()
+			path.build(line.map(to_m), 2.0, false)
+			lists[1].append(path)
+	var first: Dictionary = map_def.routes[0]
+	ref_path = PathSamples.new()
+	ref_path.build((first.points_px as Array).map(to_m), 2.0, bool(first.closed))
 
 
 ## True if the plane position is inside a wall. edge_ok = false near the ends of an open route (start grid, finish run-off). road_lat = distance to the nearest road. Roads are never walls
@@ -189,7 +227,8 @@ func _pt(path: PathSamples, i: int, off: float, y: float) -> Vector3:
 
 ## Road mesh vertices also carry UV = (role, lateral) for the road shader: role 0 body, 1 paint, 2 wear lane, 3 curb, 4 run-off,
 ## 5 neutral (rails); lateral is -1..1 across the road (lat_a for the a / c corners, lat_b for b / d). See road.gdshader.
-func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, lat_a: float = 0.0, lat_b: float = 0.0) -> void:
+func _quad(out: ChunkedSurface, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, lat_a: float = 0.0, lat_b: float = 0.0) -> void:
+	var st := out.at(a)
 	var verts: Array[Vector3] = [a, b, c, b, d, c]
 	var lats: Array[float] = [lat_a, lat_b, lat_a, lat_b, lat_b, lat_a]
 	for k in 6:
@@ -199,44 +238,93 @@ func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col:
 		st.add_vertex(verts[k])
 
 
-func _strip(st: SurfaceTool, path: PathSamples, off_a: float, off_b: float, y: float, col: Color, dash: bool) -> void:
+## shoulder = false keeps the lateral coordinate at 0 (junction paving has no edges of its own).
+func _strip(out: ChunkedSurface, path: PathSamples, off_a: float, off_b: float, y: float, col: Color, dash: bool, shoulder: bool = true) -> void:
 	var edges := path.count if path.closed else path.count - 1
+	var k := 2.0 / road_width if shoulder else 0.0
 	for i in edges:
 		if dash and (i / 3) % 2 == 1:
 			continue
 		var j := path.wrap_i(i + 1)
-		_quad(st, _pt(path, i, off_a, y), _pt(path, i, off_b, y), _pt(path, j, off_a, y), _pt(path, j, off_b, y), col, off_a / (road_width * 0.5), off_b / (road_width * 0.5))
+		_quad(out, _pt(path, i, off_a, y), _pt(path, i, off_b, y), _pt(path, j, off_a, y), _pt(path, j, off_b, y), col, off_a * k, off_b * k)
 
 
-func _bar(st: SurfaceTool, path: PathSamples, s: float, samples: int, col: Color) -> void:
+func _bar(out: ChunkedSurface, path: PathSamples, s: float, samples: int, col: Color) -> void:
 	var hw := road_width * 0.5
 	var i0 := path.index_at_s(s)
 	var i1 := path.wrap_i(i0 + samples)
 	if i1 == i0:
 		i0 = maxi(i0 - samples, 0)
-	_quad(st, _pt(path, i0, -hw, LINE_Y + 0.01), _pt(path, i0, hw, LINE_Y + 0.01), _pt(path, i1, -hw, LINE_Y + 0.01), _pt(path, i1, hw, LINE_Y + 0.01), col)
+	_quad(out, _pt(path, i0, -hw, PAVE_Y + 0.01), _pt(path, i0, hw, PAVE_Y + 0.01), _pt(path, i1, -hw, PAVE_Y + 0.01), _pt(path, i1, hw, PAVE_Y + 0.01), col)
 
 
 ## Visible guardrail on both sides of every road (same place as the invisible wall, data/walls.json): a tall dark
 ## steel ribbon with a lighter top rail, one segment per 2 samples. Walls hurt (every contact slows the car), so the
-## rail looks hard and unfriendly (ENV-02). Skipped near the ends of an open route (no wall there).
-func _guardrails(st: SurfaceTool) -> void:
+## rail looks hard and unfriendly (ENV-02). Left out near dead ends (no wall there) and where another road runs.
+func _guardrails(out: ChunkedSurface) -> void:
 	_role = ROLE_NEUTRAL
 	var off := road_width * 0.5 + guardrail_offset
 	var rail := Color(0.20, 0.21, 0.25)
 	var top := Color(0.36, 0.37, 0.43)
 	var step := 2
-	for path in roads:
-		var first := 0 if path.closed else 8
-		var last := path.count if path.closed else path.count - 9
+	var degree := _node_degrees()
+	for k in world_roads.size() + world_turns.size():
+		var path: PathSamples = world_roads[k] if k < world_roads.size() else world_turns[k - world_roads.size()]
+		var first := 0
+		var last := path.count if path.closed else path.count - 1
+		if k < world_roads.size() and not path.closed and k < degree.size():
+			first = 8 if degree[k][0] == 1 else 0
+			last -= 8 if degree[k][1] == 1 else 0
 		var i := first
 		while i + step <= last:
 			var j := path.wrap_i(i + step)
 			for side in [-1.0, 1.0]:
 				var o: float = off * side
-				_quad(st, _pt(path, i, o, 0.15), _pt(path, i, o, 0.95), _pt(path, j, o, 0.15), _pt(path, j, o, 0.95), rail)
-				_quad(st, _pt(path, i, o - 0.14, 0.98), _pt(path, i, o + 0.14, 0.98), _pt(path, j, o - 0.14, 0.98), _pt(path, j, o + 0.14, 0.98), top)
+				var a := _pt(path, i, o, 0.15)
+				var b := _pt(path, j, o, 0.15)
+				if road_index.distance(Vector2((a.x + b.x) * 0.5, (a.z + b.z) * 0.5), off) < off - 0.8:
+					continue
+				_quad(out, a, _pt(path, i, o, 0.95), b, _pt(path, j, o, 0.95), rail)
+				_quad(out, _pt(path, i, o - 0.14, 0.98), _pt(path, i, o + 0.14, 0.98), _pt(path, j, o - 0.14, 0.98), _pt(path, j, o + 0.14, 0.98), top)
 			i += step
+
+
+## [edges at the start node, edges at the end node] for each world road (empty on the flat test track).
+func _node_degrees() -> Array:
+	if not map_def.has("graph"):
+		return []
+	var count := {}
+	for e: Array in map_def.graph.edges:
+		for n in e:
+			count[int(n)] = int(count.get(int(n), 0)) + 1
+	return (map_def.graph.edges as Array).map(func(e: Array) -> Array: return [count[int(e[0])], count[int(e[1])]])
+
+
+## Unmarked asphalt: the turns events drive, and a round patch wherever three or more roads meet.
+func _junction_paving(out: ChunkedSurface, col: Color) -> void:
+	var hw := road_width * 0.5
+	_role = ROLE_BODY
+	for path in world_turns:
+		for k in 6:
+			_strip(out, path, -hw + hw * 2.0 * k / 6.0, -hw + hw * 2.0 * (k + 1) / 6.0, PAVE_Y, col, false, false)
+	if not map_def.has("graph"):
+		return
+	var m := MapPack.mpp(map_def)
+	var degree := {}
+	for e: Array in map_def.graph.edges:
+		for n in e:
+			degree[int(n)] = int(degree.get(int(n), 0)) + 1
+	for n: int in degree:
+		if degree[n] < 3:
+			continue
+		var c := Vector2(map_def.graph.nodes[n][0], map_def.graph.nodes[n][1]) * m
+		var ring: Array[Vector3] = []
+		for a in 16:
+			var q := c + Vector2(cos(TAU * a / 16.0), sin(TAU * a / 16.0)) * hw
+			ring.append(Vector3(q.x, PAVE_Y + height_at(q), q.y))
+		var mid := Vector3(c.x, PAVE_Y + height_at(c), c.y)
+		for a in 16:
+			_quad(out, mid, ring[a], ring[(a + 1) % 16], ring[(a + 1) % 16], col)
 
 
 func _material() -> StandardMaterial3D:
@@ -255,40 +343,41 @@ func _road_material(asphalt: Color) -> ShaderMaterial:
 
 func _build_meshes() -> void:
 	var hw := road_width * 0.5
-	var road := SurfaceTool.new()
-	road.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var lift := 0.0
 	var dcfg := RoadDressing.load_settings(map_id)
 	var road_col := RoadDressing.road_color(dcfg, road_surface)
 	var line_col := Color.html(str(dcfg.line))
 	var centre_col := Color.html(str(dcfg.centre_line))
+	var mat := _road_material(road_col)
+	dressing = RoadDressing.new()
+	dressing.setup(self)
+	# world: every road of the map
+	var world := ChunkedSurface.new()
 	_role = ROLE_BODY
-	for path in roads:
+	for path in world_roads:
 		for k in 6:   # six lateral bands: the road follows the terrain across its width, so lines and curbs never sink under it
-			_strip(road, path, -hw + hw * 2.0 * k / 6.0, -hw + hw * 2.0 * (k + 1) / 6.0, ROAD_Y + lift, road_col, false)
+			_strip(world, path, -hw + hw * 2.0 * k / 6.0, -hw + hw * 2.0 * (k + 1) / 6.0, ROAD_Y, road_col, false)
 		_role = ROLE_PAINT
-		_strip(road, path, hw - 0.9, hw - 0.5, LINE_Y + lift, line_col, false)
-		_strip(road, path, -hw + 0.5, -hw + 0.9, LINE_Y + lift, line_col, false)
-		_strip(road, path, -0.15, 0.15, LINE_Y + lift, centre_col, true)
-		lift += 0.01
+		_strip(world, path, hw - 0.9, hw - 0.5, LINE_Y, line_col, false)
+		_strip(world, path, -hw + 0.5, -hw + 0.9, LINE_Y, line_col, false)
+		_strip(world, path, -0.15, 0.15, LINE_Y, centre_col, true)
 		_role = ROLE_BODY
+	_junction_paving(world, road_col)
+	if edge_walls:
+		_guardrails(world)
+	dressing.build_world(world, LINE_Y)   # ENV-02: run-off, lanes, crossings, curbs, tyre walls
+	world.commit(world_root, mat, ROAD_LIFT, ROAD_DRAW_M if terrain != null else 0.0)   # the lift keeps the road clear of the terrain mesh
+	# event: what this race adds on top
+	var event := ChunkedSurface.new()
 	_role = ROLE_PAINT
 	for s in checkpoints_s:
-		_bar(road, main, s, 1, Color(0.25, 0.85, 0.95))
+		_bar(event, main, s, 1, Color(0.25, 0.85, 0.95))
 	if closed:
-		_bar(road, main, 0.0, 2, Color(1, 1, 1))
+		_bar(event, main, 0.0, 2, Color(1, 1, 1))
 	else:
-		_bar(road, main, 0.0, 3, Color(0.25, 0.9, 0.35))             # A pad
-		_bar(road, main, main.length - 6.0, 3, Color(0.95, 0.35, 0.7))  # B pad
-	if edge_walls:
-		_guardrails(road)
-	dressing = RoadDressing.new()
-	dressing_stats = dressing.build(self, road, LINE_Y)   # ENV-02: run-off, lanes, curbs, chevrons, gates, cones, tyre walls
-	var road_mi := MeshInstance3D.new()
-	road_mi.mesh = road.commit()
-	road_mi.material_override = _road_material(road_col)
-	road_mi.position.y = ROAD_LIFT   # keeps the road clear of the terrain mesh (no pale patches showing through)
-	add_child(road_mi)
+		_bar(event, main, 0.0, 3, Color(0.25, 0.9, 0.35))             # A pad
+		_bar(event, main, main.length - 6.0, 3, Color(0.95, 0.35, 0.7))  # B pad
+	event.commit(event_root, mat, ROAD_LIFT, 0.0, "Marks")
+	dressing_stats = dressing.build_event()   # chevrons, gates, cones
 
 	if terrain != null:
 		return   # the map builder provides the ground, water and props
@@ -303,8 +392,11 @@ func _build_meshes() -> void:
 			var col := Color(0.38, 0.56, 0.31) if (gx + gz) % 2 == 0 else Color(0.34, 0.51, 0.28)
 			var x0 := area.position.x + gx * cell
 			var z0 := area.position.y + gz * cell
-			_quad(ground, Vector3(x0, 0, z0), Vector3(x0 + cell, 0, z0), Vector3(x0, 0, z0 + cell), Vector3(x0 + cell, 0, z0 + cell), col)
+			for v: Vector3 in [Vector3(x0, 0, z0), Vector3(x0 + cell, 0, z0), Vector3(x0, 0, z0 + cell), Vector3(x0 + cell, 0, z0), Vector3(x0 + cell, 0, z0 + cell), Vector3(x0, 0, z0 + cell)]:
+				ground.set_color(col)
+				ground.set_normal(Vector3.UP)
+				ground.add_vertex(v)
 	var ground_mi := MeshInstance3D.new()
 	ground_mi.mesh = ground.commit()
 	ground_mi.material_override = _material()
-	add_child(ground_mi)
+	world_root.add_child(ground_mi)

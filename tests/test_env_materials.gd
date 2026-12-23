@@ -94,22 +94,24 @@ func test_the_road_mesh_carries_roles_and_lateral_uvs() -> void:
 	var t := Track.new()
 	add_child_autofree(t)
 	t.load_from(Config.track_data("closed_circuit:closed_circuit_lap"), true, true)
-	var mesh: ArrayMesh = null
-	for c in t.get_children():
+	# the road is cut into chunks under World, so the roles are gathered over all of them
+	var meshes: Array[ArrayMesh] = []
+	for c in t.world_root.get_children():
 		if c is MeshInstance3D and (c as MeshInstance3D).material_override is ShaderMaterial:
 			var sh := ((c as MeshInstance3D).material_override as ShaderMaterial).shader
 			if sh != null and sh.resource_path.contains("road"):
-				mesh = (c as MeshInstance3D).mesh
-	assert_not_null(mesh, "road mesh")
-	var arrays := mesh.surface_get_arrays(0)
-	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	assert_eq(uvs.size(), (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), "every road vertex has a role / lateral UV")
+				meshes.append((c as MeshInstance3D).mesh)
+	assert_gt(meshes.size(), 0, "road mesh")
 	var roles := {}
 	var max_lat := 0.0
-	for uv in uvs:
-		roles[int(round(uv.x))] = true
-		if round(uv.x) == 0.0:
-			max_lat = maxf(max_lat, absf(uv.y))
+	for mesh in meshes:
+		var arrays := mesh.surface_get_arrays(0)
+		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		assert_eq(uvs.size(), (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), "every road vertex has a role / lateral UV")
+		for uv in uvs:
+			roles[int(round(uv.x))] = true
+			if round(uv.x) == 0.0:
+				max_lat = maxf(max_lat, absf(uv.y))
 	for r in [0, 1, 2, 3, 4]:
 		assert_true(roles.has(r), "role %d present" % r)
 	assert_almost_eq(max_lat, 1.0, 0.05, "the body spans -1 to 1 across the road")

@@ -31,6 +31,7 @@ JSON fields (all coordinates are IMAGE PIXELS, x right / y down; metres = px * m
                        laps, tiers, length_m, min_radius_m}]
   buildings_px       [[x, y, w, h, floors], ...] footprints (city: floors by distance to centre; suburban: houses)
   trees              {density_per_km2, biome (sparse|palm|pine|street|suburb)}
+  areas, landmarks   [{name, px}] labels and landmark positions
   pursuit            (city, suburban) {time_limit_s}: Police Pursuit drives the same graph
   bridges_px         (city, suburban) centre of every stretch of road over water
 

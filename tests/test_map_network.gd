@@ -92,3 +92,58 @@ func test_no_building_stands_on_a_road_or_junction() -> void:
 					if q.distance_to(q.clamp(rect.position, rect.end)) < half:
 						bad += 1
 		assert_eq(bad, 0, "%s: buildings inside the road" % id)
+
+
+# --- the complete map (world layer) ------------------------------------------------------------
+
+func _built(spec: String) -> Track:
+	var t := Track.new()
+	add_child_autofree(t)
+	t.load_from(Config.track_data(spec), true, true)
+	return t
+
+
+## A signature of everything under a node that does not depend on the order it was made in.
+func _signature(node: Node) -> Array:
+	var out: Array = []
+	for c in node.get_children():
+		var row := [c.get_class()]
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh is ArrayMesh:
+			var mesh := (c as MeshInstance3D).mesh as ArrayMesh
+			row.append(hash(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]))
+		if c is MultiMeshInstance3D:
+			row.append((c as MultiMeshInstance3D).multimesh.instance_count)
+		if c is Node3D:
+			row.append((c as Node3D).position.snapped(Vector3.ONE * 0.01))
+		row.append(_signature(c))
+		out.append(str(row))
+	out.sort()
+	return out
+
+
+func test_the_world_is_identical_for_two_events_on_the_same_map() -> void:
+	for pair: Array in [["city:downtown_loop", "city:bridge_run"], ["closed_circuit:closed_circuit_lap", "closed_circuit:grand_circuit"]]:
+		var a := _built(pair[0])
+		var b := _built(pair[1])
+		assert_eq(hash(_signature(a.world_root)), hash(_signature(b.world_root)), "%s and %s share one world" % pair)
+		assert_eq(a.tree_points, b.tree_points, "%s: same trees" % pair[0])
+		assert_eq(a.terrain.heights, b.terrain.heights, "%s: same ground" % pair[0])
+		assert_ne(hash(_signature(a.event_root)), hash(_signature(b.event_root)), "%s: the event layer differs" % pair[0])
+
+
+func test_no_tree_or_prop_stands_within_the_road() -> void:
+	var cfg := JsonData.load_file("res://data/props.json")
+	for id in MapPack.MAP_IDS:
+		var t := _built("%s:%s" % [id, MapPack.definition(id).routes[0].id])
+		var half := t.road_width * 0.5
+		var trees := 0
+		for p in t.tree_points:
+			if t.road_index.distance(p, half + 2.0) < half:
+				trees += 1
+		var props := 0
+		for q: Dictionary in PropPlacer.place(t, cfg, 1.0):
+			if t.road_index.distance(q.pos, half + 2.0) < half:
+				props += 1
+		assert_gt(t.tree_points.size(), 0, id + " has trees")
+		assert_eq(trees, 0, id + ": trees in the road")
+		assert_eq(props, 0, id + ": props in the road")

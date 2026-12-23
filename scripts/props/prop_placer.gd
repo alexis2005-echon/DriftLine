@@ -9,19 +9,18 @@ extends RefCounted
 ## Props are never walls: this class does not touch Track.wall_at or any collision.
 ##
 ## Layer types (data/props.json):
-##  roadside: every_m along the main road, sides both|left|right|outside, off_m = [min, max] beyond the road edge.
+##  roadside: every_m along every road of the map, sides both|left|right|outside, off_m = [min, max] beyond the road edge.
 ##  field:    count scattered props, road_off_m = [min, max] beyond the road edge, zone any|shore.
-##  corner:   per_corner props on the outside of each sharp corner (off_m beyond the edge).
-##  at_s:     props at fixed s (m) along the main road, spaced step_m apart (count of them).
+##  corner:   per_corner props on the outside of each sharp corner of the map (off_m beyond the edge).
+##  at_s:     props at fixed s (m) along the map's reference path (its first route), spaced step_m apart (count of them).
+## Everything is placed from the whole road network (MAP-05), so every event on a map sees the same props.
 ## yaw: "face_road" (+Z towards the road), "along" (+X along the road), "random".
 
 var _t: Track
 var _rules: Dictionary
 var _hw := 7.0
-var _cell := 24.0
-var _grid := {}                        # Vector2i -> PackedVector2Array of road sample points
 var _placed := {}                      # Vector2i (4 m cells) -> true
-var corners: Array[Dictionary] = []
+var corners: Array = []                # [PathSamples, corner] over the whole map
 var zones: Array[Dictionary] = []      # inside-line discs: {c: Vector2, r: float}
 var out: Array[Dictionary] = []
 
@@ -31,13 +30,18 @@ static func place(track: Track, cfg: Dictionary, density: float) -> Array[Dictio
 	return pl.run(track, cfg, density)
 
 
-## Builds the road index, corners and inside-line zones for a track without placing anything (landmarks use it too).
+## Finds the corners and inside-line zones of a track's map without placing anything (landmarks use it too).
 func setup(track: Track, cfg: Dictionary) -> void:
 	_t = track
 	_rules = cfg.rules
 	_hw = track.road_width * 0.5
-	_index_roads()
-	corners = track.dressing.corners if track.dressing != null else CornerFinder.find(track.main, float(_rules.corner_radius_m))
+	if track.dressing != null:
+		corners = track.dressing.world_corners
+	else:
+		corners = []
+		for path: PathSamples in track.world_roads + track.world_turns:
+			for c in CornerFinder.find(path, float(_rules.corner_radius_m)):
+				corners.append([path, c])
 	_make_zones()
 
 
@@ -61,41 +65,19 @@ func run(track: Track, cfg: Dictionary, density: float) -> Array[Dictionary]:
 	return out
 
 
-# --- spatial index ----------------------------------------------------------------------------------
+# --- roads ----------------------------------------------------------------------------------------
 
-func _index_roads() -> void:
-	for path in _t.roads:
-		for p in path.points:
-			var k := Vector2i(floori(p.x / _cell), floori(p.y / _cell))
-			var arr: PackedVector2Array = _grid.get(k, PackedVector2Array())   # packed arrays are values: write back
-			arr.append(p)
-			_grid[k] = arr
-
-
-## Distance from p to the nearest road sample point (any road), searched up to `cap` metres; cap if none is closer.
+## Distance from p to the nearest road sample point (any road of the map), searched up to `cap` metres.
 func road_distance(p: Vector2, cap: float = 60.0) -> float:
-	var best := cap
-	var c := Vector2i(floori(p.x / _cell), floori(p.y / _cell))
-	var rings := ceili(cap / _cell)
-	for ring in range(0, rings + 1):
-		if (ring - 1) * _cell > best:
-			break
-		for dx in range(-ring, ring + 1):
-			for dz in range(-ring, ring + 1):
-				if maxi(absi(dx), absi(dz)) != ring:
-					continue
-				var k := Vector2i(c.x + dx, c.y + dz)
-				if _grid.has(k):
-					for q in (_grid[k] as PackedVector2Array):
-						best = minf(best, p.distance_to(q))
-	return best
+	return _t.road_index.distance(p, cap)
 
 
 func _make_zones() -> void:
 	zones.clear()
 	var clear := float(_rules.inside_clear_m)
-	for c in corners:
-		var path := _t.main
+	for pc: Array in corners:
+		var path: PathSamples = pc[0]
+		var c: Dictionary = pc[1]
 		var ai: int = int(c.apex)
 		var t := path.tangents[ai]
 		var n := Vector2(-t.y, t.x)
@@ -195,28 +177,14 @@ func _scale(layer: Dictionary, rng: RandomNumberGenerator) -> float:
 
 # --- layer types ----------------------------------------------------------------------------------------
 
-func _avoid_s(s: float) -> bool:
-	var path := _t.main
-	var near := 14.0
-	var ss := [0.0, path.length] if path.closed else [0.0, path.length - 6.0]
-	for g in ss:
-		if absf(s - g) < near:
-			return true
-	for c in _t.checkpoints_s:
-		if absf(s - c) < 9.0:
-			return true
-	return false
-
-
 func _roadside(layer: Dictionary, rng: RandomNumberGenerator, density: float) -> void:
-	var path := _t.main
 	var step := float(layer.every_m) / maxf(density, 0.05)
 	var off: Array = layer.off_m
 	var sides := str(layer.get("sides", "both"))
-	var s := rng.randf() * step
+	var s := rng.randf() * step   # running distance over all roads, so short roads get their share
 	var n := 0
-	while s < path.length:
-		if not _avoid_s(s):
+	for path: PathSamples in _t.world_roads:
+		while s < path.length:
 			var i := path.index_at_s(s)
 			var t := path.tangents[i]
 			var nrm := Vector2(-t.y, t.x)
@@ -235,8 +203,9 @@ func _roadside(layer: Dictionary, rng: RandomNumberGenerator, density: float) ->
 				var p: Vector2 = path.points[i] + nrm * side * lat
 				if valid(p, layer):
 					_add(str(layer.kit), p, _yaw(str(layer.get("yaw", "face_road")), t, -nrm * side, rng), _scale(layer, rng), rng)
-		n += 1
-		s += step * rng.randf_range(0.8, 1.2)
+			n += 1
+			s += step * rng.randf_range(0.8, 1.2)
+		s -= path.length
 
 
 func _field(layer: Dictionary, rng: RandomNumberGenerator, density: float) -> void:
@@ -246,17 +215,20 @@ func _field(layer: Dictionary, rng: RandomNumberGenerator, density: float) -> vo
 	var made := 0
 	var near_road := float(roff[1]) <= 80.0
 	var size := _t.terrain.size_m
-	var roads := _t.roads
+	var samples := PackedVector2Array()   # every road sample with its tangent, so a long road is picked more often
+	var tangents := PackedVector2Array()
+	for path: PathSamples in _t.world_roads:
+		samples.append_array(path.points)
+		tangents.append_array(path.tangents)
 	while made < want and attempts > 0:
 		attempts -= 1
 		var p: Vector2
 		if near_road:
-			var path: PathSamples = roads[rng.randi() % roads.size()]
-			var i := rng.randi() % path.count
-			var t := path.tangents[i]
+			var i := rng.randi() % samples.size()
+			var t := tangents[i]
 			var side := 1.0 if rng.randf() < 0.5 else -1.0
 			var lat := _hw + rng.randf_range(float(roff[0]), float(roff[1]))
-			p = path.points[i] + Vector2(-t.y, t.x) * side * lat + t * rng.randf_range(-1.0, 1.0)
+			p = samples[i] + Vector2(-t.y, t.x) * side * lat + t * rng.randf_range(-1.0, 1.0)
 		else:
 			p = Vector2(rng.randf() * size.x, rng.randf() * size.y)
 			var d := road_distance(p, _hw + float(roff[1]) + 1.0)
@@ -269,10 +241,11 @@ func _field(layer: Dictionary, rng: RandomNumberGenerator, density: float) -> vo
 
 
 func _corner(layer: Dictionary, rng: RandomNumberGenerator, density: float) -> void:
-	var path := _t.main
 	var off: Array = layer.off_m
 	var per := maxi(roundi(float(layer.per_corner) * density), 1 if density > 0.0 else 0)
-	for c in corners:
+	for pc: Array in corners:
+		var path: PathSamples = pc[0]
+		var c: Dictionary = pc[1]
 		var n := 0
 		var tries := per * 12 + 12
 		while n < per and tries > 0:
@@ -290,7 +263,7 @@ func _corner(layer: Dictionary, rng: RandomNumberGenerator, density: float) -> v
 
 
 func _at_s(layer: Dictionary, rng: RandomNumberGenerator) -> void:
-	var path := _t.main
+	var path := _t.ref_path
 	var off: Array = layer.off_m
 	var side := 1.0 if str(layer.get("sides", "right")) == "right" else -1.0
 	var s := float(layer.s)

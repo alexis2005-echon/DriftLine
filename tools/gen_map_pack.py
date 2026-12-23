@@ -1044,6 +1044,8 @@ def write_map(mid, m):
         files=dict(heightmap=mid + "_height.png", water=mid + "_water.png", minimap=mid + "_minimap.png"),
         minimap_scale=0.5,
         roads_px=roads_px, graph=graph, junctions=areas, turns_px=[px(t) for t in junctions.lines()], routes=routes, buildings_px=[[round(b[0] / MPP, 1), round(b[1] / MPP, 1), round(b[2] / MPP, 1), round(b[3] / MPP, 1), b[4]] for b in m["buildings"]], trees=m["trees"])
+    doc["areas"] = PLAN[mid]["areas"]
+    doc["landmarks"] = PLAN[mid]["landmarks"]
     if m.get("pursuit"):
         doc["pursuit"] = m["pursuit"]
         doc["bridges_px"] = px(m["bridges"]) if m["bridges"] else []
@@ -1085,6 +1087,7 @@ JSON fields (all coordinates are IMAGE PIXELS, x right / y down; metres = px * m
                        laps, tiers, length_m, min_radius_m}]
   buildings_px       [[x, y, w, h, floors], ...] footprints (city: floors by distance to centre; suburban: houses)
   trees              {density_per_km2, biome (sparse|palm|pine|street|suburb)}
+  areas, landmarks   [{name, px}] labels and landmark positions
   pursuit            (city, suburban) {time_limit_s}: Police Pursuit drives the same graph
   bridges_px         (city, suburban) centre of every stretch of road over water
 

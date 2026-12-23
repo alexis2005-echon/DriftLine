@@ -70,7 +70,7 @@ func test_no_prop_is_closer_than_6_m_to_the_road_edge_or_on_a_corner_inside_line
 		var bad_ground := 0
 		for p: Dictionary in placed:
 			var nearest := 1.0e9
-			for path in t.roads:   # brute force, independent of the placer's spatial index
+			for path in t.world_roads + t.world_turns:   # brute force, independent of the placer's spatial index
 				for q in path.points:
 					nearest = minf(nearest, (p.pos as Vector2).distance_to(q))
 			if nearest < hw + 6.0:
@@ -116,7 +116,7 @@ func test_the_spatial_index_matches_brute_force() -> void:
 	for i in 40:
 		var p := Vector2(rng.randf() * t.terrain.size_m.x, rng.randf() * t.terrain.size_m.y)
 		var best := 60.0
-		for path in t.roads:
+		for path in t.world_roads + t.world_turns:
 			for q in path.points:
 				best = minf(best, p.distance_to(q))
 		assert_almost_eq(pl.road_distance(p, 60.0), best, 0.001)

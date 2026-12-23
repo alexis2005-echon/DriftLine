@@ -177,7 +177,7 @@ func _free_lawn_spot(track: Track, min_off: float, max_off: float, seed_value: i
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	for k in 400:
-		var path := track.main
+		var path := track.ref_path
 		var i := rng.randi() % path.count
 		var tg := path.tangents[i]
 		var p := path.points[i] + Vector2(-tg.y, tg.x) * (1.0 if rng.randf() < 0.5 else -1.0) * (track.road_width * 0.5 + rng.randf_range(min_off, max_off))
@@ -197,18 +197,18 @@ func _dog(track: Track, def: Dictionary) -> void:
 
 func _ducks(track: Track, def: Dictionary) -> void:
 	var tr := track.terrain
-	var path := track.main
-	# the pond: the water cell nearest to the road within 80 m
+	# the pond: the water cell nearest to a road within 80 m
 	var best: Variant = null
 	var best_d := 80.0
-	for i in range(0, path.count, 4):
-		for a in 12:
-			var p: Vector2 = path.points[i] + Vector2(cos(TAU * a / 12.0), sin(TAU * a / 12.0)) * 30.0
-			if tr.in_bounds(p.x, p.y) and tr.is_water(p.x, p.y):
-				var d := path.points[i].distance_to(p)
-				if d < best_d:
-					best_d = d
-					best = p
+	for path: PathSamples in track.world_roads:
+		for i in range(0, path.count, 4):
+			for a in 12:
+				var p: Vector2 = path.points[i] + Vector2(cos(TAU * a / 12.0), sin(TAU * a / 12.0)) * 30.0
+				if tr.in_bounds(p.x, p.y) and tr.is_water(p.x, p.y):
+					var d := path.points[i].distance_to(p)
+					if d < best_d:
+						best_d = d
+						best = p
 	if best == null:
 		return
 	var n := int(def.count)

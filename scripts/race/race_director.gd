@@ -99,6 +99,11 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	if not _quest.is_empty():
 		cfg = {"track": _quest.track, "laps": int(_quest.params.get("laps", 1)), "ai_count": 1 if _duel else 0}
 	_laps = int(cfg.get("laps", 1))
+	if bot_enabled:   # dev: bot=1 track=city:downtown_loop picks the route of a bot run (PERF: line per map)
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("track="):
+				cfg = cfg.duplicate()
+				cfg["track"] = a.substr(6)
 
 	if mode_id == "circuit" and _quest.is_empty() and not p_event.is_empty():
 		_night = _night or EventVariants.night(_tier, Config.modes.get("tier_variants", {}))   # top tier races at night

@@ -65,3 +65,30 @@ Police Pursuit (150 s runs): city 4.4 km, suburban 5.2 km driven, both 0 stuck, 
 - Police Pursuit drives the same graph: `TrackGen.network_roads` and `suspect_walk` (corners eased to 20 m).
 - Labels, landmark anchors, new roads and new events come from `tools/map_plan.json`, extracted from `docs/unified_maps_plan.json`.
 - Junction paving also covers the turns of the plan's new events that already match the roads; the Coastal and Neck Circuit ones follow once their roads exist (stage 4).
+
+### Stage 2: World and Event layers (built)
+- `scripts/track.gd` builds two nodes: `World` (terrain, water, every road, kerbs, guardrails, junction paving, buildings, trees, props, landmarks, map life) and `Event` (start and finish marks, checkpoints, brake markers, corner boards, gantry). Two events on one map build the same World.
+- Road meshes are cut into 256 m chunks (`ChunkedSurface`) that hide beyond 420 m. `RoadIndex` answers "how far is the nearest road" for props, trees, grass and guardrails.
+- Each landmark stands at the legal spot nearest its position in the map plan; structures across a road use the straight stretch nearest that position.
+- Prop budgets in `data/props.json` are now whole-network totals: mountain_pass 1500 instances, city 1400, suburban 1300 (110000 triangles), dirt_rally 1000.
+- Dev argument for bot runs: `track=<map:route>`.
+
+Rendered on an AMD 610M (limits: under 150 draw calls and 400k triangles on Medium):
+
+| Run | Draw calls | Primitives |
+|---|---|---|
+| city:downtown_loop, Medium | 84 | 58587 |
+| city:bridge_run, Medium | 67 | 59279 |
+| city, High | 101 | 180925 |
+| suburban, Medium | 90 | 61479 |
+
+Whole-map triangles and load time after stage 2 (road meshes are not in the triangle count, as in the baseline):
+
+| Map | Triangles | Load s, before | Load s, after |
+|---|---|---|---|
+| mountain_pass | 461172 | 3.8-4.1 | 3.5 |
+| city | 458704 | 3.2-3.4 | 4.2 |
+| suburban | 758856 | 3.0-3.3 | 3.6 |
+| coastal | 515129 | 4.5 | 3.9 |
+| dirt_rally | 425105 | 3.0 | 3.4 |
+| closed_circuit | 374816 | 3.1-3.5 | 2.9 |
