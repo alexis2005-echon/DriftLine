@@ -74,6 +74,30 @@ func tick_ai(gap_m: float, dt: float) -> void:
 	_apply_transform()
 
 
+## GDM-21: poses the car from a recording, for the visuals only (nothing is simulated). `rate` is the playback speed of the
+## particles (0 = paused); `cut` is a seek: old particles go and the car does not glide to the new spot.
+func show_pose(pos: Vector2, heading: float, vel: Vector2, steer: float, flags: int, rate: float, cut: bool) -> void:
+	model.pos = pos
+	model.heading = heading
+	model.vel = vel
+	model.drifting = flags & RaceRecording.DRIFT != 0
+	model.beta = atan2(vel.dot(Vector2(cos(heading), sin(heading))), vel.dot(Vector2(sin(heading), -cos(heading)))) if vel.length() > model.min_slip_speed else 0.0
+	sim.steer = steer
+	sim.braking = flags & RaceRecording.BRAKE != 0
+	sim.boost.active_left = 1.0 if flags & RaceRecording.BOOST != 0 else 0.0
+	sim.update_roads()   # which surface the dust belongs to
+	for e: CPUParticles3D in [_smoke, _flame, _dust, _gravel, _sparks]:
+		if e == null:
+			continue
+		if cut:
+			e.restart()
+			e.emitting = false
+		e.speed_scale = rate
+	_apply_transform()
+	if cut:
+		reset_physics_interpolation()
+
+
 func _process(dt: float) -> void:
 	if _flash_left > 0.0:
 		_flash_left -= dt

@@ -33,6 +33,7 @@ func _screens() -> Dictionary:
 	out["settings"] = SettingsScreen.new()
 	out["pause"] = PauseMenu.new()
 	out["hud"] = RaceHud.new()
+	out["replay"] = ReplayControls.new()
 	var r := ResultsScreen.new()
 	r.ready.connect(func() -> void: r.show_race(_race_data(), false))
 	out["results"] = r

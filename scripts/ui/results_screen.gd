@@ -8,6 +8,9 @@ extends CanvasLayer
 
 signal retry
 signal menu
+signal replay
+
+var can_replay := false     # GDM-21: set before show_*(); adds WATCH REPLAY
 
 var _stars: StarRow
 var _score_label: Label
@@ -229,6 +232,10 @@ func _buttons() -> void:
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_column.add_child(sp)
+	if can_replay:
+		var w := UiWidgets.button("WATCH REPLAY", "secondary", UiTheme.BTN_SECONDARY, 48)
+		w.pressed.connect(func() -> void: replay.emit())
+		_column.add_child(w)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
 	_column.add_child(row)

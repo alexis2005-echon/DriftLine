@@ -47,6 +47,10 @@ var _bumped: Array[int] = []
 var _field := AiField.new()   # what the rivals see of each other and of the player (SYS-03)
 var _slip := Slipstream.new()  # GDM-19: the player's tow behind rivals or suspects
 var _slip_hits := 0            # wall hits + bumps + respawns at the last look; a new one drops the tow
+var _rec: RaceRecording        # GDM-21: footage of this race (null in Test Drive and scripted quests)
+var _rec_cars: Array[CarController] = []
+var _replay: ReplayPlayer
+var _results: ResultsScreen
 var _perf_printed := false
 var _perf_n := 0
 var _perf_proc := 0.0
@@ -164,6 +168,15 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		traffic = Traffic.new()
 		add_child(traffic)
 		traffic.setup(track, str(cfg.track), cfg.traffic, _rival_car_ids(int(cfg.traffic.count), car_id), track.routes[0])
+
+	if not _free and not _scripted:
+		_rec_cars = [player]
+		_rec_cars.append_array(rivals)
+		if traffic != null:
+			_rec_cars.append_array(traffic.cars)
+		var rc: Dictionary = Config.feedback.get("replay", {})
+		_rec = RaceRecording.new()
+		_rec.setup(_rec_cars.size(), float(rc.get("hz", 20.0)), float(rc.get("minutes", 10.0)), float(rc.get("snap_m", 8.0)))
 
 	cam = CameraRig.new()
 	add_child(cam)
@@ -325,6 +338,7 @@ func _physics_process(dt: float) -> void:
 				for c in rivals:
 					c.frozen = false
 				hud.banner("GO!", 0.8)
+				_record(true)
 				Telemetry.event("race_start", {"mode": mode_id, "track": track.track_id, "car": player.car_id, "tier": _tier, "quest": str(_quest.get("id", ""))})
 		State.RACING:
 			_tick_racing(dt)
@@ -381,6 +395,8 @@ func _tick_racing(dt: float) -> void:
 	else:
 		_tick_race(dt)
 	_car_collisions()
+	if state == State.RACING:
+		_record()
 	_hud_acc += dt
 	if _hud_acc >= 0.1 and state == State.RACING:
 		_hud_acc = 0.0
@@ -629,8 +645,12 @@ func _show_results(title: String, lines: Array[String], data: Dictionary = {}) -
 	hud.set_slipstream(0.0)
 	print("RESULT: %s | %s" % [title, " | ".join(lines)])
 	Telemetry.event("race_finish", {"mode": mode_id, "track": track.track_id, "result": title, "time": snappedf(race_time, 0.1), "respawns": player.sim.respawns, "wall_hits": player.sim.wall_hits, "quest": str(_quest.get("id", ""))})
+	_record(true)   # the last frame, at the finish time
 	var r := ResultsScreen.new()
+	_results = r
+	r.can_replay = _rec != null and _rec.count > 1
 	add_child(r)
+	r.replay.connect(open_replay)
 	if data.is_empty():
 		r.show_results(title, lines, _levelup)
 	else:
@@ -649,6 +669,54 @@ static func _ord(n: int) -> String:
 		2: return "2nd"
 		3: return "3rd"
 	return "%dth" % n
+
+
+# --- GDM-21 replay ----------------------------------------------------------------------
+
+func _record(force: bool = false) -> void:
+	if _rec == null:
+		return
+	for i in _rec_cars.size():
+		_rec.note_counts(race_time, i, _rec_cars[i].sim.wall_hits, _rec_cars[i].sim.car_bumps)
+	if not _rec.begin(race_time, force):
+		return
+	for i in _rec_cars.size():
+		var c := _rec_cars[i]
+		var flags := (RaceRecording.DRIFT if c.model.drifting else 0) | (RaceRecording.BRAKE if c.sim.braking else 0) | (RaceRecording.BOOST if c.sim.boost.is_active() else 0)
+		_rec.set_car(i, c.model.pos, c.model.heading, c.sim.steer, flags)
+
+
+## Hides Results, the HUD and the steering ring and plays the recording on the loaded track with the same cars.
+func open_replay() -> void:
+	if _replay != null or _rec == null or _rec.count < 2:
+		return
+	_results.visible = false
+	hud.visible = false
+	_guide.visible = false
+	overlay.visible = false
+	if _ghost_mesh:
+		_ghost_mesh.visible = false
+	_replay = ReplayPlayer.new()
+	_replay.rec = _rec
+	_replay.track = track
+	_replay.cars = _rec_cars
+	_replay.cam_rig = cam
+	_replay.skid = _skid
+	_replay.pursuit = _pursuit
+	_replay.close_requested.connect(close_replay)
+	add_child(_replay)
+
+
+## Back to the same Results screen.
+func close_replay() -> void:
+	if _replay == null:
+		return
+	_replay.stop()
+	_replay.queue_free()
+	_replay = null
+	_results.visible = true
+	hud.visible = true
+	_apply_steer_control()
 
 
 # --- GDM-10 side quests ---------------------------------------------------------------
@@ -748,6 +816,9 @@ func _finish_quest(success: bool, medal: String, extra: Array[String], bonus_dd:
 
 ## Android back during a race: closes settings over the pause menu first, otherwise pauses or resumes.
 func go_back() -> void:
+	if _replay != null:
+		close_replay()
+		return
 	if _pause_menu and _pause_menu.close_settings():
 		return
 	toggle_pause()
