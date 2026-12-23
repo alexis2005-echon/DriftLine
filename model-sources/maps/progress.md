@@ -18,7 +18,7 @@ City/Parking_04F | done | 136 | 18.00 x 15.00 x 16.60 m
 - [x] city
 - [x] coastal
 - [x] dirt_rally
-- [ ] closed_circuit
+- [x] closed_circuit
 
 Set-up checked 2026-12-24: next/ scripts copied to tools/. Mountain Pass PASS, other five maps equal to backup/.
 
@@ -44,3 +44,7 @@ The graded heights are lower on the old hill tops (cut) and higher in the dips (
 ### Dirt Rally (done 2026-12-24)
 Checker PASS: routes 8.2 % max in game (was about 38 %), sharp join and stubs gone, gravel yard, exits east and south, fields, dirt tracks, pine woods, 4 farmyards and loose bales.
 Leftovers: the two southern hill tops are cut down (road height range 49 m -> 32 m) so that roads close to each other keep gentle banks.
+
+### Closed Circuit (done 2026-12-24)
+Checker PASS: routes 7.2 % max in game, roads kept, paddock car park beside the pit area, pit building, control tower and 4 tents, 3 raised spectator banks with sponsor panels, 23 ground areas, 24 forests, 9 placements. No exit roads (none planned).
+Leftovers: none.

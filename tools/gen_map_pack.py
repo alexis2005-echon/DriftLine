@@ -2549,9 +2549,106 @@ def point_in_area(q, poly):
     return inside
 
 
+def straights(m, length_m=80.0, count=3, depth_m=14.0, gap_m=23.0, taken=()):
+    """Places beside long straights for spectator banks: (centre, along, away from the road)."""
+    keep = Keepout(m)
+    mpp = m["mpp"]
+    W, H = IW * mpp, IH * mpp
+    cands = []
+    for e in m["net"].edges:
+        line = resample(e["pts"], 4.0, False)[0]
+        half = int(length_m / 8.0)
+        for i in range(half, len(line) - half, 3):
+            a, b = line[i - half], line[i + half]
+            u = (b - a) / max(np.linalg.norm(b - a), 1e-9)
+            bend = np.abs((line[i - half:i + half + 1] - a) @ np.array([-u[1], u[0]])).max()
+            if bend > 4.0:
+                continue
+            for side in (-1.0, 1.0):
+                n = np.array([-u[1], u[0]]) * side
+                c = line[i] + n * gap_m
+                q = rect_points(c, u, n, length_m * 0.8, depth_m, 3.0)
+                if q[:, 0].min() < 8 or q[:, 1].min() < 8 or q[:, 0].max() > W - 8 or q[:, 1].max() > H - 8:
+                    continue
+                if keep.road_d(q).min() < 13.0 or keep.lot_d(q).min() < 5.0:
+                    continue
+                cands.append((bend, c, u, n))
+    out = []
+    for _bend, c, u, n in sorted(cands, key=lambda x: (x[0], x[1][0])):
+        if len(out) < count and all(np.linalg.norm(c - o[0]) > length_m + 60.0 for o in out) and all(np.linalg.norm(c - t) > 70.0 for t in taken):
+            out.append((c, u, n))
+    return out
+
+
+def raise_banks(m, banks, length_m=64.0, height_m=3.5):
+    X, Y = grid_coords()
+    cells = np.stack([X.ravel(), Y.ravel()], axis=1)
+    road_d = cKDTree(np.vstack([resample(np.asarray(p, float), 2.0, False)[0] for p in road_lines(m)])).query(cells)[0]
+    h = m["heights"].ravel().copy()
+    for c, u, n in banks:
+        rel = cells - c
+        a, b = rel @ u, rel @ n
+        rise = height_m * smoothstep((length_m / 2 + 8.0 - np.abs(a)) / 12.0) * smoothstep((b + 9.0) / 14.0) * smoothstep((24.0 - b) / 12.0)
+        h += rise * smoothstep((road_d - 13.0) / 8.0)
+    m["heights"] = h.reshape(m["heights"].shape)
+
+
+def finish_closed_circuit(m):
+    mpp = m["mpp"]
+    lap = next(r for r in m["routes"] if r["id"] == "closed_circuit_lap")["points"]
+    start = lap[0]
+    build_sites(m, dict(lots=[{"at": (start[0] / mpp, start[1] / mpp), "style": "asphalt", "radius_px": 260.0, "sizes": [(44.0, 30.0), (38.0, 27.0)]}]))
+    real = [e["pts"] for e in m["net"].edges] + m["junctions"].lines()
+    m["heights"] = grade_roads(m["heights"], real, [], m["lots"], near_m=18.0, floor=3.5, cross_m=70.0)
+    soften_banks(m)
+    lot = m["lots"][0]
+    keep = Keepout(m)
+    placements, used = [], []
+
+    def put(kit, q, face, search=60, road_m=17.0, scale=1.0):
+        spot = fit_spot(m, keep, q[0] / mpp, q[1] / mpp, used, road_m=road_m, search=search)
+        if spot:
+            at = np.array(spot) * mpp
+            f = face - at
+            placements.append({"kit": kit, "px": spot, "yaw": yaw_of(f / max(np.linalg.norm(f), 1e-9)), "scale": scale})
+            used.append(spot)
+
+    # pit building and tower between the car park and the lap's start line
+    t = lap[1] - lap[0]
+    t /= np.linalg.norm(t)
+    side = np.array([-t[1], t[0]])
+    if np.dot(lot["c"] - start, side) < 0:
+        side = -side
+    put("Pit_Building", start + side * 19.0, start, road_m=17.0)
+    put("Control_Tower", start + side * 20.0 + t * 24.0, start, road_m=15.0)
+    for off in ((-26.0, -12.0), (-26.0, 4.0), (26.0, -12.0), (26.0, 4.0)):
+        put("Tent_Paddock", lot["c"] + lot["u"] * off[0] + lot["n"] * off[1], lot["c"], search=80, road_m=15.0)
+    areas, reserved = [], [(lot["c"], 0.5 * math.hypot(lot["w"], lot["d"]) + 4.0)]
+    reserved += [(np.array(p) * mpp, 15.0) for p in used]
+    for kind, size in (("paddock", (52.0, 34.0)), ("parking", (44.0, 26.0))):
+        poly, spot = open_rect(m, (lot["c"] + lot["n"] * 30.0) / mpp, size, road_m=10.5, search_px=200, avoid=reserved)
+        if poly:
+            areas.append({"type": kind, "px": poly})
+            reserved.append(spot)
+    banks = straights(m, taken=[lot["c"]] + [np.mean(a["px"], axis=0) * mpp for a in areas])
+    raise_banks(m, banks)
+    soften_banks(m)
+    keep = Keepout(m)
+    for c, u, n in banks:
+        corners = [c - u * 32 - n * 7, c + u * 32 - n * 7, c + u * 32 + n * 7, c - u * 32 + n * 7]
+        poly = [[round(float(p[0] / mpp), 1), round(float(p[1] / mpp), 1)] for p in corners]
+        if keep.poly_px(poly, road_m=10.5):
+            areas.append({"type": "plaza", "px": poly})   # the spectator bank
+        put("Sponsor_Arch_Panel", c + n * 16.0, c - n * 30.0, road_m=15.0)
+    m["placements"] = placements
+    ground, forest = fill_land(m, ["field_a", "park", "field_b", "park"], 18, 24, "sparse", 900, max_r=58.0,
+                               taken=[(a["px"], 2.0) for a in areas])
+    m["ground_px"], m["forest_px"] = areas + ground, forest
+
+
 # Each entry runs after the plan events are in: lots, exit roads, grading, buildings and the new keys of one map.
 FINISH = {"mountain_pass": finish_mountain_pass, "suburban": finish_suburban, "city": finish_city, "coastal": finish_coastal,
-          "dirt_rally": finish_dirt_rally}
+          "dirt_rally": finish_dirt_rally, "closed_circuit": finish_closed_circuit}
 
 
 # --------------------------------------------------------------------------- writers
