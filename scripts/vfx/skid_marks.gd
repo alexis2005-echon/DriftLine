@@ -84,7 +84,8 @@ func update(car: CarController, dt: float) -> void:
 		return
 	var v: Dictionary = Config.feedback.vfx.skid
 	_t += dt
-	if not car.model.drifting or car.model.speed() < float(v.min_speed_mps) or _t < float(v.interval_s):
+	var fx := DriftScorer.fx_strength(car.model.slip_deg(), car.model.drifting, Config.feedback.vfx.drift_fx)
+	if fx <= 0.0 or car.model.speed() < float(v.min_speed_mps) or _t < float(v.interval_s):
 		return
 	var m := car.model
 	var dir := m.vel.normalized()
@@ -94,7 +95,7 @@ func update(car: CarController, dt: float) -> void:
 	var side := 0.9
 	for i in 2:
 		var c: Vector2 = rear + right * side * (-1.0 + 2.0 * i)
-		_mm.set_instance_transform(_next, Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)) * Basis.from_scale(Vector3(float(v.width_m), 1.0, length)), Vector3(c.x, car.position.y + 0.22, c.y)))
+		_mm.set_instance_transform(_next, Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)) * Basis.from_scale(Vector3(float(v.width_m) * fx, 1.0, length)), Vector3(c.x, car.position.y + 0.22, c.y)))
 		_next = (_next + 1) % _cap
 		_filled = mini(_filled + 1, _cap)
 	_mm.visible_instance_count = _filled

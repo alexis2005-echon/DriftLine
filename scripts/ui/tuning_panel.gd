@@ -10,8 +10,8 @@ signal changed
 const ROWS := [
 	{"label": "Grip in drift (low = longer slide)", "file": "physics", "path": ["drift", "grip_drift"], "min": 1.0, "max": 10.0, "step": 0.1},
 	{"label": "Grip normal", "file": "physics", "path": ["drift", "grip_high"], "min": 3.0, "max": 14.0, "step": 0.1},
-	{"label": "Slip entry angle, asphalt (deg; dirt x0.75)", "file": "surfaces", "path": ["surfaces", "asphalt", "drift_enter_deg"], "min": 6.0, "max": 25.0, "step": 0.5,
-		"link_path": ["surfaces", "dirt", "drift_enter_deg"], "link_scale": 0.75},
+	{"label": "Slip entry angle, asphalt (deg; dirt x0.8)", "file": "surfaces", "path": ["surfaces", "asphalt", "drift_enter_deg"], "min": 3.0, "max": 25.0, "step": 0.5,
+		"link_path": ["surfaces", "dirt", "drift_enter_deg"], "link_scale": 0.8},
 	{"label": "Steer sensitivity", "file": "physics", "path": ["steering", "sensitivity"], "min": 0.6, "max": 1.6, "step": 0.05},
 	{"label": "Brake look-ahead (s)", "file": "physics", "path": ["autobrake", "look_ahead_s"], "min": 0.5, "max": 3.0, "step": 0.05},
 	{"label": "Boost fill cost (drift points for a full bar)", "file": "physics", "path": ["boost", "points_for_full"], "min": 1000.0, "max": 8000.0, "step": 100.0},

@@ -11,7 +11,7 @@ func before_all() -> void:
 func test_asphalt_dirt_mu_and_dirt_drifts_earlier() -> void:
 	assert_eq(Surface.mu(table, "asphalt"), 1.0)
 	assert_eq(Surface.mu(table, "dirt"), 0.75)
-	assert_eq(Surface.drift_enter_deg(table, "dirt"), 9.0)
+	assert_eq(Surface.drift_enter_deg(table, "dirt"), 4.5)
 	assert_lt(Surface.drift_enter_deg(table, "dirt"), Surface.drift_enter_deg(table, "asphalt"))
 
 

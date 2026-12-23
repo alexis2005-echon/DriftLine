@@ -438,7 +438,9 @@ func _gates() -> void:
 	for s in finish_s:
 		gates.append({"s": s, "finish": true})
 	var fg: Dictionary = _cfg.flare_gates
-	var perf: Dictionary = Config.physics.get("perf", {})
+	# looked up by path: --script runs (soak tests) compile this before the autoloads exist
+	var config := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Config")
+	var perf: Dictionary = config.physics.get("perf", {}) if config != null else {}
 	var puffs := clampi(roundi(int(perf.get("smoke_max", 28)) * float(fg.puffs_per_smoke)), int(fg.puffs_min), int(fg.puffs_max))
 	var preset := EnvPreset.get_preset(EnvPreset.load_config(), _t.map_id, _t.night or _t.force_night)
 	var light := float(fg.light_night) if bool(preset.get("night", false)) else (float(fg.light_dusk) if bool(preset.get("lamps", false)) else float(fg.light_day))

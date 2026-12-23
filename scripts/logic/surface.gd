@@ -2,7 +2,7 @@ class_name Surface
 extends RefCounted
 ## MAP-03 surface lookup. `table` is the parsed data/surfaces.json.
 
-const FALLBACK := {"mu": 1.0, "drift_enter_deg": 12.0, "drift_exit_deg": 7.0}
+const FALLBACK := {"mu": 1.0, "drift_enter_deg": 5.5, "drift_exit_deg": 3.5}
 
 
 static func lookup(table: Dictionary, surface_name: String) -> Dictionary:
@@ -18,4 +18,4 @@ static func mu(table: Dictionary, surface_name: String) -> float:
 
 
 static func drift_enter_deg(table: Dictionary, surface_name: String) -> float:
-	return float(lookup(table, surface_name).get("drift_enter_deg", 12.0))
+	return float(lookup(table, surface_name).get("drift_enter_deg", 5.5))

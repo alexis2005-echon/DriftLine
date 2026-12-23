@@ -16,8 +16,11 @@ var accel := 12.0
 var accel_power := 1.0
 var handling := 1.0
 var grip_high := 8.0
-var grip_drift := 3.0
-var transfer := 0.6
+var grip_drift := 4.5
+var transfer := 0.7
+var enter_min_steer := 0.3     # below this a correction never starts a drift
+var release_steer := 0.1       # under this the wheel counts as released
+var release_grip_mult := 1.3   # a released drift straightens a little faster
 var yaw_rate_max := 3.6
 var yaw_low_speed_ref := 6.0
 var yaw_high_speed_cut := 0.35
@@ -51,6 +54,9 @@ func configure(car: CarStats, physics: Dictionary) -> void:
 	assist_rad = deg_to_rad(float(d.get("assist_deg", 55.0)))
 	assist_gain = float(d.get("assist_gain", assist_gain))
 	min_slip_speed = float(d.get("min_slip_speed", min_slip_speed))
+	enter_min_steer = float(d.get("enter_min_steer", enter_min_steer))
+	release_steer = float(d.get("release_steer", release_steer))
+	release_grip_mult = float(d.get("release_grip_mult", release_grip_mult))
 	boost_top_mult = float(b.get("top_speed_mult", boost_top_mult))
 	boost_thrust = float(b.get("thrust_mps2", boost_thrust)) * float(v.boost_thrust)
 	var sl: Dictionary = physics.get("slipstream", {})
@@ -81,8 +87,8 @@ func steer_rate(spd: float) -> float:
 
 func step(steer: float, throttle: float, brake_decel: float, boosting: bool, surface: Dictionary, dt: float) -> void:
 	var mu := float(surface.get("mu", 1.0))
-	var enter_rad := deg_to_rad(float(surface.get("drift_enter_deg", 12.0)))
-	var exit_rad := deg_to_rad(float(surface.get("drift_exit_deg", 7.0)))
+	var enter_rad := deg_to_rad(float(surface.get("drift_enter_deg", 5.5)))
+	var exit_rad := deg_to_rad(float(surface.get("drift_exit_deg", 3.5)))
 
 	var fwd := Vector2(sin(heading), -cos(heading))
 	var right := Vector2(cos(heading), sin(heading))
@@ -94,7 +100,7 @@ func step(steer: float, throttle: float, brake_decel: float, boosting: bool, sur
 	if drifting:
 		if ab < exit_rad:
 			drifting = false
-	elif ab > enter_rad:
+	elif ab > enter_rad and absf(steer) >= enter_min_steer:
 		drifting = true
 
 	# Yaw: omega = s * steerRate(speed) * handling, plus drift assist beyond the cap.
@@ -110,6 +116,8 @@ func step(steer: float, throttle: float, brake_decel: float, boosting: bool, sur
 
 	# Lateral grip kills sideways speed; part of it is returned as forward speed.
 	var grip := (grip_drift if drifting else grip_high) * mu
+	if drifting and absf(steer) < release_steer:
+		grip *= release_grip_mult
 	var speed_before := Vector2(v_f, v_l).length()
 	v_l -= v_l * minf(grip * dt, 1.0)
 	# Hand back a fraction of the speed that killing v_l cost (never adds energy).

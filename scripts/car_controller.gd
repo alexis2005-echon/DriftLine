@@ -130,8 +130,12 @@ func _apply_transform() -> void:
 	position = Vector3(model.pos.x, sim.track.height_at(model.pos), model.pos.y)
 	rotation.y = -model.heading
 	_apply_tail()
+	var fx := DriftScorer.fx_strength(model.slip_deg(), model.drifting, Config.feedback.get("vfx", {}).get("drift_fx", {}))
 	if _smoke:
-		_smoke.emitting = model.drifting and smoke_max > 0
+		_smoke.emitting = fx > 0.0 and smoke_max > 0
+		if fx > 0.0:   # bigger angle, bigger puffs
+			_smoke.scale_amount_min = 0.8 * fx
+			_smoke.scale_amount_max = 1.6 * fx
 	if _flame:
 		_flame.emitting = sim.boost.is_active() and _flame_cap > 0
 	# MAP-03: dirt throws dust and gravel while the car is moving; both emitters are capped by the quality preset.
@@ -139,7 +143,7 @@ func _apply_transform() -> void:
 	if _dust:
 		_dust.emitting = on_dirt and _dust_cap > 0
 	if _gravel:
-		_gravel.emitting = on_dirt and model.drifting and _gravel_cap > 0
+		_gravel.emitting = on_dirt and fx > 0.0 and _gravel_cap > 0
 
 
 func _apply_tail() -> void:

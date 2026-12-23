@@ -1032,7 +1032,8 @@ func _feedback(dt: float) -> void:
 	var sim := player.sim
 	var drifting := sim.model.drifting
 	var boosting := sim.boost.is_active()
-	if drifting and not _prev_drift:
+	var sliding := DriftScorer.fx_strength(sim.model.slip_deg(), drifting, Config.feedback.vfx.drift_fx) > 0.0
+	if sliding and not _prev_drift:   # one pulse per drift, once the slide is visible
 		Haptics.pulse("drift_start")
 	if boosting and not _prev_boost:
 		var b: Dictionary = Config.feedback.vfx.boost
@@ -1040,7 +1041,7 @@ func _feedback(dt: float) -> void:
 		Haptics.pulse("boost")
 		cam.shake(float(b.shake_amp), float(b.shake_dur_s))
 		juice.on_boost_start()
-	_prev_drift = drifting
+	_prev_drift = sliding or (_prev_drift and drifting)
 	_prev_boost = boosting
 	hud.set_speed_lines(boosting or _slip.strength > _slip.lines_above, 1.0 if boosting else _slip.lines_alpha)
 	if juice.on_combo(sim.scorer.combo) and track.map_id == "closed_circuit":

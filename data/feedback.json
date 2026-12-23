@@ -114,6 +114,7 @@
     }
   },
   "vfx": {
+    "drift_fx": { "min_deg": 9.0, "full_deg": 30.0, "low": 0.5 },
     "skid": {
       "interval_s": 0.07,
       "width_m": 0.34,

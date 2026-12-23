@@ -7,7 +7,7 @@
     { "id": "steer", "cond": "steer_both", "est_s": 12, "timeout_s": 15,
       "text": "Swipe left and right to steer. The car drives and brakes itself." },
     { "id": "drift", "cond": "drift_time", "need": 1.5, "est_s": 18, "timeout_s": 25,
-      "text": "A SHORT swipe holds your line. A BIG swipe throws the tail out: swipe wide and hold it to drift!" },
+      "text": "A SMALL swipe holds your line. Swipe a bit further and keep holding: the tail slides out and you drift!" },
     { "id": "combo", "cond": "combo", "need": 2, "est_s": 20, "timeout_s": 30,
       "text": "Keep the slide going to build a COMBO. Drift points fill your boost." },
     { "id": "brake", "cond": "braked", "est_s": 15, "timeout_s": 20,
