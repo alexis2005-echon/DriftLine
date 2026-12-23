@@ -70,6 +70,7 @@ func _ready() -> void:
 	_scroll.offset_bottom = -(HubDock.KERB_H + UiTheme.DOCK_H + inset.w)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_shell.add_child(_scroll)
+	UiWidgets.prepare_scroll(_scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 28)

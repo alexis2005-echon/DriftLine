@@ -1,15 +1,21 @@
 class_name LocationMap
 extends Control
 ## UI-19: one location as a tall map (minimap image, area names, landmarks) with the selected event's route on top.
-## Coordinates are map image pixels. A horizontal swipe emits swiped(+1 next, -1 previous) when `swipeable`.
+## Coordinates are map image pixels. While `swipeable`, the map follows a horizontal drag with its neighbours beside it,
+## then snaps to the next map (swiped(+1 next, -1 previous)) or back.
 
 signal swiped(step: int)
 
 const MARGIN := 64.0       # free space around a framed route, enough for its markers
 const SWIPE_PX := 120.0
+const SNAP_S := 0.22
 const BADGE_R := 30.0
 
 var swipeable := false
+var drag_x := 0.0:   # how far the maps are pushed sideways
+	set(v):
+		drag_x = v
+		queue_redraw()
 
 var _def: Dictionary = {}
 var _tex: Texture2D
@@ -17,6 +23,9 @@ var _img := Vector2.ONE                        # map image size in map pixels
 var _route := PackedVector2Array()
 var _closed := false
 var _press := Vector2.INF
+var _sides: Array[Dictionary] = []   # [previous, next] map definitions, drawn beside this one while dragging
+var _textures := {}                    # map id -> Texture2D: minimap_texture() reads the file every time
+var _snap: Tween
 
 
 func _init() -> void:
@@ -42,9 +51,25 @@ static func frame(img: Vector2, view: Vector2, box: Rect2, margin: float) -> Dic
 
 func show_map(def: Dictionary) -> void:
 	_def = def
-	_tex = MapPack.minimap_texture(def)
-	_img = _tex.get_size() / float(def.get("minimap_scale", 0.5))
+	_tex = _texture(def)
+	_img = _image_size(def, _tex)
 	show_route([], false)
+
+
+## The maps a drag brings in from the left and the right.
+func set_neighbours(previous: Dictionary, next: Dictionary) -> void:
+	_sides.assign([previous, next])
+
+
+func _texture(def: Dictionary) -> Texture2D:
+	var id := str(def.get("id", def.name))
+	if not _textures.has(id):
+		_textures[id] = MapPack.minimap_texture(def)
+	return _textures[id]
+
+
+static func _image_size(def: Dictionary, tex: Texture2D) -> Vector2:
+	return tex.get_size() / float(def.get("minimap_scale", 0.5))
 
 
 ## The lit route; an empty list shows the whole map at full brightness.
@@ -78,46 +103,82 @@ func _frame() -> Dictionary:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not swipeable or not event is InputEventMouseButton or (event as InputEventMouseButton).button_index != MOUSE_BUTTON_LEFT:
+	if not swipeable:
+		return
+	if event is InputEventMouseMotion:
+		if _press.is_finite():
+			var m := (event as InputEventMouseMotion).position - _press
+			if drag_x != 0.0 or (absf(m.x) > UiWidgets.DEADZONE and absf(m.x) > absf(m.y)):
+				drag_x = m.x
+		return
+	if not event is InputEventMouseButton or (event as InputEventMouseButton).button_index != MOUSE_BUTTON_LEFT:
 		return
 	var e := event as InputEventMouseButton
 	if e.pressed:
+		if _snap != null:
+			_snap.kill()
+		drag_x = 0.0
 		_press = e.position
 		return
 	var d := e.position - _press
 	_press = Vector2.INF
 	if d.is_finite() and absf(d.x) >= SWIPE_PX and absf(d.x) > absf(d.y):
-		swiped.emit(1 if d.x < 0.0 else -1)
+		var step := 1 if d.x < 0.0 else -1
+		var from := drag_x
+		swiped.emit(step)   # the listener shows the new map and its neighbours
+		# the new map starts where it was drawn beside the old one, so nothing jumps
+		drag_x = from + step * size.x if from != 0.0 else 0.0
+	_snap_back()
+
+
+func _snap_back() -> void:
+	if drag_x == 0.0:
+		return
+	if UiTheme.reduced_motion or not is_inside_tree():
+		drag_x = 0.0
+		return
+	_snap = create_tween()
+	_snap.tween_property(self, "drag_x", 0.0, SNAP_S).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _draw() -> void:
 	if _tex == null:
 		return
-	var f := _frame()
+	if drag_x != 0.0 and _sides.size() == 2:
+		for i in 2:
+			var tex := _texture(_sides[i])   # read on the first drag, not when the screen opens
+			var img := _image_size(_sides[i], tex)
+			draw_set_transform(Vector2(drag_x + (size.x if i == 1 else -size.x), 0.0))
+			_draw_map(_sides[i], tex, img, frame(img, size, Rect2(), MARGIN), PackedVector2Array())
+	draw_set_transform(Vector2(drag_x, 0.0))
+	_draw_map(_def, _tex, _img, _frame(), _route)
+
+
+func _draw_map(def: Dictionary, tex: Texture2D, img: Vector2, f: Dictionary, route: PackedVector2Array) -> void:
 	var k: float = f.k
 	var off: Vector2 = f.off
-	var rect := Rect2(off, _img * k)
-	if _route.is_empty():
-		draw_texture_rect(_tex, rect, false)
+	var rect := Rect2(off, img * k)
+	if route.is_empty():
+		draw_texture_rect(tex, rect, false)
 	else:
-		draw_texture_rect(_tex, rect, false, UiTheme.MAP_DIM)
+		draw_texture_rect(tex, rect, false, UiTheme.MAP_DIM)
 		var line := PackedVector2Array()
-		for p in _route:
+		for p in route:
 			line.append(off + p * k)
 		if _closed:
 			line.append(line[0])
 		draw_polyline(line, UiTheme.INK, 24.0, true)
 		draw_polyline(line, UiTheme.ROUTE_LINE, 14.0, true)
-	for a: Dictionary in _def.get("areas", []):
+	for a: Dictionary in def.get("areas", []):
 		_text(str(a.name), off + Vector2(float(a.px[0]), float(a.px[1])) * k, UiTheme.fs(32), UiTheme.TEXT)
-	for l: Dictionary in _def.get("landmarks", []):
+	for l: Dictionary in def.get("landmarks", []):
 		var at := off + Vector2(float(l.px[0]), float(l.px[1])) * k
 		draw_circle(at, 14.0, UiTheme.INK)
 		draw_circle(at, 9.0, UiTheme.GOLD)
 		_text(str(l.name), at + Vector2(0.0, 42.0), UiTheme.fs(22), UiTheme.GOLD)
-	var marks := marker_texts()
+	var marks := marker_texts() if not route.is_empty() else ([] as Array[String])
 	for i in marks.size():
-		var at := off + _route[0 if i == 0 else _route.size() - 1] * k
+		var at := off + route[0 if i == 0 else route.size() - 1] * k
 		draw_circle(at, BADGE_R + 6.0, UiTheme.INK)
 		draw_circle(at, BADGE_R, UiTheme.ROUTE_START if i == 0 else UiTheme.ROUTE_END)
 		_text(marks[i], at + Vector2(0.0, 11.0), UiTheme.fs(32), UiTheme.INK, false)

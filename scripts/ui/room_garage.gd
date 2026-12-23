@@ -43,6 +43,7 @@ func setup(owner_hub: HubScreen) -> void:
 	strip.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	strip.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	col.add_child(strip)
+	UiWidgets.prepare_scroll(strip)
 	_filters = HBoxContainer.new()
 	_filters.add_theme_constant_override("separation", 16)
 	strip.add_child(_filters)

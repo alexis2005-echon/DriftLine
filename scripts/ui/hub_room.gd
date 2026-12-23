@@ -23,8 +23,8 @@ func scroll_column() -> VBoxContainer:
 	scroll.offset_bottom = -hub.bottom_h()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.scroll_deadzone = 16
 	add_child(scroll)
+	UiWidgets.prepare_scroll(scroll)
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right"]:

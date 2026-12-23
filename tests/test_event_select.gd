@@ -107,6 +107,7 @@ func test_the_selected_route_is_visible_above_the_list() -> void:
 func test_picking_a_row_keeps_the_list_where_it_was() -> void:
 	var s := _screen("city", "crosstown_run")
 	await wait_frames(4)
+	await wait_process_frames(2)   # the list scrolls one process frame after it is laid out
 	var before := (s.find_child("EventList", true, false) as ScrollContainer).scroll_vertical
 	assert_gt(before, 0, "the list scrolled to the last event")
 	(s.find_child("Route_%d" % (s.routes_of(MapPack.definition("city")).size() - 3), true, false) as Button).pressed.emit()

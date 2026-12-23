@@ -48,6 +48,7 @@ func _ready() -> void:
 	paint_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	paint_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_body.add_child(paint_scroll)
+	UiWidgets.prepare_scroll(paint_scroll)
 	_paint_row = HBoxContainer.new()
 	_paint_row.add_theme_constant_override("separation", 16)
 	paint_scroll.add_child(_paint_row)
@@ -59,15 +60,13 @@ func _ready() -> void:
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_body.add_child(scroll)
+	UiWidgets.prepare_scroll(scroll)
 	_strip = HBoxContainer.new()
 	_strip.add_theme_constant_override("separation", 20)
 	scroll.add_child(_strip)
 	_msg = UiWidgets.label("", 22, &"", UiTheme.NOTE)
 	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_child(_msg)
-	var sp := Control.new()
-	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body.add_child(sp)
 	_cta_box = VBoxContainer.new()
 	_cta_box.add_theme_constant_override("separation", 28)
 	_body.add_child(_cta_box)
@@ -77,7 +76,9 @@ func _ready() -> void:
 ## The 3D preview with the overlays (tier badge, category, Turbo, name, PR).
 func _build_preview() -> void:
 	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(0, 500)
+	holder.set_meta(UiWidgets.KEEPS_DRAG, true)
+	holder.custom_minimum_size = Vector2(0, 440)   # takes the spare height, gives it up at large text
+	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	holder.clip_contents = true
 	_body.add_child(holder)
 	var cont := SubViewportContainer.new()

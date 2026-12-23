@@ -5,10 +5,25 @@ extends GutTest
 
 const BACKDROPS := ["BG", "SCREEN_BG", "PANEL", "PANEL_LIGHT"]
 
+const SCREEN_SIZES := {"16:9": Vector2i(1080, 1920), "20:9": Vector2i(1080, 2400), "21:9": Vector2i(1080, 2520)}
+
 var _bg: Array[Color] = [UiTheme.BG, UiTheme.SCREEN_BG, UiTheme.PANEL, UiTheme.PANEL_LIGHT]
+var _path: String
+var _profile: Profile
+
+
+## A new player's profile, so the screens do not depend on the save on this machine.
+func before_each() -> void:
+	_path = GameState.save_path
+	_profile = GameState.profile
+	GameState.save_path = "user://test_ui_audit.json"
+	GameState.profile = Profile.new_game(1)
 
 
 func after_each() -> void:
+	DirAccess.remove_absolute(GameState.save_path)
+	GameState.save_path = _path
+	GameState.profile = _profile
 	UiTheme.reduced_motion = false
 	UiTheme.colorblind = false
 	UiTheme.text_scale = 1.0
@@ -99,6 +114,47 @@ func test_every_screen_passes_the_text_size_tap_target_and_contrast_checks() -> 
 		var tap := UiTheme.tap_px(get_viewport()) * 0.85   # 48 dp, a little slack for rounding
 		for p in _audit(s, minf(tap, 48.0)):
 			problems.append("%s: %s" % [k, p])
+	assert_eq(problems.size(), 0, "\n".join(problems))
+
+
+## Visible controls outside the screen. What scrolls or is clipped by its parent does not count.
+static func off_screen(root: Node, size: Vector2) -> Array[String]:
+	var bad: Array[String] = []
+	var screen := Rect2(Vector2.ZERO, size).grow(1.0)
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		var c := n as Control
+		if c != null and c.is_visible_in_tree() and c.modulate.a > 0.01:
+			var r := c.get_global_rect()
+			if r.size.x > 0.0 and r.size.y > 0.0 and not screen.encloses(r):
+				bad.append("%s '%s' %s" % [c.name, str(c.get("text") if c.get("text") != null else c.get_class()).left(20), r])
+				continue   # its children are off with it
+			if c is ScrollContainer or c.clip_contents:
+				continue
+		for child in n.get_children():
+			stack.append(child)
+	return bad
+
+
+func test_nothing_leaves_the_screen_at_16_9_20_9_and_21_9() -> void:
+	UiTheme.reduced_motion = true   # no entrance slide while measuring
+	var problems: Array[String] = []
+	for text_scale: float in [1.0, 1.2]:
+		UiTheme.text_scale = text_scale
+		for ratio: String in SCREEN_SIZES:
+			var vp := SubViewport.new()
+			vp.size = SCREEN_SIZES[ratio]
+			add_child_autofree(vp)
+			var screens := _screens()
+			for k: String in screens:
+				var s: Node = screens[k]
+				vp.add_child(s)
+				await wait_frames(4)
+				for p in off_screen(s, Vector2(vp.size)):
+					problems.append("%s %s x%.1f: %s" % [k, ratio, text_scale, p])
+				vp.remove_child(s)
+				s.free()
 	assert_eq(problems.size(), 0, "\n".join(problems))
 
 

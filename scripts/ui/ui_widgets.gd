@@ -4,6 +4,9 @@ extends RefCounted
 ## toggles, bars, panels, a lock overlay, reward cards and the standard screen shell (backdrop, safe-area margins, header with
 ## a back button). Everything is built from UiTheme tokens. Static helpers; nothing here keeps state.
 
+const DEADZONE := 16
+const KEEPS_DRAG := &"keeps_drag"   # set_meta() on a control whose own drag must not scroll the list (the car preview)
+
 
 ## A Label. variation: "" | Heading | Hero | Muted | Bold. size goes through UiTheme.fs().
 static func label(text: String, size: int = 32, variation: StringName = &"", color: Variant = null) -> Label:
@@ -327,6 +330,54 @@ static func shell(layer: CanvasLayer, title: String, on_back: Callable, right: A
 		hdr.add_child(w)
 	margin.theme = UiTheme.get_theme()
 	return body
+
+
+## Makes a ScrollContainer a touch list: a drag that starts on anything in it scrolls it after 16 px and presses
+## nothing, a tap still works. Every control inside that would keep the drag (mouse_filter STOP) passes it on, also the
+## ones added when the list is rebuilt. Sliders, scroll bars and KEEPS_DRAG controls keep their own drag.
+static func prepare_scroll(sc: ScrollContainer) -> ScrollContainer:
+	sc.scroll_deadzone = DEADZONE
+	sc.gui_input.connect(_cancel_press_on_drag.bind(sc))
+	_watch(sc)
+	for ch in sc.get_children():
+		_pass_drags(ch)
+	return sc
+
+
+static func _pass_drags(node: Node) -> void:
+	if node is Slider or node is ScrollBar or node.has_meta(KEEPS_DRAG) or node.has_meta(&"passes_drags"):
+		return
+	node.set_meta(&"passes_drags", true)
+	if node is Control:
+		_soften(node)
+		node.ready.connect(_soften.bind(node), CONNECT_ONE_SHOT)   # its own _ready() may set STOP
+	_watch(node)
+	for ch in node.get_children():
+		_pass_drags(ch)
+
+
+## Softens whatever is added under `node` from now on (a ScrollContainer in a list is watched only once).
+static func _watch(node: Node) -> void:
+	if not node.child_entered_tree.is_connected(_pass_drags):
+		node.child_entered_tree.connect(_pass_drags)
+
+
+static func _soften(c: Control) -> void:
+	if c.mouse_filter == Control.MOUSE_FILTER_STOP:
+		c.mouse_filter = Control.MOUSE_FILTER_PASS
+
+
+## ScrollContainer only cancels a press for a drag along its own axis. A drag across it must not press either.
+static func _cancel_press_on_drag(event: InputEvent, sc: ScrollContainer) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		if (event as InputEventMouseButton).pressed:
+			sc.set_meta(&"press_at", (event as InputEventMouseButton).global_position)
+		else:
+			sc.remove_meta(&"press_at")
+	elif event is InputEventMouseMotion and sc.has_meta(&"press_at"):
+		if (event as InputEventMouseMotion).global_position.distance_to(sc.get_meta(&"press_at")) > DEADZONE:
+			sc.remove_meta(&"press_at")
+			sc.propagate_notification(Control.NOTIFICATION_SCROLL_BEGIN)
 
 
 ## The wallet pills (Drift Dollars, Gold) for a header.

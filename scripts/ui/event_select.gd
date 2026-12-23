@@ -137,6 +137,9 @@ func _set_location(id: String) -> void:
 	_route = 0
 	var def := MapPack.definition(id)
 	_map.show_map(def)
+	var ids := _locations()
+	var at := ids.find(id)
+	_map.set_neighbours(MapPack.definition(ids[posmod(at - 1, ids.size())]), MapPack.definition(ids[posmod(at + 1, ids.size())]))
 	_title.text = str(def.name)
 	_count.text = "%d events" % routes_of(def).size()
 
@@ -205,6 +208,7 @@ func _build_event_panel(def: Dictionary, chk: Dictionary) -> void:
 	list.custom_minimum_size = Vector2(0, LIST_H)
 	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_panel.add_child(list)
+	UiWidgets.prepare_scroll(list)
 	var rows := VBoxContainer.new()
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rows.add_theme_constant_override("separation", ROW_GAP)

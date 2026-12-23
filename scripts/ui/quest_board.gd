@@ -26,11 +26,13 @@ func _ready() -> void:
 	fscroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	fscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	fscroll.add_child(_filters)
+	UiWidgets.prepare_scroll(fscroll)
 	body.add_child(fscroll)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
+	UiWidgets.prepare_scroll(scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 24)

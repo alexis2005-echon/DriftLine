@@ -50,6 +50,7 @@ func _ready() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(scroll)
+	UiWidgets.prepare_scroll(scroll)
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 24)
@@ -277,6 +278,7 @@ func _buy_button(p: Profile, car: CarStats, slot: String, tier: String, cfg: Dic
 		coin.offset_bottom = 24
 		b.add_child(coin)
 		b.custom_minimum_size.x = 260
+	b.name = "Buy_%s" % slot
 	b.pressed.connect(func() -> void: _buy(slot, tier, "gold" if use_gold else "dd"))
 	return b
 
