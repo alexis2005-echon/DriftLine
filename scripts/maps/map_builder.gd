@@ -47,6 +47,7 @@ func _run(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
 	_build_props()
 	_build_landmarks()
 	BridgeBuilder.build(_track, _far)
+	_build_lamps()
 	_build_life()
 	_build_brake_markers()
 	_build_grass()
@@ -743,6 +744,16 @@ func _build_landmarks() -> void:
 		_stats.landmark_count += 1
 		_stats.landmark_tris += (mi.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() / 3
 		_stats.landmarks.append(str(l.id))
+
+
+## ENV-11: street lamps and their light pools (data/street_lamps.json). Low keeps the pools and halves the poles.
+func _build_lamps() -> void:
+	var lamps := LampBuilder.build(_track, not EnvMaterials.detail_on())
+	_track.add_child(lamps)
+	_track.lamps = lamps
+	lamps.set_glow(EnvPreset.lamp_glow(EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)))
+	_stats["lamp_count"] = lamps.lamp_count
+	_stats["lamp_tris"] = lamps.tris
 
 
 ## Map life from data/life.json (steam, sprinklers, animals, crowd, flags, clouds). Skipped on Low.

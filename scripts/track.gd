@@ -33,6 +33,7 @@ const ROLE_NEUTRAL := 5.0
 var _role := 0.0
 var road_mat: ShaderMaterial           # set by _build_meshes; the map builder adds the ground colour to it
 var terrain_mat: Material              # ENV-10: set by the map builder
+var lamps: LampBuilder                 # ENV-11: set by the map builder
 # ENV-10: materials that change with the time of day, kept by whoever builds them
 var glow_mats: Array[ShaderMaterial] = []     # props, landmarks, bridges: lamp glow
 var window_mats: Array[ShaderMaterial] = []   # building walls: lit windows
@@ -125,6 +126,8 @@ func apply_time(p: Dictionary) -> void:
 		water_mat.set_shader_parameter("shallow_color", p.water.shallow)
 		water_mat.set_shader_parameter("deep_color", p.water.deep)
 		water_mat.set_shader_parameter("sky_color", p.sky.horizon)
+	if lamps != null:
+		lamps.set_glow(float(p.lamp))
 	if road_mat != null:
 		road_mat.set_shader_parameter("damp", float(p.damp))
 	if terrain_mat is ShaderMaterial:

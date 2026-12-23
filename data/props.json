@@ -19,21 +19,6 @@
    },
    "layers": [
     {
-     "kit": "street_lamp",
-     "type": "roadside",
-     "every_m": 40,
-     "off_m": [
-      6.5,
-      8.0
-     ],
-     "sides": "both",
-     "yaw": "face_road",
-     "scale": [
-      1.0,
-      1.0
-     ]
-    },
-    {
      "kit": "traffic_light",
      "type": "roadside",
      "every_m": 150,
