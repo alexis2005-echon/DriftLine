@@ -38,6 +38,9 @@ var _hint: Label
 var _skip: Button
 var _big: Label
 var _gauge: SpeedGauge
+var _slip_chip: PanelContainer   # GDM-19, above the gauge (or the fixed steering ring)
+var _slip_bar: ProgressBar
+var _slip_base := 0.0            # px above the screen bottom that clears the gauge
 var _chip_place: Label
 var _chip_lap: Label
 var _pool := PopupPool.new()
@@ -141,6 +144,8 @@ func _ready() -> void:
 	_gauge = SpeedGauge.new()
 	_gauge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(_gauge)
+	_slip_base = 16.0 + inset.w + SpeedGauge.H + 8.0
+	_make_slip_chip()
 
 	# --- popups (UI-03): fixed pool of labels in the upper half, never in the swipe zone
 	_pool.configure(Config.feedback.get("popups", {}))
@@ -366,6 +371,45 @@ func set_steer_control(fixed: bool, ring_top: float = 0.0, ring_r: float = 0.0) 
 	_swipe_hint.offset_bottom = -(ring_top + 16.0) if fixed else -560.0
 	_swipe_hint.offset_top = _swipe_hint.offset_bottom - 60.0
 	_gauge.tag_beside = ring_r + 16.0 if fixed else 0.0
+	_slip_chip.offset_bottom = -(ring_top + 92.0) if fixed else -_slip_base   # fixed: above the ring and its hint
+	_slip_chip.offset_top = _slip_chip.offset_bottom
+
+
+## GDM-19: word plus fill bar (never colour alone), display only.
+func _make_slip_chip() -> void:
+	_slip_chip = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTheme.MAP_BG
+	sb.border_color = UiTheme.CYAN
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(UiTheme.RADIUS)
+	sb.content_margin_left = 28
+	sb.content_margin_right = 28
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 12
+	_slip_chip.add_theme_stylebox_override("panel", sb)
+	_slip_chip.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_slip_chip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_slip_chip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_slip_chip.offset_bottom = -_slip_base
+	_slip_chip.offset_top = -_slip_base
+	_slip_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slip_chip.visible = false
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slip_chip.add_child(box)
+	var word := UiWidgets.label("SLIPSTREAM", 32, &"Bold", UiTheme.CYAN_TEXT)
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(word)
+	_slip_bar = UiWidgets.bar(0.0, UiTheme.CYAN, 14)
+	_slip_bar.custom_minimum_size.x = 260.0
+	box.add_child(_slip_bar)
+	_root.add_child(_slip_chip)
+
+
+func set_slipstream(s: float) -> void:
+	_slip_chip.visible = s > 0.0
+	_slip_bar.value = s
 
 
 ## Wire the HUD to the player car, the track (mini-map) and the other cars.
@@ -534,9 +578,10 @@ static func fmt_time(s: float) -> String:
 var _lines: SpeedLines
 
 
-func set_speed_lines(on: bool) -> void:
+func set_speed_lines(on: bool, alpha: float = 1.0) -> void:
 	if _lines == null:
 		_lines = SpeedLines.new()
 		_root.add_child(_lines)
 		_root.move_child(_lines, 0)
 	_lines.active = on
+	_lines.modulate.a = alpha

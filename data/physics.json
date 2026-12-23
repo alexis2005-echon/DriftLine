@@ -50,6 +50,22 @@
     "max_brake_mps2": 18.0,
     "straight_kappa": 0.002
   },
+  "slipstream": {
+    "_note": "GDM-19 tow behind a lead car (player only). top_speed_mult and thrust_mps2 apply at full strength.",
+    "min_m": 5.0,
+    "max_m": 20.0,
+    "side_m": 1.8,
+    "angle_deg": 25.0,
+    "min_speed_mps": 15.0,
+    "lead_min_speed_mps": 12.0,
+    "fill_s": 0.6,
+    "hold_s": 0.5,
+    "fade_s": 0.8,
+    "top_speed_mult": 1.08,
+    "thrust_mps2": 3.0,
+    "lines_above": 0.8,
+    "lines_alpha": 0.5
+  },
   "perf": { "_note": "Hard particle cap per smoke emitter (GDM-05 smoke).", "smoke_max": 40 },
   "camera": {
     "fov": 42.0,

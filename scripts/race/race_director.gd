@@ -45,6 +45,8 @@ var _slot_s: Array[float] = []
 var _sims: Array[VehicleSim] = []
 var _bumped: Array[int] = []
 var _field := AiField.new()   # what the rivals see of each other and of the player (SYS-03)
+var _slip := Slipstream.new()  # GDM-19: the player's tow behind rivals or suspects
+var _slip_hits := 0            # wall hits + bumps + respawns at the last look; a new one drops the tow
 var _perf_printed := false
 var _perf_n := 0
 var _perf_proc := 0.0
@@ -169,6 +171,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	cam.apply_config(Config.physics.get("camera", {}))
 	juice.configure(Config.feedback.get("juice", {}))
 	cam.juice = juice
+	_slip.configure(Config.physics.get("slipstream", {}))
 
 	hud = RaceHud.new()
 	add_child(hud)
@@ -296,6 +299,7 @@ func apply_config() -> void:
 	for c in rivals:
 		c.apply_config()
 	cam.apply_config(Config.physics.get("camera", {}))
+	_slip.configure(Config.physics.get("slipstream", {}))
 	if _skid:
 		_skid.set_cap(SkidMarks.cap_for(Config.physics.get("perf", {})))
 
@@ -355,6 +359,7 @@ func _tick_racing(dt: float) -> void:
 		else:
 			_slow_t = 0.0
 			_stuck_logged = false
+	_tick_slipstream(dt)
 	if bot_enabled:
 		player.tick_ai(0.0, dt)
 	else:
@@ -380,6 +385,25 @@ func _tick_racing(dt: float) -> void:
 	if _hud_acc >= 0.1 and state == State.RACING:
 		_hud_acc = 0.0
 		_update_hud()
+
+
+## GDM-19, before the player's own step. Rivals are the only lead cars (suspects in Pursuit): traffic is not one, and
+## Test Drive and scripted quests have no rivals.
+func _tick_slipstream(dt: float) -> void:
+	var sim := player.sim
+	var hits := sim.wall_hits + sim.car_bumps + sim.respawns
+	var towed := false
+	if hits != _slip_hits:
+		_slip_hits = hits
+		_slip.reset()
+	else:
+		for c in rivals:
+			if _slip.in_tow(player.model.pos, player.model.vel, c.model.pos, c.model.vel):
+				towed = true
+				break
+		_slip.tick(towed, dt)
+	player.model.slip_strength = _slip.strength
+	hud.set_slipstream(_slip.strength)
 
 
 # --- Circuit / Sprint ---------------------------------------------------------
@@ -443,6 +467,7 @@ func _player_event(ev: String) -> void:
 			lap_start = race_time
 			hud.banner("LAP NOT COUNTED", 1.5)
 		"missed":
+			_slip.reset()
 			# GDM-08: respawn at the last checkpoint, -3 s.
 			var s := rp.last_checkpoint_s()
 			player.place(track.pose_at_s(s))
@@ -601,6 +626,7 @@ func _update_hud() -> void:
 func _show_results(title: String, lines: Array[String], data: Dictionary = {}) -> void:
 	swipe.enabled = false
 	hud.show_hint("")
+	hud.set_slipstream(0.0)
 	print("RESULT: %s | %s" % [title, " | ".join(lines)])
 	Telemetry.event("race_finish", {"mode": mode_id, "track": track.track_id, "result": title, "time": snappedf(race_time, 0.1), "respawns": player.sim.respawns, "wall_hits": player.sim.wall_hits, "quest": str(_quest.get("id", ""))})
 	var r := ResultsScreen.new()
@@ -844,7 +870,7 @@ func _feedback(dt: float) -> void:
 		juice.on_boost_start()
 	_prev_drift = drifting
 	_prev_boost = boosting
-	hud.set_speed_lines(boosting)
+	hud.set_speed_lines(boosting or _slip.strength > _slip.lines_above, 1.0 if boosting else _slip.lines_alpha)
 	if juice.on_combo(sim.scorer.combo) and track.map_id == "closed_circuit":
 		AudioManager.sfx("crowd_cheer")   # the crowd cheers a big combo on the circuit
 		if track.life != null:

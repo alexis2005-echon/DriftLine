@@ -27,6 +27,9 @@ var overspeed_decay := 6.0
 var min_slip_speed := 1.0
 var boost_top_mult := 1.12
 var boost_thrust := 6.0
+var slip_strength := 0.0   # GDM-19 tow, 0..1; only the player's is ever set
+var slip_top_mult := 1.08
+var slip_thrust := 3.0
 
 
 func configure(car: CarStats, physics: Dictionary) -> void:
@@ -50,6 +53,9 @@ func configure(car: CarStats, physics: Dictionary) -> void:
 	min_slip_speed = float(d.get("min_slip_speed", min_slip_speed))
 	boost_top_mult = float(b.get("top_speed_mult", boost_top_mult))
 	boost_thrust = float(b.get("thrust_mps2", boost_thrust)) * float(v.boost_thrust)
+	var sl: Dictionary = physics.get("slipstream", {})
+	slip_top_mult = float(sl.get("top_speed_mult", slip_top_mult))
+	slip_thrust = float(sl.get("thrust_mps2", slip_thrust))
 
 
 func reset(p: Vector2, h: float) -> void:
@@ -58,6 +64,7 @@ func reset(p: Vector2, h: float) -> void:
 	vel = Vector2.ZERO
 	beta = 0.0
 	drifting = false
+	slip_strength = 0.0
 
 
 func speed() -> float:
@@ -109,8 +116,12 @@ func step(steer: float, throttle: float, brake_decel: float, boosting: bool, sur
 	v_f += (speed_before - Vector2(v_f, v_l).length()) * transfer
 
 	# Longitudinal: taper toward top speed (drag folded into the taper).
-	var top := top_speed * (boost_top_mult if boosting else 1.0)
+	var top_mult := boost_top_mult if boosting else 1.0
 	var thrust := accel * throttle + (boost_thrust if boosting else 0.0)
+	if slip_strength > 0.0 and throttle > 0.0:   # GDM-19: the higher top speed (never the product), the thrusts add
+		top_mult = maxf(top_mult, 1.0 + (slip_top_mult - 1.0) * slip_strength)
+		thrust += slip_thrust * slip_strength * throttle
+	var top := top_speed * top_mult
 	var frac := clampf(v_f / top, 0.0, 1.0)
 	v_f += thrust * (1.0 - (frac if accel_power == 1.0 else pow(frac, accel_power))) * dt
 	if v_f > top:
