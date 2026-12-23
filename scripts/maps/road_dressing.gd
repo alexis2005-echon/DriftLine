@@ -84,7 +84,7 @@ func _on_water(path: PathSamples, i: int, off: float) -> bool:
 		return false
 	var t := path.tangents[i]
 	var p := path.points[i] + Vector2(-t.y, t.x) * off
-	return _t.terrain.is_water(p.x, p.y)
+	return _t.at_railing(p) or _t.terrain.is_water(p.x, p.y)
 
 
 ## UV = (role, lateral) for road.gdshader: role 1 paint, 2 wear lane, 3 curb, 4 run-off, 5 neutral; lateral is -1..1 across the road.
@@ -327,6 +327,8 @@ func _chevrons() -> void:
 		var i := path.index_at_s(s)
 		var side: float = -float(c.sign)   # outside of the bend
 		var p := _pt(path, i, side * (_hw + 3.4 * scale), 0.0)
+		if _t.at_railing(Vector2(p.x, p.z)):
+			continue   # MAP-07: no furniture on a bridge
 		# looking_at points -Z along the road, so +Z (the board face) already faces the oncoming car and +X is the driver's right
 		var basis := _basis_at(path, i)
 		var flip := -1.0 if float(c.sign) < 0.0 else 1.0
@@ -363,6 +365,8 @@ func _gates() -> void:
 	if bool(_cfg.cones):
 		for g in gates:
 			var i := path.index_at_s(float(g.s))
+			if _t.on_deck(path.points[i]):
+				continue
 			for k in [-1.0, 1.0]:
 				for d in ([-3, 3] if bool(g.finish) else [-2, 2]):
 					cone_items.append(Transform3D(Basis(), _pt(path, path.wrap_i(i + d), k * (_hw + 0.8), 0.0)))

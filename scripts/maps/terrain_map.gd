@@ -99,10 +99,16 @@ func compute_cliffs() -> void:
 
 ## Flattens the terrain under roads. Each road gets a smoothed elevation profile (so the car does not ride
 ## every bump), then the cells around it are blended to that profile: full strength inside the road and a
-## short shoulder, fading out over `fade_m`.
-func flatten_under(paths: Array, road_width: float, fade_m: float = 12.0) -> void:
+## short shoulder, fading out over `fade_m`. MAP-07: the ground under a bridge span is left alone, so the river bed stays
+## low; the road profile runs straight across the gap and the ground meets each deck end.
+func flatten_under(paths: Array, road_width: float, fade_m: float = 12.0, bridges: Array[BridgeSpan] = []) -> void:
 	var hw := road_width * 0.5 + 2.0
 	var reach := hw + fade_m
+	var ends: Array[Vector2] = []   # untouched ground beyond both ends of each span
+	for br in bridges:
+		br.deck_half = road_width * 0.5 + float(JsonData.load_file("res://data/bridges.json").deck_beyond_road_m)
+		br.trace(paths)
+		ends.append(Vector2(height_v(br.a - br.u * br.margin), height_v(br.b + br.u * br.margin)))
 	var best_w := PackedFloat32Array()
 	best_w.resize(cols * rows)
 	var best_h := PackedFloat32Array()
@@ -112,7 +118,13 @@ func flatten_under(paths: Array, road_width: float, fade_m: float = 12.0) -> voi
 		var prof := PackedFloat32Array()
 		prof.resize(n)
 		for i in n:
-			prof[i] = height_at(path.points[i].x, path.points[i].y)
+			var q := path.points[i]
+			prof[i] = height_v(q)
+			for b in bridges.size():
+				var br := bridges[b]
+				var s := br.s_of(q)
+				if s >= -br.margin and s <= br.length + br.margin and absf(br.offset_of(q)) < hw:
+					prof[i] = lerpf(ends[b].x, ends[b].y, (s + br.margin) / (br.length + br.margin * 2.0))
 		var smooth := PackedFloat32Array()
 		smooth.resize(n)
 		var win := maxi(2, int(40.0 / path.ds))   # +-40 m moving average
@@ -151,5 +163,16 @@ func flatten_under(paths: Array, road_width: float, fade_m: float = 12.0) -> voi
 						best_h[k2] = smooth[i]
 	for k in heights.size():
 		if best_w[k] > 0.0:
-			heights[k] = lerpf(heights[k], best_h[k], best_w[k])
+			var q := Vector2((k % cols) + 0.5, (k / cols) + 0.5) * cell_m
+			if not bridges.any(func(br: BridgeSpan) -> bool: return br.over_span(q, reach + br.deck_half)):
+				heights[k] = lerpf(heights[k], best_h[k], best_w[k])
+	for br in bridges:
+		br.y_from = height_v(br.centre_point(-br.margin))
+		br.y_to = height_v(br.centre_point(br.length + br.margin))
+	for k in heights.size():   # nothing under a deck may poke through it
+		var q := Vector2((k % cols) + 0.5, (k / cols) + 0.5) * cell_m
+		for br in bridges:
+			if br.in_deck(q):
+				var s := br.s_of(q)
+				heights[k] = minf(heights[k], br.deck_y(s) - (0.6 if s > 0.0 and s < br.length else 0.05))
 	compute_cliffs()

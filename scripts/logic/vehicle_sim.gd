@@ -243,7 +243,7 @@ func _respawn_check(dt: float) -> void:
 		return
 	var rc: Dictionary = _walls.respawn
 	_slow_t = _slow_t + dt if model.speed() < float(rc.slow_speed_mps) else 0.0
-	var in_water := track.terrain != null and track.terrain.is_water(model.pos.x, model.pos.y) and road_lat > track.road_width * 0.5 + 1.0
+	var in_water := track.terrain != null and not track.on_deck(model.pos) and track.terrain.is_water(model.pos.x, model.pos.y) and road_lat > track.road_width * 0.5 + 1.0
 	var why := Respawn.reason(road_lat, in_water, false, _slow_t, rc)
 	if why == "":
 		return

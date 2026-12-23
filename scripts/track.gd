@@ -26,6 +26,7 @@ var player_slot := 0
 var map_id := ""
 var map_def: Dictionary = {}
 var terrain: TerrainMap                # null on the flat test track
+var bridges: Array[BridgeSpan] = []    # MAP-07 river crossings of this map
 const ROLE_BODY := 0.0     # road.gdshader roles (UV.x of the road mesh)
 const ROLE_PAINT := 1.0
 const ROLE_NEUTRAL := 5.0
@@ -91,7 +92,8 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 		map_def = MapPack.definition(map_id)
 		if load_terrain:
 			terrain = TerrainMap.from_map(map_def)
-			terrain.flatten_under(roads, road_width)
+			bridges = BridgeSpan.load_map(map_id)
+			terrain.flatten_under(roads, road_width, 12.0, bridges)
 			var wc := JsonData.load_file("res://data/walls.json")
 			edge_walls = bool(wc.road_edge_walls.get(map_id, false))
 			guardrail_offset = float(wc.guardrail_offset_m)
@@ -116,6 +118,8 @@ func wall_at(p: Vector2, road_lat: float, edge_ok: bool = true) -> bool:
 	var hw := road_width * 0.5
 	if road_lat <= hw + 1.0:
 		return false
+	if at_railing(p):
+		return true
 	if not terrain.in_bounds(p.x, p.y):
 		return true
 	if terrain.is_cliff(p.x, p.y) or terrain.is_water(p.x, p.y) or terrain.is_building(p.x, p.y):
@@ -126,6 +130,8 @@ func wall_at(p: Vector2, road_lat: float, edge_ok: bool = true) -> bool:
 ## Direction from the wall into free space at p (unit vector). road_pt = nearest point on the road.
 func wall_normal(p: Vector2, road_pt: Vector2, road_lat: float, edge_ok: bool = true) -> Vector2:
 	var hw := road_width * 0.5
+	if at_railing(p):
+		return (road_pt - p).normalized()
 	if edge_ok and edge_walls and road_lat > hw + guardrail_offset and not (terrain.is_cliff(p.x, p.y) or terrain.is_water(p.x, p.y) or terrain.is_building(p.x, p.y)):
 		return (road_pt - p).normalized()
 	var n := Vector2.ZERO
@@ -140,9 +146,28 @@ func wall_normal(p: Vector2, road_pt: Vector2, road_lat: float, edge_ok: bool = 
 	return n.normalized() if n.length() > 0.001 else Vector2.UP
 
 
-## Ground height (m) at a plane position; 0 on the flat test track.
+## Height (m) of what a car stands on: the deck on a bridge, else the ground. 0 on the flat test track.
 func height_at(p: Vector2) -> float:
+	for br in bridges:
+		if br.in_deck(p):
+			return br.deck_y(br.s_of(p))
 	return terrain.height_at(p.x, p.y) if terrain != null else 0.0
+
+
+func on_deck(p: Vector2) -> bool:
+	for br in bridges:
+		if br.in_deck(p):
+			return true
+	return false
+
+
+## On a deck or just beyond its edge.
+func at_railing(p: Vector2) -> bool:
+	for br in bridges:
+		if br.at_railing(p):
+			return true
+	return false
+
 
 
 func _make_route(branch: PathSamples) -> PathSamples:

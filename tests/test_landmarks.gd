@@ -85,7 +85,7 @@ func test_straddling_landmarks_stand_on_a_straight_stretch_of_road() -> void:
 				var fwd := Basis(Vector3.UP, float(l.yaw)) * Vector3(0, 0, -1)
 				var tg := t.main.tangents[i]
 				assert_gt(Vector2(fwd.x, fwd.z).dot(tg), 0.98, "%s %s is aligned with the road" % [m, l.id])
-	assert_gte(seen, 3, "the river arch, the tunnel mouth and the footbridge")
+	assert_gte(seen, 2, "the tunnel mouth and the footbridge")
 
 
 func test_unique_kits_with_landmarks_and_life_stay_inside_the_budget() -> void:

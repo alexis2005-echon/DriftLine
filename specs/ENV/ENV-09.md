@@ -15,7 +15,7 @@ As a player, I see checkpoints and the finish line without anything hanging over
 5. All gates on a track take two draw calls. No real lights and no particle nodes.
 6. The flares of a gate flare up when the player passes it (checkpoint, lap, finish). Reduced motion turns this off.
 7. Colour-blind mode uses UiTheme.checkpoint_color() for checkpoints.
-8. The river arch, tunnel mouth, footbridge and drift-zone gates do not change.
+8. The tunnel mouth, footbridge and drift-zone gates do not change. The river arch is gone: the arch bridge replaces it (MAP-07).
 Tunables: data/dressing.json (flare_gates)
 
 ## Acceptance

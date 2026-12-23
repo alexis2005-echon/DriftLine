@@ -1,15 +1,7 @@
 {
  "_comment": "ENV-04 to ENV-06 landmarks per map. kit: a standing kit from data/prop_kits.json placed off the road on legal ground; builder: a structure across the road (arch, portal, footbridge) built by scripts/props/landmark_meshes.gd, visual only. anchor: bridge | hill | summit | water_edge | start | s_frac | neck (see scripts/props/landmarks.gd). off_m: metres beyond the road edge; footprint_m: clear radius; window_m: how far from the anchor a straight stretch may be. A landmark that cannot be placed on a route is skipped.",
  "maps": {
-  "city": [
-   {
-    "id": "river_arch",
-    "builder": "arch",
-    "anchor": "bridge",
-    "max_dist_m": 60.0,
-    "window_m": 60.0
-   }
-  ],
+  "city": [],
   "suburban": [
    {
     "id": "water_tower",

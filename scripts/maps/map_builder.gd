@@ -46,6 +46,7 @@ func _run(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
 	_build_trees()
 	_build_props()
 	_build_landmarks()
+	BridgeBuilder.build(_track, _far)
 	_build_life()
 	_build_brake_markers()
 	_build_grass()
@@ -574,6 +575,8 @@ func _build_brake_markers() -> void:
 		var h := main.heading_at_s(s)
 		var right := Vector2(cos(h), sin(h))
 		var p := main.pos_at_s(s) + right * (hw + 1.4)
+		if _track.at_railing(p):
+			continue
 		var y := _terrain.height_at(p.x, p.y)
 		items.append({"t": Transform3D(Basis.from_scale(Vector3(0.5, 1.6, 0.5)), Vector3(p.x, y + 0.8, p.y)), "c": Color(1.0, 0.25, 0.2)})
 		var p2 := main.pos_at_s(s) - right * (hw + 1.4)
