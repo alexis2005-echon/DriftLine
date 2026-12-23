@@ -43,6 +43,12 @@
     "defend_range_m": 14.0, "defend_tiers": ["A", "S"], "lane_rate": 4.0,
     "start_hold_m": [60.0, 80.0], "start_blend_m": 40.0, "reaction_s": 0.35, "wide_m": 2.0
   },
+  "night": {
+    "_comment": "GDM-15, only while the lamps are lit. A rival that sees lit headlights cover_min_m to cover_max_m behind moves cover_share of the way toward that car, at most cover_limit_m for its tier and no faster than cover_rate m/s. A car with its lights off for lose_s that is behind and not alongside is lost; when it appears alongside the rival lifts to hesitate_mult speed for hesitate_s, once per pass. tag_range_m: how far ahead the Sees you / Lost you tag is shown.",
+    "lose_s": 1.5, "cover_min_m": 4.0, "cover_max_m": 20.0, "cover_share": 0.6, "cover_rate": 1.5,
+    "cover_limit_m": { "F": 0.6, "D": 0.8, "C": 1.0, "B": 1.2, "A": 1.4, "S": 1.6 },
+    "hesitate_s": 0.6, "hesitate_mult": 0.94, "tag_range_m": 20.0
+  },
   "rubber_band": { "enabled": true, "range_m": 80.0, "max_effect": 0.08 },
   "catch_up": {
     "_comment": "Rivals only (rubber_band.enabled also turns this off). Each rival holds its own gap to the player (+ = ahead), dealt from ahead_m to behind_m; inside dead_zone_m nothing changes; range_m past it gives the full effect on target speed.",

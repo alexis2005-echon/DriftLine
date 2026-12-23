@@ -138,6 +138,7 @@ func configure(ai_cfg: Dictionary, tier: String, seed_value: int, p_top_speed: f
 	_racecraft = ai_cfg.get("racecraft", {})
 	_tier = tier
 	craft.configure(_racecraft)
+	craft.configure_night(ai_cfg.get("night", {}), tier)
 	lane_rate = float(_racecraft.get("lane_rate", lane_rate))
 	_wide_m = float(_racecraft.get("wide_m", _wide_m))
 	top_speed = p_top_speed
@@ -342,7 +343,7 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 			_mistake_left = mistake_len_s
 	var free_speed := target_speed_for(kappa, mu, allowance, top_speed, scale * mult * corner_speed, g, straight_kappa)
 	craft.pace = free_speed   # for the next tick's "am I faster than the car ahead"
-	target_speed = minf(free_speed, cap)
+	target_speed = minf(free_speed * craft.speed_mult, cap)
 
 	# Boost: rivals fire a full meter on a straight; suspects fire when the police close in.
 	want_boost = false

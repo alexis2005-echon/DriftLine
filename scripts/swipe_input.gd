@@ -3,11 +3,13 @@ extends Node
 ## GDM-03 swipe-only steering. First finger steers by horizontal offset from touch-down;
 ## a second finger touching down fires Boost (GDM-06). Mouse is emulated as touch in the editor.
 ## With `fixed`, the offset is measured from the ring centre and only a touch near the ring takes hold.
-## Desktop debug: A/D or arrows steer, Space fires boost.
+## The headlight button (GDM-15) is handled here by its rectangle: a touch on it never steers or boosts.
+## Desktop debug: A/D or arrows steer, Space fires boost, L toggles the headlights.
 
 var steer := 0.0
 var cfg: Dictionary = {}
 var blocked_rects: Array[Rect2] = []
+var lights_rect := Rect2()    # the headlight button on screen (empty = no button)
 var touch_origin := Vector2.ZERO
 var touch_pos := Vector2.ZERO
 var touching := false
@@ -19,6 +21,8 @@ var _finger := -1
 var _release_from := 0.0
 var _boost_req := false
 var _space_was := false
+var _lights_req := false
+var _l_was := false
 
 
 func reset() -> void:
@@ -26,6 +30,7 @@ func reset() -> void:
 	_finger = -1
 	touching = false
 	_boost_req = false
+	_lights_req = false
 
 
 func ring_radius() -> float:
@@ -43,12 +48,21 @@ func consume_boost() -> bool:
 	return r
 
 
+func consume_lights() -> bool:
+	var r := _lights_req
+	_lights_req = false
+	return r
+
+
 func _input(event: InputEvent) -> void:
 	if not enabled:
 		return
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
 		if t.pressed:
+			if lights_rect.has_area() and lights_rect.has_point(t.position):
+				_lights_req = true
+				return
 			if _blocked(t.position):
 				return
 			if _finger == -1:
@@ -91,6 +105,10 @@ func poll(dt: float) -> float:
 	if space and not _space_was:
 		_boost_req = true
 	_space_was = space
+	var l := Input.is_key_pressed(KEY_L)
+	if l and not _l_was and lights_rect.has_area():
+		_lights_req = true
+	_l_was = l
 
 	if _finger != -1:
 		var width := maxf(get_viewport().get_visible_rect().size.x, 1.0)

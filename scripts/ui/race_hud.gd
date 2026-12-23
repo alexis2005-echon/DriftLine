@@ -8,6 +8,10 @@ extends CanvasLayer
 signal pause_pressed
 signal skip_pressed
 
+const SIGHT_NONE := 0      # GDM-15: what the nearest rival ahead knows about the player
+const SIGHT_SEES := 1
+const SIGHT_LOST := 2
+
 var left_handed := false
 
 var _root: Control
@@ -44,6 +48,15 @@ var _slip_base := 0.0            # px above the screen bottom that clears the ga
 var _chip_place: Label
 var _chip_lap: Label
 var _chip_time: Label          # ENV-10
+var _lamp: Panel               # GDM-15 headlight button; drawn here, touched through SwipeInput
+var _lamp_icon: TextureRect
+var _lamp_on := true
+var _sight: PanelContainer     # "Sees you" / "Lost you" over the nearest rival ahead
+var _sight_text: Label
+var _sight_state := SIGHT_NONE
+var _hidden: PanelContainer
+var _hidden_text: Label
+var _hidden_left := 0.0
 var _pool := PopupPool.new()
 var _pop_labels: Array[Label] = []
 var _last_banked := 0.0
@@ -148,6 +161,7 @@ func _ready() -> void:
 	col.add_child(_gauge)
 	_slip_base = 16.0 + inset.w + SpeedGauge.H + 8.0
 	_make_slip_chip()
+	_make_headlights(inset)
 
 	# --- popups (UI-03): fixed pool of labels in the upper half, never in the swipe zone
 	_pool.configure(Config.feedback.get("popups", {}))
@@ -360,6 +374,12 @@ func apply_handedness(left: bool) -> void:
 	left_handed = left
 	if _top == null:
 		return
+	var px := float(_lamp.get_meta("px"))
+	var edges: Vector2 = _lamp.get_meta("edges")
+	_lamp.anchor_left = 0.0 if left else 1.0
+	_lamp.anchor_right = _lamp.anchor_left
+	_lamp.offset_left = edges.x if left else -edges.y - px
+	_lamp.offset_right = _lamp.offset_left + px
 	if left:
 		_top.move_child(_right, 0)
 		_top.move_child(_left, _top.get_child_count() - 1)
@@ -381,6 +401,108 @@ func set_steer_control(fixed: bool, ring_top: float = 0.0, ring_r: float = 0.0) 
 	_gauge.tag_beside = ring_r + 16.0 if fixed else 0.0
 	_slip_chip.offset_bottom = -(ring_top + 92.0) if fixed else -_slip_base   # fixed: above the ring and its hint
 	_slip_chip.offset_top = _slip_chip.offset_bottom
+
+
+## GDM-15: the round button above the speed gauge, the tag over a rival and the HIDDEN banner. Display only.
+func _make_headlights(inset: Vector4) -> void:
+	var cfg: Dictionary = Config.feedback.get("headlights", {})
+	var px := float(cfg.get("button_px", 160))
+	var bottom := -(_slip_base + float(cfg.get("gap_px", 28)))
+	_lamp = Panel.new()
+	_lamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lamp.anchor_top = 1.0
+	_lamp.anchor_bottom = 1.0
+	_lamp.offset_bottom = bottom
+	_lamp.offset_top = bottom - px
+	_lamp.set_meta("px", px)
+	_lamp.set_meta("edges", Vector2(20.0 + inset.x, 20.0 + inset.z))
+	_lamp.visible = false
+	_lamp_icon = TextureRect.new()
+	_lamp_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_lamp_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_lamp_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lamp_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["left", "top"]:
+		_lamp_icon.set("offset_" + side, px * 0.2)
+	for side: String in ["right", "bottom"]:
+		_lamp_icon.set("offset_" + side, -px * 0.2)
+	_lamp.add_child(_lamp_icon)
+	_root.add_child(_lamp)
+	_style_lamp()
+
+	_sight = _pill(UiTheme.GOLD, UiTheme.GOLD, 30)
+	_sight_text = UiWidgets.label("", 32, &"Heading", UiTheme.INK)
+	_sight.add_child(_sight_text)
+	_root.add_child(_sight)
+
+	_hidden = _pill(UiTheme.MAP_BG, UiTheme.CYAN_TEXT, UiTheme.RADIUS)
+	_hidden.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_hidden.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_hidden.offset_top = 320
+	_hidden_text = UiWidgets.label("HIDDEN", 48, &"Heading")
+	_hidden.add_child(_hidden_text)
+	_root.add_child(_hidden)
+
+
+func _pill(bg: Color, edge: Color, radius: int) -> PanelContainer:
+	var pc := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = edge
+	sb.set_border_width_all(4)
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = 24
+	sb.content_margin_right = 24
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	pc.add_theme_stylebox_override("panel", sb)
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.visible = false
+	return pc
+
+
+## Gold with a lit lamp icon when on; dark with a cyan edge and a struck-through lamp when off.
+func _style_lamp() -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTheme.GOLD if _lamp_on else UiTheme.MAP_BG
+	sb.border_color = UiTheme.GOLD_LIP if _lamp_on else UiTheme.CYAN_TEXT
+	sb.set_border_width_all(5)
+	sb.set_corner_radius_all(int(float(_lamp.get_meta("px")) * 0.5))
+	_lamp.add_theme_stylebox_override("panel", sb)
+	_lamp_icon.texture = UiTheme.icon("headlight" if _lamp_on else "headlight_off")
+	_lamp_icon.modulate = UiTheme.INK if _lamp_on else UiTheme.CYAN_TEXT
+
+
+func set_headlights(shown: bool, on: bool) -> void:
+	_lamp.visible = shown
+	if on != _lamp_on:
+		_lamp_on = on
+		_style_lamp()
+
+
+## Where the headlight button is on screen; empty while it is hidden.
+func lights_rect() -> Rect2:
+	return _lamp.get_global_rect() if _lamp.is_visible_in_tree() else Rect2()
+
+
+## state: SIGHT_*. at: the screen point above the rival. Words carry the meaning; the colour only repeats it.
+func set_sight(state: int, at: Vector2) -> void:
+	if state != _sight_state:
+		if state == SIGHT_LOST:
+			_hidden.visible = true
+			_hidden_left = float(Config.feedback.get("headlights", {}).get("banner_s", 1.5))
+		elif state == SIGHT_SEES:
+			_hidden.visible = false
+		_sight_state = state
+		_sight.visible = state != SIGHT_NONE
+		if state != SIGHT_NONE:
+			_sight_text.text = "Sees you" if state == SIGHT_SEES else "Lost you"
+			var sb := _sight.get_theme_stylebox("panel") as StyleBoxFlat
+			sb.bg_color = UiTheme.GOLD if state == SIGHT_SEES else UiTheme.CYAN_TEXT
+			sb.border_color = sb.bg_color
+			_sight.reset_size()
+	if state != SIGHT_NONE:
+		_sight.position = at - Vector2(_sight.size.x * 0.5, _sight.size.y)
 
 
 ## GDM-19: word plus fill bar (never colour alone), display only.
@@ -428,6 +550,10 @@ func bind(car: CarController, track: Track, rivals: Array[CarController], suspec
 
 
 func _process(dt: float) -> void:
+	if _hidden_left > 0.0:
+		_hidden_left -= dt
+		if _hidden_left <= 0.0:
+			_hidden.visible = false
 	if _banner_left > 0.0:
 		_banner_left -= dt
 		if _banner_left <= 0.0:

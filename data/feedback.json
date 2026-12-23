@@ -178,8 +178,11 @@
   "lights": {
     "night_headlight_len_m": 9.0,
     "tail_glow_braking": 6.0,
-    "tail_glow_idle": 0.8
+    "tail_glow_idle": 0.8,
+    "dark_ring_radius_m": 2.5,
+    "dark_ring_width_m": 0.22
   },
+  "headlights": { "button_px": 160, "gap_px": 28, "tag_height_m": 2.8, "banner_s": 1.5 },
   "results": {
     "count_up_s": 1.5,
     "star_pop_s": 0.18,

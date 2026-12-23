@@ -80,6 +80,8 @@ var _sample: Dictionary = {}  # the blended preset last applied
 var _refresh := 0.0
 var _clock_moved := false     # the saved hour needs writing when the race is left
 var lamps_lit := false
+var lights_on := true          # GDM-15: the player's own headlights
+var _can_blind := false        # Circuit and Sprint only
 var _env_map := ""
 var _env_cfg: Dictionary = {}
 var _world_env: WorldEnvironment
@@ -114,6 +116,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	if not _quest.is_empty():
 		cfg = {"track": _quest.track, "laps": int(_quest.params.get("laps", 1)), "ai_count": 1 if _duel else 0}
 	_laps = int(cfg.get("laps", 1))
+	_can_blind = mode_id == "circuit" or mode_id == "sprint"
 
 	if _quest.is_empty() and not p_event.is_empty():
 		_night = _night or EventVariants.night(_tier, Config.modes.get("tier_variants", {}))   # top tier races at night
@@ -318,6 +321,7 @@ func _place_all() -> void:
 		k += 1
 	if not _pursuit:
 		_field.setup(rivals.size() + 1, main.length, track.closed)
+		_field.lose_s = float(Config.ai.get("night", {}).get("lose_s", 1.5))
 		for i in rivals.size():
 			rivals[i].ai.field = _field
 			rivals[i].ai.me = i + 1
@@ -372,6 +376,7 @@ func _physics_process(dt: float) -> void:
 	match state:
 		State.COUNTDOWN:
 			swipe.consume_boost()
+			swipe.consume_lights()
 			countdown -= dt
 			var n := ceili(countdown)
 			if n != _last_count and n > 0:
@@ -421,6 +426,7 @@ func _tick_racing(dt: float) -> void:
 			_slow_t = 0.0
 			_stuck_logged = false
 	_tick_slipstream(dt)
+	_tick_headlights()
 	if bot_enabled:
 		player.tick_ai(0.0, dt)
 	else:
@@ -450,6 +456,40 @@ func _tick_racing(dt: float) -> void:
 		_update_hud()
 
 
+## GDM-15: the headlight button (touch or L), only while the lamps are lit. Lights are on at the start and again after
+## every day.
+func _tick_headlights() -> void:
+	var pressed := swipe.consume_lights()
+	var usable := _can_blind and lamps_lit
+	if not usable:
+		lights_on = true
+	elif pressed:
+		lights_on = not lights_on
+	if player.is_dark() == lights_on:
+		player.set_dark(not lights_on)
+	hud.set_headlights(usable, lights_on)
+	swipe.lights_rect = hud.lights_rect()
+
+
+## GDM-15: "Sees you" / "Lost you" over the nearest rival ahead.
+func _tick_sight() -> void:
+	var best := -1
+	if _can_blind and lamps_lit:
+		var near := float(Config.ai.get("night", {}).get("tag_range_m", 20.0))
+		for i in rivals.size():
+			var g := _field.gap(0, i + 1)
+			if g > 0.0 and g <= near:
+				near = g
+				best = i
+	if best >= 0:
+		var at := rivals[best].global_position + Vector3(0.0, float(Config.feedback.get("headlights", {}).get("tag_height_m", 2.8)), 0.0)
+		if not cam.is_position_behind(at):
+			var state := RaceHud.SIGHT_SEES if _field.sees(best + 1, 0, rivals[best].ai.craft.side_len_m) else RaceHud.SIGHT_LOST
+			hud.set_sight(state, cam.unproject_position(at))
+			return
+	hud.set_sight(RaceHud.SIGHT_NONE, Vector2.ZERO)
+
+
 ## GDM-19, before the player's own step. Rivals are the only lead cars (suspects in Pursuit): traffic is not one, and
 ## Test Drive and scripted quests have no rivals.
 func _tick_slipstream(dt: float) -> void:
@@ -472,11 +512,14 @@ func _tick_slipstream(dt: float) -> void:
 # --- Circuit / Sprint ---------------------------------------------------------
 
 func _tick_race(dt: float) -> void:
+	_field.lamps = lamps_lit
+	_field.set_lights(0, lights_on, dt)
 	for i in rivals.size() + 1:
 		var sim := _car(i).sim
 		_field.set_car(i, track.main, sim.model.pos, sim.main_idx, sim.model.speed())
 	for i in rivals.size():
 		rivals[i].tick_ai(progress[i + 1].unwrapped - progress[0].unwrapped, dt)
+	_tick_sight()
 	var main := track.main
 	for i in progress.size():
 		var car := _car(i)
@@ -688,6 +731,10 @@ func _update_hud() -> void:
 
 func _show_results(title: String, lines: Array[String], data: Dictionary = {}) -> void:
 	swipe.enabled = false
+	lights_on = true
+	player.set_dark(false)
+	hud.set_headlights(false, true)
+	hud.set_sight(RaceHud.SIGHT_NONE, Vector2.ZERO)
 	hud.show_hint("")
 	hud.set_slipstream(0.0)
 	print("RESULT: %s | %s" % [title, " | ".join(lines)])

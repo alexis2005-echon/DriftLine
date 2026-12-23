@@ -39,7 +39,7 @@ JSON in `data/` is packed into the build, so changes need a re-deploy. For fast 
 
 ## Editor shortcuts
 - Run a mode directly: `godot --path . -- mode=circuit` (or `sprint`, `pursuit`). Add `bot=1` to let the AI drive your car (headless end-to-end checks), `tune=1` to open the tuning panel at start.
-- Keyboard: A/D or arrows steer, Space fires boost.
+- Keyboard: A/D or arrows steer, Space fires boost, L toggles the headlights (Circuit and Sprint, once the lamps are lit).
 
 ## Save file (Phase 4)
 - Progress is saved to `user://save.json` after every reward and purchase (backup: `save.json.bak`). On Android it is app-private; read it with `adb shell run-as <your.package.name> cat files/save.json` on a debug build. Uninstalling the app resets progress.
@@ -59,6 +59,13 @@ JSON in `data/` is packed into the build, so changes need a re-deploy. For fast 
 - Dev launch args: `-- tutorial=1`, `-- events=1`, `-- settings=1`, `-- dev=1`, `-- quality=low|medium|high` (with `bot=1`).
 - Android back button: menu = quit, race = pause menu, other screens = back to the menu.
 - The export filter must also include the audio: add `assets/audio/*` to the non-resource filter only if you ship ogg files Godot does not import (wav/ogg imported normally need nothing).
+
+## Night and bridges phone check (MAP-07, ENV-10, ENV-11, GDM-15)
+
+1. Bridges: in City (Bridge Run, then Pursuit) cross all three from the race camera. The deck, river and railings read clearly, lamps do not clip the hump, and nothing flickers at the deck ends.
+2. Frame rate at night: with the developer overlay on, race City and Coastal after dusk (an S-tier event starts at 21:30) on Low and then Medium. Note fps and watch for dips on long lamp runs. Time the Police Pursuit load.
+3. Lamp brightness: check at dusk and at midnight, indoors and outdoors. Pools should light the road without washing out cars, and the road should stay easy to tell from the ground. Tune `data/street_lamps.json` (pool_strength) and `data/time.json` (ground_lift).
+4. Headlight button while steering: hold a swipe with one thumb and tap the button with another finger, in both floating and fixed steering, right and left handed. The lights toggle, the car keeps its line and no boost fires. Check the button is easy to reach and not hit by accident.
 
 ## Automated checks (local and CI)
 

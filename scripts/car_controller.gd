@@ -31,6 +31,8 @@ var _tag: Label3D                # rival name tag (flashes on contact)
 var _tag_left := 0.0
 var _lit := false                        # ENV-10: lamps on (the clock decides)
 var light_nodes: Array[MeshInstance3D] = []   # headlamps and beams
+var ring: MeshInstance3D                 # GDM-15: marks the player's car while its lights are off
+var _dark := false
 static var _light_cache := {}            # "width|length|reach" -> [lamp mesh, beam mesh]
 static var _lamp_mat: StandardMaterial3D
 static var _cone_mat: ShaderMaterial
@@ -143,19 +145,62 @@ func _apply_transform() -> void:
 func _apply_tail() -> void:
 	if _tail_mat == null:
 		return
+	_tail_mat.emission_energy_multiplier = tail_energy()
+
+
+## Brake lights stay bright (and pass the glow threshold) while the auto-brake is on, lights on or off.
+func tail_energy() -> float:
+	if not _lit:
+		return 4.0 if sim.braking else 0.4
 	var lt: Dictionary = Config.feedback.get("lights", {})
-	if _lit:   # brake lights stay bright (and pass the glow threshold) while the auto-brake is on
-		_tail_mat.emission_energy_multiplier = float(lt.get("tail_glow_braking", 6.0)) if sim.braking else float(lt.get("tail_glow_idle", 0.8))
-	else:
-		_tail_mat.emission_energy_multiplier = 4.0 if sim.braking else 0.4
+	if sim.braking:
+		return float(lt.get("tail_glow_braking", 6.0))
+	return 0.0 if _dark else float(lt.get("tail_glow_idle", 0.8))
 
 
 ## ENV-10: headlamps, beams and the idle tail lights on or off.
 func set_lights(on: bool) -> void:
 	_lit = on
 	for n in light_nodes:
-		n.visible = on
+		n.visible = on and not _dark
 	_apply_tail()
+
+
+func is_dark() -> bool:
+	return _dark
+
+
+## GDM-15: the driver's own lights off: no lamps, beams or idle tail lights, and a thin ring so the car stays findable.
+func set_dark(dark: bool) -> void:
+	_dark = dark
+	if dark and ring == null:
+		ring = _make_ring()
+		add_child(ring)
+	if ring != null:
+		ring.visible = dark
+	set_lights(_lit)
+
+
+func _make_ring() -> MeshInstance3D:
+	var lt: Dictionary = Config.feedback.get("lights", {})
+	var outer := float(lt.get("dark_ring_radius_m", 2.5))
+	var inner := outer - float(lt.get("dark_ring_width_m", 0.22))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 40:
+		var a := Vector3(cos(TAU * i / 40.0), 0.0, sin(TAU * i / 40.0))
+		var b := Vector3(cos(TAU * (i + 1) / 40.0), 0.0, sin(TAU * (i + 1) / 40.0))
+		for v: Vector3 in [a * outer, b * outer, a * inner, b * outer, b * inner, a * inner]:
+			st.add_vertex(v + Vector3(0.0, 0.4, 0.0))   # clear of the lifted road surface
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = UiTheme.CYAN_TEXT
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 
 # --- model (roster GLB, placeholder kit for specials) ----------------------------

@@ -15,6 +15,14 @@ var clear_m := 6.0          # this far past the other car, merge back
 var room_lost_s := 0.5      # hysteresis before giving up a side
 var straight_kappa := 0.01
 var defend_range_m := 14.0
+# GDM-15, only while the lamps are lit
+var cover_min := 4.0
+var cover_max := 20.0
+var cover_share := 0.6
+var cover_rate := 1.5
+var cover_limit := 0.0
+var hesitate_s := 0.6
+var hesitate_mult := 0.94
 
 var aggression := 0.5
 var may_defend := false
@@ -22,6 +30,12 @@ var target := -1            # the car being passed
 var side := 0               # +1 right of it, -1 left
 var speed_cap := INF
 var pace := 0.0             # the speed this car would do on an empty road
+var speed_mult := 1.0       # below 1 while hesitating
+var _cover := 0.0           # sideways move toward the headlights behind
+var _defend_car := -1
+var _missed := false        # has lost the player since it last saw it
+var _surprised := false     # already hesitated in this pass
+var _hesitate_left := 0.0
 var _lost := 0.0
 var _defending := false
 var _defended := false
@@ -41,6 +55,16 @@ func configure(cfg: Dictionary) -> void:
 	room_lost_s = float(cfg.get("room_lost_s", room_lost_s))
 	straight_kappa = float(cfg.get("straight_kappa", straight_kappa))
 	defend_range_m = float(cfg.get("defend_range_m", defend_range_m))
+
+
+func configure_night(cfg: Dictionary, tier: String) -> void:
+	cover_min = float(cfg.get("cover_min_m", cover_min))
+	cover_max = float(cfg.get("cover_max_m", cover_max))
+	cover_share = float(cfg.get("cover_share", cover_share))
+	cover_rate = float(cfg.get("cover_rate", cover_rate))
+	cover_limit = float(cfg.get("cover_limit_m", {}).get(tier, cover_limit))
+	hesitate_s = float(cfg.get("hesitate_s", hesitate_s))
+	hesitate_mult = float(cfg.get("hesitate_mult", hesitate_mult))
 
 
 ## Which side of a car to pass on: +1 right, -1 left, 0 no room. limit: furthest from the centre; inside: the side of
@@ -70,6 +94,7 @@ func plan(field: AiField, me: int, base: float, kappa: float, limit: float, dt: 
 	var look := maxf(look_m, spd * look_s)
 	var want := base
 	speed_cap = INF
+	_notice(field, me, dt)
 	if target >= 0:
 		var g := field.gap(me, target)
 		var fits := absf(field.lat[target] + side * pass_sep_m) <= limit + 0.3
@@ -95,6 +120,12 @@ func plan(field: AiField, me: int, base: float, kappa: float, limit: float, dt: 
 		want = clampf(field.lat[target] + side * pass_sep_m, -limit, limit)
 	elif may_defend:
 		want = _defend(field, me, want, kappa)
+	var cover_to := 0.0
+	if target < 0 and not _defending:
+		cover_to = _cover_offset(field, me, base, limit)
+	_cover = move_toward(_cover, cover_to, cover_rate * dt)
+	if target < 0 and _cover != 0.0:
+		want = clampf(want + _cover, -limit, limit)   # the loop below still keeps clear of a car alongside
 	var gap_wanted := follow_gap_m * lerpf(1.2, 0.85, aggression)
 	for j in field.count:
 		if j == me:
@@ -114,12 +145,51 @@ func plan(field: AiField, me: int, base: float, kappa: float, limit: float, dt: 
 	return want
 
 
+## The player is car 0. A rival that lost it and then finds it alongside lifts for a moment, once per pass.
+func _notice(field: AiField, me: int, dt: float) -> void:
+	speed_mult = 1.0
+	if me == 0:
+		return
+	var g := field.gap(me, 0)
+	if g > clear_m or g < -cover_max:
+		_surprised = false   # the pass is over, one way or the other
+	if not field.sees(me, 0, side_len_m):
+		_missed = true
+	elif absf(g) >= side_len_m:
+		_missed = false      # seen again before it got alongside: no surprise
+	elif _missed and not _surprised:
+		_missed = false
+		_surprised = true
+		_hesitate_left = hesitate_s
+	if _hesitate_left > 0.0001:
+		_hesitate_left -= dt
+		speed_mult = hesitate_mult
+
+
+## Sideways move from the normal line toward the nearest headlights behind that this car can see.
+func _cover_offset(field: AiField, me: int, base: float, limit: float) -> float:
+	if not field.lamps or cover_limit <= 0.0 or limit < pass_sep_m:   # a narrow road: there must stay room to pass
+		return 0.0
+	var near := cover_max
+	var car := -1
+	for j in field.count:
+		var behind := -field.gap(me, j)
+		if j != me and behind >= cover_min and behind <= near and field.sees(me, j, side_len_m):
+			near = behind
+			car = j
+	if car < 0:
+		return 0.0
+	return clampf((field.lat[car] - base) * cover_share, -cover_limit, cover_limit)
+
+
 ## One move towards a faster car close behind, once per straight; a corner ends it.
 func _defend(field: AiField, me: int, base: float, kappa: float) -> float:
 	if absf(kappa) >= straight_kappa:
 		_defending = false
 		_defended = false
 		return base
+	if _defending and _defend_car >= 0 and not field.sees(me, _defend_car, side_len_m):
+		_defending = false   # lost it: back to the line
 	if not _defended:
 		var chaser := -1
 		for j in field.count:
@@ -128,10 +198,11 @@ func _defend(field: AiField, me: int, base: float, kappa: float) -> float:
 			var g := field.gap(me, j)
 			if absf(g) < side_len_m:
 				return base   # someone is alongside: no swerving
-			if g < 0.0 and g > -defend_range_m and field.speed[j] > field.speed[me] + 1.0:
+			if g < 0.0 and g > -defend_range_m and field.speed[j] > field.speed[me] + 1.0 and field.sees(me, j, side_len_m):
 				chaser = j
 		if chaser >= 0:
 			_defending = true
 			_defended = true
 			_defend_lat = field.lat[chaser]
+			_defend_car = chaser
 	return lerpf(base, _defend_lat, 0.8) if _defending else base
