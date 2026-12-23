@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-PACK = os.path.join(ROOT, "data", "maps", "driftline_map_pack")
+PACK = os.environ.get("MAP_PACK_OUT") or os.path.join(ROOT, "data", "maps", "driftline_map_pack")
 
 
 def water_interval(water, cell, a, u, n, length, off):

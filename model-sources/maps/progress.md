@@ -1,0 +1,28 @@
+# DriftLine Map Kit Progress
+
+Model | Status | Triangles | Size (X x Y x Z m)
+---|---|---|---
+City/Office_04F | done | 170 | 18.00 x 15.00 x 15.30 m
+City/Office_06F | done | 208 | 18.00 x 15.00 x 22.60 m
+City/Office_08F | done | 266 | 18.00 x 15.00 x 29.80 m
+City/Office_11F | done | 214 | 18.00 x 15.00 x 39.90 m
+City/Office_15F | done | 156 | 18.00 x 15.00 x 53.40 m
+City/Apartment_05F | done | 320 | 18.00 x 15.00 x 19.10 m
+City/Apartment_08F | done | 258 | 18.00 x 15.00 x 29.10 m
+City/Shops_03F | done | 146 | 18.00 x 15.00 x 12.50 m
+City/Parking_04F | done | 136 | 18.00 x 15.00 x 16.60 m
+
+## Overhaul status (Claude Code)
+- [x] mountain_pass
+- [ ] suburban
+- [ ] city
+- [ ] coastal
+- [ ] dirt_rally
+- [ ] closed_circuit
+
+Set-up checked 2026-12-24: next/ scripts copied to tools/. Mountain Pass PASS, other five maps equal to backup/.
+
+### Mountain Pass (done 2026-12-24)
+Checker PASS: routes 10.8 % max in game, wall and drop on 65 % of Summit Run, 3 exit roads, 1 lookout lot, 15 ground areas, 9 forests, 14 placements.
+Changed: east-cliff node raised 1.8 m (Switchback Loop slope), long ridges instead of round bumps, foothills and valley in the south.
+Leftovers: east exit starts just south of the east bend (the bend itself has no room).
