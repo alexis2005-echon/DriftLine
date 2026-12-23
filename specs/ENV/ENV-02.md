@@ -13,7 +13,7 @@ As a player, I see a tight corner coming and the road looks like a real road.
 3. Red and white curbs run along every corner under 25 m radius, outside edge first. Corners are found from the route curvature (kappas in PathSamples).
 4. A chevron board stands 30 m before each such corner. It replaces the old drift zone idea. On Dirt Rally the boards are larger because the surface is slippery (mu 0.75).
 5. Guardrail meshes sit exactly where the wall collision already is (road_edge_walls in data/walls.json). Tyre walls line the Closed Circuit.
-6. Checkpoint gates, a start/finish gantry and cones are placed from the route.
+6. Flare gates at checkpoints and start/finish, and cones, are placed from the route. The flares replace the overhead gates and gantry (ENV-09).
 7. Walls slow the car, so guardrails and cliffs look hard and dark. Soft grass is used only for harmless run-off.
 8. Corner furniture is generated from curvature at track load, not hand placed, so new routes get it.
 9. Skid-mark decals persist for the whole lap on High (cap skid_max stays on Medium).

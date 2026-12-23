@@ -22,6 +22,23 @@
     },
     "tyre_walls": false,
     "gates": true,
+    "flare_gates": {
+      "checkpoint_color": "#2FE6C8",
+      "finish_color": "#FF5A1F",
+      "checkpoint_size": 1.15,
+      "finish_size": 1.35,
+      "finish_rows_m": [-3.0, 3.0],
+      "side_m": 1.4,
+      "glow_radius_m": 5.0,
+      "strip_half_m": 1.6,
+      "burst_s": 0.7,
+      "puffs_per_smoke": 0.3,
+      "puffs_min": 5,
+      "puffs_max": 12,
+      "light_day": 0.7,
+      "light_dusk": 1.0,
+      "light_night": 1.25
+    },
     "cones": true,
     "crosswalks": null
   },

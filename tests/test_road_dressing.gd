@@ -89,11 +89,11 @@ func test_the_closed_circuit_gets_curbs_chevrons_gates_and_tyre_walls() -> void:
 	assert_eq(d.curb_corners, d.corners)
 	assert_gt(d.chevrons, 0)
 	assert_lte(d.chevrons, d.corners)
-	assert_gt(d.gates, 1, "gates and the start/finish gantry")
+	assert_gt(d.gates, 1, "checkpoint and start / finish flares")
 	assert_gt(d.cones, 0)
 	assert_gt(d.tyre_wall_m, 10.0)
 	assert_not_null(t.get_node_or_null("ChevronBoards"))
-	assert_not_null(t.get_node_or_null("GantryBars"))
+	assert_not_null(t.get_node_or_null("FlareGates/FlareFx"))
 
 
 func test_every_corner_under_25_m_is_dressed_and_none_above() -> void:

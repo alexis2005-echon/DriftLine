@@ -417,6 +417,8 @@ func _player_event(ev: String) -> void:
 	if state != State.RACING:
 		return
 	var rp := progress[0]
+	if ev in ["checkpoint", "lap", "finish"] and track.flares != null:
+		track.flares.burst(track.main.s_of(player.sim.main_idx))   # ENV-09: the gate's flares flare up as the player passes
 	match ev:
 		"checkpoint":
 			AudioManager.sfx("roulette_tick", 1.4)

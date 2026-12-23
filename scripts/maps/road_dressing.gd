@@ -6,7 +6,6 @@ extends RefCounted
 ## curvature at track load (CornerFinder), so new routes get it for free. Nothing here changes collision or the AI line.
 ## Settings: data/dressing.json (default plus per map).
 
-const GATE_COLOR := Color(0.12, 0.62, 0.84)
 const POST_COLOR := Color(0.16, 0.17, 0.2)
 
 static var _mesh_cache := {}
@@ -304,36 +303,6 @@ static func chevron_mesh(accent: Color) -> ArrayMesh:
 	return mb.commit(0.25)
 
 
-static func gate_post_mesh() -> ArrayMesh:
-	var mb := MeshBuilder.new()
-	mb.box(Vector3(0, 2.1, 0), Vector3(0.45, 4.2, 0.45), GATE_COLOR)
-	return mb.commit(0.3)
-
-
-static func bar_mesh(col: Color) -> ArrayMesh:
-	var mb := MeshBuilder.new()
-	mb.box(Vector3(0, 0, 0), Vector3(1, 1, 1), col, true)
-	return mb.commit(0.0)
-
-
-static func gantry_post_mesh() -> ArrayMesh:
-	var mb := MeshBuilder.new()
-	mb.box(Vector3(0, 3.6, 0), Vector3(0.9, 7.2, 0.9), POST_COLOR)
-	return mb.commit(0.3)
-
-
-## Chequered start / finish bar, `width` metres wide, two rows of 1.2 m squares.
-static func gantry_bar_mesh(width: float) -> ArrayMesh:
-	var mb := MeshBuilder.new()
-	var n := maxi(roundi(width / 1.2), 2)
-	var seg := width / n
-	for i in n:
-		for row in 2:
-			var white := (i + row) % 2 == 0
-			mb.box(Vector3(-width * 0.5 + seg * (i + 0.5), 7.2 - 0.6 + row * 0.8 - 0.0, 0), Vector3(seg, 0.8, 0.8), Color(0.95, 0.95, 0.95) if white else Color(0.05, 0.05, 0.06), true)
-	return mb.commit(0.0)
-
-
 static func cone_mesh() -> ArrayMesh:
 	var mb := MeshBuilder.new()
 	mb.prism(0, 0, 0.0, 0.55, 0.26, 0.1, 6, Color(1.0, 0.45, 0.08))
@@ -370,50 +339,32 @@ func _chevrons() -> void:
 
 func _gates() -> void:
 	var path := _t.main
-	var post_items: Array = []
-	var bar_items: Array = []
-	var gantry_posts: Array = []
-	var gantry_bars: Array = []
+	var gates: Array[Dictionary] = []
 	var cone_items: Array = []
-	var gate_s: Array[float] = []
-	for s in _t.checkpoints_s:
-		gate_s.append(float(s))
 	var finish_s: Array[float] = [0.0]
 	if not path.closed:
 		finish_s.append(path.length - 6.0)
-	var span := _hw + 1.4
-	for s in gate_s:
-		if finish_s.any(func(f: float) -> bool: return absf(f - s) < 4.0):
-			continue
-		var i := path.index_at_s(s)
-		var b := _basis_at(path, i)
-		post_items.append(Transform3D(b, _pt(path, i, -span, 0.0)))
-		post_items.append(Transform3D(b, _pt(path, i, span, 0.0)))
-		var mid := _pt(path, i, 0.0, 4.35)
-		bar_items.append(Transform3D(b * Basis.from_scale(Vector3(span * 2.0, 0.3, 0.3)), mid))
-		stats.gates += 1
-		for k in [-1.0, 1.0]:
-			for d in [-1, 1]:
-				if bool(_cfg.cones):
-					var ci := path.wrap_i(i + d * 2)
-					cone_items.append(Transform3D(Basis(), _pt(path, ci, k * (_hw + 0.8), 0.0)))
+	for s in _t.checkpoints_s:
+		if not finish_s.any(func(f: float) -> bool: return absf(f - s) < 4.0):
+			gates.append({"s": float(s), "finish": false})
 	for s in finish_s:
-		var i := path.index_at_s(s)
-		var b := _basis_at(path, i)
-		var gspan := _hw + 2.0
-		gantry_posts.append(Transform3D(b, _pt(path, i, -gspan, 0.0)))
-		gantry_posts.append(Transform3D(b, _pt(path, i, gspan, 0.0)))
-		gantry_bars.append(Transform3D(b, _pt(path, i, 0.0, 0.0)))
-		stats.gates += 1
-		if bool(_cfg.cones):
+		gates.append({"s": s, "finish": true})
+	var fg: Dictionary = _cfg.flare_gates
+	var perf: Dictionary = Config.physics.get("perf", {})
+	var puffs := clampi(roundi(int(perf.get("smoke_max", 28)) * float(fg.puffs_per_smoke)), int(fg.puffs_min), int(fg.puffs_max))
+	var preset := EnvPreset.get_preset(EnvPreset.load_config(), _t.map_id, _t.night or _t.force_night)
+	var light := float(fg.light_night) if bool(preset.get("night", false)) else (float(fg.light_dusk) if bool(preset.get("lamps", false)) else float(fg.light_day))
+	var flares := FlareGate.new()
+	_t.add_child(flares)
+	_t.flares = flares
+	flares.build(_t, gates, fg, UiTheme.checkpoint_color() if UiTheme.colorblind else Color.html(str(fg.checkpoint_color)), puffs, light)
+	stats.gates = gates.size()
+	stats.multimeshes += 2
+	if bool(_cfg.cones):
+		for g in gates:
+			var i := path.index_at_s(float(g.s))
 			for k in [-1.0, 1.0]:
-				for d in [-3, -1, 1, 3]:
-					cone_items.append(Transform3D(Basis(), _pt(path, path.wrap_i(i + d), k * (_hw + 1.0), 0.0)))
-	_mm(_cached("gate_post", gate_post_mesh), post_items, "GatePosts")
-	_mm(_cached("bar_cyan", func() -> Mesh: return bar_mesh(GATE_COLOR)), bar_items, "GateBars")
-	_mm(_cached("gantry_post", gantry_post_mesh), gantry_posts, "GantryPosts")
-	var gw := _hw + 2.0
-	if not gantry_bars.is_empty():
-		_mm(_cached("gantry_bar_%d" % roundi(gw * 2.0), func() -> Mesh: return gantry_bar_mesh(gw * 2.0)), gantry_bars, "GantryBars")
+				for d in ([-3, 3] if bool(g.finish) else [-2, 2]):
+					cone_items.append(Transform3D(Basis(), _pt(path, path.wrap_i(i + d), k * (_hw + 0.8), 0.0)))
 	_mm(_cached("cone", cone_mesh), cone_items, "Cones")
 	stats.cones = cone_items.size()

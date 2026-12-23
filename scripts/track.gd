@@ -19,6 +19,7 @@ var main: PathSamples
 var roads: Array[PathSamples] = []    # main first, then branch roads
 var routes: Array[PathSamples] = []   # AI route variants (main first, then one per branch)
 var checkpoints_s := PackedFloat32Array()
+var flares: FlareGate            # ENV-09 checkpoint and start / finish flares (null without meshes)
 var grid_slots: Array = []            # [[s_offset, lateral_m], ...]
 var player_slot := 0
 # Phase 7 (maps)
@@ -209,13 +210,23 @@ func _strip(st: SurfaceTool, path: PathSamples, off_a: float, off_b: float, y: f
 		_quad(st, _pt(path, i, off_a, y), _pt(path, i, off_b, y), _pt(path, j, off_a, y), _pt(path, j, off_b, y), col, off_a / (road_width * 0.5), off_b / (road_width * 0.5))
 
 
-func _bar(st: SurfaceTool, path: PathSamples, s: float, samples: int, col: Color) -> void:
-	var hw := road_width * 0.5
-	var i0 := path.index_at_s(s)
-	var i1 := path.wrap_i(i0 + samples)
-	if i1 == i0:
-		i0 = maxi(i0 - samples, 0)
-	_quad(st, _pt(path, i0, -hw, LINE_Y + 0.01), _pt(path, i0, hw, LINE_Y + 0.01), _pt(path, i1, -hw, LINE_Y + 0.01), _pt(path, i1, hw, LINE_Y + 0.01), col)
+## Painted line straight across the road at s: `rows` = 1 is a plain white line, more rows make a chequered band. It is
+## built from one direction, so it stays square on a bend.
+func _line(st: SurfaceTool, path: PathSamples, s: float, rows: int, cell: float) -> void:
+	var i := path.index_at_s(s)
+	var t := path.tangents[i]
+	var n := Vector2(-t.y, t.x)
+	var cols := roundi(road_width / 0.875)
+	var w := road_width / cols
+	var at := func(off: float, along: float) -> Vector3:
+		var p := path.points[i] + n * off + t * along
+		return Vector3(p.x, height_at(p) + LINE_Y + 0.03, p.y)
+	for r in rows:
+		var z0 := (r - rows * 0.5) * cell
+		for c in cols:
+			var x0 := -road_width * 0.5 + w * c
+			var col := Color(0.95, 0.95, 0.93) if rows == 1 or (r + c) % 2 == 0 else Color(0.04, 0.04, 0.05)
+			_quad(st, at.call(x0, z0), at.call(x0 + w, z0), at.call(x0, z0 + cell), at.call(x0 + w, z0 + cell), col)
 
 
 ## Visible guardrail on both sides of every road (same place as the invisible wall, data/walls.json): a tall dark
@@ -275,12 +286,10 @@ func _build_meshes() -> void:
 		_role = ROLE_BODY
 	_role = ROLE_PAINT
 	for s in checkpoints_s:
-		_bar(road, main, s, 1, Color(0.25, 0.85, 0.95))
-	if closed:
-		_bar(road, main, 0.0, 2, Color(1, 1, 1))
-	else:
-		_bar(road, main, 0.0, 3, Color(0.25, 0.9, 0.35))             # A pad
-		_bar(road, main, main.length - 6.0, 3, Color(0.95, 0.35, 0.7))  # B pad
+		_line(road, main, s, 1, 0.5)
+	_line(road, main, 0.0, 3, 0.875)
+	if not closed:
+		_line(road, main, main.length - 6.0, 3, 0.875)
 	if edge_walls:
 		_guardrails(road)
 	dressing = RoadDressing.new()
