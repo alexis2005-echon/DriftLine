@@ -90,9 +90,13 @@ var _sun: DirectionalLight3D
 var _haze: HeatHaze
 var juice := Juice.new()      # ENV-07 hit-stop, boost zoom, combo slow-motion, camera roll
 var quest_result: Dictionary = {}
+var hold := false          # main.gd: wait for begin() after setup() (the loading screen is still up)
+var kept_track: Track      # main.gd: the track of the race before, used again when it is the same one (a restart)
+var _running := false
 var bot_enabled := false   # test hook: AI drives the player car (headless end-to-end runs)
 
 
+## Spread over frames while a LoadPacer is active (await it then); otherwise the race is ready when it returns.
 func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event: Dictionary = {}) -> void:
 	mode_id = p_mode
 	_pursuit = mode_id == "pursuit"
@@ -133,11 +137,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	_night = bool(EnvPreset.blend(_day, _time_cfg, clock.hour).night)
 	_night_race = _night
 	_setup_world(_night)
-	track = Track.new()
-	add_child(track)
-	track.force_night = _night
-	track.load_from(Config.track_data(str(cfg.get("track", ""))))
-	track.night = track.night or _night
+	await _load_track()
 	if mode_id == "circuit" and track.map_id != "":
 		_laps = track.laps
 	if mode_id == "circuit" and _quest.is_empty() and not p_event.is_empty():   # tier variant (Event Select only)
@@ -160,12 +160,17 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	player.stats_override = GameState.effective_car(car_id)
 	player.kits = GameState.equipped_kits(car_id if not Config.car(car_id).special else (GameState.profile.active_car if Config.car(car_id).key == "lumen" else -1))
 	add_child(player)
+	LoadPacer.at(0.88, "Rolling out the cars")
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	player.setup(track, car_id, true)
 
 	var n := 0 if (_free or _scripted) else int(cfg.get("suspects", cfg.get("ai_count", 1)))
 	var rival_ids := _rival_car_ids(n, car_id)
 	var gaps := AIDriver.gap_targets(Config.ai, n, int(Config.ai.get("seed", 1)))
 	for i in n:
+		if LoadPacer.due():
+			await LoadPacer.frame()
 		var c := CarController.new()
 		c.car_id = rival_ids[i]
 		c.body_color = Color(0.85, 0.1, 0.1) if _pursuit else null
@@ -188,9 +193,11 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		rivals.append(c)
 
 	if _pursuit and cfg.has("traffic"):
+		if LoadPacer.due():
+			await LoadPacer.frame()
 		traffic = Traffic.new()
 		add_child(traffic)
-		traffic.setup(track, str(cfg.track), cfg.traffic, _rival_car_ids(int(cfg.traffic.count), car_id), track.routes[0])
+		await traffic.setup(track, str(cfg.track), cfg.traffic, _rival_car_ids(int(cfg.traffic.count), car_id), track.routes[0])
 
 	if not _free and not _scripted:
 		_rec_cars = [player]
@@ -201,6 +208,9 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		_rec = RaceRecording.new()
 		_rec.setup(_rec_cars.size(), float(rc.get("hz", 20.0)), float(rc.get("minutes", 10.0)), float(rc.get("snap_m", 8.0)))
 
+	if LoadPacer.due():
+		await LoadPacer.frame()
+	LoadPacer.at(0.97, "Ready")
 	cam = CameraRig.new()
 	add_child(cam)
 	cam.target = player
@@ -248,11 +258,47 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		_rule = QuestRules.create(str(_quest.mode))
 		_rule.setup(self, _quest)
 		if _rule is TutorialRule:
-			hud.skip_pressed.connect((_rule as TutorialRule).skip)
+			hud.skip_pressed.connect(_ask_skip)
 	_setup_feedback()
 	_apply_time()
-	_begin_countdown()
+	if not hold:
+		begin()
 	print("DRIFTLINE %s: track %s %.0f m, %d cars" % [mode_id, track.track_id, track.main.length, rivals.size() + 1])
+
+
+## The countdown (or the free drive) starts.
+func begin() -> void:
+	_running = true
+	_begin_countdown()
+
+
+## Builds the track, or takes over the one of the race before when nothing it was built from has changed.
+func _load_track() -> void:
+	var spec := str(cfg.get("track", ""))
+	var key := "%s|%s|%s" % [spec, Prefs.get_s("quality"), UiTheme.colorblind]
+	if kept_track != null and str(kept_track.get_meta("key", "")) == key:
+		track = kept_track
+		add_child(track)
+		track.night = track.map_night or _night
+	else:
+		if kept_track != null:
+			kept_track.queue_free()
+		track = Track.new()
+		add_child(track)
+		track.force_night = _night
+		await track.load_from(Config.track_data(spec))
+		track.set_meta("key", key)
+	kept_track = null
+
+
+## Takes the built track out of this race, for the next one. The race stops here.
+func release_track() -> Track:
+	if track == null or track.get_parent() != self or not _running:
+		return null
+	_running = false
+	set_physics_process(false)
+	remove_child(track)
+	return track
 
 
 ## ENV-01: sky, fog, tonemap, glow and sun come from the map's preset in data/environments.json (day, dusk or
@@ -374,6 +420,8 @@ func apply_config() -> void:
 
 
 func _physics_process(dt: float) -> void:
+	if not _running:
+		return
 	# ENV-07: timers run on real time (dt / time_scale); slow-motion scales the engine clock, hit-stop skips the tick
 	juice.reduced_motion = UiTheme.reduced_motion
 	juice.tick(dt / maxf(Engine.time_scale, 0.05))
@@ -942,11 +990,49 @@ func toggle_pause() -> void:
 		_pause_menu.info = {"route": track.display_name, "lap": (progress[0].laps_done + 1) if not progress.is_empty() else 1, "laps": _laps if track.closed else 0, "place": _place_of_player() if not progress.is_empty() else 0, "time": race_time}
 		add_child(_pause_menu)
 		_pause_menu.resume.connect(_resume)
-		_pause_menu.retry.connect(func() -> void: request_retry.emit())
-		_pause_menu.quit.connect(func() -> void: request_menu.emit())
+		_pause_menu.retry.connect(_ask_restart)
+		_pause_menu.quit.connect(_ask_quit)
 		_pause_menu.dev_tools.connect(func() -> void:
 			overlay.visible = not overlay.visible
 			_resume())
+
+
+# --- UI-20 prompts: leaving, restarting and skipping lose something, so they ask first ---
+
+func _ask_restart() -> void:
+	ConfirmPrompt.ask(self, "Restart?", "You start again from the beginning. The progress of this run is lost.", "Restart", "Keep driving",
+		func() -> void: request_retry.emit())
+
+
+func _ask_quit() -> void:
+	var title := "Leave the race?"
+	var text := "This race will not count and you earn nothing for it."
+	if _free:
+		title = "Leave the test drive?"
+		text = "You go back to where you came from."
+	elif _rule is TutorialRule:
+		title = "Leave the tutorial?"
+		text = "You can start it again from the Events room."
+	elif not _quest.is_empty():
+		title = "Give up the quest?"
+		text = "It stays on the board, but you earn nothing for this attempt."
+	elif _pursuit:
+		title = "Call off the chase?"
+		text = "The suspect gets away and you earn nothing."
+	ConfirmPrompt.ask(self, title, text, "Leave", "Keep driving", func() -> void: request_menu.emit())
+
+
+func _ask_skip() -> void:
+	if state == State.FINISHED:
+		return
+	var rw: Dictionary = Config.tutorial.reward
+	var text := "You can still play every event."
+	if not GameState.profile.tutorial_done:
+		text = "You miss the reward for finishing it: %d Drift Dollars and a parts package. You can still play every event." % int(rw.dd)
+	var was := AudioManager.is_race_paused()
+	AudioManager.set_race_paused(true)
+	ConfirmPrompt.ask(self, "Skip the tutorial?", text, "Skip it", "Keep learning", (_rule as TutorialRule).skip).closed.connect(
+		func(_accepted: bool) -> void: AudioManager.set_race_paused(was))
 
 
 ## Floating or fixed steering (GDM-03). A change drops any held finger. The fixed ring shows even with the guide off.
@@ -993,7 +1079,7 @@ func _exit_tree() -> void:
 	if _clock_moved:
 		GameState.save()
 	Engine.time_scale = 1.0
-	AudioManager.engine_stop()
+	AudioManager.engine_stop(self)   # freed after the next race has started: leave that one's sound alone
 	if Prefs.changed.is_connected(_on_pref_changed):
 		Prefs.changed.disconnect(_on_pref_changed)
 
@@ -1025,7 +1111,7 @@ func _finish_tutorial() -> void:
 
 func _setup_feedback() -> void:
 	AudioManager.race_music()
-	AudioManager.engine_start(player.car_id)
+	AudioManager.engine_start(player.car_id, self)
 	_skid = SkidMarks.new()
 	add_child(_skid)
 	_skid.set_cap(SkidMarks.cap_for(Config.physics.get("perf", {})))

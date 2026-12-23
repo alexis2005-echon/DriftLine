@@ -13,7 +13,8 @@ var tris := 0
 
 var _t: Track
 var _cfg: Dictionary
-var _mat: ShaderMaterial
+var _mat: ShaderMaterial        # pools: each pixel is lit once, however many roads overlap there
+var _bulb_mat: ShaderMaterial   # head glows, drawn over the pools
 var _lamps: Array[Dictionary] = []
 var _grid := {}       # Vector2i -> Array of [pool centre, along / half length, across / half width, order], by road point
 var _cell := 16.0
@@ -24,8 +25,14 @@ var _falloff := 2.0
 
 static func build(track: Track, low: bool) -> LampBuilder:
 	var b := LampBuilder.new()
-	b.name = "StreetLamps"
 	b._run(track, low)
+	return b
+
+
+## The same, spread over frames while a LoadPacer is active.
+static func build_paced(track: Track, low: bool) -> LampBuilder:
+	var b := LampBuilder.new()
+	await b._run(track, low)
 	return b
 
 
@@ -36,18 +43,17 @@ static func amount_for(cfg: Dictionary, glow: float) -> float:
 
 func set_glow(glow: float) -> void:
 	amount = amount_for(_cfg, glow)
-	_mat.set_shader_parameter("on_amount", amount)
+	for m: ShaderMaterial in [_mat, _bulb_mat]:
+		m.set_shader_parameter("on_amount", amount)
 	pools.visible = amount > 0.0
 
 
 func _run(track: Track, low: bool) -> void:
+	name = "StreetLamps"
 	_t = track
 	_cfg = LampPlacer.load_config()
-	_mat = ShaderMaterial.new()
-	_mat.shader = load("res://assets/shaders/lamp_pool.gdshader")
-	_mat.set_shader_parameter("warm", Color.html(str(_cfg.colour)))
-	_mat.set_shader_parameter("pool_strength", float(_cfg.pool_strength))
-	_mat.set_shader_parameter("bulb_strength", float(_cfg.bulb_strength))
+	_mat = _material("lamp_pool")
+	_bulb_mat = _material("lamp_bulb")
 	pools = Node3D.new()
 	pools.name = "Pools"
 	pools.visible = false
@@ -55,7 +61,11 @@ func _run(track: Track, low: bool) -> void:
 	poles = Node3D.new()
 	poles.name = "Poles"
 	add_child(poles)
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	_lamps = LampPlacer.place(track, _cfg)
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	lamp_count = _lamps.size()
 	if _lamps.is_empty():
 		return
@@ -70,10 +80,22 @@ func _run(track: Track, low: bool) -> void:
 		var right := Vector2(-t.y, t.x)
 		var entry := [l.road + right * float(l.side) * hw * 0.45, t / along_r, right / across_r, float(l.order)]
 		_grid.get_or_add(Vector2i(floori(l.road.x / _cell), floori(l.road.y / _cell)), []).append(entry)
-	_build_pools()
+	await _build_pools()
+	_commit(_mat)
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	_build_bulbs()
-	_commit()
+	_commit(_bulb_mat)
 	_build_poles(int(_cfg.low_pole_step) if low else 1)
+
+
+func _material(shader: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/%s.gdshader" % shader)
+	m.set_shader_parameter("warm", Color.html(str(_cfg.colour)))
+	m.set_shader_parameter("pool_strength", float(_cfg.pool_strength))
+	m.set_shader_parameter("bulb_strength", float(_cfg.bulb_strength))
+	return m
 
 
 # --- pools ------------------------------------------------------------------
@@ -115,10 +137,11 @@ func _build_pools() -> void:
 		fades.append(clampf((edge - absf(off)) / float(_cfg.pool_edge_fade_m), 0.0, 1.0))
 	var y := Track.ROAD_LIFT + Track.LINE_Y + 0.06
 	var step := float(_cfg.step_m)
-	var covered := {}   # 3 m cells already lit by an earlier road, so crossings do not light twice
 	var across := offs.size()
-	for pi in _t.roads.size():
-		var path: PathSamples = _t.roads[pi]
+	# the drawn roads, not the event's own: Police Pursuit drives a 6 m network whose straight pieces dip under the road mesh
+	for path: PathSamples in _t.world_roads + _t.world_turns:
+		if LoadPacer.due():
+			await LoadPacer.frame()
 		var edges := path.count if path.closed else path.count - 1
 		var prev_j := -1
 		var prev_b: Array[Vector3] = []
@@ -147,7 +170,8 @@ func _build_pools() -> void:
 				for k in across:
 					var q := a[k].lerp(b[k], float(f) / n)
 					var col := _light_at(Vector2(q.x, q.z), near)
-					col.r *= fades[k]
+					if fades[k] < 1.0 and col.r > 0.0:   # the same value on every road that covers q, so junctions show no seam
+						col.r *= clampf((edge - _t.road_index.distance(Vector2(q.x, q.z), edge)) / float(_cfg.pool_edge_fade_m), 0.0, 1.0)
 					verts.append(q)
 					cols.append(col)
 			prev_j = j
@@ -159,11 +183,6 @@ func _build_pools() -> void:
 					var v2 := v0 + across
 					if cols[v0].r + cols[v0 + 1].r + cols[v2].r + cols[v2 + 1].r <= 0.01:
 						continue
-					var centre := (verts[v0] + verts[v2 + 1]) * 0.5
-					var cover := Vector2i(floori(centre.x / 3.0), floori(centre.z / 3.0))
-					if int(covered.get(cover, pi)) != pi:
-						continue
-					covered[cover] = pi
 					_tri(verts[v0], verts[v0 + 1], verts[v2], cols[v0], cols[v0 + 1], cols[v2])
 					_tri(verts[v0 + 1], verts[v2 + 1], verts[v2], cols[v0 + 1], cols[v2 + 1], cols[v2])
 
@@ -198,7 +217,7 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color) -
 	tris += 1
 
 
-func _commit() -> void:
+func _commit(mat: ShaderMaterial) -> void:
 	for key: Vector2i in _chunks:
 		var arrays: Array = []
 		arrays.resize(Mesh.ARRAY_MAX)
@@ -208,7 +227,7 @@ func _commit() -> void:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
-		mi.material_override = _mat
+		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = float(_cfg.cull_m) + float(_cfg.chunk_m)
 		pools.add_child(mi)

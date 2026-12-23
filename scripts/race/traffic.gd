@@ -27,13 +27,20 @@ func setup(track: Track, track_spec: String, tcfg: Dictionary, car_ids: Array[in
 		return
 	var colors := [Color(0.75, 0.75, 0.78), Color(0.3, 0.45, 0.7), Color(0.8, 0.7, 0.3), Color(0.35, 0.55, 0.4), Color(0.6, 0.35, 0.35)]
 	for i in int(tcfg.get("count", 5)):
-		var pts := PackedVector2Array()
-		for p: Array in TrackGen.suspect_walk(track.map_def, int(tcfg.get("seed", 31)) + i * 17, 3500.0):
-			pts.append(Vector2(p[0], p[1]))
-		var route := PathSamples.new()
-		route.from_points(pts, false)
-		var first := route.count / 8 * (i + 1)   # spread along the walk
-		if i < shield_count:   # shield: slow cars on the suspect's own route, just ahead of it, so the suspect drives through them
+		if LoadPacer.due():
+			await LoadPacer.frame()
+		var route: PathSamples
+		var first := 0
+		if i >= shield_count:
+			var pts := PackedVector2Array()
+			for p: Array in TrackGen.suspect_walk(track.map_def, int(tcfg.get("seed", 31)) + i * 17, 3500.0):
+				pts.append(Vector2(p[0], p[1]))
+			route = PathSamples.new()
+			route.from_points(pts, false)
+			first = route.count / 8 * (i + 1)   # spread along the walk
+			if LoadPacer.due():
+				await LoadPacer.frame()
+		else:   # shield: slow cars on the suspect's own route, just ahead of it, so the suspect drives through them
 			route = suspect_route
 			first = ceili(float(tcfg.get("shield_start_m", 70.0)) * (i + 1) / route.ds)
 		_routes.append(route)

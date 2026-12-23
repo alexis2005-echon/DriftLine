@@ -8,6 +8,7 @@ const ROAD_Y := 0.05
 const LINE_Y := 0.08
 const ROAD_LIFT := 0.14
 const PAVE_Y := 0.085                 # junction paving: over the lines and wear lanes of the roads that meet there
+const ROLE_JUNCTION := 6.0            # road.gdshader role for intersection / junction paving
 const ROAD_DRAW_M := 420.0            # a road chunk is hidden beyond this (the camera sits 48 m up and 36 m back)
 
 var track_id := ""
@@ -16,6 +17,7 @@ var road_width := 14.0
 var closed := true
 var modes: Array = []
 var night := false
+var map_night := false                 # the map itself is a night map, whatever the hour
 var force_night := false               # set by the race before load_from: night event (ENV-01 uses the night preset)
 var main: PathSamples
 var roads: Array[PathSamples] = []    # what the car simulation drives: main first, then branch roads
@@ -61,6 +63,7 @@ var edge_walls := false                # guardrails along the road edge (data/wa
 var guardrail_offset := 2.5                  # triangle counts of the map build (for reports)
 
 
+## Spread over frames while a LoadPacer is active (await it then); otherwise it returns when all is built.
 ## with_meshes: build the visible world. load_terrain: load heights (needed for car height and cliff walls);
 ## defaults to with_meshes so headless logic tests stay fast unless they ask for it.
 func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = with_meshes) -> void:
@@ -70,7 +73,8 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 	road_width = float(data.get("road_width", 14.0))
 	closed = bool(data.get("closed", true))
 	modes = data.get("modes", [])
-	night = bool(data.get("night", false)) or force_night
+	map_night = bool(data.get("night", false))
+	night = map_night or force_night
 	road_surface = str(data.get("surface", "asphalt"))
 	map_id = str(data.get("map_id", ""))
 	laps = int(data.get("laps", 3))
@@ -107,10 +111,15 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 	if map_id != "" and MapPack.exists(map_id):
 		map_def = MapPack.definition(map_id)
 		if load_terrain:
-			_load_world_roads()
-			terrain = TerrainMap.from_map(map_def)
+			await _load_world_roads()
+			if LoadPacer.due():
+				await LoadPacer.frame()
+			terrain = TerrainMap.from_map(map_def, 35.0, false)
 			bridges = BridgeSpan.load_map(map_id)
-			terrain.flatten_under(world_roads + world_turns, road_width, 12.0, bridges)
+			if LoadPacer.due():
+				await LoadPacer.frame()
+			LoadPacer.at(0.08, "Shaping the land")
+			await terrain.flatten_under(world_roads + world_turns, road_width, 12.0, bridges)
 			var wc := JsonData.load_file("res://data/walls.json")
 			edge_walls = bool(wc.road_edge_walls.get(map_id, false))
 			guardrail_offset = float(wc.guardrail_offset_m)
@@ -127,6 +136,8 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 	closures = null
 	if not map_def.is_empty() and not data.has("network"):
 		closures = RoadClosures.build(map_def, str(data.get("route_id", "")), main, road_width)
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	if with_meshes:
 		world_root = Node3D.new()
 		world_root.name = "World"
@@ -134,9 +145,10 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 		event_root = Node3D.new()
 		event_root.name = "Event"
 		add_child(event_root)
-		_build_meshes()
+		LoadPacer.at(0.2, "Laying the roads")
+		await _build_meshes()
 		if terrain != null:
-			build_stats = MapBuilder.build(self, map_def, terrain)
+			build_stats = await MapBuilder.build(self, map_def, terrain)
 			build_stats["load_ms"] = Time.get_ticks_msec() - t0
 			print("MAP %s built in %d ms: %s" % [track_id, build_stats.load_ms, str(build_stats)])
 
@@ -175,6 +187,8 @@ func _load_world_roads() -> void:
 	var to_m := func(q: Array) -> Array: return [float(q[0]) * m, float(q[1]) * m]
 	for lists: Array in [[map_def.roads_px, world_roads], [map_def.turns_px, world_turns]]:
 		for line: Array in lists[0]:
+			if LoadPacer.due():
+				await LoadPacer.frame()
 			var path := PathSamples.new()
 			path.build(line.map(to_m), 2.0, false)
 			lists[1].append(path)
@@ -381,7 +395,7 @@ func _node_degrees() -> Array:
 ## Unmarked asphalt: the turns events drive, and a round patch wherever three or more roads meet.
 func _junction_paving(out: ChunkedSurface, col: Color) -> void:
 	var hw := road_width * 0.5
-	_role = ROLE_BODY
+	_role = ROLE_JUNCTION
 	for path in world_turns:
 		for k in 6:
 			_strip(out, path, -hw + hw * 2.0 * k / 6.0, -hw + hw * 2.0 * (k + 1) / 6.0, PAVE_Y, col, false, false)
@@ -432,6 +446,8 @@ func _build_meshes() -> void:
 	var world := ChunkedSurface.new()
 	_role = ROLE_BODY
 	for path in world_roads:
+		if LoadPacer.due():
+			await LoadPacer.frame()
 		for k in 6:   # six lateral bands: the road follows the terrain across its width, so lines and curbs never sink under it
 			_strip(world, path, -hw + hw * 2.0 * k / 6.0, -hw + hw * 2.0 * (k + 1) / 6.0, ROAD_Y, road_col, false)
 		_role = ROLE_PAINT
@@ -440,10 +456,16 @@ func _build_meshes() -> void:
 		_strip(world, path, -0.15, 0.15, LINE_Y, centre_col, true)
 		_role = ROLE_BODY
 	_junction_paving(world, road_col)
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	if edge_walls:
 		_guardrails(world)
-	dressing.build_world(world, LINE_Y)   # ENV-02: run-off, lanes, crossings, curbs, tyre walls
-	world.commit(world_root, mat, ROAD_LIFT, ROAD_DRAW_M if terrain != null else 0.0)   # the lift keeps the road clear of the terrain mesh
+	if LoadPacer.due():
+		await LoadPacer.frame()
+	await dressing.build_world(world, LINE_Y)   # ENV-02: run-off, lanes, crossings, curbs, tyre walls
+	if LoadPacer.due():
+		await LoadPacer.frame()
+	await world.commit_paced(world_root, mat, ROAD_LIFT, ROAD_DRAW_M if terrain != null else 0.0)   # the lift keeps the road clear of the terrain mesh
 	# event: what this race adds on top
 	var event := ChunkedSurface.new()
 	_role = ROLE_PAINT

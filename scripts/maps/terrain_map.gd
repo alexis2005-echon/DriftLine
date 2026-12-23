@@ -15,7 +15,8 @@ var max_slope_deg := 35.0
 var size_m := Vector2.ZERO
 
 
-static func from_map(def: Dictionary, max_slope: float = 35.0) -> TerrainMap:
+## with_cliffs = false: flatten_under() follows and works the cliffs out itself.
+static func from_map(def: Dictionary, max_slope: float = 35.0, with_cliffs: bool = true) -> TerrainMap:
 	var t := TerrainMap.new()
 	t.cols = int(def.grid.cols)
 	t.rows = int(def.grid.rows)
@@ -31,7 +32,8 @@ static func from_map(def: Dictionary, max_slope: float = 35.0) -> TerrainMap:
 	t.water.resize(t.cols * t.rows)
 	for i in t.water.size():
 		t.water[i] = 1 if wimg[i] > 127 else 0
-	t.compute_cliffs()
+	if with_cliffs:
+		t.compute_cliffs()
 	return t
 
 
@@ -93,6 +95,8 @@ func slope_deg(c: int, r: int) -> float:
 func compute_cliffs() -> void:
 	cliff.resize(cols * rows)
 	for r in rows:
+		if LoadPacer.due():
+			await LoadPacer.frame()
 		for c in cols:
 			cliff[r * cols + c] = 1 if slope_deg(c, r) > max_slope_deg else 0
 
@@ -117,6 +121,8 @@ func flatten_under(paths: Array, road_width: float, fade_m: float = 12.0, bridge
 	best_d.resize(cols * rows)
 	best_d.fill(INF)
 	for path: PathSamples in paths:
+		if LoadPacer.due():
+			await LoadPacer.frame()
 		var n := path.count
 		var prof := PackedFloat32Array()
 		prof.resize(n)
@@ -160,6 +166,8 @@ func flatten_under(paths: Array, road_width: float, fade_m: float = 12.0, bridge
 						best_w[k2] = w
 						best_h[k2] = smooth[i]
 	for k in heights.size():
+		if k % 4096 == 0 and LoadPacer.due():
+			await LoadPacer.frame()
 		if best_w[k] > 0.0:
 			var q := Vector2((k % cols) + 0.5, (k / cols) + 0.5) * cell_m
 			if not bridges.any(func(br: BridgeSpan) -> bool: return br.over_span(q, reach + br.deck_half)):
@@ -168,9 +176,13 @@ func flatten_under(paths: Array, road_width: float, fade_m: float = 12.0, bridge
 		br.y_from = height_v(br.centre_point(-br.margin))
 		br.y_to = height_v(br.centre_point(br.length + br.margin))
 	for k in heights.size():   # nothing under a deck may poke through it
+		if bridges.is_empty():
+			break
+		if k % 4096 == 0 and LoadPacer.due():
+			await LoadPacer.frame()
 		var q := Vector2((k % cols) + 0.5, (k / cols) + 0.5) * cell_m
 		for br in bridges:
 			if br.in_deck(q):
 				var s := br.s_of(q)
 				heights[k] = minf(heights[k], br.deck_y(s) - (0.6 if s > 0.0 and s < br.length else 0.05))
-	compute_cliffs()
+	await compute_cliffs()

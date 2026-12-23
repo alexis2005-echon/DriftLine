@@ -16,10 +16,10 @@ var _director: RaceDirector
 var _screen := ""
 var _mode := ""
 var _car := -1
-var _quest_id := ""
 var _event: Dictionary = {}
 var _fade: ColorRect
 var _busy := false
+var _loading: LoadingScreen   # up while a race is being built
 var _splash: SplashScreen
 var _hold_music := false   # the splash starts the menu music when its wordmark lands
 
@@ -128,7 +128,7 @@ func _end_splash(tutorial: bool) -> void:
 
 ## Fade out, swap the screen, fade in (about 200 ms in total).
 func _go(action: Callable) -> void:
-	if _busy:
+	if _busy or _loading != null:
 		return
 	if UiTheme.reduced_motion:
 		action.call()
@@ -151,17 +151,17 @@ func _notification(what: int) -> void:
 	if _splash:
 		_splash.skip()   # never quits the app
 		return
+	if _loading != null or ConfirmPrompt.close_top():   # a build cannot be left half way
+		return
 	match _screen:
 		"hub":
 			if _hub.room == "race":
-				get_tree().quit()
+				ConfirmPrompt.ask(self, "Close DriftLine?", "Your progress is saved.", "Close the game", "Keep playing", get_tree().quit)
 			else:
 				_hub.show_room("race")
-		"race":
+		"race", "garage_drive":
 			if _director:
 				_director.go_back()
-		"garage_drive":
-			_after_drive()
 		"events":
 			if _events == null or not _events.step_back():
 				_back_to_hub()
@@ -299,18 +299,57 @@ func _show_settings() -> void:
 
 
 func _start(mode_id: String, car_id: int, event: Dictionary = {}) -> void:
-	_clear()
-	_screen = "garage_drive" if mode_id == "testdrive" else "race"
 	_mode = mode_id
 	_car = car_id
 	_event = event
+	_load_race("garage_drive" if mode_id == "testdrive" else "race", _start.bind(mode_id, car_id, event), _race_title(mode_id, event),
+		[mode_id, car_id, {}, event])
+
+
+## SYS-10: builds a race behind the loading screen, a little every frame. `again` is what a restart calls. A restart of the
+## same event keeps the built track, so only the cars are made again.
+func _load_race(screen: String, again: Callable, title: String, setup_args: Array) -> void:
+	if _loading != null:
+		return
+	_loading = LoadingScreen.new()
+	_loading.title = title
+	add_child(_loading)
+	var kept: Track = _director.release_track() if _director else null
+	_clear()
+	_screen = screen
+	await _on_screen()   # the loading screen is up before the work starts, and the old race is gone
+	var t0 := Time.get_ticks_msec()
+	var pacer := LoadPacer.start()
+	pacer.progressed.connect(_loading.show_progress)
 	Config.reload()   # picks up edited data/*.json (and saved tuning) on every start/retry
 	_director = RaceDirector.new()
 	_director.bot_enabled = OS.get_cmdline_user_args().has("bot=1")
+	_director.hold = true
+	_director.kept_track = kept
 	add_child(_director)
-	_director.setup(mode_id, car_id, {}, event)
-	_director.request_retry.connect(func() -> void: call_deferred("_start", _mode, _car, _event))
+	if setup_args[0] == "quest" and setup_args[2] is String:
+		setup_args[2] = Quests.by_id(Config.quests, setup_args[2])
+	await _director.setup.callv(setup_args)
+	LoadPacer.stop()
+	_loading.show_progress(1.0, "Ready")
+	_director.request_retry.connect(func() -> void: again.call_deferred())
 	_director.request_menu.connect(func() -> void: call_deferred("_after_drive"))
+	for i in 2:   # the first frames compile shaders and upload meshes: still behind the loading screen
+		await _on_screen()
+	print("Loaded in %d ms, longest stretch without a frame %d ms" % [Time.get_ticks_msec() - t0, pacer.longest_ms])
+	_loading.close()
+	_loading = null
+	_director.begin()
+
+
+func _race_title(mode_id: String, event: Dictionary) -> String:
+	if mode_id == "testdrive":
+		return "Test drive"
+	var spec := str(event.get("track", Config.modes.get(mode_id, {}).get("track", "")))
+	for r in EventSelect.routes_of(MapPack.definition(spec.get_slice(":", 0))) if MapPack.exists(spec.get_slice(":", 0)) else []:
+		if str(r.id) == spec.get_slice(":", 1):
+			return str(r.name)
+	return mode_id.capitalize()
 
 
 func _after_drive() -> void:
@@ -327,29 +366,12 @@ func _after_drive() -> void:
 
 
 func _start_quest(quest_id: String) -> void:
-	_clear()
-	_screen = "race"
 	_mode = "quest"
-	_quest_id = quest_id
-	Config.reload()
-	_director = RaceDirector.new()
-	_director.bot_enabled = OS.get_cmdline_user_args().has("bot=1")
-	add_child(_director)
-	_director.setup("quest", -1, Quests.by_id(Config.quests, quest_id))
-	_director.request_retry.connect(func() -> void: call_deferred("_start_quest", _quest_id))
-	_director.request_menu.connect(func() -> void: call_deferred("_after_drive"))
+	_load_race("race", _start_quest.bind(quest_id), str(Quests.by_id(Config.quests, quest_id).get("title", "Quest")), ["quest", -1, quest_id])
 
 
 func _start_tutorial() -> void:
-	_clear()
-	_screen = "race"
 	_mode = "tutorial"
-	Config.reload()
-	_director = RaceDirector.new()
-	_director.bot_enabled = OS.get_cmdline_user_args().has("bot=1")
-	add_child(_director)
 	var t: Dictionary = Config.tutorial
-	_director.setup("quest", -1, {"id": "tutorial", "title": "Tutorial", "mode": "tutorial", "vehicle": "starter", "track": t.track,
-		"params": {"steps": t.steps, "time_limit_s": 300.0}})
-	_director.request_retry.connect(func() -> void: call_deferred("_start_tutorial"))
-	_director.request_menu.connect(func() -> void: call_deferred("_after_drive"))
+	_load_race("race", _start_tutorial, "Tutorial", ["quest", -1, {"id": "tutorial", "title": "Tutorial", "mode": "tutorial", "vehicle": "starter",
+		"track": t.track, "params": {"steps": t.steps, "time_limit_s": 300.0}}])

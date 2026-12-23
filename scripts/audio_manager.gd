@@ -19,6 +19,7 @@ var _engine: EngineAudio      # player car only
 var _gear := 0
 var _skid: AudioStreamPlayer
 var _race_paused := false
+var _engine_owner := 0        # instance id of the race the loops belong to
 
 
 func _ready() -> void:
@@ -150,7 +151,9 @@ func _play_music(mode: String) -> void:
 # --- race loops ------------------------------------------------------------------------
 
 ## The engine folder comes from the car's category, the level from its installed "engine" part.
-func engine_start(car_id: int) -> void:
+## `owner` is the race that starts it: a race that is freed later cannot silence the next one.
+func engine_start(car_id: int, owner: Object = null) -> void:
+	_engine_owner = owner.get_instance_id() if owner != null else 0
 	var c := Config.car(car_id)
 	_race_paused = false
 	_gear = 0
@@ -165,9 +168,16 @@ func engine_start(car_id: int) -> void:
 		_skid.play()
 
 
-func engine_stop() -> void:
+## With an `owner`, only stops the loops that owner started; without one, always.
+func engine_stop(owner: Object = null) -> void:
+	if owner != null and owner.get_instance_id() != _engine_owner:
+		return
 	_engine.stop()
 	_skid.stop()
+
+
+func is_race_paused() -> bool:
+	return _race_paused
 
 
 func set_race_paused(paused: bool) -> void:

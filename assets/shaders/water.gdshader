@@ -34,16 +34,19 @@ void fragment() {
 	NORMAL_MAP = vec3(0.5 + nrm, 1.0);
 	NORMAL_MAP_DEPTH = 1.0;
 
-	vec3 base = mix(deep_color.rgb, shallow_color.rgb, clamp(ripple, 0.0, 1.0));
-	base = mix(base, shallow_color.rgb, shore.y * 0.55);
-	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	base = mix(base, sky_color, (0.06 + 0.55 * fres) * detail_strength);
-	float crest = smoothstep(0.82, 1.0, ripple);
-	vec3 col = mix(base, vec3(1.0), crest * 0.35);
+	vec3 base = mix(deep_color.rgb, shallow_color.rgb, clamp(ripple * 1.1, 0.0, 1.0));
+	base = mix(base, shallow_color.rgb * 1.12, shore.y * 0.62);
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6);
+	base = mix(base, sky_color, (0.08 + 0.60 * fres) * detail_strength);
+	// Subtle animated sun glint / caustic sparkle on wave crests
+	float caustic = smoothstep(0.62, 0.92, l1.b * l2.b * 2.2);
+	float crest = smoothstep(0.76, 1.0, ripple);
+	vec3 col = mix(base, vec3(0.95, 0.99, 1.0), (crest * 0.38 + caustic * 0.22 * detail_strength));
 	float foam_noise = l1.b * 0.5 + l2.b * 0.5;
-	float foam = smoothstep(0.42, 0.68, shore.x + (foam_noise - 0.5) * 0.55) * detail_strength;
-	ALBEDO = mix(col, vec3(0.92, 0.96, 0.98), foam * 0.65);
-	ROUGHNESS = 0.2;
-	METALLIC = 0.0;
-	ALPHA = mix(alpha, 1.0, foam * 0.55);
+	float pulse = sin(TIME * 1.6 + world_pos.x * 0.12 + world_pos.z * 0.10) * 0.10;
+	float foam = smoothstep(0.38, 0.66, shore.x + pulse + (foam_noise - 0.5) * 0.55) * detail_strength;
+	ALBEDO = mix(col, vec3(0.94, 0.97, 1.0), foam * 0.72);
+	ROUGHNESS = 0.14;
+	METALLIC = 0.05;
+	ALPHA = mix(alpha, 1.0, foam * 0.60);
 }

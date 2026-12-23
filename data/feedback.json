@@ -185,7 +185,7 @@
     "tag_s": 0.5
   },
   "lights": {
-    "night_headlight_len_m": 9.0,
+    "night_headlight_len_m": 18.0,
     "tail_glow_braking": 6.0,
     "tail_glow_idle": 0.8,
     "dark_ring_radius_m": 2.5,

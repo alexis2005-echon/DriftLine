@@ -61,42 +61,56 @@ void fragment() {
 
 	if (role < 0.5) {                                        // --- road body
 		float cracks = m.g * (1.0 - gravel);
-		float patch = smoothstep(0.70, 0.76, m.a) * (1.0 - gravel);
-		tone += d * (grain * 0.20 + (m.a - 0.5) * 0.08);
-		tone *= 1.0 - d * 0.15 * patch;                      // repair patch: a little darker and flatter
-		tone *= 1.0 - d * 0.22 * cracks;                     // sealed cracks: thin dark lines
-		float sh = smoothstep(0.76, 1.0, lat);               // shoulder: darker and a touch of the ground colour
-		col = mix(col, col * 0.80, d * sh);
-		col = mix(col, ground * 0.55, d * sh * 0.22);
+		float patch = smoothstep(0.68, 0.75, m.a) * (1.0 - gravel);
+		float agg = (value_noise(p * 0.95) - 0.5) * 0.10 * (1.0 - gravel);   // crisp stone aggregate micro-texture
+		tone += d * (grain * 0.24 + (m.a - 0.5) * 0.11 + agg);
+		tone *= 1.0 - d * 0.17 * patch;                      // repair patch: darker and flatter
+		tone *= 1.0 - d * 0.26 * cracks;                     // sealed cracks: sharper dark lines
+		float sh = smoothstep(0.74, 1.0, lat);               // shoulder: darker and a touch of ground colour
+		col = mix(col, col * 0.76, d * sh);
+		col = mix(col, ground * 0.55, d * sh * 0.24);
 		if (gravel > 0.5) {
-			float peb = smoothstep(0.78, 0.92, f.r) * 0.16 - smoothstep(0.22, 0.08, f.r) * 0.14;
-			tone += d * peb;
-			float rut = exp(-pow((lat - rut_pos) / 0.07, 2.0));        // two darker rut tracks along the road
-			tone *= 1.0 - d * 0.13 * rut;
-			float loose = smoothstep(0.84, 1.0, lat + (f.b - 0.5) * 0.35);   // looser edge breaking into the ground
-			col = mix(col, ground * 0.85, d * loose * 0.40);
+			float peb = smoothstep(0.76, 0.91, f.r) * 0.20 - smoothstep(0.24, 0.09, f.r) * 0.16;
+			tone += d * (peb + (value_noise(p * 1.4) - 0.5) * 0.08);
+			float rut = exp(-pow((lat - rut_pos) / 0.075, 2.0));        // two darker compacted rut tracks
+			tone *= 1.0 - d * 0.17 * rut;
+			float loose = smoothstep(0.82, 1.0, lat + (f.b - 0.5) * 0.35);
+			col = mix(col, ground * 0.85, d * loose * 0.44);
 		}
-	} else if (role < 1.5) {                                 // --- paint
-		float chip = smoothstep(0.64, 0.90, m.b) * smoothstep(0.35, 0.65, f.r);
-		col = mix(col, asphalt, d * chip * 0.30);            // faint chipped edge showing the asphalt
-		tone += d * grain * 0.08;
-		tone *= 1.0 - d * 0.10 * smoothstep(0.45, 0.85, m.b); // fading along worn stretches
-		rough = 0.65;
-		spec = 0.18;
+	} else if (role < 1.5) {                                 // --- paint (retro-reflective lift at night)
+		float chip = smoothstep(0.66, 0.90, m.b) * smoothstep(0.35, 0.65, f.r);
+		col = mix(col, asphalt, d * chip * 0.24);
+		tone += d * grain * 0.07;
+		tone *= 1.0 - d * 0.09 * smoothstep(0.45, 0.85, m.b);
+		rough = 0.58;
+		spec = 0.24;
 	} else if (role < 2.5) {                                 // --- tyre-wear lane: darker, smoother
-		tone += d * (grain * 0.12 + (m.b - 0.5) * 0.06);
+		tone += d * (grain * 0.15 + (m.b - 0.5) * 0.09);
+		rough = 0.72;
+		spec = 0.14;
+	} else if (role < 3.5) {                                 // --- curb: contrast stays, grain only
+		tone += d * grain * 0.09;
 		rough = 0.78;
 		spec = 0.10;
-	} else if (role < 3.5) {                                 // --- curb: contrast stays, grain only
-		tone += d * grain * 0.07;
-		rough = 0.80;
-		spec = 0.08;
 	} else if (role < 4.5) {                                 // --- run-off
-		tone += d * (grain * 0.16 + (m.a - 0.5) * 0.10);
+		tone += d * (grain * 0.18 + (m.a - 0.5) * 0.12);
+	} else if (role > 5.5) {                                 // --- intersection / junction paving
+		float seam = 1.0 - smoothstep(0.0, 0.06, abs(fract(p.x * 0.25) - 0.5)) * 0.0;
+		float j_grid = max(smoothstep(0.95, 0.99, abs(sin(p.x * 0.785))), smoothstep(0.95, 0.99, abs(sin(p.y * 0.785))));
+		float j_wear = smoothstep(0.35, 0.78, m.b);
+		float j_patch = (m.a - 0.5) * 0.14;
+		col = mix(col, col * 1.06 + vec3(0.015), 0.55);      // slightly brighter concrete-asphalt deck
+		tone += d * (grain * 0.22 + j_patch);
+		tone *= 1.0 - d * 0.11 * j_wear;                     // polished turning tyre arcs
+		tone *= 1.0 - d * 0.08 * j_grid * seam;              // subtle paving expansion seams
+		rough = 0.76;
+		spec = 0.12;
 	}
 
-	rough = max(rough - damp * 0.32, 0.35);
-	spec = spec + damp * 0.38 * (role < 4.5 ? 1.0 : 0.0);
+	// Nighttime damp/puddle sheen: glossy puddles catch streetlamps and headlights naturally
+	float puddle = smoothstep(0.56, 0.78, m.a) * damp * (1.0 - gravel) * (role < 0.5 || role > 5.5 ? 1.0 : 0.25);
+	rough = max(rough - damp * 0.34 - puddle * 0.22, 0.22);
+	spec = spec + (damp * 0.42 + puddle * 0.36) * (role < 4.5 || role > 5.5 ? 1.0 : 0.0);
 	// tone is a perceptual (sRGB-space) change; on very dark asphalt (#1F2024) a pure multiply would vanish, so a small absolute
 	// part (0.12 per unit of tone) rides along. The result stays within about +-15% of the colour and a few levels of grey.
 	vec3 srgb = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));
@@ -104,4 +118,8 @@ void fragment() {
 	ALBEDO = pow(max(srgb, vec3(0.0)), vec3(2.2)) * (1.0 + (n - 0.5) * 2.0 * noise_amount);
 	ROUGHNESS = rough;
 	SPECULAR = spec;
+	// Subtle retro-reflective emission lift on road paint at night so lane lines & crossings stay super readable
+	if (role > 0.5 && role < 1.5 && damp > 0.15) {
+		EMISSION = ALBEDO * damp * 0.22;
+	}
 }

@@ -34,10 +34,17 @@ void fragment() {
 	float soil = (1.0 - sand) * (1.0 - rock);
 	float grass_w = soil * (1.0 - dirt_mix);
 	float dirt_w = soil * dirt_mix;
-	float fine = (f.r - 0.5) * 0.20 * grass_w + (f.g - 0.5) * 0.24 * dirt_w + (f.b - 0.5) * 0.14 * sand + (f.a - 0.5) * 0.18 * rock;
-	float macro = (m.r - 0.5) * 0.20 * (1.0 - sand * 0.6);
-	vec3 col = mix(base, rock_color * (0.92 + (f.a - 0.5) * 0.3), steep * 0.55 * detail_strength);
-	ALBEDO = col * pow(max(1.0 + detail_strength * (fine + macro), 0.2), 2.2);   // sRGB-space tone, +-15% perceptual
+	float fine = (f.r - 0.5) * 0.26 * grass_w + (f.g - 0.5) * 0.30 * dirt_w + (f.b - 0.5) * 0.20 * sand + (f.a - 0.5) * 0.24 * rock;
+	float macro = (m.r - 0.5) * 0.24 * (1.0 - sand * 0.55);
+	// Subtle hue variation so grass meadows, dry dirt, and cliff rock feel rich and natural from above
+	vec3 grass_hue = mix(vec3(0.95, 1.03, 0.90), vec3(1.04, 1.01, 0.93), smoothstep(0.32, 0.72, m.r));
+	vec3 dirt_hue = mix(vec3(0.93, 0.90, 0.85), vec3(1.06, 1.00, 0.90), smoothstep(0.30, 0.75, m.g));
+	vec3 tint = mix(vec3(1.0), grass_hue, grass_w * detail_strength);
+	tint = mix(tint, dirt_hue, dirt_w * detail_strength);
+	// Rock horizontal strata banding for cliff faces
+	float strata = sin(world_pos.y * 0.55 + m.a * 4.0) * 0.07;
+	vec3 col = mix(base * tint, rock_color * (0.90 + (f.a - 0.5) * 0.36 + strata), steep * 0.62 * detail_strength);
+	ALBEDO = col * pow(max(1.0 + detail_strength * (fine + macro), 0.2), 2.2);   // sRGB-space tone
 	ROUGHNESS = 1.0;
 	EMISSION = ALBEDO * moon_color * lift;
 }

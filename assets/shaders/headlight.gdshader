@@ -1,14 +1,18 @@
-// ENV-07: soft headlight beam for night races. Unshaded and additive (no real light, cheap on phones): fades along the
-// beam (UV.y runs from the lamp to the far end) and towards the edges, so it reads as light and not as a solid cone.
+// ENV-07: layered bright headlight beam for night races. Unshaded and additive (zero shadow cost, mobile friendly):
+// crisp warm-white core with a soft golden outer spill fading smoothly along the road.
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
 
-uniform vec3 beam_color : source_color = vec3(1.0, 0.93, 0.7);
-uniform float strength : hint_range(0.0, 1.0) = 0.10;
+uniform vec3 beam_color : source_color = vec3(1.0, 0.94, 0.74);
+uniform vec3 core_color : source_color = vec3(1.0, 0.99, 0.92);
+uniform float strength : hint_range(0.0, 1.0) = 0.28;
 
 void fragment() {
-	float along = pow(clamp(1.0 - UV.y, 0.0, 1.0), 1.6);
-	float edge = pow(clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 1.4);
-	ALBEDO = beam_color;
-	ALPHA = along * edge * strength;
+	float along = pow(clamp(1.0 - UV.y, 0.0, 1.0), 1.35);
+	float nv = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
+	float outer = pow(nv, 1.2);
+	float core = pow(nv, 3.8) * pow(clamp(1.0 - UV.y, 0.0, 1.0), 1.8);
+	vec3 col = mix(beam_color, core_color, clamp(core * 1.4, 0.0, 1.0));
+	ALBEDO = col;
+	ALPHA = (along * outer * strength) + (core * strength * 0.85);
 }

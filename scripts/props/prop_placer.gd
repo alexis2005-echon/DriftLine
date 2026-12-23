@@ -18,6 +18,7 @@ extends RefCounted
 
 var _t: Track
 var _rules: Dictionary
+var _maps: Dictionary
 var _hw := 7.0
 var _placed := {}                      # Vector2i (4 m cells) -> true
 var corners: Array = []                # [PathSamples, corner] over the whole map
@@ -30,10 +31,22 @@ static func place(track: Track, cfg: Dictionary, density: float) -> Array[Dictio
 	return pl.run(track, cfg, density)
 
 
+## The same list, a few layers a frame while a LoadPacer is active.
+static func place_paced(track: Track, cfg: Dictionary, density: float) -> Array[Dictionary]:
+	var pl := PropPlacer.new()
+	pl.setup(track, cfg)
+	for li in pl.layers().size():
+		if LoadPacer.due():
+			await LoadPacer.frame()
+		pl.run_layer(li, density)
+	return pl.out
+
+
 ## Finds the corners and inside-line zones of a track's map without placing anything (landmarks use it too).
 func setup(track: Track, cfg: Dictionary) -> void:
 	_t = track
 	_rules = cfg.rules
+	_maps = cfg.get("maps", {})
 	_hw = track.road_width * 0.5
 	if track.dressing != null:
 		corners = track.dressing.world_corners
@@ -47,22 +60,28 @@ func setup(track: Track, cfg: Dictionary) -> void:
 
 func run(track: Track, cfg: Dictionary, density: float) -> Array[Dictionary]:
 	setup(track, cfg)
-	var layers: Array = cfg.maps.get(track.map_id, {}).get("layers", [])
-	var seed_base := hash(track.map_id) & 0x7fffffff
-	for li in layers.size():
-		var layer: Dictionary = layers[li]
-		var rng := RandomNumberGenerator.new()
-		rng.seed = seed_base + li * 7919
-		match str(layer.type):
-			"roadside":
-				_roadside(layer, rng, density)
-			"field":
-				_field(layer, rng, density)
-			"corner":
-				_corner(layer, rng, density)
-			"at_s":
-				_at_s(layer, rng)
+	for li in layers().size():
+		run_layer(li, density)
 	return out
+
+
+func layers() -> Array:
+	return _maps.get(_t.map_id, {}).get("layers", [])
+
+
+func run_layer(li: int, density: float) -> void:
+	var layer: Dictionary = layers()[li]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = (hash(_t.map_id) & 0x7fffffff) + li * 7919
+	match str(layer.type):
+		"roadside":
+			_roadside(layer, rng, density)
+		"field":
+			_field(layer, rng, density)
+		"corner":
+			_corner(layer, rng, density)
+		"at_s":
+			_at_s(layer, rng)
 
 
 # --- roads ----------------------------------------------------------------------------------------

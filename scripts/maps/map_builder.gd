@@ -9,6 +9,11 @@ const CHUNK_CELLS := 32
 const MM_CELL := 256.0
 const LOD_CHUNK := 128.0          # trees and houses: chunk size and the distance where the cheap far mesh takes over
 const LOD_NEAR_M := 150.0
+const CITY_LOD_NEAR_M := 320.0    # tall city kit buildings stay detailed farther ahead
+const CITY_KIT_IDS := [
+	"city_office_04f", "city_office_06f", "city_office_08f", "city_office_11f", "city_office_15f",
+	"city_apartment_05f", "city_apartment_08f", "city_shops_03f", "city_parking_04f",
+]
 const GRASS_CHUNK := 48.0
 const GRASS_CULL_M := 70.0
 const HOUSE_MAX_STRETCH := 1.25   # footprint versus House_Suburban proportions
@@ -27,7 +32,7 @@ var _landmarks: Array[Dictionary] = []
 
 static func build(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
 	var b := MapBuilder.new()
-	return b._run(track, def, terrain)
+	return await b._run(track, def, terrain)
 
 
 func _run(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
@@ -39,18 +44,30 @@ func _run(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
 	_far = float(physics.get("camera", {}).get("far", 500.0)) + 60.0
 	_step = int(perf.get("terrain_step", 1))
 	_tree_density = float(perf.get("tree_density", 1.0))
+	LoadPacer.at(0.4, "Shaping the land")
 	_make_blocked_mask()
-	_build_terrain()
-	_build_water()
-	_build_buildings()
-	_build_trees()
-	_build_props()
+	await _build_terrain()
+	await _build_water()
+	LoadPacer.at(0.55, "Raising the buildings")
+	await _build_buildings()
+	await _build_trees()
+	LoadPacer.at(0.65, "Placing the scenery")
+	await _build_props()
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	_build_landmarks()
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	BridgeBuilder.build(_track, _far)
-	_build_lamps()
+	LoadPacer.at(0.8, "Lighting the streets")
+	await _build_lamps()
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	_build_life()
-	_build_brake_markers()
-	_build_grass()
+	if LoadPacer.due():
+		await LoadPacer.frame()
+	await _build_brake_markers()
+	await _build_grass()
 	return _stats
 
 
@@ -128,6 +145,8 @@ func _build_terrain() -> void:
 	var cz_n := ceili(float(_terrain.rows) / CHUNK_CELLS)
 	for cz in cz_n:
 		for cx in cx_n:
+			if LoadPacer.due():
+				await LoadPacer.frame()
 			var c0 := cx * CHUNK_CELLS
 			var r0 := cz * CHUNK_CELLS
 			var c1 := mini(c0 + CHUNK_CELLS, _terrain.cols)
@@ -220,6 +239,8 @@ func _build_water() -> void:
 	var cz_n := ceili(float(_terrain.rows) / CHUNK_CELLS)
 	for cz in cz_n:
 		for cx in cx_n:
+			if LoadPacer.due():
+				await LoadPacer.frame()
 			var c0 := cx * CHUNK_CELLS
 			var r0 := cz * CHUNK_CELLS
 			var c1 := mini(c0 + CHUNK_CELLS, _terrain.cols)
@@ -317,6 +338,8 @@ func is_blocked(x: float, z: float) -> bool:
 ## so a near and a far MultiMesh of the same chunk switch at exactly the same distance.
 func _add_multimesh(mesh: Mesh, groups: Dictionary, mat: Material, range_m: Vector2 = Vector2(0.0, -1.0), chunk_m: float = 0.0, shadows: bool = true, parent: Node3D = null) -> void:
 	for key in groups:
+		if LoadPacer.due():
+			await LoadPacer.frame()
 		var items: Array = groups[key]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -398,6 +421,22 @@ func _building_material() -> ShaderMaterial:
 	return m
 
 
+func _pick_city_kit(floors: int, rng: RandomNumberGenerator) -> String:
+	if floors <= 3:
+		return "city_shops_03f"
+	if floors == 4:
+		return "city_parking_04f" if rng.randf() < 0.25 else "city_office_04f"
+	if floors == 5:
+		return "city_apartment_05f"
+	if floors <= 7:
+		return "city_office_06f"
+	if floors <= 9:
+		return "city_apartment_08f" if rng.randf() < 0.45 else "city_office_08f"
+	if floors <= 12:
+		return "city_office_11f"
+	return "city_office_15f"
+
+
 func _build_buildings() -> void:
 	var blds: Array = _def.buildings_px
 	if blds.is_empty():
@@ -405,17 +444,26 @@ func _build_buildings() -> void:
 	var m := MapPack.mpp(_def)
 	var walls := {}
 	var roofs := {}
-	var far_walls := {}   # stand-ins for the houses beyond LOD_NEAR_M
+	var far_walls := {}   # stand-ins for the houses and city buildings beyond LOD near range
 	var far_roofs := {}
+	var far_city := {}
 	var houses := {}
+	var city_groups := {}
+	var is_city_map := str(_def.id) == "city"
 	var house: Mesh = PropKits.mesh("house_suburban") if str(_def.id) in ["suburban", "coastal"] else null
+	var city_meshes := {}
+	if is_city_map:
+		for kit_id: String in CITY_KIT_IDS:
+			city_meshes[kit_id] = PropKits.mesh(kit_id)
 	var roads: PropPlacer = null
-	if house != null:
+	if house != null or is_city_map:
 		roads = PropPlacer.new()
 		roads.setup(_track, JsonData.load_file("res://data/props.json"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(_def.id))
 	for b: Array in blds:
+		if LoadPacer.due():
+			await LoadPacer.frame()
 		var w := float(b[2]) * m
 		var d := float(b[3]) * m
 		var cx := float(b[0]) * m + w * 0.5
@@ -429,8 +477,28 @@ func _build_buildings() -> void:
 			var hgt := floors * 3.3
 			var shade := clampf(0.42 + floors * 0.035, 0.4, 0.9)
 			var col := Color(shade * 0.85, shade * 0.9, shade, 1.0).lerp(Color(0.6, 0.55, 0.5), rng.randf() * 0.35)
-			walls.get_or_add(key, []).append({"t": Transform3D(Basis.from_scale(Vector3(w, hgt, d)), Vector3(cx, y0 + hgt * 0.5, cz)), "c": col})
-			_stats.building_tris += 12
+			if is_city_map and not city_meshes.is_empty():
+				var kit_id := _pick_city_kit(floors, rng)
+				var cm: Mesh = city_meshes[kit_id]
+				var csize := cm.get_aabb().size
+				var turned := w < d
+				var sx := maxf(w, d) / maxf(csize.x, 0.1)
+				var sz := minf(w, d) / maxf(csize.z, 0.1)
+				var sy := clampf(hgt / maxf(csize.y, 0.1), 0.72, 1.35)
+				var yaw := PI * 0.5 if turned else 0.0
+				var front := Vector2(sin(yaw), cos(yaw)) * 18.0
+				if roads.road_distance(Vector2(cx, cz) - front) < roads.road_distance(Vector2(cx, cz) + front):
+					yaw += PI
+				var cb := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(sx, sy, sz))
+				var cmid := cm.get_aabb().get_center()
+				var cat := Vector3(cx, y0, cz) - cb * Vector3(cmid.x, 0.0, cmid.z)
+				var ck := _chunk(cx, cz, LOD_CHUNK)
+				city_groups.get_or_add(kit_id, {}).get_or_add(ck, []).append({"t": Transform3D(cb, cat), "c": Color.WHITE})
+				far_city.get_or_add(ck, []).append({"t": Transform3D(Basis.from_scale(Vector3(w, hgt, d)), Vector3(cx, y0 + hgt * 0.5, cz)), "c": col})
+				_stats.building_tris += PropKits.tris(kit_id)
+			else:
+				walls.get_or_add(key, []).append({"t": Transform3D(Basis.from_scale(Vector3(w, hgt, d)), Vector3(cx, y0 + hgt * 0.5, cz)), "c": col})
+				_stats.building_tris += 12
 		else:
 			var hgt := 3.2
 			var col := Color.from_hsv(rng.randf_range(0.02, 0.14), rng.randf_range(0.1, 0.35), rng.randf_range(0.8, 0.95))
@@ -467,15 +535,22 @@ func _build_buildings() -> void:
 				_stats.building_tris += 12 + 8
 		_stats.building_count += 1
 	var mat := _flat_material()
-	_add_multimesh(_box_mesh(), walls, _building_material())
-	_add_multimesh(_roof_mesh(), roofs, mat)
+	await _add_multimesh(_box_mesh(), walls, _building_material())
+	await _add_multimesh(_roof_mesh(), roofs, mat)
 	if not houses.is_empty():
 		var env := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
 		var house_mat := EnvMaterials.prop(EnvPreset.lamp_glow(env))
 		_track.glow_mats.append(house_mat)
-		_add_multimesh(house, houses, house_mat, Vector2(0.0, LOD_NEAR_M), LOD_CHUNK)
-		_add_multimesh(_box_mesh(), far_walls, _building_material(), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
-		_add_multimesh(_roof_mesh(), far_roofs, mat, Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
+		await _add_multimesh(house, houses, house_mat, Vector2(0.0, LOD_NEAR_M), LOD_CHUNK)
+		await _add_multimesh(_box_mesh(), far_walls, _building_material(), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
+		await _add_multimesh(_roof_mesh(), far_roofs, mat, Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
+	if not city_groups.is_empty():
+		var cenv := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
+		var city_mat := EnvMaterials.prop(EnvPreset.lamp_glow(cenv))
+		_track.glow_mats.append(city_mat)
+		for kit_id: String in city_groups:
+			await _add_multimesh(city_meshes[kit_id], city_groups[kit_id], city_mat, Vector2(0.0, CITY_LOD_NEAR_M), LOD_CHUNK)
+		await _add_multimesh(_box_mesh(), far_city, _building_material(), Vector2(CITY_LOD_NEAR_M, -1.0), LOD_CHUNK)
 
 
 # --- trees -----------------------------------------------------------------------------------
@@ -547,6 +622,8 @@ func _build_trees() -> void:
 	var nx := int(_terrain.size_m.x / cell)
 	var nz := int(_terrain.size_m.y / cell)
 	for j in nz:
+		if LoadPacer.due():
+			await LoadPacer.frame()
 		for i in nx:
 			if rng.randf() > p_cell:
 				continue
@@ -565,8 +642,8 @@ func _build_trees() -> void:
 	var biome := str(tr.get("biome", "pine"))
 	var near := PropKits.mesh(_tree_kit(biome))
 	var far := _tree_mesh(biome)
-	_add_multimesh(near, groups, _flat_material(), Vector2(0.0, LOD_NEAR_M), LOD_CHUNK)
-	_add_multimesh(far, groups, _flat_material(), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
+	await _add_multimesh(near, groups, _flat_material(), Vector2(0.0, LOD_NEAR_M), LOD_CHUNK)
+	await _add_multimesh(far, groups, _flat_material(), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
 	_stats.tree_count = count
 	_stats.tree_tris = count * PropKits.tris(_tree_kit(biome))
 	_stats.tree_far_tris = count * (far.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
@@ -592,7 +669,7 @@ func _build_brake_markers() -> void:
 		items.append({"t": Transform3D(Basis.from_scale(Vector3(0.5, 1.6, 0.5)), Vector3(p.x, y + 0.8, p.y)), "c": Color(1.0, 0.25, 0.2)})
 		var p2 := main.pos_at_s(s) - right * (hw + 1.4)
 		items.append({"t": Transform3D(Basis.from_scale(Vector3(0.5, 1.6, 0.5)), Vector3(p2.x, _terrain.height_at(p2.x, p2.y) + 0.8, p2.y)), "c": Color(1.0, 0.25, 0.2)})
-	_add_multimesh(mesh, {Vector2i(0, 0): items}, _flat_material(), Vector2(0.0, -1.0), 0.0, true, _track.event_root)
+	await _add_multimesh(mesh, {Vector2i(0, 0): items}, _flat_material(), Vector2(0.0, -1.0), 0.0, true, _track.event_root)
 
 
 # --- grass and ferns ----------------------------------------------------------------------------
@@ -610,6 +687,8 @@ func _build_grass() -> void:
 	var hw := _track.road_width * 0.5
 	var groups := {}   # kit -> chunk -> instances
 	for path: PathSamples in _track.world_roads:
+		if LoadPacer.due():
+			await LoadPacer.frame()
 		var s := 0.0
 		while s < path.length:
 			var i := path.index_at_s(s)
@@ -627,7 +706,7 @@ func _build_grass() -> void:
 			_stats.grass_count += 1
 			_stats.grass_tris += PropKits.tris(kit)
 	for kit: String in groups:
-		_add_multimesh(PropKits.mesh(kit), groups[kit], _flat_material(), Vector2(0.0, GRASS_CULL_M), GRASS_CHUNK, false)
+		await _add_multimesh(PropKits.mesh(kit), groups[kit], _flat_material(), Vector2(0.0, GRASS_CULL_M), GRASS_CHUNK, false)
 
 
 # --- props (ENV-03) -------------------------------------------------------------------------------------
@@ -641,7 +720,7 @@ func _build_props() -> void:
 		return
 	var perf: Dictionary = _physics().get("perf", {})
 	var density := float(perf.get("prop_density", 1.0))
-	var placed := PropPlacer.place(_track, cfg, density)
+	var placed := await PropPlacer.place_paced(_track, cfg, density)
 	_placed = placed
 	if placed.is_empty():
 		return
@@ -667,6 +746,8 @@ func _build_props() -> void:
 	var glow := EnvPreset.lamp_glow(env)
 	var fam_mats := {}   # surface family -> shared material (EnvMaterials.FAMILY)
 	for key: String in full:
+		if LoadPacer.due():
+			await LoadPacer.frame()
 		var kit := key.get_slice("|", 0)
 		var fam := EnvMaterials.family_of(kit)
 		if not fam_mats.has(fam):
@@ -693,6 +774,8 @@ func _build_props() -> void:
 		_stats.prop_multimeshes += 1
 	var box := _box_mesh()
 	for key: String in far:
+		if LoadPacer.due():
+			await LoadPacer.frame()
 		var items: Array = far[key]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -747,7 +830,7 @@ func _build_landmarks() -> void:
 
 ## ENV-11: street lamps and their light pools (data/street_lamps.json). Low keeps the pools and halves the poles.
 func _build_lamps() -> void:
-	var lamps := LampBuilder.build(_track, not EnvMaterials.detail_on())
+	var lamps := await LampBuilder.build_paced(_track, not EnvMaterials.detail_on())
 	_track.add_child(lamps)
 	_track.lamps = lamps
 	lamps.set_glow(EnvPreset.lamp_glow(EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)))

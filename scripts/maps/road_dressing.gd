@@ -69,14 +69,24 @@ func setup(track: Track) -> void:
 ## Flat dressing of every road of the map.
 func build_world(out: ChunkedSurface, y_base: float) -> void:
 	_role = 4.0
-	_runoff(out)
+	await _runoff(out)
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	_corner_runoff(out)
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	_role = 2.0
 	_lanes(out, y_base)
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	_role = 1.0
 	_crosswalks(out)
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	_role = 3.0
 	_curbs(out)
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	if bool(_cfg.tyre_walls):
 		_tyre_walls(out)
 
@@ -142,7 +152,7 @@ func _band(out: ChunkedSurface, path: PathSamples, i0: int, i1: int, off_a: floa
 		var b := path.wrap_i(i + 1)
 		if skip_water and (_on_water(path, a, off_b) or _on_water(path, b, off_b)):
 			continue
-		if clear_m > 0.0 and _in_a_road(path, a, off_b, clear_m):
+		if clear_m > 0.0 and (_in_a_road(path, a, off_b, clear_m) or _in_a_road(path, a, (off_a + off_b) * 0.5, clear_m)):
 			continue
 		var col := col_a
 		if block > 0 and (i / block) % 2 == 1:
@@ -159,9 +169,11 @@ func _runoff(out: ChunkedSurface) -> void:
 	var col := Color.html(str(_cfg.runoff_colors.get(str(ro.type), "#4E7A3A")))
 	var w := float(ro.width_m)
 	for path in _t.world_roads:
+		if LoadPacer.due():
+			await LoadPacer.frame()
 		var edges := path.count if path.closed else path.count - 1
 		for side in [-1.0, 1.0]:
-			stats.runoff_quads += _band(out, path, 0, edges, side * _hw, side * (_hw + w), 0.045, col, Color(), 0, true)
+			stats.runoff_quads += _band(out, path, 0, edges, side * _hw, side * (_hw + w), 0.045, col, Color(), 0, true, _hw)
 
 
 ## A different run-off strip on the outside of every sharp corner: the Closed Circuit's gravel traps.

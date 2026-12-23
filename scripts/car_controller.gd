@@ -467,10 +467,10 @@ func _build_night_lights(node: Node3D) -> void:
 		_cone_mat.shader = load("res://assets/shaders/headlight.gdshader")
 		_lamp_mat = StandardMaterial3D.new()
 		_lamp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_lamp_mat.albedo_color = Color(1.0, 0.95, 0.75)
+		_lamp_mat.albedo_color = Color(1.0, 0.97, 0.85)
 		_lamp_mat.emission_enabled = true
-		_lamp_mat.emission = Color(1.0, 0.95, 0.75)
-		_lamp_mat.emission_energy_multiplier = 4.0
+		_lamp_mat.emission = Color(1.0, 0.96, 0.80)
+		_lamp_mat.emission_energy_multiplier = 6.5
 	var key := "%.2f|%.2f|%.1f" % [w, _length, reach]
 	if not _light_cache.has(key):
 		_light_cache[key] = [_pair_mesh(w, _length, 0.0), _pair_mesh(w, _length, reach)]
@@ -498,15 +498,40 @@ static func _pair_mesh(w: float, length: float, reach: float) -> ArrayMesh:
 			st.append_from(box, 0, Transform3D(Basis(), Vector3(x, 0.62, z)))
 		else:
 			var cm := CylinderMesh.new()
-			cm.top_radius = 0.1
-			cm.bottom_radius = 1.6
+			cm.top_radius = 0.14
+			cm.bottom_radius = 2.65
 			cm.cap_top = false
 			cm.cap_bottom = false
 			cm.height = reach
-			cm.radial_segments = 8
+			cm.radial_segments = 10
 			cm.rings = 1
-			# the narrow end (top) at the lamp, the beam opening forward (-Z)
-			st.append_from(cm, 0, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(x, 0.55, z - reach * 0.5)))
+			# the narrow end (top) at the lamp, tilted slightly down so the beam hugs the asphalt
+			var bx := Basis(Vector3.RIGHT, PI * 0.5 - 0.035)
+			st.append_from(cm, 0, Transform3D(bx, Vector3(x, 0.42, z - reach * 0.5)))
+	# Soft wide ground-hugging low-beam pool directly ahead of the car bumper (feathered outer edges via normals)
+	if reach > 0.0:
+		var pool_len := reach * 0.85
+		var pool_w := w * 2.0
+		var z0 := -length * 0.5
+		var z1 := z0 - pool_len
+		var y := 0.16
+		var n_l := Vector3(-0.72, 0.69, 0.0).normalized()
+		var n_r := Vector3(0.72, 0.69, 0.0).normalized()
+		var p0 := Vector3(-pool_w * 0.30, y, z0)
+		var p1 := Vector3(0.0, y, z0)
+		var p2 := Vector3(pool_w * 0.30, y, z0)
+		var p3 := Vector3(-pool_w * 0.55, y, z1)
+		var p4 := Vector3(0.0, y, z1)
+		var p5 := Vector3(pool_w * 0.55, y, z1)
+		for tri: Array in [
+			[p0, n_l, 0.0], [p1, Vector3.UP, 0.0], [p4, Vector3.UP, 1.0],
+			[p0, n_l, 0.0], [p4, Vector3.UP, 1.0], [p3, n_l, 1.0],
+			[p1, Vector3.UP, 0.0], [p2, n_r, 0.0], [p5, n_r, 1.0],
+			[p1, Vector3.UP, 0.0], [p5, n_r, 1.0], [p4, Vector3.UP, 1.0],
+		]:
+			st.set_normal(tri[1])
+			st.set_uv(Vector2(0.5, tri[2]))
+			st.add_vertex(tri[0])
 	return st.commit()
 
 
