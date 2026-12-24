@@ -34,7 +34,7 @@ func _driver(slot: int, seed_value: int = 7) -> AIDriver:
 
 
 func _traits(ai: AIDriver) -> Array:
-	return [ai.archetype, ai.lane_bias, ai.brake_look_s, ai.corner_speed, ai.aggression, ai.consistency, ai.drift_kappa, ai.kick_lead, ai.kick_s]
+	return [ai.archetype, ai.lane_bias, ai.brake_look_s, ai.corner_speed, ai.aggression, ai.consistency, ai.drift_need, ai.drift_lead]
 
 
 func test_the_same_seed_gives_the_same_grid_and_the_grid_is_mixed() -> void:
@@ -61,8 +61,8 @@ func test_following_never_closes_to_contact() -> void:
 	var craft := AiRacecraft.new()
 	craft.configure(Config.ai.racecraft)
 	craft.aggression = 1.0   # the shortest following gap
-	var k_b := float(Config.physics.autobrake.k_b)
-	var max_brake := float(Config.physics.autobrake.max_brake_mps2)
+	var k_b := float(Config.physics.ai_brake.k_b)
+	var max_brake := float(Config.physics.ai_brake.max_brake_mps2)
 	var field := AiField.new()
 	field.setup(2, 1000.0, false)
 	var me := 0.0
@@ -77,7 +77,7 @@ func test_following_never_closes_to_contact() -> void:
 		field.speed[1] = other_v
 		craft.plan(field, 0, 0.0, 0.0, 0.0, 1.0 / 60.0)   # limit 0: no room to pass
 		var target := minf(40.0, craft.speed_cap)
-		var brake := AutoBrake.brake_decel(v, target, k_b, max_brake, false)
+		var brake := CornerSpeed.brake_decel(v, target, k_b, max_brake, false)
 		v = maxf(v + (-brake if brake > 0.0 else (4.0 if v < target else 0.0)) / 60.0, 0.0)
 		me += v / 60.0
 		other += other_v / 60.0

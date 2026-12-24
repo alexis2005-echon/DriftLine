@@ -124,12 +124,6 @@ func _tab_driving() -> void:
 		func(i: int) -> void: Prefs.set_s("steer_control", "fixed" if i == 1 else "floating"), 0, ["steer_floating", "steer_fixed"])
 	_slider(_block(card), "Steering speed", "steer_sensitivity", 0.6, 1.6, 0.05, ["Calm", "Quick"], _percent)
 	card = _card()
-	v = _block(card)
-	_name(v, "Auto-brake", "Light brakes later and gentler")
-	_options(v, ["Full", "Light"], 0 if str(Prefs.get_s("autobrake")) == "full" else 1, ["autobrake"],
-		func(i: int) -> void: Prefs.set_s("autobrake", "full" if i == 0 else "light"))
-	_assist(_block(card))
-	card = _card()
 	_toggle(card, "Touch guide", "Always shown with the fixed control" if fixed else "Circle and dot where you steer", "touch_guide", fixed)
 	_toggle(card, "Best-lap ghost", "Race a see-through copy of your best lap", "ghost_car")
 
@@ -360,41 +354,6 @@ func _slider(v: VBoxContainer, text: String, key: String, lo: float, hi: float, 
 		row.add_child(left)
 		row.add_child(UiWidgets.label(str(ends[1]), 28, &"Muted"))
 	return s
-
-
-## The auto-brake assist: the slider, what it changes and a way back to standard.
-func _assist(v: VBoxContainer) -> void:
-	var s := _slider(v, "Fine-tune the assist", "autobrake_assist", -1.0, 1.0, 0.1, ["Less help", "More help"], func(x: float) -> String:
-		var n := roundi(x * 10.0)
-		return "Standard" if n == 0 else "%+d" % n)
-	var tiles := HBoxContainer.new()
-	tiles.add_theme_constant_override("separation", 14)
-	v.add_child(tiles)
-	var brake := _tile(tiles, "braking force")
-	var corner := _tile(tiles, "corner speed")
-	var show_values := func(x: float) -> void:
-		var c := AutoBrake.calibrate(x, 1.0, 0.0, Prefs.cfg().assist)
-		brake.text = "%d%%" % c.brake_pct
-		corner.text = "%d%%" % c.corner_pct
-	show_values.call(s.value)
-	s.value_changed.connect(show_values)
-	var reset := UiWidgets.button("Back to standard", "secondary", UiTheme.BTN_SECONDARY, 32)
-	reset.pressed.connect(func() -> void: s.value = 0.0)
-	v.add_child(reset)
-
-
-## A read-out tile: a big value over a small caption. Returns the value label.
-func _tile(row: HBoxContainer, caption: String) -> Label:
-	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", _fill(UiTheme.INK, UiTheme.RADIUS, 24, 22))
-	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(pc)
-	var col := VBoxContainer.new()
-	pc.add_child(col)
-	var value := UiWidgets.label("", 48, &"Heading")
-	col.add_child(value)
-	col.add_child(UiWidgets.label(caption, 28, &"Muted"))
-	return value
 
 
 ## How the four race cues look in the chosen colour-blind mode: the HUD's own colours and shapes.

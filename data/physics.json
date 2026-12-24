@@ -57,13 +57,10 @@
     "fire_min": 1.0,
     "flash_s": 0.3
   },
-  "autobrake": {
-    "look_ahead_s": 1.5,
-    "min_look_m": 12.0,
-    "drift_allowance": 0.15,
+  "ai_brake": {
+    "_note": "How rivals, suspects and traffic brake for their target speed. The player's car never brakes by itself.",
     "k_b": 3.0,
-    "max_brake_mps2": 18.0,
-    "straight_kappa": 0.002
+    "max_brake_mps2": 18.0
   },
   "slipstream": {
     "_note": "GDM-19 tow behind a lead car (player only). top_speed_mult and thrust_mps2 apply at full strength.",

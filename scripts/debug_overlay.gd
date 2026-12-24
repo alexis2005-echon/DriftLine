@@ -1,7 +1,7 @@
 class_name DebugOverlay
 extends CanvasLayer
 ## Debug HUD: FPS / draw calls, speed, slip angle, drift score, boost + MENU / TUNE / RESET buttons,
-## the tuning panel, the AUTO-BRAKE pill and a boost bar (bottom, no buttons in the swipe zone).
+## the tuning panel and a boost bar (bottom, no buttons in the swipe zone).
 
 signal reset_pressed
 signal menu_pressed
@@ -11,7 +11,6 @@ var car: CarController
 var swipe: SwipeInput
 
 var _label: Label
-var _pill: Label
 var _bar: ProgressBar
 var _reset: Button
 var _tune: Button
@@ -29,19 +28,6 @@ func _ready() -> void:
 	_label.position = Vector2(24 + inset.x, top)
 	_style(_label, 26)
 	add_child(_label)
-
-	_pill = Label.new()
-	_pill.text = "AUTO-BRAKE"
-	_pill.anchor_left = 0.5
-	_pill.anchor_right = 0.5
-	_pill.offset_left = -170
-	_pill.offset_right = 170
-	_pill.offset_top = 420
-	_pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style(_pill, 40)
-	_pill.add_theme_color_override("font_color", Color(1.0, 0.3, 0.2))
-	_pill.visible = false
-	add_child(_pill)
 
 	_reset = _top_button("RESET", 0, top, inset.z)
 	_reset.pressed.connect(func() -> void: reset_pressed.emit())
@@ -103,7 +89,6 @@ func _process(dt: float) -> void:
 		_rects[3] = _panel.get_global_rect() if _panel.visible else Rect2()
 		swipe.blocked_rects = _rects
 	var sim := car.sim
-	_pill.visible = sim.braking and car.is_player
 	_bar.visible = sim.boost.equipped()
 	_bar.value = sim.boost.meter
 	var flashing := sim.boost.flash_left > 0.0 and int(sim.boost.flash_left * 20.0) % 2 == 0
@@ -114,12 +99,11 @@ func _process(dt: float) -> void:
 	_acc = 0.0
 	var m := sim.model
 	var s := sim.scorer
-	var vs := "inf" if is_inf(sim.v_safe) else "%.1f" % sim.v_safe
-	_label.text = "FPS %d  calls %d\nSPEED %.1f m/s  %d km/h\nSLIP %+.1f deg  %s\nSTEER %+.2f  SURF %s\nV_SAFE %s  BRAKE %.1f\nDRIFT x%d  pend %d  bank %d\nDD bonus %d\nBOOST %d%%  %s" % [
+	_label.text = "FPS %d  calls %d\nSPEED %.1f m/s  %d km/h\nSLIP %+.1f deg  %s\nSTEER %+.2f  SURF %s  %s\nDRIFT x%d  pend %d  bank %d\nDD bonus %d\nBOOST %d%%  %s" % [
 		Engine.get_frames_per_second(), int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 		m.speed(), int(m.speed() * 3.6),
 		m.slip_deg(), "DRIFT" if m.drifting else "grip",
-		sim.steer, sim.surface_name, vs, sim.brake_decel,
+		sim.steer, sim.surface_name, "HANDBRAKE" if sim.handbrake else "",
 		s.combo, int(s.pending), int(s.banked), int(s.dd_bonus()),
 		int(sim.boost.meter * 100.0), ("ACTIVE %.1fs" % sim.boost.active_left) if sim.boost.is_active() else "",
 	]

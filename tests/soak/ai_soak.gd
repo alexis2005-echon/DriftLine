@@ -39,12 +39,18 @@ func _init() -> void:
 		_per_car(physics, surfaces, ai_cfg)
 		return
 	var specs: Array = []
+	var only: Array = []   # routes=city,coastal:bay_circuit runs a part of the list (several parts can run side by side)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("routes="):
+			only = Array(a.substr(7).split(","))
 	for rr in MapPack.all_routes():
 		specs.append([rr.map + ":" + rr.route, false])
 	for m in ["city", "suburban"]:
 		if MapPack.exists(m):
 			specs.append([m + ":pursuit", true])
 	for entry in specs:
+		if not only.is_empty() and not only.any(func(o: String) -> bool: return str(entry[0]).begins_with(o)):
+			continue
 		var t0 := Time.get_ticks_msec()
 		var r := _soak(entry[0], entry[1], physics, surfaces, ai_cfg, car)
 		print("%-26s laps=%d stuck=%d dnf=%d nan=%d | lap min/avg/max %.1f/%.1f/%.1f s | drifting %.0f%% of time, dirt %.1f%%, max|beta| %.0f deg | respawns %d, wall hits %d | routes %s | %d ms" % [

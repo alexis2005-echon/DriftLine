@@ -1,5 +1,5 @@
 {
-  "_comment": "SYS-02 settings: defaults, valid ranges, quality presets (SYS-02/05; ENV-01 adds glow_mult, fog_tint, height_fog, grade, blob_shadow, skid_persist; ENV-03 adds prop_density), text sizes, auto-brake strength, first-run auto-detect, telemetry log limits (SYS-06).",
+  "_comment": "SYS-02 settings: defaults, valid ranges, quality presets (SYS-02/05; ENV-01 adds glow_mult, fog_tint, height_fog, grade, blob_shadow, skid_persist; ENV-03 adds prop_density), text sizes, first-run auto-detect, telemetry log limits (SYS-06).",
   "defaults": {
     "music_vol": 0.7,
     "sfx_vol": 0.9,
@@ -8,8 +8,6 @@
     "quality": "medium",
     "fps_cap": 60,
     "steer_sensitivity": 1.0,
-    "autobrake": "full",
-    "autobrake_assist": 0.0,
     "touch_guide": true,
     "steer_control": "floating",
     "ghost_car": true,
@@ -35,10 +33,6 @@
       0.2,
       1.0
     ],
-    "autobrake_assist": [
-      -1.0,
-      1.0
-    ],
     "steer_sensitivity": [
       0.6,
       1.6
@@ -61,10 +55,6 @@
     "fps_cap": [
       30,
       60
-    ],
-    "autobrake": [
-      "full",
-      "light"
     ],
     "colorblind_type": [
       "deuteranopia",
@@ -146,22 +136,6 @@
       "prop_density": 1.0,
       "grass_density": 1.0,
       "haze": true
-    }
-  },
-  "assist": {
-    "k_b_span": 0.5,
-    "allowance_less": 0.2,
-    "allowance_more": 0.1,
-    "allowance_floor": -0.2
-  },
-  "autobrake": {
-    "full": {
-      "k_b_mult": 1.0,
-      "allowance_add": 0.0
-    },
-    "light": {
-      "k_b_mult": 0.6,
-      "allowance_add": 0.15
     }
   },
   "auto_detect": {

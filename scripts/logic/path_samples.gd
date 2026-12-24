@@ -1,7 +1,7 @@
 class_name PathSamples
 extends RefCounted
 ## Uniformly sampled spline (closed loop or open path). Pure data, no nodes.
-## Drives auto-brake look-ahead, AI steering, checkpoints and surface detection.
+## Drives AI braking and steering, checkpoints and surface detection.
 ## Plane coords are Vector2(x, z). heading h convention matches CarModel: fwd = (sin h, -cos h).
 
 var points := PackedVector2Array()
@@ -146,7 +146,7 @@ func near_bounds(p: Vector2, margin: float) -> bool:
 
 ## Max |kappa| over the window ahead. dir = +1 along the path, -1 against it.
 func max_abs_curvature_ahead(idx: int, distance: float, dir: int = 1) -> float:
-	return AutoBrake.max_abs_curvature(kappas, idx, ceili(distance / ds) + 1, closed, dir)
+	return CornerSpeed.max_abs_curvature(kappas, idx, ceili(distance / ds) + 1, closed, dir)
 
 
 func s_of(idx: int) -> float:

@@ -1,5 +1,5 @@
 {
-  "_comment": "SYS-03 AI tuning. speed_scale multiplies the curvature-based target speed. mistake_*: chance per second of carrying extra speed for a short time. rubber_band.enabled=false turns catch-up off. seed fixes the rival random streams.",
+  "_comment": "SYS-03 AI tuning. drift_need: the handbrake comes on when a corner needs more than this share of the turn rate the tyres give; it lets go when the nose is within drift_release_deg of the road direction drift_release_s ahead. speed_scale multiplies the curvature-based target speed. mistake_*: chance per second of carrying extra speed for a short time. rubber_band.enabled=false turns catch-up off. seed fixes the rival random streams.",
   "seed": 20261220,
   "skill_variance": 0.03,
   "tiers": {
@@ -11,7 +11,7 @@
     "S": { "speed_scale": 0.99, "mistake_per_s": 0.005, "mistake_len_s": 0.3, "mistake_speed_mult": 1.1 }
   },
   "driving": {
-    "steer_gain": 1.2,
+    "steer_gain": 1.3,
     "look_min_m": 10.0,
     "look_max_m": 30.0,
     "look_speed_s": 0.6,
@@ -19,21 +19,22 @@
     "min_brake_look_m": 12.0,
     "allowance": 0.25,
     "straight_kappa": 0.002,
-    "drift_kappa": 0.025,
-    "drift_push": 1.0,
-    "drift_min_speed": 12.0
+    "drift_need": 0.95,
+    "drift_min_speed": 12.0,
+    "drift_release_deg": 6.0,
+    "drift_release_s": 0.5
   },
   "line": { "edge_margin_m": 1.5, "line_margin_m": 2.5, "sweeps": 40 },
-  "racer": { "speed_scale": { "F": 0.685, "D": 0.755, "C": 0.763, "B": 0.784, "A": 0.822, "S": 0.848 }, "steer_gain": 1.8, "look_speed_s": 0.5, "drift_kappa": 0.04, "drift_push": 0.8, "mistake_speed_mult": 1.12, "slide_kick_mult": 1.2 },
+  "racer": { "speed_scale": { "F": 0.685, "D": 0.755, "C": 0.763, "B": 0.784, "A": 0.822, "S": 0.848 }, "steer_gain": 1.5, "look_speed_s": 0.5, "drift_need": 0.95, "mistake_speed_mult": 1.12, "slide_s": 0.4 },
   "personality": {
-    "_comment": "Per rival, seeded. lane_bias_m: how far it may prefer to sit beside the racing line. brake_look: share of the braking look-ahead (lower = brakes later). corner_speed: multiplier. aggression 0..1. consistency 0..1 (low = more mistakes). drift_kappa: share of the kick threshold (lower = drifts more). kick_lead_m / kick_s: when the kick starts and how long it lasts. jitter: random share applied to each trait.",
+    "_comment": "Per rival, seeded. lane_bias_m: how far it may prefer to sit beside the racing line. brake_look: share of the braking look-ahead (lower = brakes later). corner_speed: multiplier. aggression 0..1. consistency 0..1 (low = more mistakes). drift_need: share of the handbrake threshold (lower = drifts more). drift_lead_m: how far before a corner the handbrake may come on. jitter: random share applied to each trait.",
     "jitter": 0.1,
     "archetypes": {
-      "clean":       { "lane_bias_m": 0.6, "brake_look": 1.0,  "corner_speed": 1.01, "aggression": 0.35, "consistency": 0.9, "drift_kappa": 1.2,  "kick_lead_m": 14.0, "kick_s": 0.3 },
-      "aggressive":  { "lane_bias_m": 1.8, "brake_look": 0.85, "corner_speed": 1.02, "aggression": 0.9,  "consistency": 0.5, "drift_kappa": 0.9,  "kick_lead_m": 14.0, "kick_s": 0.35 },
-      "drifter":     { "lane_bias_m": 2.2, "brake_look": 0.95, "corner_speed": 0.99, "aggression": 0.6,  "consistency": 0.6, "drift_kappa": 0.75, "kick_lead_m": 18.0, "kick_s": 0.45 },
-      "late_braker": { "lane_bias_m": 1.4, "brake_look": 0.7,  "corner_speed": 0.99, "aggression": 0.7,  "consistency": 0.55, "drift_kappa": 1.0, "kick_lead_m": 10.0, "kick_s": 0.35 },
-      "steady":      { "lane_bias_m": 2.5, "brake_look": 1.15, "corner_speed": 0.98, "aggression": 0.15, "consistency": 1.0, "drift_kappa": 1.3,  "kick_lead_m": 14.0, "kick_s": 0.3 }
+      "clean":       { "lane_bias_m": 0.6, "brake_look": 1.0,  "corner_speed": 1.01, "aggression": 0.35, "consistency": 0.9, "drift_need": 1.2,  "drift_lead_m": 14.0 },
+      "aggressive":  { "lane_bias_m": 1.8, "brake_look": 0.85, "corner_speed": 1.02, "aggression": 0.9,  "consistency": 0.5, "drift_need": 0.9,  "drift_lead_m": 14.0 },
+      "drifter":     { "lane_bias_m": 2.2, "brake_look": 0.95, "corner_speed": 0.99, "aggression": 0.6,  "consistency": 0.6, "drift_need": 0.75, "drift_lead_m": 18.0 },
+      "late_braker": { "lane_bias_m": 1.4, "brake_look": 0.7,  "corner_speed": 0.99, "aggression": 0.7,  "consistency": 0.55, "drift_need": 1.0, "drift_lead_m": 10.0 },
+      "steady":      { "lane_bias_m": 2.5, "brake_look": 1.15, "corner_speed": 0.98, "aggression": 0.15, "consistency": 1.0, "drift_need": 1.3,  "drift_lead_m": 14.0 }
     }
   },
   "racecraft": {

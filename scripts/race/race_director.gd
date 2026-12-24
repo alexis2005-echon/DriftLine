@@ -1108,7 +1108,7 @@ func _finish_tutorial() -> void:
 		lines.append("You skipped the tutorial.")
 		lines.append("Every event is open to you.")
 	else:
-		lines.append("You can steer, drift, boost and trust the auto-brake.")
+		lines.append("You can steer, drift on the handbrake and fire nitro.")
 		lines.append("")
 		if r.granted:
 			lines.append("REWARD: +%d Drift Dollars" % r.dd)

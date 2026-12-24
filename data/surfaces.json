@@ -1,5 +1,5 @@
 {
-  "_comment": "MAP-03. mu multiplies tyre grip and feeds auto-brake v_safe. drift_enter_deg: |beta| above this starts a drift (asphalt 5.5 and dirt 4.5, GDM-05). drift_exit_deg: hysteresis exit.",
+  "_comment": "MAP-03. mu multiplies tyre grip and the corner speed of AI cars. drift_enter_deg: |beta| above this starts a drift (asphalt 5.5 and dirt 4.5, GDM-05). drift_exit_deg: hysteresis exit.",
   "surfaces": {
     "asphalt": { "mu": 1.0,  "drift_enter_deg": 5.5, "drift_exit_deg": 3.5 },
     "dirt":    { "mu": 0.75, "drift_enter_deg": 4.5, "drift_exit_deg": 3.0 }

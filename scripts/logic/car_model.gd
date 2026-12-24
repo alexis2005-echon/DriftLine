@@ -106,9 +106,14 @@ func slip_deg() -> float:
 	return rad_to_deg(beta)
 
 
-## Fastest speed (m/s) at which the tyres alone follow a bend of this curvature, at full steering.
-func grip_speed(kappa: float, mu: float) -> float:
-	return sqrt(grip_lateral * mu * handling * steer_strength / maxf(absf(kappa), 0.0001))
+## Fastest turn (rad/s) that steering alone gives at this speed.
+func grip_rate(spd: float, mu: float) -> float:
+	return steer_strength * minf(grip_yaw_max, grip_lateral * mu / maxf(spd, 0.1)) * minf(1.0, spd / low_speed) * handling
+
+
+## Turn (rad/s) of a full drift.
+func drift_rate(mu: float) -> float:
+	return drift_turn * handling * mu
 
 
 ## input: -1..1 (the arrows give -1, 0 or 1). throttle 0..1. brake_decel: m/s^2, never set for the player.
@@ -128,7 +133,7 @@ func step(input: float, handbrake: bool, throttle: float, brake_decel: float, bo
 	var b := wrapf(heading - a, -PI, PI)
 
 	# Slip and direction of travel.
-	var turn := drift_turn * handling * mu
+	var turn := drift_rate(mu)
 	if handbrake and v > handbrake_min:
 		var want := steer * drift_rad if input != 0.0 else _last_side * hold_rad
 		b += (want - b) * (1.0 - exp(-slip_in * dt))
@@ -139,8 +144,7 @@ func step(input: float, handbrake: bool, throttle: float, brake_decel: float, bo
 			drifting = true
 	else:
 		b -= b * (1.0 - exp(-slip_out * dt))
-		var grip := minf(grip_yaw_max, grip_lateral * mu / maxf(v, 0.1)) * minf(1.0, v / low_speed)
-		a += (steer * steer_strength * grip * handling + release_turn * turn * sin(b)) * dt
+		a += (steer * grip_rate(v, mu) + release_turn * turn * sin(b)) * dt
 		if absf(b) < deg_to_rad(float(surface.get("drift_exit_deg", 3.5))):
 			drifting = false
 	if handbrake and absf(b) < straight_rad:

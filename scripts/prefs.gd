@@ -4,7 +4,6 @@ extends Node
 
 signal changed(key: String)
 
-var _base_autobrake := {}
 var _measure_t := 0.0
 var _measure_frames := 0
 var _measuring := false
@@ -48,7 +47,6 @@ func _on_profile_loaded() -> void:
 
 
 func _on_config_reloaded() -> void:
-	_base_autobrake = Config.physics.get("autobrake", {}).duplicate()
 	apply_config()
 
 
@@ -64,7 +62,7 @@ func apply_all() -> void:
 	apply_config()
 
 
-## Settings that live in Config.physics (steering, quality caps, camera, auto-brake).
+## Settings that live in Config.physics (steering, quality caps, camera).
 func apply_config() -> void:
 	var s := GameState.profile.settings
 	var p: Dictionary = Config.physics
@@ -81,14 +79,6 @@ func apply_config() -> void:
 	for k in ["fog_tint", "height_fog", "grade", "blob_shadow", "skid_persist", "haze"]:
 		perf[k] = bool(q.get(k, false))
 	p.get_or_add("camera", {})["far"] = float(q.camera_far)
-	if _base_autobrake.is_empty():
-		_base_autobrake = p.get("autobrake", {}).duplicate()
-	var ab: Dictionary = p.get_or_add("autobrake", {})
-	var preset: Dictionary = cfg().autobrake[str(s.autobrake)]
-	var cal := AutoBrake.calibrate(float(get_s("autobrake_assist")), float(_base_autobrake.get("k_b", 3.0)) * float(preset.k_b_mult),
-		float(_base_autobrake.get("drift_allowance", 0.15)) + float(preset.allowance_add), cfg().assist)
-	ab["k_b"] = cal.k_b
-	ab["drift_allowance"] = cal.allowance
 
 
 ## First run: measure frame time for about 2 s, pick Low on slow devices.

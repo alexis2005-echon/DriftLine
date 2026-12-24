@@ -27,7 +27,7 @@ const LAYER_RPM := {
 @export var base_volume_db := -4.0
 @export var bus := &"SFX"
 @export var rpm_smoothing := 12.0
-@export var pop_cooldown_s := 2.5   # the auto-brake lifts the throttle at every corner
+@export var pop_cooldown_s := 2.5   # rivals lift the throttle at every corner
 
 var running := false
 var _pop_cd := 0.0

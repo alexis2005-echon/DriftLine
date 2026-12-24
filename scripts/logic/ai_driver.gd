@@ -2,13 +2,14 @@ class_name AIDriver
 extends RefCounted
 ## SYS-03 AI driver. Follows a route (racing line), takes a target speed from look-ahead
 ## curvature, scaled by tier skill; occasional mistakes; optional rubber-banding; flee mode
-## for Pursuit suspects (shortcut routes, one boost per cooldown). Steering output is fed to
-## the same CarModel as the player, so slides/drifts use the player's physics.
+## for Pursuit suspects (shortcut routes, one boost per cooldown). Steering and handbrake go to
+## the same CarModel as the player's, so rivals drift by the player's physics.
 
 var route: PathSamples
 var routes: Array[PathSamples] = []   # variants a flee driver may pick at each lap start
 var idx := 0
 var steer := 0.0
+var handbrake := false
 var target_speed := 0.0
 var want_boost := false
 var free_boost := false               # suspects: boost is granted, not earned
@@ -27,9 +28,10 @@ var brake_look_s := 1.5
 var min_brake_look := 12.0
 var allowance := 0.25
 var straight_kappa := 0.002
-var drift_kappa := 0.03
-var drift_push := 0.5
-var drift_min_speed := 16.0
+var drift_need := 0.95           # handbrake once a corner needs more than this share of the grip turn rate
+var drift_min_speed := 12.0
+var drift_release_deg := 6.0     # let go when the nose is this close to the road direction ahead
+var drift_release_s := 0.5       # how far ahead that direction is read
 var top_speed := 27.0
 # rubber band
 var rubber_enabled := true
@@ -58,8 +60,7 @@ var lane_bias := 0.0             # preferred place beside the racing line (m, + 
 var corner_speed := 1.0
 var aggression := 0.5
 var consistency := 0.75
-var kick_lead := 14.0
-var kick_s := 0.35
+var drift_lead := 14.0           # how far before the corner the handbrake may come on
 
 # awareness (racers in a race)
 var field: AiField               # null: drives as if alone
@@ -89,9 +90,8 @@ var _travel := 0.0
 var _react := 0.0
 var _wide_left := 0.0
 var _wide_m := 2.5
-var _kick_left := 0.0
-var _kick_cd := 0.0
-var _kick_dir := 0.0
+var _slide_left := 0.0           # mistake: handbrake held although the corner does not need it
+var _drift_side := 0.0
 
 
 func configure(ai_cfg: Dictionary, tier: String, seed_value: int, p_top_speed: float) -> void:
@@ -111,8 +111,9 @@ func configure(ai_cfg: Dictionary, tier: String, seed_value: int, p_top_speed: f
 	min_brake_look = float(d.get("min_brake_look_m", min_brake_look))
 	allowance = float(d.get("allowance", allowance))
 	straight_kappa = float(d.get("straight_kappa", straight_kappa))
-	drift_kappa = float(d.get("drift_kappa", drift_kappa))
-	drift_push = float(d.get("drift_push", drift_push))
+	drift_need = float(d.get("drift_need", drift_need))
+	drift_release_deg = float(d.get("drift_release_deg", drift_release_deg))
+	drift_release_s = float(d.get("drift_release_s", drift_release_s))
 	drift_min_speed = float(d.get("drift_min_speed", drift_min_speed))
 	var rb: Dictionary = ai_cfg.get("rubber_band", {})
 	rubber_enabled = bool(rb.get("enabled", rubber_enabled))
@@ -152,8 +153,7 @@ func race_on(road_width: float) -> void:
 	speed_scale += _racer_scale   # keeps the skill spread and a boss bonus already applied
 	steer_gain = float(_racer_cfg.get("steer_gain", steer_gain))   # a tighter hold on the line than the centre follower
 	look_speed_s = float(_racer_cfg.get("look_speed_s", look_speed_s))
-	drift_kappa = float(_racer_cfg.get("drift_kappa", drift_kappa))
-	drift_push = float(_racer_cfg.get("drift_push", drift_push))
+	drift_need = float(_racer_cfg.get("drift_need", drift_need))
 	mistake_speed_mult = minf(mistake_speed_mult, float(_racer_cfg.get("mistake_speed_mult", mistake_speed_mult)))
 
 
@@ -206,9 +206,8 @@ func set_personality(race_seed: int, slot: int) -> void:
 	aggression = clampf(float(a.aggression) * vary.call(), 0.0, 1.0)
 	consistency = clampf(float(a.consistency) * vary.call(), 0.0, 1.0)
 	mistake_per_s *= lerpf(2.0, 0.6, consistency)
-	drift_kappa *= float(a.drift_kappa) * vary.call()
-	kick_lead = float(a.kick_lead_m) * vary.call()
-	kick_s = float(a.kick_s) * vary.call()
+	drift_need *= float(a.drift_need) * vary.call()
+	drift_lead = float(a.drift_lead_m) * vary.call()
 	craft.aggression = aggression
 	craft.may_defend = _racecraft.get("defend_tiers", []).has(_tier) and aggression >= 0.5
 	var hold: Array = _racecraft.get("start_hold_m", [60.0, 80.0])
@@ -231,7 +230,7 @@ func set_route(r: PathSamples, pos: Vector2) -> void:
 
 ## Pure helper: min(v_safe, top) * skill scale.
 static func target_speed_for(kappa: float, mu: float, allowance_v: float, top: float, scale: float, g: float = 9.81, straight_k: float = 0.002) -> float:
-	return minf(AutoBrake.v_safe(kappa, mu, allowance_v, g, straight_k), top) * scale
+	return minf(CornerSpeed.v_safe(kappa, mu, allowance_v, g, straight_k), top) * scale
 
 
 ## Pure helper: speed multiplier from the gap to the player (+ = this car is ahead).
@@ -269,11 +268,36 @@ func _mistake(bend: float, spd: float) -> void:
 			_mistake_left = mistake_len_s
 		2:
 			if spd > drift_min_speed and absf(bend) > straight_kappa:
-				_kick_left = kick_s * float(_racer_cfg.get("slide_kick_mult", 1.2))
-				_kick_cd = 3.0
-				_kick_dir = signf(bend)
+				_slide_left = float(_racer_cfg.get("slide_s", 0.4))
+				_drift_side = signf(bend)
 			else:
 				_mistake_left = mistake_len_s
+
+
+## Steering along the arc to the goal, and the handbrake where that arc turns tighter than the tyres can.
+## err: angle from the direction of travel to the goal. near: the sharpest curvature just ahead.
+func _steer_to(model: CarModel, err: float, dist: float, near: float, mu: float, dt: float) -> void:
+	var spd := model.speed()
+	var grip := maxf(model.grip_rate(spd, mu), 0.01)
+	var turn := 2.0 * sin(clampf(err, -PI * 0.5, PI * 0.5)) / dist * maxf(spd, 3.0)
+	var at_edge := racer and absf((model.pos - route.points[idx]).dot(route.right_of(idx))) > lat_limit
+	if at_edge:
+		_wide_left = 0.0
+	_slide_left -= dt
+	if handbrake:
+		var ahead := route.heading_of(route.wrap_i(idx + ceili(spd * drift_release_s / route.ds)))
+		var left := wrapf(ahead - model.heading, -PI, PI) * _drift_side
+		handbrake = spd > model.handbrake_min + 1.0 and (_slide_left > 0.0 or left > deg_to_rad(drift_release_deg))
+	elif _slide_left > 0.0 and not at_edge:
+		handbrake = true
+	elif spd > drift_min_speed and absf(near) * spd > grip * drift_need and near * turn > 0.0:
+		handbrake = true
+		_drift_side = signf(near)
+	if handbrake:   # the slip that gives this turn, never to the other side
+		var slip := asin(clampf(turn * _drift_side / model.drift_rate(mu), 0.0, 1.0) * sin(model.drift_rad))
+		steer = _drift_side * maxf(slip / model.drift_rad, 0.05)
+	else:
+		steer = clampf(turn / grip * steer_gain, -1.0, 1.0)
 
 
 ## other_gap_m: for rivals, own progress minus player progress; for suspects, distance to the police.
@@ -304,30 +328,15 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 			_react -= dt
 			coast = true
 	var to := goal - model.pos
-	var err := wrapf(atan2(to.x, -to.y) - model.heading, -PI, PI)
+	var travel := atan2(model.vel.x, -model.vel.y) if spd > 2.0 else model.heading
+	var err := wrapf(atan2(to.x, -to.y) - travel, -PI, PI)
 	var look := maxf(spd * brake_look_s, min_brake_look)
 	var peak := route.peak_curvature_ahead(idx, look, 1, ks)
 	var kappa := absf(peak)
 	if racer:   # off the line the radius changes: tighter on the inside of a corner, wider outside
 		var extra := clampf(route.line_offsets[idx] + _extra, -lat_limit, lat_limit) - route.line_offsets[idx]
 		kappa = absf(peak / clampf(1.0 - peak * extra, 0.7, 1.3))
-	# Drift behaviour: a short full-lock kick into tight corners (same physics as the player);
-	# afterwards the pursuit error counter-steers the slide.
-	_kick_cd -= dt
-	if _kick_left <= 0.0 and _kick_cd <= 0.0 and spd > drift_min_speed and not model.drifting:
-		var near := route.peak_curvature_ahead(idx, kick_lead, 1, ks)
-		if absf(near) > drift_kappa:
-			_kick_left = kick_s
-			_kick_cd = 3.0
-			_kick_dir = signf(near)
-	if racer and absf((model.pos - route.points[idx]).dot(route.right_of(idx))) > lat_limit:
-		_kick_left = 0.0   # already at the edge: catch the car instead of throwing it further
-		_wide_left = 0.0
-	if _kick_left > 0.0:
-		_kick_left -= dt
-		steer = _kick_dir * drift_push
-	else:
-		steer = clampf(err * steer_gain, -1.0, 1.0)
+	_steer_to(model, err, maxf(to.length(), 1.0), route.peak_curvature_ahead(idx, drift_lead, 1, ks), mu, dt)
 	var scale := speed_scale + (flee_speed_bonus if flee else 0.0)
 	var mult := 1.0
 	if rubber_enabled and not flee:
