@@ -55,7 +55,7 @@ func _ready() -> void:
 	row.add_child(_button("SAVE", _on_save))
 	row.add_child(_button("CLEAR", _on_clear))
 	_info = Label.new()
-	_info.add_theme_font_size_override("font_size", UiTheme.fs(22))
+	_info.add_theme_font_size_override("font_size", UiTheme.fs(28))
 	_info.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	box.add_child(_info)
 	refresh()

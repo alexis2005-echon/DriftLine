@@ -62,6 +62,7 @@ func _roulette_card(p: Profile) -> ArtCard:
 	card.pressed.connect(func() -> void: hub.open.emit("shop", {"tab": "roulette"}))
 	var wheel := RouletteWheel.new()
 	wheel.outcomes = rc.outcomes
+	wheel.custom_minimum_size = Vector2(340, 340)   # the card's space; the Shop's wheel is bigger
 	wheel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wheel.anchor_left = 1.0
 	wheel.anchor_right = 1.0
@@ -100,7 +101,7 @@ func _package_card(p: Profile) -> ArtCard:
 	_ink(card, str(p.parts_packages), 96, &"Heading", Vector2(32, 24), 200)
 	var foot := card.footer()
 	foot.add_child(UiWidgets.label("Parts package", 32, &"Heading"))
-	var note := UiWidgets.label("%d random parts each. Tap to open." % int(Config.roulette.packages.parts_per_package), 22)
+	var note := UiWidgets.label("%d random parts each. Tap to open." % int(Config.roulette.packages.parts_per_package), 28)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(note)
 	return card
@@ -119,7 +120,7 @@ func _next_car_card(p: Profile, car: CarStats) -> ArtCard:
 	foot.add_child(title)
 	foot.add_child(UiWidgets.bar(float(p.wallet.dd) / maxf(float(car.price_dd), 1.0), UiTheme.GOLD, 20))
 	var ready := p.wallet.dd >= car.price_dd
-	var line := UiWidgets.label("Ready to buy" if ready else "%s of %s DD saved" % [UiWidgets._num(p.wallet.dd), UiWidgets._num(car.price_dd)], 22, &"Bold", UiTheme.GREEN_TEXT if ready else UiTheme.TEXT)
+	var line := UiWidgets.label("Ready to buy" if ready else "%s of %s DD saved" % [UiWidgets._num(p.wallet.dd), UiWidgets._num(car.price_dd)], 28, &"Bold", UiTheme.GREEN_TEXT if ready else UiTheme.TEXT)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(line)
 	return card
@@ -182,7 +183,7 @@ func _upgrade_slot(p: Profile, car: CarStats, slot: String) -> Control:
 	ic.modulate = tints[slot]
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(ic)
-	var n := UiWidgets.label(SLOT_NAMES[slot], 22, &"Bold")
+	var n := UiWidgets.label(SLOT_NAMES[slot], 28, &"Bold")
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(n)
 	var next := PartsShop.next_shop_tier(p, car.id, slot, Config.parts)
@@ -214,7 +215,7 @@ func _upgrade_slot(p: Profile, car: CarStats, slot: String) -> Control:
 		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		price.add_child(mark)
-	price.add_child(UiWidgets.label(text, 22, &"Bold", UiTheme.MUTED if coin == "" else UiTheme.TEXT))
+	price.add_child(UiWidgets.label(text, 28, &"Bold", UiTheme.MUTED if coin == "" else UiTheme.TEXT))
 	return pc
 
 
@@ -227,8 +228,8 @@ func _kits_card(p: Profile) -> ArtCard:
 	art.anchor_left = 0.55
 	_ink(card, "Body kits and livery", 48, &"Heading", Vector2(32, 24), 500)
 	var st := Config.style
-	_ink(card, "%d slots, %d families. A matching set adds XP." % [st.slots.size(), st.families.size()], 22, &"Bold", Vector2(32, 160), 480)
-	var tokens := UiWidgets.chip("Kit tokens: %d" % p.kit_tokens, UiTheme.TEXT, UiTheme.INK, 22)
+	_ink(card, "%d slots, %d families. A matching set adds XP." % [st.slots.size(), st.families.size()], 28, &"Bold", Vector2(32, 160), 480)
+	var tokens := UiWidgets.chip("Kit tokens: %d" % p.kit_tokens, UiTheme.TEXT, UiTheme.INK, 28)
 	tokens.position = Vector2(32, KITS_H - 88)
 	card.add_child(tokens)
 	return card

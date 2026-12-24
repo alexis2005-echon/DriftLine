@@ -108,7 +108,7 @@ func show_race(data: Dictionary, flash: bool = false) -> void:
 		ck.add_child(cti)
 		ck.add_child(UiWidgets.label("Clean race", 32, &"Bold", UiTheme.GREEN_TEXT))
 		brk.add_child(ck)
-		brk.add_child(UiWidgets.label("no wall · no bump", 22, &"Muted"))
+		brk.add_child(UiWidgets.label("no wall · no bump", 28, &"Muted"))
 		var cv := UiWidgets.label("+10%% · +%s" % UiWidgets._num(int(data.clean_dd)), 32, &"Bold", UiTheme.GREEN_TEXT)
 		cv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		brk.add_child(cv)
@@ -157,7 +157,7 @@ func _stat(parent: Control, caption: String, color: Color) -> Label:
 	col.add_theme_constant_override("separation", 0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(col)
-	var c := UiWidgets.label(caption, 22, &"Bold", UiTheme.MUTED)
+	var c := UiWidgets.label(caption, 28, &"Bold", UiTheme.MUTED)
 	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(c)
 	var v := UiWidgets.label("", 48, &"Heading", color)
@@ -168,7 +168,7 @@ func _stat(parent: Control, caption: String, color: Color) -> Label:
 
 func _brk_row(grid: GridContainer, name_text: String, mid: String, value: String, color: Color) -> void:
 	grid.add_child(UiWidgets.label(name_text, 32, &"Muted"))
-	grid.add_child(UiWidgets.label(mid, 22, &"Bold", UiTheme.GOLD))
+	grid.add_child(UiWidgets.label(mid, 28, &"Bold", UiTheme.GOLD))
 	var v := UiWidgets.label(value, 32, &"Bold", color)
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -192,7 +192,7 @@ func _level_card(up: Dictionary, data: Dictionary) -> Control:
 	for tier in data.get("unlocks", []):
 		if Config.tier_unlock_level(str(tier)) == int(up.level):
 			cap = "Tier %s unlocked · new cars in Garage" % tier
-	var cl := UiWidgets.label(cap, 22, &"Muted")
+	var cl := UiWidgets.label(cap, 28, &"Muted")
 	cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(cl)
 	for tier in data.get("unlocks", []):

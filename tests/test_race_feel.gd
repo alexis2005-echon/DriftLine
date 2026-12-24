@@ -23,7 +23,7 @@ func test_drift_tiers_follow_the_banked_points() -> void:
 
 
 func test_popup_styles_use_the_type_scale_and_tokens() -> void:
-	assert_eq(PopupPool.style("OK").size, 22)
+	assert_eq(PopupPool.style("OK").size, 28)
 	assert_eq(PopupPool.style("GREAT").size, 32)
 	assert_eq(PopupPool.style("PERFECT").size, 48)
 	assert_eq(PopupPool.style("PERFECT").color, UiTheme.GOLD)

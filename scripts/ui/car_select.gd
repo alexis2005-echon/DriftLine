@@ -64,7 +64,10 @@ func _ready() -> void:
 	_strip = HBoxContainer.new()
 	_strip.add_theme_constant_override("separation", 20)
 	scroll.add_child(_strip)
-	_msg = UiWidgets.label("", 22, &"", UiTheme.NOTE)
+	scroll.get_h_scroll_bar().value_changed.connect(func(_v: float) -> void: _build_art())
+	scroll.resized.connect(_build_art)
+	_strip.sort_children.connect(_build_art, CONNECT_DEFERRED)   # once the cards have their places
+	_msg = UiWidgets.label("", 28, &"", UiTheme.NOTE)
 	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_child(_msg)
 	_cta_box = VBoxContainer.new()
@@ -161,12 +164,33 @@ func _filtered() -> Array[CarStats]:
 func _rebuild() -> void:
 	_build_filters()
 	for ch in _strip.get_children():
+		_strip.remove_child(ch)   # at once, so the new cards keep their names and places
 		ch.queue_free()
 	var p := GameState.profile
 	for c in _filtered():
 		_strip.add_child(_car_card(c, p))
 	_select(_selected)
 	UiTheme.finalize(_strip)
+
+
+## Pictures only for the cards on screen: the roster is long and most of it is never scrolled to.
+func _build_art() -> void:
+	var scroll := _strip.get_parent() as ScrollContainer
+	var left := float(scroll.scroll_horizontal)   # by position: global rects lag a scroll set in the same frame
+	var right := left + scroll.size.x
+	for b: Control in _strip.get_children():
+		var unplaced := b.get_index() > 0 and b.position.x <= 0.0   # not sorted yet: all cards still sit at the start
+		if unplaced or b.has_node("Art") or b.size.x <= 0.0 or b.position.x >= right or b.position.x + b.size.x <= left:
+			continue
+		var c := Config.car(int(str(b.name).trim_prefix("Car_")))
+		var art := ArtCard.car_picture(c)
+		art.name = "Art"
+		art.position = Vector2(8, 56)
+		art.size = Vector2(224, 150)
+		if not GameState.profile.is_owned(c.id) and GameState.profile.level < c.unlock_level:
+			art.modulate = UiTheme.LOCKED_CAR
+		b.add_child(art)
+		b.move_child(art, 0)   # under the badge, the name and the lock
 
 
 func _build_filters() -> void:
@@ -190,7 +214,7 @@ func _build_filters() -> void:
 		_rebuild()))
 
 
-## One car in the strip: tier badge, the car (tinted by its category), name or price, a check when owned, a lock when gated.
+## One car in the strip: tier badge, name or price, a check when owned, a lock when gated. _build_art() adds its picture.
 func _car_card(c: CarStats, p: Profile) -> Control:
 	var owned := p.is_owned(c.id)
 	var locked := not owned and p.level < c.unlock_level
@@ -209,18 +233,6 @@ func _car_card(c: CarStats, p: Profile) -> Control:
 	var badge := UiWidgets.tier_badge(c.tier, 64)
 	badge.position = Vector2(12, 12)
 	b.add_child(badge)
-	var car := TextureRect.new()
-	car.texture = UiTheme.car_top()
-	car.custom_minimum_size = Vector2(90, 160)
-	car.size = Vector2(90, 160)
-	car.position = Vector2(75, 44)
-	car.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	car.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	car.pivot_offset = car.size * 0.5
-	car.rotation = deg_to_rad(-30.0)
-	car.modulate = UiTheme.category_color(c.category)
-	car.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(car)
 	var bottom := HBoxContainer.new()
 	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.offset_top = -64
@@ -240,9 +252,9 @@ func _car_card(c: CarStats, p: Profile) -> Control:
 			ck.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			ck.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			bottom.add_child(ck)
-		bottom.add_child(UiWidgets.label(c.display_name, 22, &"Bold"))
+		bottom.add_child(UiWidgets.label(c.display_name, 28, &"Bold"))
 	else:
-		bottom.add_child(UiWidgets.pill(_num(c.price_dd), "dd", 56, 22))
+		bottom.add_child(UiWidgets.pill(_num(c.price_dd), "dd", 56, 28))
 	if locked:
 		UiWidgets.lock_overlay(b, "Lv %d" % c.unlock_level)
 	return b

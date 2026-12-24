@@ -8,8 +8,8 @@ func after_each() -> void:
 
 
 func test_type_scale_snaps_to_the_six_steps() -> void:
-	assert_eq(UiTheme.SCALE, [12, 16, 22, 32, 48, 96] as Array[int])
-	var cases := {10: 12, 12: 12, 14: 12, 20: 22, 24: 22, 26: 22, 28: 32, 30: 32, 40: 32, 46: 48, 56: 48, 84: 96, 120: 96}
+	assert_eq(UiTheme.SCALE, [12, 16, 28, 32, 48, 96] as Array[int])
+	var cases := {10: 12, 12: 12, 14: 12, 20: 16, 24: 28, 26: 28, 28: 28, 30: 28, 40: 32, 46: 48, 56: 48, 84: 96, 120: 96}
 	for k: int in cases:
 		assert_eq(UiTheme.snap(k), cases[k], "snap(%d)" % k)
 
@@ -17,9 +17,9 @@ func test_type_scale_snaps_to_the_six_steps() -> void:
 func test_font_size_applies_text_step_and_never_drops_below_12() -> void:
 	UiTheme.text_scale = 0.85
 	assert_eq(UiTheme.fs(12), 12, "12 * 0.85 would be 10, floor is 12")
-	assert_eq(UiTheme.fs(22), 19)
+	assert_eq(UiTheme.fs(28), 24)
 	UiTheme.text_scale = 1.2
-	assert_eq(UiTheme.fs(22), 26)
+	assert_eq(UiTheme.fs(28), 34)
 	assert_eq(UiTheme.fs(96), 115)
 
 

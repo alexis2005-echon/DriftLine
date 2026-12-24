@@ -212,7 +212,7 @@ func _slot(p: Profile, car_id: int, slot: String, eff: CarStats) -> Control:
 	ic.modulate = tint
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(ic)
-	var l := UiWidgets.label(text, 22, &"Bold", tint)
+	var l := UiWidgets.label(text, 28, &"Bold", tint)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
 	return pc
@@ -232,7 +232,7 @@ func _car_card(car: CarStats, p: Profile) -> ArtCard:
 	badge.position = Vector2(16, 16)
 	card.add_child(badge)
 	if state != "buy":
-		var mark := UiWidgets.chip("Owned" if state == "owned" else "Lv %d" % car.unlock_level, UiTheme.TEXT, UiTheme.INK, 22, "check" if state == "owned" else "lock")
+		var mark := UiWidgets.chip("Owned" if state == "owned" else "Lv %d" % car.unlock_level, UiTheme.TEXT, UiTheme.INK, 28, "check" if state == "owned" else "lock")
 		mark.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		mark.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		mark.offset_left = -16
@@ -245,7 +245,7 @@ func _car_card(car: CarStats, p: Profile) -> ArtCard:
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	foot.add_child(title)
 	if state == "buy":
-		var price := UiWidgets.pill(UiWidgets._num(car.price_dd), "dd", 56, 22)
+		var price := UiWidgets.pill(UiWidgets._num(car.price_dd), "dd", 56, 28)
 		price.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		foot.add_child(price)
 	else:

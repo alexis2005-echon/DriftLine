@@ -51,13 +51,20 @@ func footer() -> VBoxContainer:
 
 ## The car's baked thumbnail, or its top-down silhouette, in the space between top and bottom (px from the card edges).
 func add_car(car: CarStats, top: int, bottom: int) -> TextureRect:
+	var tr := car_picture(car)
+	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tr.offset_top = top
+	tr.offset_bottom = -bottom
+	add_child(tr)
+	return tr
+
+
+## The car's picture alone, for any button that shows a car (the garage strip).
+static func car_picture(car: CarStats) -> TextureRect:
 	var tr := TextureRect.new()
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
-	tr.offset_top = top
-	tr.offset_bottom = -bottom
 	var thumb := THUMBS % car.id
 	if ResourceLoader.exists(thumb):
 		tr.texture = load(thumb)
@@ -66,7 +73,6 @@ func add_car(car: CarStats, top: int, bottom: int) -> TextureRect:
 		tr.self_modulate = UiTheme.INK
 		tr.resized.connect(func() -> void: tr.pivot_offset = tr.size * 0.5)
 		tr.rotation = deg_to_rad(-60.0)
-	add_child(tr)
 	return tr
 
 

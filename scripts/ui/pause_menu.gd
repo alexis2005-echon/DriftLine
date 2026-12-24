@@ -85,7 +85,7 @@ func _ready() -> void:
 	st.pressed.connect(func() -> void: _open_settings())
 	row.add_child(st)
 	if bool(Prefs.get_s("dev_overlay")):
-		var dv := UiWidgets.button("DEV TOOLS (FPS, TUNE)", "secondary", UiTheme.BTN_SECONDARY, 22)
+		var dv := UiWidgets.button("DEV TOOLS (FPS, TUNE)", "secondary", UiTheme.BTN_SECONDARY, 28)
 		dv.pressed.connect(func() -> void: dev_tools.emit())
 		box.add_child(dv)
 	var q := UiWidgets.button("Quit to menu", "secondary", UiTheme.BTN_SECONDARY, 32)

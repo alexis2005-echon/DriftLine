@@ -171,7 +171,7 @@ func _top_bar() -> Control:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 0)
 	pill.add_child(col)
-	col.add_child(UiWidgets.label("Level", 22, &"Muted"))
+	col.add_child(UiWidgets.label("Level", 28, &"Muted"))
 	var xp := UiWidgets.label("Max level" if cap else "%s / %s XP" % [UiWidgets._num(p.xp), UiWidgets._num(need)], 32, &"Bold")
 	col.add_child(xp)
 	if tight:

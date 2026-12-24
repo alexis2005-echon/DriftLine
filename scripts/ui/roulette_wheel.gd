@@ -137,11 +137,12 @@ func _draw() -> void:
 		draw_polyline(pts, UiTheme.INK, 2.0)
 		var mid := a0 + seg * 0.5
 		var label := short_label(str(outcomes[i].id))
-		var fsz := UiTheme.fs(22)
+		var fsz := UiTheme.fs(28)
 		var font := UiTheme.head_font()
-		var p := c + Vector2(cos(mid), sin(mid)) * r * 0.66
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
-		draw_string(font, p - Vector2(w * 0.5, -fsz * 0.3), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, UiTheme.INK)
+		draw_set_transform(c, mid)   # along the radius, so a long word fits a small wheel
+		draw_string(font, Vector2(r * 0.58 - w * 0.5, fsz * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, UiTheme.INK)
+		draw_set_transform(Vector2.ZERO)
 	draw_circle(c, r * 0.12, UiTheme.INK)
 	draw_arc(c, r, 0.0, TAU, 64, UiTheme.INK, 12.0, true)
 	draw_arc(c, r + 10.0, 0.0, TAU, 64, UiTheme.GOLD, 6.0, true)

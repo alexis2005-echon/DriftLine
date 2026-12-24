@@ -175,7 +175,7 @@ func _draw_map(def: Dictionary, tex: Texture2D, img: Vector2, f: Dictionary, rou
 		var at := off + Vector2(float(l.px[0]), float(l.px[1])) * k
 		draw_circle(at, 14.0, UiTheme.INK)
 		draw_circle(at, 9.0, UiTheme.GOLD)
-		_text(str(l.name), at + Vector2(0.0, 42.0), UiTheme.fs(22), UiTheme.GOLD)
+		_text(str(l.name), at + Vector2(0.0, 42.0), UiTheme.fs(28), UiTheme.GOLD)
 	var marks := marker_texts() if not route.is_empty() else ([] as Array[String])
 	for i in marks.size():
 		var at := off + route[0 if i == 0 else route.size() - 1] * k

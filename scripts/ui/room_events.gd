@@ -132,7 +132,7 @@ func _job_row(p: Profile, q: Dictionary) -> Control:
 	col.add_theme_constant_override("separation", 4)
 	row.add_child(col)
 	col.add_child(UiWidgets.label(str(q.title), 32, &"Heading"))
-	var goal := UiWidgets.label(str(q.goal), 22, &"Muted")
+	var goal := UiWidgets.label(str(q.goal), 28, &"Muted")
 	goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(goal)
 	var av := Quests.availability(p, q, Config.quests)

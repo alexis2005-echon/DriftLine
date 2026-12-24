@@ -29,7 +29,7 @@ func _draw() -> void:
 	draw_circle(Vector2(cx, size.y * 0.5), knob_r, Color.WHITE if on else UiTheme.MUTED)
 	var f := UiTheme.bold_font()
 	var txt := "ON" if on else "OFF"
-	var fsz := UiTheme.fs(22)
+	var fsz := UiTheme.fs(28)
 	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
 	var tx := 24.0 if on else size.x - w - 24.0
 	draw_string(f, Vector2(tx, size.y * 0.5 + fsz * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, Color.WHITE if on else UiTheme.MUTED)

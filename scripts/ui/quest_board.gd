@@ -134,15 +134,15 @@ func _card(p: Profile, q: Dictionary, cfg: Dictionary) -> Control:
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	top.add_child(t)
 	if cleared > 0:
-		top.add_child(UiWidgets.label("CLEARED x%d" % cleared, 22, &"Bold", UiTheme.GOLD))
+		top.add_child(UiWidgets.label("CLEARED x%d" % cleared, 28, &"Bold", UiTheme.GOLD))
 	col.add_child(UiWidgets.label("%s  ·  %s" % [kind_of(q), _vehicle_name(q)], 32, &"Muted"))
-	var goal := UiWidgets.label(str(q.goal), 22)
+	var goal := UiWidgets.label(str(q.goal), 28)
 	goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(goal)
 	var prow := HBoxContainer.new()
 	prow.add_theme_constant_override("separation", 16)
 	col.add_child(prow)
-	prow.add_child(UiWidgets.pill(Quests.reward_text(q) + ("  (replays pay 25%)" if cleared > 0 else ""), "", UiTheme.PILL_H, 22))
+	prow.add_child(UiWidgets.pill(Quests.reward_text(q) + ("  (replays pay 25%)" if cleared > 0 else ""), "", UiTheme.PILL_H, 28))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	prow.add_child(sp)
@@ -154,17 +154,29 @@ func _card(p: Profile, q: Dictionary, cfg: Dictionary) -> Control:
 			req = "Clear \"%s\" first" % str(Quests.by_id(cfg, str(av.need)).title)
 	elif not vok.ok:
 		req = str(vok.reason)
-	if req != "" and not locked:
-		var rl := UiWidgets.label(req, 22, &"Bold", UiTheme.WARN_TEXT)
+	if req != "":
+		var why := HBoxContainer.new()
+		why.add_theme_constant_override("separation", 12)
+		col.add_child(why)
+		if locked:
+			var lk := TextureRect.new()
+			lk.texture = UiTheme.icon("lock")
+			lk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			lk.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			lk.custom_minimum_size = Vector2(32, 32)
+			lk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			lk.modulate = UiTheme.WARN_TEXT
+			why.add_child(lk)
+		var rl := UiWidgets.label(req, 28, &"Bold", UiTheme.WARN_TEXT)
+		rl.name = "LockReason"
+		rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		col.add_child(rl)
+		why.add_child(rl)
 	var go := UiWidgets.button("GO", "primary" if cleared == 0 else "secondary", UiTheme.BTN_SECONDARY, 32)
 	go.disabled = locked or not vok.ok
 	go.name = "Go_" + str(q.id)
 	go.pressed.connect(func() -> void: start_quest.emit(q.id))
 	prow.add_child(go)
-	if locked:
-		UiWidgets.lock_overlay(card, req)
 	return card
 
 

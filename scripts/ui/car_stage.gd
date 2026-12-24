@@ -101,7 +101,9 @@ func show_car(id: int, equipped: Dictionary, rear := false) -> void:
 	for ch in _title.get_children():
 		_title.remove_child(ch)
 		ch.queue_free()
-	_title.add_child(UiWidgets.tier_badge(c.tier, 72))
+	var badge := UiWidgets.tier_badge(c.tier, 72)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER   # never stretched by a taller name
+	_title.add_child(badge)
 	var n := UiWidgets.label(c.display_name, 48, &"Heading")
 	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_title.add_child(n)

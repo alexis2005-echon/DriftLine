@@ -65,7 +65,7 @@ func _tab(id: String, on: bool) -> Button:
 	b.expand_icon = true
 	b.add_theme_constant_override("icon_max_width", 72)
 	b.add_theme_constant_override("h_separation", 0)
-	b.add_theme_font_size_override("font_size", UiTheme.fs(22))
+	b.add_theme_font_size_override("font_size", UiTheme.fs(28))
 	var box: StyleBox = StyleBoxEmpty.new()
 	if on:
 		var sb := StyleBoxFlat.new()
@@ -106,7 +106,7 @@ func _badge(text: String) -> PanelContainer:
 	pc.offset_top = 2
 	pc.offset_bottom = 2 + BADGE
 	pc.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	var l := UiWidgets.label(text, 22, &"Bold")
+	var l := UiWidgets.label(text, 28, &"Bold")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	pc.add_child(l)

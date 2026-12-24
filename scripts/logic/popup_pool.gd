@@ -50,7 +50,7 @@ static func style(kind: String, colorblind: bool = false) -> Dictionary:
 			return {"size": 32, "color": UiTheme.CYAN_TEXT, "penalty": false}
 		"SLOWED", "BUMP":
 			return {"size": 32, "color": UiTheme.WARN_TEXT, "penalty": true}
-	return {"size": 22, "color": UiTheme.TEXT, "penalty": false}
+	return {"size": 28, "color": UiTheme.TEXT, "penalty": false}
 
 
 ## The shape that comes with a popup kind (colour is never the only carrier): burst, diamond or a triangle with "!".

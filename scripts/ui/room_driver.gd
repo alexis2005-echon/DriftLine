@@ -97,7 +97,7 @@ func _ladder_card(p: Profile) -> Control:
 		badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(badge)
 		var open := Economy.tier_unlocked(p.level, t, Config.tiers)
-		var l := UiWidgets.label("Open" if open else "Lv %d" % Config.tier_unlock_level(t), 22, &"Bold", UiTheme.INK if here else UiTheme.TEXT)
+		var l := UiWidgets.label("Open" if open else "Lv %d" % Config.tier_unlock_level(t), 28, &"Bold", UiTheme.INK if here else UiTheme.TEXT)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 		row.add_child(pc)
@@ -128,7 +128,7 @@ func _kings_card(p: Profile) -> Control:
 		ic.custom_minimum_size = Vector2(0, 96)
 		ic.modulate = UiTheme.GOLD if Quests.clears(p, q.id) > 0 else UiTheme.LOCKED_CAR
 		v.add_child(ic)
-		var l := UiWidgets.label(str(q.tier), 22, &"Muted")
+		var l := UiWidgets.label(str(q.tier), 28, &"Muted")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 		row.add_child(v)

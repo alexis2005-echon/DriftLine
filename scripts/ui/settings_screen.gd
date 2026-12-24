@@ -260,7 +260,7 @@ func _name(parent: Control, text: String, sub: String) -> VBoxContainer:
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 6)
-	for part: Array in [[text, 32, &"Bold"], [sub, 22, &"Muted"]]:
+	for part: Array in [[text, 32, &"Bold"], [sub, 28, &"Muted"]]:
 		if part[0] == "":
 			continue
 		var l := UiWidgets.label(part[0], part[1], part[2])
@@ -355,10 +355,10 @@ func _slider(v: VBoxContainer, text: String, key: String, lo: float, hi: float, 
 	if not ends.is_empty():
 		var row := HBoxContainer.new()
 		v.add_child(row)
-		var left := UiWidgets.label(str(ends[0]), 22, &"Muted")
+		var left := UiWidgets.label(str(ends[0]), 28, &"Muted")
 		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(left)
-		row.add_child(UiWidgets.label(str(ends[1]), 22, &"Muted"))
+		row.add_child(UiWidgets.label(str(ends[1]), 28, &"Muted"))
 	return s
 
 
@@ -393,7 +393,7 @@ func _tile(row: HBoxContainer, caption: String) -> Label:
 	pc.add_child(col)
 	var value := UiWidgets.label("", 48, &"Heading")
 	col.add_child(value)
-	col.add_child(UiWidgets.label(caption, 22, &"Muted"))
+	col.add_child(UiWidgets.label(caption, 28, &"Muted"))
 	return value
 
 

@@ -313,7 +313,7 @@ func _route_row(def: Dictionary, r: Dictionary, idx: int) -> Control:
 	elif mode == "sprint":
 		sub = "Sprint, %.1f km" % km
 		right = "A to B"
-	col.add_child(UiWidgets.label(sub, 22, &"", sub_col))
+	col.add_child(UiWidgets.label(sub, 28, &"", sub_col))
 	var tail := UiWidgets.label(right, 32, &"Bold", main_col)
 	tail.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(tail)

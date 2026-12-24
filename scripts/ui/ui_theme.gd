@@ -103,7 +103,7 @@ const CB_PALETTES := {
 }
 
 # --- type, spacing, shape ------------------------------------------------------------------------------
-const SCALE: Array[int] = [12, 16, 22, 32, 48, 96]   # type scale at 1080 px wide
+const SCALE: Array[int] = [12, 16, 28, 32, 48, 96]   # type scale at 1080 px wide
 const MIN_TEXT := 12
 const HERO_PX := 220                                 # the place readout on the results screen (outside the scale on purpose)
 const GRID := 8

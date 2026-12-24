@@ -273,7 +273,7 @@ static func lock_overlay(card: Control, reason: String) -> Control:
 	tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(tr)
-	var l := label(reason, 22, &"Bold", UiTheme.WARN_TEXT)
+	var l := label(reason, 28, &"Bold", UiTheme.WARN_TEXT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(120, 0)
