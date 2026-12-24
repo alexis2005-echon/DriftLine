@@ -169,7 +169,7 @@ func test_no_hesitation_if_the_lights_came_back_on_behind() -> void:
 	assert_eq(c.speed_mult, 1.0)
 
 
-func _touch(sw: SwipeInput, index: int, at: Vector2, pressed: bool) -> void:
+func _touch(sw: RaceInput, index: int, at: Vector2, pressed: bool) -> void:
 	var ev := InputEventScreenTouch.new()
 	ev.index = index
 	ev.position = at
@@ -177,52 +177,40 @@ func _touch(sw: SwipeInput, index: int, at: Vector2, pressed: bool) -> void:
 	sw._input(ev)
 
 
-func test_a_touch_on_the_button_toggles_lights_without_steering_or_boost() -> void:
-	var sw := SwipeInput.new()
+func test_a_touch_on_the_button_toggles_lights_while_steering() -> void:
+	var sw := RaceInput.new()
 	add_child_autofree(sw)
-	sw.lights_rect = Rect2(880, 1300, 160, 160)
-	_touch(sw, 0, Vector2(960, 1380), true)
-	assert_true(sw.consume_lights())
-	assert_false(sw.touching, "the button does not take the steering finger")
-	assert_false(sw.consume_boost())
-	_touch(sw, 0, Vector2(960, 1380), false)
-	_touch(sw, 0, Vector2(300, 1600), true)   # steering
-	_touch(sw, 1, Vector2(960, 1380), true)   # second finger on the button
+	sw.layout.fit(Vector2(1080, 1920), Vector4.ZERO, Config.feedback.controls, false)
+	var at := sw.layout.lights.get_center()
+	_touch(sw, 0, at, true)
+	assert_false(sw.consume_lights(), "no button, no toggle")
+	_touch(sw, 0, at, false)
+	sw.layout.lights_shown = true
+	_touch(sw, 0, sw.layout.steer.position + Vector2(20, 60), true)
+	_touch(sw, 1, at, true)
 	assert_true(sw.consume_lights())
 	assert_false(sw.consume_boost(), "no boost from the button")
-	assert_true(sw.touching)
-	assert_eq(sw.touch_origin, Vector2(300, 1600))
+	assert_eq(sw.poll(), -1.0, "the car keeps its line")
 	var drag := InputEventScreenDrag.new()
 	drag.index = 1
-	drag.position = Vector2(100, 100)
+	drag.position = sw.layout.steer.end - Vector2(20, 60)
 	sw._input(drag)
-	assert_eq(sw.touch_pos, Vector2(300, 1600), "the button finger never steers")
-	_touch(sw, 1, Vector2(960, 1380), false)
-	assert_true(sw.touching, "lifting it leaves steering alone")
-	_touch(sw, 2, Vector2(500, 900), true)
-	assert_true(sw.consume_boost(), "a second finger elsewhere still boosts")
-	sw.lights_rect = Rect2()
-	_touch(sw, 3, Vector2(960, 1380), true)
-	assert_false(sw.consume_lights(), "no button, no toggle")
+	assert_eq(sw.poll(), -1.0, "the button finger never steers")
 
 
-func test_the_button_shows_only_with_lamps_lit_and_mirrors_for_left_handed() -> void:
+func test_the_button_shows_only_with_lamps_lit_and_mirrors_with_the_controls() -> void:
 	var hud := RaceHud.new()
 	add_child_autofree(hud)
+	await wait_process_frames(2)
+	var l := hud._controls.layout
 	hud.set_headlights(false, true)
-	assert_eq(hud.lights_rect(), Rect2())
+	assert_eq(l.button_at(l.lights.get_center()), ControlLayout.NONE)
 	hud.set_headlights(true, true)
-	await wait_process_frames(3)
-	var view := hud.get_viewport().get_visible_rect().size
-	var right := hud.lights_rect()
-	assert_true(right.has_area())
-	assert_gt(right.get_center().x, view.x * 0.5)
-	assert_gt(right.get_center().y, view.y * 0.5, "bottom half")
-	assert_lte(right.end.y, view.y - SpeedGauge.H, "above the speed gauge")
-	hud.apply_handedness(true)
-	await wait_process_frames(3)
-	assert_lt(hud.lights_rect().get_center().x, view.x * 0.5)
-	hud.apply_handedness(false)
+	assert_eq(l.button_at(l.lights.get_center()), ControlLayout.LIGHTS)
+	assert_lt(l.lights.end.y, l.steer.position.y, "above the arrows")
+	hud.swap_controls(true)
+	assert_gt(l.lights.get_center().x, hud.get_viewport().get_visible_rect().size.x * 0.5)
+	assert_lt(l.lights.end.y, l.steer.position.y)
 
 
 func test_the_tag_and_the_banner_say_it_in_words() -> void:

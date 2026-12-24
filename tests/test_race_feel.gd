@@ -93,12 +93,10 @@ func test_no_wall_kiss_reward_text_exists() -> void:
 
 # --- UI-02 gauge ----------------------------------------------------------------------------------------
 
-func test_boost_arc_only_exists_with_a_turbo() -> void:
-	assert_eq(SpeedGauge.boost_fraction(false, 0.9), 0.0, "no Turbo: nothing to draw")
-	assert_almost_eq(SpeedGauge.boost_fraction(true, 0.5), 0.5, 0.001)
-	assert_eq(SpeedGauge.boost_fraction(true, 4.0), 1.0)
-	assert_almost_eq(SpeedGauge.speed_fraction(100.0, 200.0), 0.5, 0.001)
-	assert_eq(SpeedGauge.speed_fraction(500.0, 200.0), 1.0)
+func test_nitro_ring_only_fills_with_a_turbo() -> void:
+	assert_eq(TouchControls.ring_fraction(false, 0.9), 0.0, "no Turbo: nothing to draw")
+	assert_almost_eq(TouchControls.ring_fraction(true, 0.5), 0.5, 0.001)
+	assert_eq(TouchControls.ring_fraction(true, 4.0), 1.0)
 
 
 func test_gauge_ignores_input() -> void:
@@ -145,7 +143,7 @@ func test_slowed_tag_lasts_0_4_s() -> void:
 	add_child_autofree(hud)
 	await wait_frames(2)
 	hud.tag_slowed()
-	assert_almost_eq(hud._gauge.slowed_left, 0.4, 0.001)
+	assert_almost_eq(hud._slowed_left, 0.4, 0.001)
 
 
 # --- ENV-07 juice ----------------------------------------------------------------------------------------

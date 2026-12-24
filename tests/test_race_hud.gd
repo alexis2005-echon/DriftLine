@@ -1,6 +1,6 @@
 extends GutTest
 ## Race HUD layout: with everything showing, nothing leaves the screen in either layout or aspect ratio, SLOWED and BUMP show
-## once, and the slipstream, SLOWED and BOOST chips do not cover each other or the fixed steering ring.
+## once, and the notes and the speed do not cover each other or a race button.
 
 const Audit := preload("res://tests/test_ui_audit.gd")
 
@@ -29,7 +29,8 @@ func _fill(hud: RaceHud) -> void:
 	hud._set_combo(5)
 	hud.set_pursuit(true)
 	hud.set_headlights(true, true)
-	hud._gauge.set_state(240.0, 250.0, true, 1.0, true)
+	hud._gauge.set_speed(240.0)
+	hud._controls.set_boost(true, 1.0, true, false, false)
 	hud.tag_slowed()
 	hud.set_slipstream(0.8)
 	hud.banner("CHECKPOINT  +0.45 s", 5.0)
@@ -74,36 +75,47 @@ func test_a_wall_hit_shows_slowed_as_the_tag_only() -> void:
 	assert_false(src.contains("hud.popup(\"SLOWED\""), "no SLOWED popup on top of the tag")
 
 
-func _circle_hits(c: Vector2, r: float, box: Rect2) -> bool:
-	return c.distance_to(c.clamp(box.position, box.end)) < r
-
-
-func test_slipstream_slowed_and_boost_cover_neither_each_other_nor_the_ring() -> void:
+func test_notes_and_speed_cover_neither_each_other_nor_a_button() -> void:
 	var bad: Array[String] = []
 	for text_scale: float in [1.0, 1.2]:
 		UiTheme.text_scale = text_scale
 		for ratio: String in Audit.SCREEN_SIZES:
-			for fixed: bool in [false, true]:
+			for swapped: bool in [false, true]:
 				var size: Vector2i = Audit.SCREEN_SIZES[ratio]
 				var hud := await _hud(size, false)
-				var r := SwipeSteer.ring_radius(size.x, float(Config.physics.steering.full_lock), float(Config.feedback.steering_ring.scale))
-				var centre := SwipeSteer.ring_centre(Vector2(size), 0.0, float(Config.feedback.steering_ring.fixed_bottom_px))
-				if fixed:
-					hud.set_steer_control(true, size.y - centre.y + r, r)
+				hud.swap_controls(swapped)
 				_fill(hud)
+				hud.set_process(false)   # the hint needs a car and SLOWED is short: hold them on screen
+				hud._steer_hint.visible = true
 				await wait_frames(3)
-				var at := hud._gauge.global_position
-				var boxes := {"slipstream": hud._slip_chip.get_global_rect(),
-					"SLOWED": Rect2(at + hud._gauge.slowed_rect().position, hud._gauge.slowed_rect().size),
-					"BOOST": Rect2(at + hud._gauge.boost_label_rect().position, hud._gauge.boost_label_rect().size)}
+				var l := hud._controls.layout
+				assert_true(hud._steer_hint.visible and hud._slowed.visible and hud._slip_chip.visible)
+				var boxes := {"hint": hud._steer_hint.get_global_rect(), "slipstream": hud._slip_chip.get_global_rect(), "SLOWED": hud._slowed.get_global_rect(),
+					"speed": hud._gauge.get_global_rect(), "arrows": l.steer, "handbrake": l.handbrake, "nitro": l.nitro, "lights": l.lights}
 				var keys := boxes.keys()
 				for i in keys.size():
 					var a: Rect2 = boxes[keys[i]]
 					if not Rect2(Vector2.ZERO, Vector2(size)).encloses(a):
-						bad.append("%s %s: %s off screen %s" % [ratio, fixed, keys[i], a])
-					if fixed and _circle_hits(centre, r, a):
-						bad.append("%s x%.1f: %s covers the ring %s" % [ratio, text_scale, keys[i], a])
+						bad.append("%s %s: %s off screen %s" % [ratio, swapped, keys[i], a])
 					for j in range(i + 1, keys.size()):
-						if a.intersects(boxes[keys[j]]):
-							bad.append("%s x%.1f fixed=%s: %s covers %s" % [ratio, text_scale, fixed, keys[i], keys[j]])
+						if a.grow(-0.5).intersects(boxes[keys[j]]):
+							bad.append("%s x%.1f swapped=%s: %s %s covers %s %s" % [ratio, text_scale, swapped, keys[i], a, keys[j], boxes[keys[j]]])
 	assert_eq(bad.size(), 0, "\n".join(bad))
+
+
+func test_three_digits_of_speed_fit_between_the_buttons() -> void:
+	for text_scale: float in [0.85, 1.0, 1.2]:
+		UiTheme.text_scale = text_scale
+		var hud := await _hud(Vector2i(1080, 1920), false)
+		var w := hud._gauge.size.x
+		assert_lte(UiTheme.head_font().get_string_size("388", HORIZONTAL_ALIGNMENT_LEFT, -1, SpeedGauge.number_size(w)).x, w)
+
+
+func test_the_hud_and_the_fingers_share_one_layout() -> void:
+	var hud := await _hud(Vector2i(1080, 1920), false)
+	var input := RaceInput.new()
+	add_child_autofree(input)
+	hud.use_input(input)
+	hud.swap_controls(true)
+	assert_same(input.layout, hud._controls.layout)
+	assert_gt(input.layout.steer.get_center().x, 540.0)

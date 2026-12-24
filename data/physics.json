@@ -5,14 +5,6 @@
     "overspeed_decay_mps2": 6.0,
     "g": 9.81
   },
-  "steering": {
-    "dead_zone": 0.04,
-    "full_lock": 0.28,
-    "curve_exp": 1.35,
-    "sensitivity": 1.0,
-    "release_ease_s": 0.12,
-    "keyboard_ramp_per_s": 6.0
-  },
   "drift": {
     "_note": "GDM-05 handbrake drift. Steering alone only grips: turn rate = steer * steer_strength * min(grip_yaw_max, grip_lateral_mps2 * mu / v). The handbrake opens the slip to drift_deg (drift_hold_deg with no arrow held) and the slip turns the car. Turn rates scale with the car's handling and the surface mu; angle, slip_in and slip_out with its drift grip (grip_drift is the reference value, drift_grip_span limits the angle). drift_drag fades out between drift_drag_full_mps and handbrake_min_mps, so a held drift settles at a speed instead of stopping. Enter/exit angles per surface live in surfaces.json.",
     "steer_strength": 0.85,

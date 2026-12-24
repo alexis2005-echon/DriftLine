@@ -116,16 +116,10 @@ func _restore_scroll(y: int) -> void:
 # --- tabs -------------------------------------------------------------------------------------------------
 
 func _tab_driving() -> void:
-	var fixed := str(Prefs.get_s("steer_control")) == "fixed"
 	var card := _card()
-	var v := _block(card)
-	_name(v, "Steering control", "Stays above the speed gauge. Slide it left or right" if fixed else "Appears wherever your thumb lands")
-	_options(v, ["Floating", "Fixed"], 1 if fixed else 0, ["steer_control"],
-		func(i: int) -> void: Prefs.set_s("steer_control", "fixed" if i == 1 else "floating"), 0, ["steer_floating", "steer_fixed"])
-	_slider(_block(card), "Steering speed", "steer_sensitivity", 0.6, 1.6, 0.05, ["Calm", "Quick"], _percent)
-	card = _card()
-	_toggle(card, "Touch guide", "Always shown with the fixed control" if fixed else "Circle and dot where you steer", "touch_guide", fixed)
-	_toggle(card, "Best-lap ghost", "Race a see-through copy of your best lap", "ghost_car")
+	_slider(_block(card), "Steering strength", "steer_strength", 0.5, 1.3, 0.05, ["Calm", "Sharp"], _percent)
+	_toggle(card, "Swap controls", "Arrows on the right, handbrake and nitro on the left", "controls_swapped")
+	_toggle(_card(), "Best-lap ghost", "Race a see-through copy of your best lap", "ghost_car")
 
 
 func _tab_sound() -> void:

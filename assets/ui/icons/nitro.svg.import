@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://box46uuqkwpr8"
-path="res://.godot/imported/steer_floating.svg-bf18fa9170bef5b1feb95af6bf5e9bf6.ctex"
+uid="uid://csxo0vpvvk3gh"
+path="res://.godot/imported/nitro.svg-f142772cf6ee23f65f420c066762de3e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/steer_floating.svg"
-dest_files=["res://.godot/imported/steer_floating.svg-bf18fa9170bef5b1feb95af6bf5e9bf6.ctex"]
+source_file="res://assets/ui/icons/nitro.svg"
+dest_files=["res://.godot/imported/nitro.svg-f142772cf6ee23f65f420c066762de3e.ctex"]
 
 [params]
 

@@ -97,13 +97,3 @@ func test_a_rival_pulls_the_handbrake_only_where_grip_is_not_enough() -> void:
 	assert_between(pulled, 10, 60 * 5)
 	assert_false(ai.handbrake, "let go")
 	track.free()
-
-
-func test_swipe_28_percent_is_full_lock_deadzone_zero_release_eases() -> void:
-	assert_eq(SwipeSteer.steer_from_offset(0.28, 0.04, 0.28, 1.35), 1.0)
-	assert_eq(SwipeSteer.steer_from_offset(-0.40, 0.04, 0.28, 1.35), -1.0)
-	assert_eq(SwipeSteer.steer_from_offset(0.03, 0.04, 0.28, 1.35), 0.0)
-	var s := 1.0
-	for i in 8:   # 0.12 s at 60 Hz = 7.2 ticks
-		s = SwipeSteer.ease_release(s, 1.0, 1.0 / 60.0, 0.12)
-	assert_eq(s, 0.0)

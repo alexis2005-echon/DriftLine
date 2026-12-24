@@ -1,9 +1,9 @@
 class_name RaceHud
 extends CanvasLayer
-## Race HUD (UI-02, UI-03): curved speed gauge (boost arc only with a Turbo), drift score + combo, place and lap chips, timer, popups,
+## Race HUD (UI-02, UI-03): the race buttons and a compact speed number, drift score + combo, place and lap chips, timer, popups,
 ## bust + escape meters in Pursuit, mini-map, pause button, tutorial hints. Built from containers and
-## anchors inside the OS safe area. Nothing interactive in the bottom 35% (that is the swipe zone);
-## only the pause button (top right / top left for left-handed) is a button.
+## anchors inside the OS safe area. The race buttons are pictures (TouchControls) whose fingers RaceInput reads, so no
+## Control in the bottom 35% may take a touch; only the pause button (top right / top left for left-handed) is a Button.
 
 signal pause_pressed
 signal skip_pressed
@@ -12,7 +12,8 @@ const SIGHT_NONE := 0      # GDM-15: what the nearest rival ahead knows about th
 const SIGHT_SEES := 1
 const SIGHT_LOST := 2
 
-var left_handed := false
+var left_handed := false         # pause and map side
+var controls_swapped := false    # race buttons mirrored
 
 var _root: Control
 var _top: HBoxContainer
@@ -28,8 +29,7 @@ var _banner: PanelContainer
 var _banner_icon: TextureRect
 var _banner_text: Label
 var _banner_sub: Label
-var _swipe_hint: Control
-var _swipe_text: Label
+var _steer_hint: Label
 var _hint_left := 8.0
 var _pop_icons: Array[TextureRect] = []
 var _info: Label
@@ -42,15 +42,15 @@ var _hint: Label
 var _skip: Button
 var _big: Label
 var _gauge: SpeedGauge
-var _slip_chip: PanelContainer   # GDM-19, above the gauge (or the fixed steering ring)
+var _notes: VBoxContainer        # between the headlight and nitro buttons: hint, SLOWED, slipstream
+var _slowed: PanelContainer
+var _slowed_left := 0.0
+var _slip_chip: PanelContainer   # GDM-19
 var _slip_bar: ProgressBar
-var _slip_base := 0.0            # px above the screen bottom that clears the gauge
 var _chip_place: Label
 var _chip_lap: Label
 var _chip_time: Label          # ENV-10
-var _lamp: Panel               # GDM-15 headlight button; drawn here, touched through SwipeInput
-var _lamp_icon: TextureRect
-var _lamp_on := true
+var _controls: TouchControls   # GDM-03 race buttons
 var _sight: PanelContainer     # "Sees you" / "Lost you" over the nearest rival ahead
 var _sight_text: Label
 var _sight_state := SIGHT_NONE
@@ -156,15 +156,25 @@ func _ready() -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(spacer)
 
-	# --- bottom: curved speed gauge (display only; the bottom 35% is the swipe zone)
+	# --- bottom: the race buttons, the speed between them and short notes above it (all display only)
+	_controls = TouchControls.new()
+	_root.add_child(_controls)
 	_gauge = SpeedGauge.new()
-	_gauge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(_gauge)
-	_slip_base = 16.0 + inset.w + SpeedGauge.H + 8.0
+	_root.add_child(_gauge)
+	_notes = VBoxContainer.new()
+	_notes.alignment = BoxContainer.ALIGNMENT_END
+	_notes.add_theme_constant_override("separation", 12)
+	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_notes)
+	_hint_left = float(Config.feedback.get("controls", {}).get("hint_s", 8.0))
+	_steer_hint = _label(_notes, 32, HORIZONTAL_ALIGNMENT_CENTER)
+	_steer_hint.text = "Hold an arrow to steer\nHold HANDBRAKE to drift"
+	_make_slowed()
 	_make_slip_chip()
-	_make_headlights(inset)
+	_make_sight()
+	_controls.resized.connect(_place_controls)
 
-	# --- popups (UI-03): fixed pool of labels in the upper half, never in the swipe zone
+	# --- popups (UI-03): fixed pool of labels in the upper half, never over the race buttons
 	_pool.configure(Config.feedback.get("popups", {}))
 	for i in _pool.slots.size():
 		var pl := Label.new()
@@ -228,23 +238,8 @@ func _ready() -> void:
 	_banner_sub = UiWidgets.label("", 32, &"Bold", UiTheme.MUTED)
 	brow.add_child(_banner_sub)
 	_root.add_child(_banner)
-	# "swipe to steer" for the first seconds of a race; display only, it never takes a touch
-	_swipe_hint = HBoxContainer.new()
-	_swipe_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_swipe_hint.offset_bottom = -560
-	_swipe_hint.offset_left = 80
-	_swipe_hint.offset_right = -80
-	_swipe_hint.offset_top = -620
-	_swipe_hint.alignment = BoxContainer.ALIGNMENT_CENTER
-	_swipe_hint.add_theme_constant_override("separation", 40)
-	_swipe_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_swipe_hint.modulate.a = 0.6
-	_swipe_hint.add_child(_outlined(UiWidgets.label("◀", 48, &"Heading")))
-	_swipe_text = UiWidgets.label("swipe to steer", 32, &"Bold")
-	_swipe_hint.add_child(_outlined(_swipe_text))
-	_swipe_hint.add_child(_outlined(UiWidgets.label("▶", 48, &"Heading")))
-	_root.add_child(_swipe_hint)
 	apply_handedness(left_handed)
+	_place_controls()
 	_root.theme = UiTheme.get_theme()
 
 
@@ -379,12 +374,6 @@ func apply_handedness(left: bool) -> void:
 	left_handed = left
 	if _top == null:
 		return
-	var px := float(_lamp.get_meta("px"))
-	var edges: Vector2 = _lamp.get_meta("edges")
-	_lamp.anchor_left = 0.0 if left else 1.0
-	_lamp.anchor_right = _lamp.anchor_left
-	_lamp.offset_left = edges.x if left else -edges.y - px
-	_lamp.offset_right = _lamp.offset_left + px
 	if left:
 		_top.move_child(_right, 0)
 		_top.move_child(_left, _top.get_child_count() - 1)
@@ -397,44 +386,51 @@ func apply_handedness(left: bool) -> void:
 				(ch as Control).size_flags_horizontal = Control.SIZE_SHRINK_END if (c == _right) != left else Control.SIZE_SHRINK_BEGIN
 
 
-## The steer hint: its usual place for the floating control, above the ring for the fixed one. ring_top and ring_r are
-## px above the bottom of the screen and the ring radius (fixed only).
-func set_steer_control(fixed: bool, ring_top: float = 0.0, ring_r: float = 0.0) -> void:
-	_swipe_text.text = "slide to steer" if fixed else "swipe to steer"
-	_swipe_hint.offset_bottom = -(ring_top + 16.0) if fixed else -560.0
-	_swipe_hint.offset_top = _swipe_hint.offset_bottom - 60.0
-	_gauge.tag_beside = ring_r + 16.0 if fixed else 0.0
-	_slip_chip.offset_bottom = -(ring_top + 92.0) if fixed else -_slip_base   # fixed: above the ring and its hint
-	_slip_chip.offset_top = _slip_chip.offset_bottom
+## The buttons and what sits between them, for this screen and the "swap controls" setting.
+func _place_controls() -> void:
+	_controls.fit(controls_swapped)
+	var l := _controls.layout
+	_gauge.position = l.gauge.position
+	_gauge.size = l.gauge.size
+	_notes.position = l.notes.position
+	_notes.size = l.notes.size
 
 
-## GDM-15: the round button above the speed gauge, the tag over a rival and the HIDDEN banner. Display only.
-func _make_headlights(inset: Vector4) -> void:
-	var cfg: Dictionary = Config.feedback.get("headlights", {})
-	var px := float(cfg.get("button_px", 160))
-	var bottom := -(_slip_base + float(cfg.get("gap_px", 28)))
-	_lamp = Panel.new()
-	_lamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lamp.anchor_top = 1.0
-	_lamp.anchor_bottom = 1.0
-	_lamp.offset_bottom = bottom
-	_lamp.offset_top = bottom - px
-	_lamp.set_meta("px", px)
-	_lamp.set_meta("edges", Vector2(20.0 + inset.x, 20.0 + inset.z))
-	_lamp.visible = false
-	_lamp_icon = TextureRect.new()
-	_lamp_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_lamp_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_lamp_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lamp_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "top"]:
-		_lamp_icon.set("offset_" + side, px * 0.2)
-	for side: String in ["right", "bottom"]:
-		_lamp_icon.set("offset_" + side, -px * 0.2)
-	_lamp.add_child(_lamp_icon)
-	_root.add_child(_lamp)
-	_style_lamp()
+## Mirrored race buttons for left-handed players (setting controls_swapped).
+func swap_controls(on: bool) -> void:
+	controls_swapped = on
+	if _controls != null:
+		_place_controls()
 
+
+## The buttons and the fingers share one layout.
+func use_input(input: RaceInput) -> void:
+	_controls.input = input
+	input.layout = _controls.layout
+
+
+## SLOWED: a triangle and the word, so it never relies on colour.
+func _make_slowed() -> void:
+	_slowed = _pill(UiTheme.INK, UiTheme.WARN, UiTheme.RADIUS)
+	_slowed.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 12)
+	_slowed.add_child(row)
+	var tri := TextureRect.new()
+	tri.texture = UiTheme.icon("tri")
+	tri.modulate = UiTheme.penalty_color()
+	tri.custom_minimum_size = Vector2(44, 44)
+	tri.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tri.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tri.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(tri)
+	row.add_child(UiWidgets.label("SLOWED", 48, &"Heading", UiTheme.penalty_color()))
+	_notes.add_child(_slowed)
+
+
+## GDM-15: the tag over a rival and the HIDDEN banner. Display only.
+func _make_sight() -> void:
 	_sight = _pill(UiTheme.GOLD, UiTheme.GOLD, 32)
 	_sight_text = UiWidgets.label("", 32, &"Heading", UiTheme.INK)
 	_sight.add_child(_sight_text)
@@ -466,28 +462,8 @@ func _pill(bg: Color, edge: Color, radius: int) -> PanelContainer:
 	return pc
 
 
-## Gold with a lit lamp icon when on; dark with a cyan edge and a struck-through lamp when off.
-func _style_lamp() -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTheme.GOLD if _lamp_on else UiTheme.MAP_BG
-	sb.border_color = UiTheme.GOLD_LIP if _lamp_on else UiTheme.CYAN_TEXT
-	sb.set_border_width_all(5)
-	sb.set_corner_radius_all(int(float(_lamp.get_meta("px")) * 0.5))
-	_lamp.add_theme_stylebox_override("panel", sb)
-	_lamp_icon.texture = UiTheme.icon("headlight" if _lamp_on else "headlight_off")
-	_lamp_icon.modulate = UiTheme.INK if _lamp_on else UiTheme.CYAN_TEXT
-
-
 func set_headlights(shown: bool, on: bool) -> void:
-	_lamp.visible = shown
-	if on != _lamp_on:
-		_lamp_on = on
-		_style_lamp()
-
-
-## Where the headlight button is on screen; empty while it is hidden.
-func lights_rect() -> Rect2:
-	return _lamp.get_global_rect() if _lamp.is_visible_in_tree() else Rect2()
+	_controls.set_headlights(shown, on)
 
 
 ## state: SIGHT_*. at: the screen point above the rival. Words carry the meaning; the colour only repeats it.
@@ -524,11 +500,7 @@ func _make_slip_chip() -> void:
 	sb.content_margin_top = 8
 	sb.content_margin_bottom = 12
 	_slip_chip.add_theme_stylebox_override("panel", sb)
-	_slip_chip.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_slip_chip.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_slip_chip.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_slip_chip.offset_bottom = -_slip_base
-	_slip_chip.offset_top = -_slip_base
+	_slip_chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_slip_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_slip_chip.visible = false
 	var box := VBoxContainer.new()
@@ -540,7 +512,7 @@ func _make_slip_chip() -> void:
 	_slip_bar = UiWidgets.bar(0.0, UiTheme.CYAN, 14)
 	_slip_bar.custom_minimum_size.x = 260.0
 	box.add_child(_slip_bar)
-	_root.add_child(_slip_chip)
+	_notes.add_child(_slip_chip)
 
 
 func set_slipstream(s: float) -> void:
@@ -567,14 +539,14 @@ func _process(dt: float) -> void:
 			_banner.visible = false
 	if _hint_left > 0.0 and _car != null and not _pursuit:
 		_hint_left -= dt
-		_swipe_hint.visible = _hint_left > 0.0
+		_steer_hint.visible = _hint_left > 0.0 and not _hint_panel.visible   # the tutorial has its own hints
 	elif _car == null:
-		_swipe_hint.visible = false
+		_steer_hint.visible = false
 	_pool.tick(dt)
 	_draw_popups()
-	if _gauge.slowed_left > 0.0:
-		_gauge.slowed_left = maxf(_gauge.slowed_left - dt, 0.0)
-		_gauge.queue_redraw()
+	if _slowed_left > 0.0:
+		_slowed_left = maxf(_slowed_left - dt, 0.0)
+		_slowed.visible = _slowed_left > 0.0
 	if _car == null:
 		return
 	var sim := _car.sim
@@ -582,9 +554,9 @@ func _process(dt: float) -> void:
 	if _acc < 0.05:
 		return
 	_acc = 0.0
-	var top_kmh := maxf(sim.model.top_speed * 3.6, 1.0)
-	# no Turbo part = no boost arc at all (the gauge draws nothing for it)
-	_gauge.set_state(sim.model.speed() * 3.6, top_kmh, sim.boost.equipped(), sim.boost.meter, sim.boost.is_active())
+	_gauge.set_speed(sim.model.speed() * 3.6)
+	var b := sim.boost   # no Turbo part = no nitro button at all
+	_controls.set_boost(b.equipped(), b.meter, b.can_fire(), b.is_active(), b.flash_left > 0.0)
 	var sc := sim.scorer
 	_score.text = "%d" % int(sc.pending + sc.banked)
 	_set_combo(sc.combo)
@@ -611,10 +583,10 @@ func popup(kind: String, text: String) -> void:
 	ic.visible = true
 
 
-## The red SLOWED tag next to the speed readout (wall contact, 0.4 s).
+## The red SLOWED tag above the speed readout (wall contact, 0.4 s).
 func tag_slowed() -> void:
-	_gauge.slowed_left = float(Config.feedback.get("popups", {}).get("slowed_tag_s", 0.4))
-	_gauge.queue_redraw()
+	_slowed_left = float(Config.feedback.get("popups", {}).get("slowed_tag_s", 0.4))
+	_slowed.visible = true
 
 
 func _draw_popups() -> void:

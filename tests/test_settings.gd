@@ -24,12 +24,12 @@ func test_defaults_are_complete_valid_and_missing_keys_fall_back() -> void:
 	assert_eq(d.telemetry_consent, false, "telemetry consent is off until the player agrees")
 	assert_eq(d.text_size, 1)
 	assert_eq(Settings.sanitize(d, cfg), d, "defaults are already valid")
-	var old := Settings.sanitize({"steer_sensitivity": 1.3}, cfg)   # an old save with one key
-	assert_eq(old.steer_sensitivity, 1.3)
+	var old := Settings.sanitize({"steer_strength": 1.3}, cfg)   # an old save with one key
+	assert_eq(old.steer_strength, 1.3)
 	assert_eq(old.music_vol, d.music_vol, "missing settings use their default")
-	var bad := Settings.sanitize({"music_vol": 7.0, "steer_sensitivity": 0.0, "quality": "ultra", "fps_cap": 144, "text_size": 9, "haptics_on": "yes", "junk": 1}, cfg)
+	var bad := Settings.sanitize({"music_vol": 7.0, "steer_strength": 0.0, "quality": "ultra", "fps_cap": 144, "text_size": 9, "haptics_on": "yes", "junk": 1}, cfg)
 	assert_eq(bad.music_vol, 1.0, "clamped")
-	assert_eq(bad.steer_sensitivity, 0.6)
+	assert_eq(bad.steer_strength, 0.5)
 	assert_eq(bad.quality, "medium", "unknown choice -> default")
 	assert_eq(bad.fps_cap, 60)
 	assert_eq(bad.text_size, 2)

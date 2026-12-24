@@ -12,7 +12,6 @@ const ROWS := [
 	{"label": "Drift turn rate", "file": "physics", "path": ["drift", "drift_turn_rate"], "min": 0.8, "max": 2.5, "step": 0.05},
 	{"label": "Drift drag", "file": "physics", "path": ["drift", "drift_drag"], "min": 2.0, "max": 20.0, "step": 0.5},
 	{"label": "Grip in corners (m/s2)", "file": "physics", "path": ["drift", "grip_lateral_mps2"], "min": 8.0, "max": 20.0, "step": 0.5},
-	{"label": "Steer sensitivity", "file": "physics", "path": ["steering", "sensitivity"], "min": 0.6, "max": 1.6, "step": 0.05},
 	{"label": "Boost fill cost (drift points for a full bar)", "file": "physics", "path": ["boost", "points_for_full"], "min": 1000.0, "max": 8000.0, "step": 100.0},
 ]
 

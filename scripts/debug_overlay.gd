@@ -1,14 +1,14 @@
 class_name DebugOverlay
 extends CanvasLayer
 ## Debug HUD: FPS / draw calls, speed, slip angle, drift score, boost + MENU / TUNE / RESET buttons,
-## the tuning panel and a boost bar (bottom, no buttons in the swipe zone).
+## the tuning panel and a boost bar.
 
 signal reset_pressed
 signal menu_pressed
 signal tuning_changed
 
 var car: CarController
-var swipe: SwipeInput
+var controls: RaceInput
 
 var _label: Label
 var _bar: ProgressBar
@@ -82,12 +82,12 @@ func _style(l: Label, size: int) -> void:
 func _process(dt: float) -> void:
 	if car == null:
 		return
-	if swipe:
+	if controls:
 		_rects[0] = _reset.get_global_rect()
 		_rects[1] = _tune.get_global_rect()
 		_rects[2] = _menu.get_global_rect()
 		_rects[3] = _panel.get_global_rect() if _panel.visible else Rect2()
-		swipe.blocked_rects = _rects
+		controls.blocked_rects = _rects
 	var sim := car.sim
 	_bar.visible = sim.boost.equipped()
 	_bar.value = sim.boost.meter

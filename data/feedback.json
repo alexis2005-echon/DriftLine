@@ -128,10 +128,23 @@
     "levelup_flash_s": 0.5,
     "speed_lines": 14
   },
-  "steering_ring": {
-    "scale": 0.4,
-    "fixed_bottom_px": 460,
-    "grab_scale": 1.75
+  "controls": {
+    "_note": "GDM-03 race buttons. Sizes are fractions of the safe area's width, steer_height of its height; *_icon is a share of the button; *_px are 1080-wide pixels. touch_slop is the extra room around a button that still counts.",
+    "margin": 0.03,
+    "gap": 0.02,
+    "touch_slop": 0.015,
+    "steer_width": 0.47,
+    "steer_height": 0.135,
+    "handbrake": 0.27,
+    "nitro": 0.195,
+    "lights": 0.148,
+    "arrow_icon": 0.55,
+    "handbrake_icon": 0.42,
+    "nitro_icon": 0.5,
+    "lights_icon": 0.6,
+    "ring_px": 16,
+    "edge_px": 5,
+    "hint_s": 8.0
   },
   "body_motion": {
     "_note": "ENV-12, visual only. Roll leans out of the turn (full at lat_ref), pitch follows speed change (full at long_ref, boost_lift adds), a hit wobbles the body (full at kick_ref m/s lost). spin_max_rad is the most a wheel turns per physics tick.",
@@ -191,7 +204,7 @@
     "dark_ring_radius_m": 2.5,
     "dark_ring_width_m": 0.22
   },
-  "headlights": { "button_px": 160, "gap_px": 28, "tag_height_m": 2.8, "banner_s": 1.5 },
+  "headlights": { "tag_height_m": 2.8, "banner_s": 1.5 },
   "results": {
     "count_up_s": 1.5,
     "star_pop_s": 0.18,

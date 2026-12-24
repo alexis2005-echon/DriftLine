@@ -78,6 +78,8 @@ func setup(track: Track, p_car_id: int, p_is_player: bool) -> void:
 func apply_config() -> void:
 	_stats = stats_override if stats_override != null else Config.car(car_id)
 	sim.configure(_stats, Config.physics, Config.surfaces)
+	if is_player:
+		model.steer_strength = float(Prefs.get_s("steer_strength"))   # rivals keep the value of physics.json
 	smoke_max = int(Config.physics.get("perf", {}).get("smoke_max", 40))
 	if _blob:
 		_apply_blob()

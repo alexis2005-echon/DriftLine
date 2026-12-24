@@ -47,18 +47,13 @@ const NOTE := Color("#FFD966")
 const ROUTE_LINE := Color("#FF7A1A")
 const ROUTE_START := Color("#6FD69A")
 const ROUTE_END := Color("#55C8F0")
-const GUIDE_RING := Color(1.0, 1.0, 1.0, 0.22)
-const GUIDE_DOT := Color(1.0, 1.0, 1.0, 0.25)
-const GUIDE_HOT := Color(1.0, 0.4, 0.75, 0.75)
-const GUIDE_COOL := Color(0.35, 0.95, 1.0, 0.7)
 const BAR_BUST := Color("#FF4033")
 const BAR_ESCAPE := Color("#4D99FF")
 const SUSPECT := Color("#FF8A7E")
 const PURSUER := Color("#FFD23F")
 const SWATCH_NONE := Color(0.3, 0.32, 0.38)
 const SWATCH_EDGE := Color(0.0, 0.0, 0.0, 0.5)
-const HUD_TRACK := Color(0.078, 0.125, 0.18, 0.8)   # dark back arc of the speed gauge
-const BOOST_TRACK := Color(0.12, 0.655, 0.84, 0.25)
+const BOOST_TRACK := Color(0.12, 0.655, 0.84, 0.25)   # the empty part of the nitro ring
 
 # Hub (UI-13): room backgrounds (top, bottom), card fills and the Race room stage
 const ROOM_GARAGE: Array[Color] = [Color("#127079"), Color("#0A3340")]
@@ -127,7 +122,8 @@ const FONT_BODY := "res://assets/fonts/Rubik-Variable.ttf"
 const WGHT := 2003265652                              # OpenType 'wght' axis tag
 const ICON_NAMES: Array[String] = ["gear", "car", "cart", "flag", "star", "lock", "pause", "bolt", "back", "check", "diamond", "tri", "burst",
 	"shop_tab", "garage_tab", "race_tab", "events_tab", "driver_tab", "engine", "drivetrain", "suspension", "tire", "package", "road", "muscle", "crown",
-	"driving_tab", "sound_tab", "display_tab", "access_tab", "more_tab", "steer_floating", "steer_fixed", "side_left", "side_right"]
+	"driving_tab", "sound_tab", "display_tab", "access_tab", "more_tab", "side_left", "side_right",
+	"arrow_left", "arrow_right", "handbrake", "nitro"]
 
 static var colorblind := false
 static var colorblind_type := "deuteranopia"   # deuteranopia | protanopia | tritanopia (UI-08)

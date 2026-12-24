@@ -28,7 +28,7 @@ func _sample() -> Profile:
 	p.first_wins["circuit_loop"] = true
 	p.login_streak = 3
 	p.last_login_day = 20000
-	p.settings["steer_sensitivity"] = 1.3
+	p.settings["steer_strength"] = 1.3
 	return p
 
 

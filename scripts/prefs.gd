@@ -62,11 +62,10 @@ func apply_all() -> void:
 	apply_config()
 
 
-## Settings that live in Config.physics (steering, quality caps, camera).
+## Settings that live in Config.physics (quality caps, camera).
 func apply_config() -> void:
 	var s := GameState.profile.settings
 	var p: Dictionary = Config.physics
-	p.get_or_add("steering", {})["sensitivity"] = float(s.steer_sensitivity)
 	var q := Settings.quality(str(s.quality), cfg())
 	var perf: Dictionary = p.get_or_add("perf", {})
 	for k in ["smoke_max", "skid_max", "flame_max", "spark_max", "dust_max", "gravel_max", "terrain_step", "tree_density"]:

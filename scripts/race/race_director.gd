@@ -12,8 +12,7 @@ enum State { COUNTDOWN, RACING, FINISHED }
 var mode_id := "circuit"
 var cfg: Dictionary = {}
 var track: Track
-var swipe: SwipeInput
-var _guide: TouchGuide
+var controls: RaceInput
 var cam: CameraRig
 var player: CarController
 var rivals: Array[CarController] = []
@@ -144,10 +143,8 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		var tv: Dictionary = Config.modes.get("tier_variants", {})
 		_laps = EventVariants.laps(_laps, _tier, tv)
 
-	swipe = SwipeInput.new()
-	add_child(swipe)
-	swipe.cfg = Config.physics.get("steering", {})
-	swipe.ring = Config.feedback.get("steering_ring", {})
+	controls = RaceInput.new()
+	add_child(controls)
 
 	player = CarController.new()
 	player.police = _pursuit
@@ -224,21 +221,16 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	add_child(hud)
 	hud.set_pursuit(_pursuit)
 	hud.bind(player, track, rivals, _pursuit)
-	var guide_layer := CanvasLayer.new()
-	guide_layer.layer = 5
-	add_child(guide_layer)
-	_guide = TouchGuide.new()
-	_guide.swipe = swipe
-	guide_layer.add_child(_guide)
-	_apply_steer_control()
+	hud.use_input(controls)
 	hud.pause_pressed.connect(toggle_pause)
 	hud.apply_handedness(bool(Prefs.get_s("left_handed")))
+	hud.swap_controls(bool(Prefs.get_s("controls_swapped")))
 	Prefs.changed.connect(_on_pref_changed)
 
 	overlay = DebugOverlay.new()
 	add_child(overlay)
 	overlay.car = player
-	overlay.swipe = swipe
+	overlay.controls = controls
 	overlay.visible = OS.get_cmdline_user_args().has("dev=1") or bool(Prefs.get_s("dev_overlay"))   # developer overlay is off by default
 	overlay.reset_pressed.connect(func() -> void: request_retry.emit())
 	overlay.menu_pressed.connect(func() -> void: request_menu.emit())
@@ -409,7 +401,6 @@ func _begin_countdown() -> void:
 
 
 func apply_config() -> void:
-	swipe.cfg = Config.physics.get("steering", {})
 	player.apply_config()
 	for c in rivals:
 		c.apply_config()
@@ -432,8 +423,8 @@ func _physics_process(dt: float) -> void:
 	_tick_car_view()
 	match state:
 		State.COUNTDOWN:
-			swipe.consume_boost()
-			swipe.consume_lights()
+			controls.consume_boost()
+			controls.consume_lights()
 			countdown -= dt
 			var n := ceili(countdown)
 			if n != _last_count and n > 0:
@@ -487,7 +478,7 @@ func _tick_racing(dt: float) -> void:
 	if bot_enabled:
 		player.tick_ai(0.0, dt)
 	else:
-		player.tick_player(swipe.poll(dt), swipe.handbrake, swipe.consume_boost(), dt)
+		player.tick_player(controls.poll(), controls.handbrake, controls.consume_boost(), dt)
 	_feedback(dt)
 	if _free:
 		return
@@ -516,7 +507,7 @@ func _tick_racing(dt: float) -> void:
 ## GDM-15: the headlight button (touch or L), only while the lamps are lit. Lights are on at the start and again after
 ## every day.
 func _tick_headlights() -> void:
-	var pressed := swipe.consume_lights()
+	var pressed := controls.consume_lights()
 	var usable := _can_blind and lamps_lit
 	if not usable:
 		lights_on = true
@@ -525,7 +516,6 @@ func _tick_headlights() -> void:
 	if player.is_dark() == lights_on:
 		player.set_dark(not lights_on)
 	hud.set_headlights(usable, lights_on)
-	swipe.lights_rect = hud.lights_rect()
 
 
 ## GDM-15: "Sees you" / "Lost you" over the nearest rival ahead.
@@ -796,7 +786,7 @@ func _update_hud() -> void:
 
 
 func _show_results(title: String, lines: Array[String], data: Dictionary = {}) -> void:
-	swipe.enabled = false
+	controls.enabled = false
 	lights_on = true
 	player.set_dark(false)
 	hud.set_headlights(false, true)
@@ -846,13 +836,12 @@ func _record(force: bool = false) -> void:
 		_rec.set_car(i, c.model.pos, c.model.heading, c.sim.steer, flags)
 
 
-## Hides Results, the HUD and the steering ring and plays the recording on the loaded track with the same cars.
+## Hides Results and the HUD and plays the recording on the loaded track with the same cars.
 func open_replay() -> void:
 	if _replay != null or _rec == null or _rec.count < 2:
 		return
 	_results.visible = false
 	hud.visible = false
-	_guide.visible = false
 	overlay.visible = false
 	if _ghost_mesh:
 		_ghost_mesh.visible = false
@@ -878,7 +867,6 @@ func close_replay() -> void:
 	_replay = null
 	_results.visible = true
 	hud.visible = true
-	_apply_steer_control()
 
 
 # --- GDM-10 side quests ---------------------------------------------------------------
@@ -1046,24 +1034,7 @@ func _ask_skip() -> void:
 		func(_accepted: bool) -> void: AudioManager.set_race_paused(was))
 
 
-## Floating or fixed steering (GDM-03). A change drops any held finger. The fixed ring shows even with the guide off.
-func _apply_steer_control() -> void:
-	var fixed := str(Prefs.get_s("steer_control")) == "fixed"
-	if swipe.fixed != fixed:
-		swipe.reset()
-		swipe.fixed = fixed
-	_guide.visible = fixed or bool(Prefs.get_s("touch_guide"))
-	_guide.queue_redraw()
-	if fixed:
-		var view := swipe.get_viewport().get_visible_rect().size
-		var r := swipe.ring_radius()
-		hud.set_steer_control(true, view.y - swipe.ring_centre().y + r, r)
-	else:
-		hud.set_steer_control(false)
-
-
 func _resume() -> void:
-	_apply_steer_control()   # a mode changed in the pause menu applies now
 	AudioManager.set_race_paused(false)
 	get_tree().paused = false
 	if _pause_menu:
@@ -1078,9 +1049,8 @@ func _on_pref_changed(key: String) -> void:
 			hud.apply_handedness(bool(Prefs.get_s("left_handed")))
 		"dev_overlay":
 			overlay.visible = bool(Prefs.get_s("dev_overlay"))
-		"steer_control", "touch_guide":
-			if not get_tree().paused:
-				_apply_steer_control()
+		"controls_swapped":
+			hud.swap_controls(bool(Prefs.get_s("controls_swapped")))
 		_:
 			apply_config()
 			_apply_world()
