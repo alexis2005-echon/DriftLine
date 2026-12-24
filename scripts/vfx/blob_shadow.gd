@@ -34,5 +34,5 @@ func setup(car_length: float) -> void:
 	mesh = q
 	material_override = _material()
 	rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	position = Vector3(0.0, 0.24, 0.0)
+	position = Vector3(0.0, 0.05, 0.0)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

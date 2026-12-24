@@ -31,6 +31,8 @@ var _tag: Label3D                # rival name tag (flashes on contact)
 var _tag_left := 0.0
 var _tag_alpha := 1.0
 var _lamps_seen := true          # false while the camera is behind: the body hides the front headlamps
+const MAX_PITCH := 0.44          # rad (25 degrees) and 15: a bank or step beside the road does not tip the car over
+const MAX_ROLL := 0.26
 const TAG_MAX_M := 60.0          # name tags: hidden farther ahead than this and for cars behind the player
 const TAG_EDGE := 0.15           # fade over this share of the screen width at the edges
 const TAG_PIXEL := 0.0006        # Label3D pixel size at a 62 degree vertical field of view: about 38 px text on 1920
@@ -154,10 +156,25 @@ func _process(dt: float) -> void:
 		_bar_b.emission_energy_multiplier = 0.2 if a else 5.0
 
 
+## (height, pitch, roll) of a car standing on the ground. ground(p: Vector2) -> height; half_len and half_w reach to its
+## wheels. +pitch lifts the nose, +roll lifts the right side.
+static func ground_pose(ground: Callable, pos: Vector2, heading: float, half_len: float, half_w: float) -> Vector3:
+	var fwd := Vector2(sin(heading), -cos(heading)) * half_len
+	var right := Vector2(cos(heading), sin(heading)) * half_w
+	var front := float(ground.call(pos + fwd))
+	var rear := float(ground.call(pos - fwd))
+	return Vector3((front + rear) * 0.5,
+		clampf(atan2(front - rear, half_len * 2.0), -MAX_PITCH, MAX_PITCH),
+		clampf(atan2(float(ground.call(pos + right)) - float(ground.call(pos - right)), half_w * 2.0), -MAX_ROLL, MAX_ROLL))
+
+
 ## `dt` > 0 also moves the body and wheels on.
 func _apply_transform(dt: float = 0.0) -> void:
-	position = Vector3(model.pos.x, sim.track.height_at(model.pos), model.pos.y)
-	rotation.y = -model.heading
+	var stand := ground_pose(sim.track.height_at, model.pos, model.heading, _length * 0.31, _length * 0.17)
+	# the road is drawn a little above the ground it follows
+	var on_road := clampf(sim.track.road_width * 0.5 + 1.0 - sim.road_lat, 0.0, 1.0)
+	position = Vector3(model.pos.x, stand.x + (Track.ROAD_Y + Track.ROAD_LIFT) * on_road, model.pos.y)
+	rotation = Vector3(stand.y, -model.heading, stand.z)
 	_move_body(dt)
 	_apply_tail()
 	var fx := DriftScorer.fx_strength(model.slip_deg(), model.drifting, Config.feedback.get("vfx", {}).get("drift_fx", {}))

@@ -156,27 +156,27 @@ func flatten_under(paths: Array, road_width: float, fade_m: float = 12.0, bridge
 			for o in range(-reach_i, reach_i + 1):
 				s += prof[posmod(i + o, n)]
 			smooth[i] = s / (reach_i * 2 + 1)
+		# Each cell takes the height of the closest point ON the road, between the samples too: taking the closest
+		# sample's height would cut a slope into steps.
 		var stride := maxi(1, int(cell_m * 2.5 / path.ds))
-		var rc := int(ceil(reach / cell_m))
 		for i in range(0, n, stride):
-			var p := path.points[i]
-			var cc := int(p.x / cell_m)
-			var cr := int(p.y / cell_m)
-			for r in range(cr - rc, cr + rc + 1):
-				if r < 0 or r >= rows:
-					continue
-				for c in range(cc - rc, cc + rc + 1):
-					if c < 0 or c >= cols:
-						continue
-					var d := Vector2((c + 0.5) * cell_m, (r + 0.5) * cell_m).distance_to(p)
-					if d > reach:
-						continue
-					var w := 1.0 if d <= hw else smoothstep(1.0, 0.0, (d - hw) / fade_m)
+			var j := i + stride
+			if j >= n:
+				j = 0 if path.closed else n - 1
+			var from := path.points[i]
+			var along := path.points[j] - from
+			var len2 := along.length_squared()
+			for r in range(maxi(int((minf(from.y, from.y + along.y) - reach) / cell_m), 0), mini(int((maxf(from.y, from.y + along.y) + reach) / cell_m) + 1, rows)):
+				for c in range(maxi(int((minf(from.x, from.x + along.x) - reach) / cell_m), 0), mini(int((maxf(from.x, from.x + along.x) + reach) / cell_m) + 1, cols)):
+					var q := Vector2((c + 0.5) * cell_m, (r + 0.5) * cell_m)
+					var t := clampf((q - from).dot(along) / len2, 0.0, 1.0) if len2 > 0.0 else 0.0
+					var d := q.distance_to(from + along * t)
 					var k2 := r * cols + c
-					if d < best_d[k2]:
-						best_d[k2] = d
-						best_w[k2] = w
-						best_h[k2] = smooth[i]
+					if d > reach or d >= best_d[k2]:
+						continue
+					best_d[k2] = d
+					best_w[k2] = 1.0 if d <= hw else smoothstep(1.0, 0.0, (d - hw) / fade_m)
+					best_h[k2] = lerpf(smooth[i], smooth[j], t)
 	for k in heights.size():
 		if k % 4096 == 0 and LoadPacer.due():
 			await LoadPacer.frame()

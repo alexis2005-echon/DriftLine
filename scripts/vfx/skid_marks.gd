@@ -76,7 +76,7 @@ func scrape(pos: Vector2, y: float, dir: Vector2) -> void:
 	if _cap == 0 or _mm == null:
 		return
 	var d := dir.normalized() if dir.length() > 0.01 else Vector2.UP
-	_mm.set_instance_transform(_next, Transform3D(Basis(Vector3.UP, atan2(d.x, d.y)) * Basis.from_scale(Vector3(0.45, 1.0, 2.6)), Vector3(pos.x, y + 0.22, pos.y)))
+	_mm.set_instance_transform(_next, Transform3D(Basis(Vector3.UP, atan2(d.x, d.y)) * Basis.from_scale(Vector3(0.45, 1.0, 2.6)), Vector3(pos.x, y + 0.03, pos.y)))
 	_next = (_next + 1) % _cap
 	_filled = mini(_filled + 1, _cap)
 	_mm.visible_instance_count = _filled
@@ -101,7 +101,10 @@ func update(car: CarController, dt: float) -> void:
 	var side := 0.9
 	for i in 2:
 		var c: Vector2 = rear + right * side * (-1.0 + 2.0 * i)
-		_mm.set_instance_transform(_next, Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)) * Basis.from_scale(Vector3(float(v.width_m) * fx, 1.0, length)), Vector3(c.x, car.position.y + 0.22, c.y)))
+		# lying on the slope, a little above the road under the rear wheels
+		var tilt := car.rotation.x
+		var y := car.position.y - tan(tilt) * float(v.rear_offset_m) + 0.03
+		_mm.set_instance_transform(_next, Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)) * Basis(Vector3.RIGHT, -tilt) * Basis.from_scale(Vector3(float(v.width_m) * fx, 1.0, length)), Vector3(c.x, y, c.y)))
 		_next = (_next + 1) % _cap
 		_filled = mini(_filled + 1, _cap)
 	_mm.visible_instance_count = _filled
