@@ -166,7 +166,7 @@ func _zero_to_100(c: CarStats, physics: Dictionary) -> float:
 	var asphalt := {"mu": 1.0, "drift_enter_deg": 5.5, "drift_exit_deg": 3.5}
 	var t := 0.0
 	while m.speed() < 27.78 and t < 60.0:
-		m.step(0.0, 1.0, 0.0, false, asphalt, 1.0 / 60.0)
+		m.step(0.0, false, 1.0, 0.0, false, asphalt, 1.0 / 60.0)
 		t += 1.0 / 60.0
 	return t if m.speed() >= 27.78 else INF
 

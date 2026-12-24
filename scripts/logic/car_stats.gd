@@ -65,8 +65,7 @@ func physics_values(physics: Dictionary) -> Dictionary:
 			float(ac.get("min_mps2", 5.0)), float(ac.get("max_mps2", 24.0))),
 		"accel_power": float(cat.get("accel_curve_power", 1.0)),
 		"handling": (1.0 + float(hd.get("per_point", 0.008)) * (handling - float(hd.get("ref", 36.0)))) * float(cat.get("yaw_rate_mult", 1.0)),
-		"grip_high": float(d.get("grip_high", 8.0)) * grip_f * float(cat.get("grip_high_mult", 1.0)),
-		"grip_drift": float(d.get("grip_drift", 3.0)) * grip_f * float(cat.get("grip_drift_mult", 1.0)),
+		"grip_drift": float(d.get("grip_drift", 4.5)) * grip_f * float(cat.get("grip_drift_mult", 1.0)),
 		"boost_fill": 1.0 + float(bo.get("fill_per_point", 0.01)) * (boost - float(bo.get("ref", 31.0))),
 		"boost_thrust": 1.0 + float(bo.get("thrust_per_point", 0.008)) * (boost - float(bo.get("ref", 31.0))),
 	}

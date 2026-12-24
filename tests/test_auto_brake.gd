@@ -50,7 +50,7 @@ func test_hairpin_at_top_speed_apex_within_5_percent_of_v_safe() -> void:
 	var apex_speed := 0.0
 	for i in 60 * 40:
 		ai.drive(sim.model, 1.0, 9.81, 0.0, 1.0 / 60.0)   # steering only; the player auto-brake does the braking
-		sim.drive_player(ai.steer, false, 1.0 / 60.0)
+		sim.drive_player(ai.steer, false, false, 1.0 / 60.0)
 		if sim.main_idx >= apex_idx:
 			apex_speed = sim.model.speed()
 			break

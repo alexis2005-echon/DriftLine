@@ -78,7 +78,7 @@ func _run(id: String, physics: Dictionary, surfaces: Dictionary, ai_cfg: Diction
 		while t < 260.0 * (laps + 1):
 			if player_brain:
 				ai.drive(sim.model, float(sim.surface.get("mu", 1.0)), 9.81, 0.0, DT)   # the steering line only
-				sim.drive_player(ai.steer, false, DT)           # speed comes from the auto-brake and drift_allowance
+				sim.drive_player(ai.steer, false, false, DT)           # speed comes from the auto-brake and drift_allowance
 			else:
 				sim.drive_ai(ai, 0.0, DT)
 			t += DT

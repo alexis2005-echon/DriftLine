@@ -63,7 +63,7 @@ func _model() -> CarModel:
 func _drive(m: CarModel, strength: float, throttle: float, brake: float, boosting: bool, seconds: float) -> CarModel:
 	for i in roundi(seconds / DT):
 		m.slip_strength = strength
-		m.step(0.0, throttle, brake, boosting, {}, DT)
+		m.step(0.0, false, throttle, brake, boosting, {}, DT)
 	return m
 
 
@@ -83,9 +83,9 @@ func test_zero_strength_is_the_old_car() -> void:
 	var a := _model()
 	var b := _model()
 	for i in 300:
-		a.step(0.4, 1.0, 0.0, i > 200, {}, DT)
+		a.step(0.4, false, 1.0, 0.0, i > 200, {}, DT)
 		b.slip_strength = 0.0
-		b.step(0.4, 1.0, 0.0, i > 200, {}, DT)
+		b.step(0.4, false, 1.0, 0.0, i > 200, {}, DT)
 	assert_eq(b.pos, a.pos)
 	assert_eq(b.vel, a.vel)
 

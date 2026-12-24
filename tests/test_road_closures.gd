@@ -136,7 +136,7 @@ func test_a_barrier_is_a_wall_and_the_road_up_to_it_is_road() -> void:
 		sim.model.vel = d * 15.0
 		var furthest := 0.0
 		for i in 40:
-			sim.drive_player(0.0, false, 1.0 / 60.0)
+			sim.drive_player(0.0, false, false, 1.0 / 60.0)
 			furthest = maxf(furthest, (sim.model.pos - c.faces[b]).dot(d))
 		assert_gt(sim.wall_hits, hits, "contact counts as a wall hit")
 		assert_lt(furthest, 0.6, "the car does not pass block %d" % b)

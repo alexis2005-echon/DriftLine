@@ -18,7 +18,8 @@ var surface: Dictionary = {}
 var steer := 0.0
 var v_safe := INF
 var brake_decel := 0.0
-var braking := false
+var braking := false       # brake lights: the handbrake, or a rival on the brakes
+var handbrake := false
 var last_points := 0.0
 
 var wall_graze := false       # the last "hit" was a graze (slide along the wall): smaller shake
@@ -82,6 +83,7 @@ func place(pos: Vector2, heading: float) -> void:
 	steer = 0.0
 	brake_decel = 0.0
 	braking = false
+	handbrake = false
 	v_safe = INF
 	wall_event = ""
 	respawn_reason = ""
@@ -134,10 +136,10 @@ func compute_auto_brake() -> void:
 	braking = brake_decel > 0.0
 
 
-func drive_player(p_steer: float, fire_boost: bool, dt: float) -> void:
+func drive_player(p_steer: float, p_handbrake: bool, fire_boost: bool, dt: float) -> void:
 	update_roads()
 	compute_auto_brake()
-	_step(p_steer, 0.0 if braking else 1.0, brake_decel, fire_boost, dt)
+	_step(p_steer, p_handbrake, 0.0 if braking else 1.0, brake_decel, fire_boost, dt)
 
 
 ## AI brain: target speed from the AI driver; same brake law and same CarModel as the player.
@@ -156,7 +158,7 @@ func drive_ai(ai: AIDriver, other_gap_m: float, dt: float) -> void:
 			boost.turbo_tier = maxi(boost.turbo_tier, 1)
 			boost.meter = 1.0
 		fire = true
-	_step(ai.steer, 0.0 if braking or ai.coast else 1.0, brake_decel, fire, dt)
+	_step(ai.steer, false, 0.0 if braking or ai.coast else 1.0, brake_decel, fire, dt)
 
 
 ## True when the car, going straight on for ai_lookahead.seconds, would end up inside a wall.
@@ -170,8 +172,9 @@ func _wall_ahead(spd: float) -> bool:
 	return track.wall_at(p, path.lateral_distance(p, idx), edge_ok)
 
 
-func _step(p_steer: float, throttle: float, brake: float, fire_boost: bool, dt: float) -> void:
-	steer = p_steer
+func _step(p_steer: float, p_handbrake: bool, throttle: float, brake: float, fire_boost: bool, dt: float) -> void:
+	handbrake = p_handbrake
+	braking = p_handbrake or brake > 0.0
 	_since_hit += dt
 	_graze_cd -= dt
 	_bump_cd -= dt
@@ -179,7 +182,8 @@ func _step(p_steer: float, throttle: float, brake: float, fire_boost: bool, dt: 
 		throttle *= Walls.throttle_ramp(_since_hit, _walls)   # GDM-02: 0 -> 100% over 0.4 s after a wall hit
 	if fire_boost:
 		boost.try_fire()
-	model.step(steer, throttle, brake, boost.is_active(), surface, dt)
+	model.step(p_steer, p_handbrake, throttle, brake, boost.is_active(), surface, dt)
+	steer = model.steer
 	_wall_pass()
 	_respawn_check(dt)
 	last_points = scorer.tick(rad_to_deg(absf(model.beta)), model.speed(), model.drifting, dt)

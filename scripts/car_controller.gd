@@ -93,10 +93,10 @@ func place(pose: Dictionary) -> void:
 	reset_physics_interpolation()
 
 
-func tick_player(steer: float, fire_boost: bool, dt: float) -> void:
+func tick_player(steer: float, handbrake: bool, fire_boost: bool, dt: float) -> void:
 	if frozen:
 		return
-	sim.drive_player(steer, fire_boost, dt)
+	sim.drive_player(steer, handbrake, fire_boost, dt)
 	_apply_transform(dt)
 
 
@@ -199,7 +199,7 @@ func _apply_tail() -> void:
 	_tail_mat.emission_energy_multiplier = tail_energy()
 
 
-## Brake lights stay bright (and pass the glow threshold) while the auto-brake is on, lights on or off.
+## Brake lights stay bright (and pass the glow threshold) while the handbrake is held, lights on or off.
 func tail_energy() -> float:
 	if not _lit:
 		return 4.0 if sim.braking else 0.4

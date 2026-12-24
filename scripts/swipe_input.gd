@@ -4,9 +4,10 @@ extends Node
 ## a second finger touching down fires Boost (GDM-06). Mouse is emulated as touch in the editor.
 ## With `fixed`, the offset is measured from the ring centre and only a touch near the ring takes hold.
 ## The headlight button (GDM-15) is handled here by its rectangle: a touch on it never steers or boosts.
-## Desktop debug: A/D or arrows steer, Space fires boost, L toggles the headlights.
+## Desktop debug: A/D or arrows steer, Space = handbrake, Shift = nitro, L toggles the headlights.
 
 var steer := 0.0
+var handbrake := false
 var cfg: Dictionary = {}
 var blocked_rects: Array[Rect2] = []
 var lights_rect := Rect2()    # the headlight button on screen (empty = no button)
@@ -20,7 +21,7 @@ var ring: Dictionary = {}   # data/feedback.json -> steering_ring
 var _finger := -1
 var _release_from := 0.0
 var _boost_req := false
-var _space_was := false
+var _shift_was := false
 var _lights_req := false
 var _l_was := false
 
@@ -95,16 +96,18 @@ func _blocked(p: Vector2) -> bool:
 func poll(dt: float) -> float:
 	if not enabled:
 		steer = 0.0
+		handbrake = false
 		return 0.0
 	var kb := 0.0
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		kb -= 1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		kb += 1.0
-	var space := Input.is_key_pressed(KEY_SPACE)
-	if space and not _space_was:
+	handbrake = Input.is_key_pressed(KEY_SPACE)
+	var space := Input.is_key_pressed(KEY_SHIFT)
+	if space and not _shift_was:
 		_boost_req = true
-	_space_was = space
+	_shift_was = space
 	var l := Input.is_key_pressed(KEY_L)
 	if l and not _l_was and lights_rect.has_area():
 		_lights_req = true

@@ -487,7 +487,7 @@ func _tick_racing(dt: float) -> void:
 	if bot_enabled:
 		player.tick_ai(0.0, dt)
 	else:
-		player.tick_player(swipe.poll(dt), swipe.consume_boost(), dt)
+		player.tick_player(swipe.poll(dt), swipe.handbrake, swipe.consume_boost(), dt)
 	_feedback(dt)
 	if _free:
 		return
