@@ -68,6 +68,10 @@ func test_no_prop_is_closer_than_6_m_to_the_road_edge_or_on_a_corner_inside_line
 		var bad_road := 0
 		var bad_inside := 0
 		var bad_ground := 0
+		var on_cliff := {}   # rocks and barriers may stand on a cliff slope (props.json on_cliff)
+		for layer: Dictionary in pl.layers():
+			if bool(layer.get("on_cliff", false)):
+				on_cliff[layer.kit] = true
 		for p: Dictionary in placed:
 			var nearest := 1.0e9
 			for path in t.world_roads + t.world_turns:   # brute force, independent of the placer's spatial index
@@ -77,7 +81,7 @@ func test_no_prop_is_closer_than_6_m_to_the_road_edge_or_on_a_corner_inside_line
 				bad_road += 1
 			if pl.in_inside_zone(p.pos):
 				bad_inside += 1
-			if t.terrain.is_water(p.pos.x, p.pos.y) or t.terrain.is_cliff(p.pos.x, p.pos.y) or t.terrain.is_building(p.pos.x, p.pos.y):
+			if t.terrain.is_water(p.pos.x, p.pos.y) or (t.terrain.is_cliff(p.pos.x, p.pos.y) and not on_cliff.has(p.kit)) or t.terrain.is_building(p.pos.x, p.pos.y):
 				bad_ground += 1
 		assert_gt(placed.size(), 20, "%s has props" % m)
 		assert_eq(bad_road, 0, "%s: props within 6 m of the road edge" % m)
@@ -116,9 +120,11 @@ func test_the_spatial_index_matches_brute_force() -> void:
 	for i in 40:
 		var p := Vector2(rng.randf() * t.terrain.size_m.x, rng.randf() * t.terrain.size_m.y)
 		var best := 60.0
-		for path in t.world_roads + t.world_turns:
+		for path in t.world_roads + t.world_turns + t.world_exits:
 			for q in path.points:
 				best = minf(best, p.distance_to(q))
+		for q in t.surface.extra:
+			best = minf(best, p.distance_to(q))
 		assert_almost_eq(pl.road_distance(p, 60.0), best, 0.001)
 
 

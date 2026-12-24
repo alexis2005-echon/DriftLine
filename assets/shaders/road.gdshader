@@ -64,11 +64,13 @@ void fragment() {
 		float patch = smoothstep(0.68, 0.75, m.a) * (1.0 - gravel);
 		float agg = (value_noise(p * 0.95) - 0.5) * 0.10 * (1.0 - gravel);   // crisp stone aggregate micro-texture
 		tone += d * (grain * 0.24 + (m.a - 0.5) * 0.11 + agg);
-		tone *= 1.0 - d * 0.17 * patch;                      // repair patch: darker and flatter
-		tone *= 1.0 - d * 0.26 * cracks;                     // sealed cracks: sharper dark lines
+		tone *= 1.0 - d * 0.06 * patch;                      // repair patch: darker and flatter
+		tone *= 1.0 - d * 0.10 * cracks;                     // sealed cracks: sharper dark lines
+		float lane = exp(-pow((lat - 0.34) / 0.10, 2.0)) * (1.0 - gravel);   // MAP-09: two soft tyre tracks (the wear lanes were strips before)
+		tone *= 1.0 - d * 0.10 * lane;
 		float sh = smoothstep(0.74, 1.0, lat);               // shoulder: darker and a touch of ground colour
-		col = mix(col, col * 0.76, d * sh);
-		col = mix(col, ground * 0.55, d * sh * 0.24);
+		col = mix(col, col * 0.88, d * sh);
+		col = mix(col, ground * 0.55, d * sh * 0.08);
 		if (gravel > 0.5) {
 			float peb = smoothstep(0.76, 0.91, f.r) * 0.20 - smoothstep(0.24, 0.09, f.r) * 0.16;
 			tone += d * (peb + (value_noise(p * 1.4) - 0.5) * 0.08);

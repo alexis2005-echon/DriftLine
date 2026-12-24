@@ -125,7 +125,9 @@ func test_runoff_matches_the_map() -> void:
 		assert_true(_dressing.runoff_colors.has(type), type)
 
 
-func test_road_is_at_least_3_to_1_darker_than_the_ground_on_every_map() -> void:
+## MAP-09: charcoal, not black: at least 1.6:1 against the ground. The white edge line does the rest (4:1 against the road).
+func test_road_is_clearly_darker_than_the_ground_on_every_map() -> void:
+	assert_gte(Contrast.ratio(Color.html(str(_dressing.default.line)), Color.html(str(_dressing.default.road_asphalt))), 4.0, "edge line on asphalt")
 	var mb := MapBuilder.new()
 	for m in MapPack.MAP_IDS:
 		var def := MapPack.definition(m)
@@ -134,7 +136,7 @@ func test_road_is_at_least_3_to_1_darker_than_the_ground_on_every_map() -> void:
 		var road := RoadDressing.road_color(RoadDressing.settings_for(_dressing, m), str(def.surface))
 		for key in ["low", "high"]:
 			var r := Contrast.ratio(road, pal[key])
-			assert_gte(r, 3.0, "%s road vs %s ground = %.2f" % [m, key, r])
+			assert_gte(r, 1.6, "%s road vs %s ground = %.2f" % [m, key, r])
 
 
 func _road_meshes(t: Track) -> Array[ArrayMesh]:

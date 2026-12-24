@@ -57,7 +57,7 @@ static func road(night: bool, gravel: bool, asphalt: Color, ground: Color, half_
 		m.set_shader_parameter("damp", 0.85 if night else 0.0)
 		m.set_shader_parameter("asphalt_color", asphalt)
 		m.set_shader_parameter("ground_tint", ground)
-		m.set_shader_parameter("rut_pos", 1.25 / maxf(half_width, 1.0))
+		m.set_shader_parameter("rut_pos", 0.42)   # MAP-09: lateral is measured from the road edge, so ruts run beside the middle, not on it
 	return m
 
 

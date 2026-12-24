@@ -112,7 +112,7 @@ func test_the_road_mesh_carries_roles_and_lateral_uvs() -> void:
 			roles[int(round(uv.x))] = true
 			if round(uv.x) == 0.0:
 				max_lat = maxf(max_lat, absf(uv.y))
-	for r in [0, 1, 2, 3, 4]:
+	for r in [0, 1, 3, 4]:   # MAP-09: the wear lanes (role 2) are drawn by the shader now
 		assert_true(roles.has(r), "role %d present" % r)
 	assert_almost_eq(max_lat, 1.0, 0.05, "the body spans -1 to 1 across the road")
 

@@ -74,11 +74,25 @@ func is_building(x: float, z: float) -> bool:
 
 
 ## Marks building footprints (metres: x, z, w, d, and optionally the height) as walls.
-func stamp_buildings(rects: Array) -> void:
+## yaws (degrees, one per rect): the building as it stands, its long side turned by the yaw.
+func stamp_buildings(rects: Array, yaws: Array = []) -> void:
 	building.resize(cols * rows)
 	building_top.resize(cols * rows)
-	for r: Array in rects:
+	for bi in rects.size():
+		var r: Array = rects[bi]
 		var top := height_at(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5) + (float(r[4]) if r.size() > 4 else 0.0)
+		if yaws.size() == rects.size():
+			var c := Vector2(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5)
+			var a := deg_to_rad(float(yaws[bi]))
+			var half := Vector2(maxf(r[2], r[3]), minf(r[2], r[3])) * 0.5 + Vector2.ONE * cell_m * 0.4
+			var reach := half.length()
+			for row in range(maxi(int((c.y - reach) / cell_m), 0), mini(int((c.y + reach) / cell_m) + 1, rows)):
+				for col in range(maxi(int((c.x - reach) / cell_m), 0), mini(int((c.x + reach) / cell_m) + 1, cols)):
+					var q := (Vector2((col + 0.5) * cell_m, (row + 0.5) * cell_m) - c).rotated(-a)
+					if absf(q.x) <= half.x and absf(q.y) <= half.y:
+						building[row * cols + col] = 1
+						building_top[row * cols + col] = maxf(building_top[row * cols + col], top)
+			continue
 		for row in range(maxi(int(r[1] / cell_m), 0), mini(int((r[1] + r[3]) / cell_m) + 1, rows)):
 			for col in range(maxi(int(r[0] / cell_m), 0), mini(int((r[0] + r[2]) / cell_m) + 1, cols)):
 				building[row * cols + col] = 1
@@ -116,8 +130,9 @@ func compute_cliffs() -> void:
 ## Flattens the terrain under roads. Each road gets a smoothed elevation profile (so the car does not ride
 ## every bump), then the cells around it are blended to that profile: full strength inside the road and a
 ## short shoulder, fading out over `fade_m`. MAP-07: the ground under a bridge span is left alone, so the river bed stays
+## lots (MAP-09): {c, u, w, d}, parking lots levelled to the slope of the road beside them.
 ## low; the road profile runs straight across the gap and the ground meets each deck end.
-func flatten_under(paths: Array, road_width: float, fade_m: float = 12.0, bridges: Array[BridgeSpan] = []) -> void:
+func flatten_under(paths: Array, road_width: float, fade_m: float = 12.0, bridges: Array[BridgeSpan] = [], lots: Array = []) -> void:
 	var hw := road_width * 0.5 + 2.0
 	var reach := hw + fade_m
 	var ends: Array[Vector2] = []   # untouched ground beyond both ends of each span
@@ -197,4 +212,28 @@ func flatten_under(paths: Array, road_width: float, fade_m: float = 12.0, bridge
 			if br.in_deck(q):
 				var s := br.s_of(q)
 				heights[k] = minf(heights[k], br.deck_y(s) - (0.6 if s > 0.0 and s < br.length else 0.05))
+	for l: Dictionary in lots:
+		_level_lot(l, best_d, fade_m, road_width * 0.5)
 	await compute_cliffs()
+
+
+## A lot is one plane: level across, with the slope of its road along it.
+func _level_lot(l: Dictionary, road_d: PackedFloat32Array, fade_m: float, hw: float) -> void:
+	var c: Vector2 = l.c
+	var u: Vector2 = l.u
+	var v := Vector2(-u.y, u.x)
+	var half := float(l.w) * 0.5
+	var y := height_v(c)
+	var slope := (height_v(c + v * 10.0) - height_v(c - v * 10.0)) / 20.0
+	var r := half + float(l.d) + fade_m
+	for row in range(maxi(int((c.y - r) / cell_m), 0), mini(int((c.y + r) / cell_m) + 1, rows)):
+		for col in range(maxi(int((c.x - r) / cell_m), 0), mini(int((c.x + r) / cell_m) + 1, cols)):
+			var q := Vector2((col + 0.5) * cell_m, (row + 0.5) * cell_m) - c
+			var out := q.dot(u)
+			var side := q.dot(v)
+			var gap := Vector2(maxf(absf(side) - half - 3.0, 0.0), maxf(maxf(out - float(l.d) - 3.0, -out), 0.0)).length()
+			if gap >= fade_m:
+				continue
+			var k := row * cols + col
+			var w := smoothstep(fade_m, 0.0, gap) * smoothstep(hw, hw + 5.0, road_d[k])
+			heights[k] = lerpf(heights[k], y + slope * clampf(side, -half - 3.0, half + 3.0), w)

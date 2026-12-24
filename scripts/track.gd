@@ -24,7 +24,9 @@ var roads: Array[PathSamples] = []    # what the car simulation drives: main fir
 # MAP-05: the complete map, the same for every event on it (the flat test track: the event's own roads)
 var world_roads: Array[PathSamples] = []   # one per graph edge
 var world_turns: Array[PathSamples] = []   # paved junction turns
-var road_index := RoadIndex.new()          # every world road and turn
+var world_exits: Array[PathSamples] = []   # MAP-09: roads that leave the map behind a barrier (scenery past it)
+var surface: RoadSurface                   # MAP-09: the one road surface of the map; null on the flat test track
+var road_index := RoadIndex.new()          # every world road and turn, and the paved ground beside them
 var ref_path: PathSamples                  # fixed path of the map for scenery placed "along the start" (its first route)
 var world_root: Node3D                     # terrain, water, roads, scenery: depends only on the map, night and quality
 var event_root: Node3D                     # start, finish, checkpoints, gates, corner boards, barriers
@@ -119,7 +121,7 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 			if LoadPacer.due():
 				await LoadPacer.frame()
 			LoadPacer.at(0.08, "Shaping the land")
-			await terrain.flatten_under(world_roads + world_turns, road_width, 12.0, bridges)
+			await terrain.flatten_under(world_roads + world_turns + world_exits, road_width, 12.0, bridges, surface.lots if surface != null else [])
 			var wc := JsonData.load_file("res://data/walls.json")
 			edge_walls = bool(wc.road_edge_walls.get(map_id, false))
 			guardrail_offset = float(wc.guardrail_offset_m)
@@ -128,15 +130,19 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 			for b: Array in map_def.buildings_px:
 				var floors := int(b[4])
 				rects.append([float(b[0]) * m, float(b[1]) * m, float(b[2]) * m, float(b[3]) * m, floors * 3.3 + 1.0 if floors > 1 else 5.4])
-			terrain.stamp_buildings(rects)
+			terrain.stamp_buildings(rects, map_def.get("building_yaw", []))
 	if world_roads.is_empty():
 		world_roads = roads.duplicate()
 		ref_path = main
 	road_index = RoadIndex.new()
-	road_index.add(world_roads + world_turns)
+	road_index.add(world_roads + world_turns + world_exits)
+	if surface != null:
+		road_index.add_points(surface.extra)
 	closures = null
 	if not map_def.is_empty() and not data.has("network"):
 		closures = RoadClosures.build(map_def, str(data.get("route_id", "")), main, road_width)
+		if closures != null and edge_walls:
+			closures.skirt = guardrail_offset + 0.3
 	if LoadPacer.due():
 		await LoadPacer.frame()
 	if with_meshes:
@@ -184,9 +190,12 @@ func apply_time(p: Dictionary) -> void:
 func _load_world_roads() -> void:
 	world_roads.clear()
 	world_turns.clear()
+	world_exits.clear()
+	surface = RoadSurface.load_map(map_def, road_width * 0.5)
 	var m := MapPack.mpp(map_def)
 	var to_m := func(q: Array) -> Array: return [float(q[0]) * m, float(q[1]) * m]
-	for lists: Array in [[map_def.roads_px, world_roads], [map_def.turns_px, world_turns]]:
+	var exit_lines: Array = map_def.get("exit_roads", []).map(func(e: Dictionary) -> Array: return e.px)
+	for lists: Array in [[map_def.roads_px, world_roads], [map_def.turns_px, world_turns], [exit_lines, world_exits]]:
 		for line: Array in lists[0]:
 			if LoadPacer.due():
 				await LoadPacer.frame()
@@ -205,6 +214,9 @@ func wall_at(p: Vector2, road_lat: float, edge_ok: bool = true) -> bool:
 		return false
 	if closures != null and closures.barrier_at(p) >= 0:
 		return true
+	if surface != null and (surface.exit_at(p) >= 0 or surface.car_at(p) >= 0):
+		return true
+	road_lat = paved_lat(p, road_lat)
 	var hw := road_width * 0.5
 	if road_lat <= hw + 1.0:
 		return false
@@ -214,7 +226,15 @@ func wall_at(p: Vector2, road_lat: float, edge_ok: bool = true) -> bool:
 		return true
 	if terrain.is_cliff(p.x, p.y) or terrain.is_water(p.x, p.y) or terrain.is_building(p.x, p.y):
 		return true
-	return edge_ok and edge_walls and road_lat > hw + guardrail_offset
+	return (edge_ok or surface != null) and edge_walls and road_lat > hw + guardrail_offset
+
+
+## MAP-09: `lat` (distance to the nearest road centre) corrected for paved ground no centre line covers: the rounded corners
+## of a junction, parking lots and the open end of an exit road. Half the road width at the edge of the surface.
+func paved_lat(p: Vector2, lat: float) -> float:
+	if surface == null or lat <= road_width * 0.5 or lat > 45.0 or at_railing(p):
+		return lat
+	return minf(lat, road_width * 0.5 + surface.distance(p))
 
 
 ## Direction from the wall into free space at p (unit vector). road_pt = nearest point on the road.
@@ -226,7 +246,21 @@ func wall_normal(p: Vector2, road_pt: Vector2, road_lat: float, edge_ok: bool = 
 		var b := closures.barrier_at(p)
 		if b >= 0:
 			return closures.normal(b, p)
-	if edge_ok and edge_walls and road_lat > hw + guardrail_offset and not (terrain.is_cliff(p.x, p.y) or terrain.is_water(p.x, p.y) or terrain.is_building(p.x, p.y)):
+	if surface != null:
+		var x := surface.exit_at(p)
+		if x >= 0:
+			var d: Vector2 = surface.exits[x].dir
+			return d if (p - (surface.exits[x].at as Vector2)).dot(d) > RoadSurface.BARRIER_DEPTH_M * 0.5 else -d
+		var parked := surface.car_at(p)
+		if parked >= 0:
+			var q := Vector2(surface.cars[parked].x, surface.cars[parked].y)
+			return (p - q).normalized() if p.distance_to(q) > 0.1 else (road_pt - p).normalized()
+		road_lat = paved_lat(p, road_lat)
+	if (edge_ok or surface != null) and edge_walls and road_lat > hw + guardrail_offset and not (terrain.is_cliff(p.x, p.y) or terrain.is_water(p.x, p.y) or terrain.is_building(p.x, p.y)):
+		if surface != null:
+			var back := surface.inward(p)
+			if back != Vector2.ZERO:
+				return back
 		return (road_pt - p).normalized()
 	var n := Vector2.ZERO
 	for i in 8:
@@ -320,7 +354,10 @@ func _quad(out: ChunkedSurface, a: Vector3, b: Vector3, c: Vector3, d: Vector3, 
 	var st := out.at(a)
 	var verts: Array[Vector3] = [a, b, c, b, d, c]
 	var lats: Array[float] = [lat_a, lat_b, lat_a, lat_b, lat_b, lat_a]
-	for k in 6:
+	# Clockwise seen from above is the front. A strip drawn the other way round shows its back, which is lit from below:
+	# that made the whole road black and the kerbs dark on one side.
+	var order := PackedInt32Array([0, 1, 2, 3, 4, 5]) if (b - a).cross(c - a).y < 0.0 else PackedInt32Array([0, 2, 1, 3, 5, 4])
+	for k in order:
 		st.set_color(col)
 		st.set_uv(Vector2(_role, lats[k]))
 		st.set_normal(Vector3.UP)
@@ -451,6 +488,17 @@ func _build_meshes() -> void:
 	dressing.setup(self)
 	# world: every road of the map
 	var world := ChunkedSurface.new()
+	if surface != null:
+		var pal := MapBuilder.new()
+		pal._def = map_def
+		await surface.build(self, world_root, mat, dcfg, road_col, pal._palette().low, ROAD_DRAW_M)
+		if edge_walls:
+			surface.build_rails(world)
+		await dressing.build_world(world, LINE_Y)
+		await world.commit_paced(world_root, mat, ROAD_LIFT, ROAD_DRAW_M)
+		surface.build_furniture(world_root, dcfg)
+		_build_event_marks(mat)
+		return
 	_role = ROLE_BODY
 	for path in world_roads:
 		if LoadPacer.due():
@@ -473,7 +521,12 @@ func _build_meshes() -> void:
 	if LoadPacer.due():
 		await LoadPacer.frame()
 	await world.commit_paced(world_root, mat, ROAD_LIFT, ROAD_DRAW_M if terrain != null else 0.0)   # the lift keeps the road clear of the terrain mesh
-	# event: what this race adds on top
+	_build_event_marks(mat)
+	_build_flat_ground()
+
+
+## What this race adds on top of the map's roads.
+func _build_event_marks(mat: Material) -> void:
 	var event := ChunkedSurface.new()
 	_role = ROLE_PAINT
 	for s in checkpoints_s:
@@ -484,6 +537,8 @@ func _build_meshes() -> void:
 	event.commit(event_root, mat, ROAD_LIFT, 0.0, "Marks")
 	dressing_stats = dressing.build_event()   # chevrons, gates, cones
 
+
+func _build_flat_ground() -> void:
 	if terrain != null:
 		return   # the map builder provides the ground, water and props
 	var ground := SurfaceTool.new()

@@ -68,6 +68,13 @@ func setup(track: Track) -> void:
 
 ## Flat dressing of every road of the map.
 func build_world(out: ChunkedSurface, y_base: float) -> void:
+	if _t.surface != null:   # MAP-09: shoulder, kerbs, lines and crossings are part of the map's road surface
+		stats.curb_corners = int(_t.surface.stats.kerb_corners)
+		stats.crosswalks = int(_t.surface.stats.crosswalks)
+		stats.trap_quads = int(_t.surface.stats.trap_m2)
+		if bool(_cfg.tyre_walls):
+			_tyre_walls(out)
+		return
 	_role = 4.0
 	await _runoff(out)
 	if LoadPacer.due():
@@ -126,7 +133,9 @@ func _quad(out: ChunkedSurface, a: Vector3, b: Vector3, c: Vector3, d: Vector3, 
 	var st := out.at(a)
 	var verts: Array[Vector3] = [a, b, c, b, d, c]
 	var lats: Array[float] = [lat_a, lat_b, lat_a, lat_b, lat_b, lat_a]
-	for k in 6:
+	# clockwise from above, whichever side of the road the strip is on (see Track._quad)
+	var order := PackedInt32Array([0, 1, 2, 3, 4, 5]) if (b - a).cross(c - a).y < 0.0 else PackedInt32Array([0, 2, 1, 3, 5, 4])
+	for k in order:
 		st.set_color(col)
 		st.set_uv(Vector2(_role, lats[k]))
 		st.set_normal(Vector3.UP)
@@ -282,6 +291,8 @@ func _tyre_walls(out: ChunkedSurface) -> void:
 			var b := path.wrap_i(i + 1)
 			if _in_a_road(path, a, side, off - 0.8):
 				continue
+			if _t.surface != null and _t.surface.distance(path.points[a] + Vector2(-path.tangents[a].y, path.tangents[a].x) * side) < 2.0:
+				continue
 			var k := (i / block) % 2
 			var top_col := white if k == 0 else red
 			var a0 := _pt(path, a, side, 0.0)
@@ -360,14 +371,14 @@ func _chevrons() -> void:
 			continue
 		var i := path.index_at_s(s)
 		var side: float = -float(c.sign)   # outside of the bend
-		var p := _pt(path, i, side * (_hw + 3.4 * scale), 0.0)
-		if not (_on_event_road(p) or _t.at_railing(Vector2(p.x, p.z))):   # MAP-07: no furniture on a bridge
+		var p := _verge(path, i, side, 3.4 * scale)
+		if p != Vector3.INF and not (_on_event_road(p) or _t.at_railing(Vector2(p.x, p.z))):   # MAP-07: no furniture on a bridge
 			items.append(_board(path, i, p, float(c.sign), scale))
 	for turn: Array in junction_turns():   # MAP-06: a board on the outside of each turn at a junction
 		var i: int = turn[0]
 		var turn_sign: float = turn[1]
-		var p := _pt(path, i, -turn_sign * (_hw + 3.4 * scale), 0.0)
-		if _on_event_road(p) or _t.at_railing(Vector2(p.x, p.z)) or items.any(func(t: Transform3D) -> bool: return t.origin.distance_to(p) < 10.0):
+		var p := _verge(path, i, -turn_sign, 3.4 * scale)
+		if p == Vector3.INF or _on_event_road(p) or _t.at_railing(Vector2(p.x, p.z)) or items.any(func(t: Transform3D) -> bool: return t.origin.distance_to(p) < 10.0):
 			continue
 		items.append(_board(path, path.wrap_i(i - roundi(6.0 / path.ds)) if path.closed else maxi(i - roundi(6.0 / path.ds), 0), p, turn_sign, scale))
 		stats.junction_boards += 1
@@ -380,6 +391,18 @@ func _chevrons() -> void:
 func _board(path: PathSamples, i: int, p: Vector3, turn_sign: float, scale: float) -> Transform3D:
 	var flip := -1.0 if turn_sign < 0.0 else 1.0
 	return Transform3D(_basis_at(path, i) * Basis.from_scale(Vector3(scale * flip, scale, scale)), p)
+
+
+## The first spot beside sample i, `gap` metres off the road, that is not on other paved ground; INF when there is none.
+func _verge(path: PathSamples, i: int, side: float, gap: float) -> Vector3:
+	var p := _pt(path, i, side * (_hw + gap), 0.0)
+	if _t.surface == null:
+		return p
+	for k in 12:
+		if _t.surface.distance(Vector2(p.x, p.z)) >= minf(gap, 3.0):
+			return p
+		p = _pt(path, i, side * (_hw + gap + k + 1.0), 0.0)
+	return Vector3.INF
 
 
 func _on_event_road(p: Vector3) -> bool:
@@ -422,10 +445,13 @@ func _barriers() -> void:
 		var d: Vector2 = _t.closures.dirs[b]
 		var across := Vector2(-d.y, d.x)
 		var basis := Basis.looking_at(Vector3(d.x, 0.0, d.y), Vector3.UP)
-		for k in blocks:
+		var wing := 1 if _t.closures.skirt > 0.0 else 0   # out to the guardrail, where there is one
+		for k in range(-wing, blocks + wing):
 			var q: Vector2 = _t.closures.faces[b] + d * 1.6 + across * (-_t.closures.half_width + width * (k + 0.5))
+			if (k < 0 or k >= blocks) and _event_index.distance(q, _hw + 4.0) < _hw + 1.5:
+				continue
 			var item := Transform3D(basis, Vector3(q.x, ROAD_TOP + _t.height_at(q), q.y))
-			(red if k % 2 == 0 else white).append(item)
+			(red if posmod(k, 2) == 0 else white).append(item)
 	_mm(_cached("barrier_red", func() -> Mesh: return barrier_mesh(Color.html(str(_cfg.curb_a)))), red, "SideBarriersRed")
 	_mm(_cached("barrier_white", func() -> Mesh: return barrier_mesh(Color.html(str(_cfg.curb_b)))), white, "SideBarriersWhite")
 	stats.barriers = _t.closures.faces.size()
@@ -469,6 +495,8 @@ func _gates() -> void:
 				continue
 			for k in [-1.0, 1.0]:
 				for d in ([-3, 3] if bool(g.finish) else [-2, 2]):
-					cone_items.append(Transform3D(Basis(), _pt(path, path.wrap_i(i + d), k * (_hw + 0.8), 0.0)))
+					var at := _pt(path, path.wrap_i(i + d), k * (_hw + 0.8), 0.0)
+					if _t.surface == null or _t.surface.distance(Vector2(at.x, at.z)) > 0.3:
+						cone_items.append(Transform3D(Basis(), at))
 	_mm(_cached("cone", cone_mesh), cone_items, "Cones")
 	stats.cones = cone_items.size()

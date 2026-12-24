@@ -179,7 +179,7 @@ func _add(path_i: int, i: int, s: float, side: float, pos: Vector2, k: int, pole
 
 ## Off every road, and not in water, a building or a cliff (a bridge deck is always fine).
 func _pole_ok(p: Vector2) -> bool:
-	if _road_distance(p) < _hw + 0.8:
+	if _road_distance(p) < _hw + 0.8 or (_t.surface != null and _t.surface.distance(p) < 0.8):
 		return false
 	if _t.on_deck(p):
 		return true

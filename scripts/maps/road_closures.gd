@@ -8,20 +8,23 @@ const CLEAR_M := 0.5         # least gap between any corner of a barrier and the
 const DEPTH_M := 3.0         # wall depth behind the face: more than a car moves in one tick
 const STEP_M := 0.5
 const START_RUN_M := 18.0    # sprint: open road behind A (the grid stands there)
+const START_CLEAR_M := 34.0    # sprint: no barrier nearer than this along the road behind the start (the race camera stands there)
 const FINISH_RUN_M := 30.0   # sprint: open road past B
 const MAX_WALK_M := 90.0
 const END_AT_NODE_M := 25.0  # a sprint ending farther than this from its end junction stops part-way along the road
 
 var half_width := 7.0
+var skirt := 0.0                        # how far a barrier's wall reaches past the road edge (to the guardrail, where there is one)
 var faces := PackedVector2Array()       # barrier face centres
 var dirs := PackedVector2Array()        # unit, from the event road out into the closed road
-var origins: Array[Vector2i] = []       # (route node, side edge) each barrier closes
+var origins: Array[Vector2i] = []       # (route node, side edge) every side road that is closed
 var stubs: Array[PackedVector2Array] = []   # side road from its junction up to the barrier face
 var open_sides: Array[Vector2i] = []    # nubs and second lanes inside the event road's width: part of the road, no barrier
 var _boxes: Array[Rect2] = []
 var _stub_face: Array[int] = []         # barrier that ends each stub, -1 for a side road left open
 
 var _event := RoadIndex.new()
+var _clear_run := 0.0
 var _lines: Array[PackedVector2Array] = []   # one per graph edge, metres
 var _incident := {}                      # node -> [edge]
 var _edges: Array = []
@@ -101,7 +104,9 @@ func _build(map_def: Dictionary, rdef: Dictionary, main: PathSamples) -> void:
 	for k in short_ends:
 		var edge := int(rdef.edges[0 if k == 0 else rdef.edges.size() - 1][0])
 		var from := main.points[0 if k == 0 else main.count - 1]
+		_clear_run = START_CLEAR_M if k == 0 else 0.0
 		_walk(Vector2i(nodes[k], edge), _piece(edge, from, nodes[k]), nodes[k], edge, PackedVector2Array(), {}, 0.0)
+		_clear_run = 0.0
 
 
 ## The part of an edge from the point nearest `from` to the end at `node`.
@@ -141,7 +146,7 @@ func _walk(origin: Vector2i, line: PackedVector2Array, far: int, edge: int, stub
 		var t := 0.0
 		while t < length:
 			var p := a + d * t
-			if _fits(p, d):
+			if walked >= _clear_run and _fits(p, d):
 				stub.append(p)
 				_add(origin, p, d, stub)
 				return
@@ -188,7 +193,8 @@ func _clear(p: Vector2, d: Vector2) -> bool:
 
 func _add(origin: Vector2i, face: Vector2, dir: Vector2, stub: PackedVector2Array) -> void:
 	for i in faces.size():
-		if faces[i].distance_to(face) < 2.0:
+		if faces[i].distance_to(face) < 2.0:   # two side roads that run together: one barrier closes both
+			origins.append(origin)
 			return
 	origins.append(origin)
 	faces.append(face)
@@ -215,8 +221,10 @@ func barrier_at(p: Vector2) -> int:
 	for i in faces.size():
 		var rel := p - faces[i]
 		var along := rel.dot(dirs[i])
-		if along >= 0.0 and along <= DEPTH_M and absf(rel.cross(dirs[i])) <= half_width:
-			return i
+		if along >= 0.0 and along <= DEPTH_M:
+			var off := absf(rel.cross(dirs[i]))
+			if off <= half_width or (off <= half_width + skirt and _event.distance(p, half_width + 3.0) > half_width + 2.5):
+				return i
 	return -1
 
 

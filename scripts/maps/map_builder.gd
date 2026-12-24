@@ -113,6 +113,32 @@ func _vertex_color(h: float, slope_n: float, pal: Dictionary, x: float = 0.0, z:
 	return col
 
 
+## MAP-09: which kind of ground lies at each terrain corner (tools/build_roads.py GROUND). Empty when the map has none.
+func _load_areas() -> PackedByteArray:
+	var path := MapPack.DIR + str(_def.id) + "_ground.png"
+	if not FileAccess.file_exists(path):
+		return PackedByteArray()
+	var img := MapPack._image(path)
+	img.convert(Image.FORMAT_L8)
+	return img.get_data() if img.get_width() == _terrain.cols + 1 and img.get_height() == _terrain.rows + 1 else PackedByteArray()
+
+
+func _area_color(area: int, x: float, z: float) -> Color:
+	var dirt := str(_def.environment) == "dirt"
+	match area:
+		1: return Color(0.70, 0.68, 0.63)                                            # plaza
+		2: return Color(0.42, 0.64, 0.33)                                            # park
+		3, 10: return Color(0.55, 0.55, 0.56)                                        # car park, paddock
+		4, 5:                                                                        # fields, ploughed in rows
+			var row := 1.05 if int(floor((x if area == 4 else z) / 5.0)) % 2 == 0 else 0.95
+			var c := (Color(0.80, 0.68, 0.36) if area == 4 else Color(0.62, 0.66, 0.34)) if dirt else (Color(0.66, 0.70, 0.36) if area == 4 else Color(0.50, 0.66, 0.34))
+			return Color(c.r * row, c.g * row, c.b * row)
+		6: return Color(0.62, 0.50, 0.36)                                            # dirt path
+		7: return Color(0.50, 0.47, 0.44)                                            # rock
+		8: return Color(0.27, 0.42, 0.24)                                            # forest floor
+	return Color(0.87, 0.80, 0.58)                                                   # sand
+
+
 ## Detail weights for terrain.gdshader: x = sand (beach / river bank), y = rock (steep faces).
 func _detail_uv(h: float, slope_n: float) -> Vector2:
 	var sand := smoothstep(_terrain.water_level + 1.6, _terrain.water_level + 0.8, h)
@@ -140,6 +166,7 @@ func _build_terrain() -> void:
 	if _track.road_mat != null:
 		_track.road_mat.set_shader_parameter("ground_tint", pal.low)   # the road shoulder fades toward the ground colour
 	var cell := _terrain.cell_m
+	var areas := _load_areas()
 	var step := maxi(_step, 1)
 	var cx_n := ceili(float(_terrain.cols) / CHUNK_CELLS)
 	var cz_n := ceili(float(_terrain.rows) / CHUNK_CELLS)
@@ -172,6 +199,10 @@ func _build_terrain() -> void:
 					verts[k] = Vector3(x, h, z)
 					norms[k] = n
 					cols_[k] = _vertex_color(h, n.y, pal, x, z)
+					if not areas.is_empty():
+						var area := areas[(r0 + j * step) * (_terrain.cols + 1) + c0 + i * step] if r0 + j * step <= _terrain.rows and c0 + i * step <= _terrain.cols else 0
+						if area > 0 and h > _terrain.water_level + 0.6:
+							cols_[k] = cols_[k].lerp(_area_color(area, x, z), 0.85 * smoothstep(0.80, 0.92, n.y))
 					uvs[k] = _detail_uv(h, n.y)
 					k += 1
 			var idx := PackedInt32Array()
@@ -309,9 +340,13 @@ func _make_blocked_mask() -> void:
 	var cell := _terrain.cell_m
 	var reach := _track.road_width * 0.5 + 8.0
 	var rc := int(ceil(reach / cell))
-	for path: PathSamples in _track.world_roads + _track.world_turns:
+	var spots := PackedVector2Array()
+	for path: PathSamples in _track.world_roads + _track.world_turns + _track.world_exits:
 		for i in range(0, path.count, maxi(1, int(cell * 2.0 / path.ds))):
-			var p := path.points[i]
+			spots.append(path.points[i])
+	if _track.surface != null:
+		spots.append_array(_track.surface.extra)
+	for p in spots:
 			var cc := int(p.x / cell)
 			var cr := int(p.y / cell)
 			for r in range(maxi(cr - rc, 0), mini(cr + rc + 1, _terrain.rows)):
@@ -466,7 +501,10 @@ func _build_buildings() -> void:
 		roads.setup(_track, JsonData.load_file("res://data/props.json"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(_def.id))
-	for b: Array in blds:
+	var yaws: Array = _def.get("building_yaw", [])
+	for bi in blds.size():
+		var b: Array = blds[bi]
+		var turn: float = -deg_to_rad(float(yaws[bi])) if yaws.size() == blds.size() else NAN
 		if LoadPacer.due():
 			await LoadPacer.frame()
 		var w := float(b[2]) * m
@@ -491,15 +529,17 @@ func _build_buildings() -> void:
 				var sz := minf(w, d) / maxf(csize.z, 0.1)
 				var sy := clampf(hgt / maxf(csize.y, 0.1), 0.72, 1.35)
 				var yaw := PI * 0.5 if turned else 0.0
+				if not is_nan(turn):
+					yaw = turn
 				var front := Vector2(sin(yaw), cos(yaw)) * 18.0
-				if roads.road_distance(Vector2(cx, cz) - front) < roads.road_distance(Vector2(cx, cz) + front):
+				if is_nan(turn) and roads.road_distance(Vector2(cx, cz) - front) < roads.road_distance(Vector2(cx, cz) + front):
 					yaw += PI
 				var cb := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(sx, sy, sz))
 				var cmid := cm.get_aabb().get_center()
 				var cat := Vector3(cx, y0, cz) - cb * Vector3(cmid.x, 0.0, cmid.z)
 				var ck := _chunk(cx, cz, LOD_CHUNK)
 				city_groups.get_or_add(kit_id, {}).get_or_add(ck, []).append({"t": Transform3D(cb, cat), "c": Color.WHITE})
-				far_city.get_or_add(ck, []).append({"t": Transform3D(Basis.from_scale(Vector3(w, hgt, d)), Vector3(cx, y0 + hgt * 0.5, cz)), "c": col})
+				far_city.get_or_add(ck, []).append({"t": Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(maxf(w, d), hgt, minf(w, d))), Vector3(cx, y0 + hgt * 0.5, cz)), "c": col})
 				_stats.building_tris += PropKits.tris(kit_id)
 			else:
 				walls.get_or_add(key, []).append({"t": Transform3D(Basis.from_scale(Vector3(w, hgt, d)), Vector3(cx, y0 + hgt * 0.5, cz)), "c": col})
@@ -517,8 +557,10 @@ func _build_buildings() -> void:
 				is_house = maxf(sx, sz) / minf(sx, sz) <= HOUSE_MAX_STRETCH
 				if is_house:
 					var yaw := PI * 0.5 if turned else 0.0   # the door (+Z) goes to the side nearer the road
+					if not is_nan(turn):
+						yaw = turn
 					var front := Vector2(sin(yaw), cos(yaw)) * 15.0
-					if roads.road_distance(Vector2(cx, cz) - front) < roads.road_distance(Vector2(cx, cz) + front):
+					if is_nan(turn) and roads.road_distance(Vector2(cx, cz) - front) < roads.road_distance(Vector2(cx, cz) + front):
 						yaw += PI
 					var hb := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(sx, 1.0, sz))
 					var mid := house.get_aabb().get_center()
@@ -531,9 +573,11 @@ func _build_buildings() -> void:
 			var wall_groups := far_walls if is_house else walls
 			var roof_groups := far_roofs if is_house else roofs
 			var lod_key := _chunk(cx, cz, LOD_CHUNK) if is_house else key
-			wall_groups.get_or_add(lod_key, []).append({"t": Transform3D(Basis.from_scale(Vector3(w, hgt, d)), Vector3(cx, y0 + hgt * 0.5, cz)), "c": col})
+			wall_groups.get_or_add(lod_key, []).append({"t": Transform3D(Basis.from_scale(Vector3(w, hgt, d)) if is_nan(turn) else Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(maxf(w, d), hgt, minf(w, d))), Vector3(cx, y0 + hgt * 0.5, cz)), "c": col})
 			var basis := Basis.from_scale(Vector3(w * 1.15, 2.2, d * 1.15))
-			if w < d:
+			if not is_nan(turn):
+				basis = Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(maxf(w, d) * 1.15, 2.2, minf(w, d) * 1.15))
+			elif w < d:
 				basis = Basis(Vector3.UP, PI * 0.5) * Basis.from_scale(Vector3(d * 1.15, 2.2, w * 1.15))
 			roof_groups.get_or_add(lod_key, []).append({"t": Transform3D(basis, Vector3(cx, y0 + hgt, cz)), "c": roof_col})
 			if not is_house:
@@ -613,6 +657,17 @@ func _prism(st: SurfaceTool, y0: float, h: float, r0: float, r1: float, col: Col
 			st.add_vertex(v)
 
 
+func _plant(x: float, z: float, rng: RandomNumberGenerator, groups: Dictionary) -> bool:
+	var h := _terrain.height_at(x, z)
+	if h < _terrain.water_level + 1.2:
+		return false
+	var s := rng.randf_range(0.8, 1.5)
+	var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(s, s * rng.randf_range(0.9, 1.3), s))
+	_track.tree_points.append(Vector2(x, z))
+	groups.get_or_add(_chunk(x, z, LOD_CHUNK), []).append({"t": Transform3D(basis, Vector3(x, h - 0.1, z)), "c": Color.WHITE.lerp(Color(0.8, 0.9, 0.7), rng.randf())})
+	return true
+
+
 func _build_trees() -> void:
 	var tr: Dictionary = _def.get("trees", {})
 	var density := float(tr.get("density_per_km2", 0.0)) * _tree_density
@@ -636,14 +691,27 @@ func _build_trees() -> void:
 			var z := (j + rng.randf()) * cell
 			if is_blocked(x, z) or _terrain.is_water(x, z) or _terrain.is_cliff(x, z):
 				continue
-			var h := _terrain.height_at(x, z)
-			if h < _terrain.water_level + 1.2:
+			if _plant(x, z, rng, groups):
+				count += 1
+	# MAP-09: the woods and groves of the map plan, denser than the trees scattered everywhere
+	for f: Dictionary in _def.get("forest_px", []):
+		if LoadPacer.due():
+			await LoadPacer.frame()
+		var poly := PackedVector2Array()
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		for q: Array in f.px:
+			var v := Vector2(q[0], q[1]) * MapPack.mpp(_def)
+			poly.append(v)
+			lo = lo.min(v)
+			hi = hi.max(v)
+		for k in roundi((hi.x - lo.x) * (hi.y - lo.y) / 1000000.0 * float(f.density_per_km2) * _tree_density):
+			var x := rng.randf_range(lo.x, hi.x)
+			var z := rng.randf_range(lo.y, hi.y)
+			if not Geometry2D.is_point_in_polygon(Vector2(x, z), poly) or is_blocked(x, z) or _terrain.is_water(x, z) or _terrain.is_cliff(x, z):
 				continue
-			var s := rng.randf_range(0.8, 1.5)
-			var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(s, s * rng.randf_range(0.9, 1.3), s))
-			_track.tree_points.append(Vector2(x, z))
-			groups.get_or_add(_chunk(x, z, LOD_CHUNK), []).append({"t": Transform3D(basis, Vector3(x, h - 0.1, z)), "c": Color.WHITE.lerp(Color(0.8, 0.9, 0.7), rng.randf())})
-			count += 1
+			if _plant(x, z, rng, groups):
+				count += 1
 	var biome := str(tr.get("biome", "pine"))
 	var near := PropKits.mesh(_tree_kit(biome))
 	var far := _tree_mesh(biome)
@@ -668,7 +736,7 @@ func _build_brake_markers() -> void:
 		var h := main.heading_at_s(s)
 		var right := Vector2(cos(h), sin(h))
 		var p := main.pos_at_s(s) + right * (hw + 1.4)
-		if _track.at_railing(p):
+		if _track.at_railing(p) or (_track.surface != null and (_track.surface.distance(p) < 0.6 or _track.surface.distance(main.pos_at_s(s) - right * (hw + 1.4)) < 0.6)):
 			continue
 		var y := _terrain.height_at(p.x, p.y)
 		items.append({"t": Transform3D(Basis.from_scale(Vector3(0.5, 1.6, 0.5)), Vector3(p.x, y + 0.8, p.y)), "c": Color(1.0, 0.25, 0.2)})
@@ -703,7 +771,7 @@ func _build_grass() -> void:
 			s += rng.randf_range(4.0, 9.0) / density
 			if not _terrain.in_bounds(p.x, p.y) or _terrain.is_water(p.x, p.y) or _terrain.is_cliff(p.x, p.y) or _terrain.is_building(p.x, p.y):
 				continue
-			if _track.road_index.distance(p, hw + 2.0) < hw + 1.0:   # another road of the map runs here
+			if _track.road_index.distance(p, hw + 2.0) < hw + 1.0 or (_track.surface != null and _track.surface.distance(p) < 1.0):   # another road of the map runs here
 				continue
 			var kit: String = kits[rng.randi() % kits.size()]
 			var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * rng.randf_range(0.8, 1.3)), Vector3(p.x, _terrain.height_at(p.x, p.y), p.y))
