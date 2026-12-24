@@ -140,9 +140,7 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 		road_index.add_points(surface.extra)
 	closures = null
 	if not map_def.is_empty() and not data.has("network"):
-		closures = RoadClosures.build(map_def, str(data.get("route_id", "")), main, road_width)
-		if closures != null and edge_walls:
-			closures.skirt = guardrail_offset + 0.3
+		closures = RoadClosures.build(main, surface, world_roads + world_exits)
 	if LoadPacer.due():
 		await LoadPacer.frame()
 	if with_meshes:

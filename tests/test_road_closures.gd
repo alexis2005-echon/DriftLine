@@ -1,5 +1,5 @@
 extends GutTest
-## MAP-06 acceptance: barriers close the side roads of circuits and sprints.
+## MAP-06 acceptance: barriers close every paved opening beside a circuit or sprint, except parking lots.
 
 
 func _track(id: String, with_meshes: bool = false) -> Track:
@@ -9,88 +9,147 @@ func _track(id: String, with_meshes: bool = false) -> Track:
 	return t
 
 
-func _main_distance(t: Track, p: Vector2) -> float:
-	var i := t.main.nearest_index(p, -1)
-	var a := Geometry2D.get_closest_point_to_segment(p, t.main.points[i], t.main.points[t.main.wrap_i(i + 1)])
-	var b := Geometry2D.get_closest_point_to_segment(p, t.main.points[i], t.main.points[t.main.wrap_i(i - 1)])
+func _sim(t: Track) -> VehicleSim:
+	var sim := VehicleSim.new()
+	sim.configure(CarDb.load_file("res://data/cars.json").roster[0], JsonData.load_physics(), JsonData.load_file("res://data/surfaces.json"))
+	sim.attach(t)
+	return sim
+
+
+func _path_distance(path: PathSamples, p: Vector2) -> float:
+	var i := path.nearest_index(p, -1)
+	var a := Geometry2D.get_closest_point_to_segment(p, path.points[i], path.points[path.wrap_i(i + 1)])
+	var b := Geometry2D.get_closest_point_to_segment(p, path.points[i], path.points[path.wrap_i(i - 1)])
 	return minf(p.distance_to(a), p.distance_to(b))
 
 
-func test_every_side_road_is_closed_and_no_barrier_stands_on_the_route() -> void:
+## Widest paved stretch beside the event road that no block closes (m), and where.
+func _widest_opening(t: Track) -> Array:
+	var c := t.closures
+	var path := c.event_path
+	var index := RoadIndex.new()
+	index.add([path])
+	var worst := 0.0
+	var where := Vector2.ZERO
+	for side: float in [-1.0, 1.0]:
+		var run := 0.0
+		for i in (path.count if path.closed else path.count - 1):
+			var a := path.points[i] + path.right_of(i) * side * (RoadClosures.LINE_M + 0.3)
+			var j := path.wrap_i(i + 1)
+			var b := path.points[j] + path.right_of(j) * side * (RoadClosures.LINE_M + 0.3)
+			var n := maxi(ceili(a.distance_to(b) / 0.2), 1)
+			for k in n:
+				var p := a.lerp(b, float(k) / n)
+				var on := (b - a).orthogonal().normalized() * -0.7 * side   # a block may stand a little farther out
+				if t.surface.distance(p) < 0.0 and c.barrier_at(p) < 0 and c.barrier_at(p + on) < 0 and c.barrier_at(p - on) < 0 and not RoadClosures.in_lot(t.surface, p) and index.distance(p, 9.0) >= 8.0 and t.surface.exit_at(p) < 0:
+					run += a.distance_to(b) / n
+					if run > worst:
+						worst = run
+						where = p
+				else:
+					run = 0.0
+	return [worst, where]
+
+
+## Paved ground a car can reach from the event road without passing a wall or a lot, farther out than the barrier line.
+func _way_out(t: Track) -> Vector2:
+	var c := t.closures
+	var index := RoadIndex.new()
+	index.add([c.event_path])
+	var seen := {}
+	var queue: Array[Vector2i] = []
+	for p in c.event_path.points:
+		var q := Vector2i(p.round())
+		if not seen.has(q):
+			seen[q] = true
+			queue.append(q)
+	while not queue.is_empty():
+		var at: Vector2i = queue.pop_back()
+		for step: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var q := at + step
+			if seen.has(q):
+				continue
+			seen[q] = true
+			var p := Vector2(q)
+			if t.surface.distance(p) > -0.7 or c.barrier_at(p) >= 0 or t.surface.exit_at(p) >= 0 or RoadClosures.in_lot(t.surface, p):
+				continue
+			if index.distance(p, 14.0) > 13.0:
+				return p
+			queue.append(q)
+	return Vector2.INF
+
+
+func test_every_event_is_closed_except_for_its_parking_lots() -> void:
+	for rr in MapPack.all_routes():
+		var id: String = rr.map + ":" + rr.route
+		var t := _track(id)
+		assert_not_null(t.closures, id)
+		var gap := _widest_opening(t)
+		assert_lte(gap[0], 1.0, "%s: opening of %.1f m at %s" % [id, gap[0], gap[1]])
+		assert_eq(_way_out(t), Vector2.INF, "%s: a car can leave the event" % id)
+
+
+func test_no_barrier_on_the_race_road_the_grid_or_a_lot() -> void:
 	for rr in MapPack.all_routes():
 		var id: String = rr.map + ":" + rr.route
 		var t := _track(id)
 		var c := t.closures
-		assert_not_null(c, id)
-		var route_edges := {}
-		for step: Array in rr.rdef.edges:
-			route_edges[int(step[0])] = true
-		var closed := {}
-		for o in c.origins:
-			closed[o] = true
-		for o in c.open_sides:   # only a short dead end, or a road that never leaves the event road's width, has none
-			if route_edges.has(o.y):   # the road past a sprint end that stops mid-way
-				closed[o] = true
-				continue
-			var m := MapPack.mpp(rr.def)
-			var line: Array = rr.def.roads_px[o.y]
-			var length := 0.0
-			var widest := 0.0
-			for i in line.size():
-				var q := Vector2(line[i][0], line[i][1]) * m
-				widest = maxf(widest, _main_distance(t, q))
-				if i > 0:
-					length += q.distance_to(Vector2(line[i - 1][0], line[i - 1][1]) * m)
-			assert_true(widest <= c.half_width + 1.0 or length < RoadClosures.BARRIER_M, "%s: side road %d is part of the event road" % [id, o.y])
-			closed[o] = true
-		var nodes := RoadClosures.route_nodes(rr.def, rr.rdef)
-		for k in nodes.size():
-			var node := nodes[k]
-			var at := Vector2(rr.def.graph.nodes[node][0], rr.def.graph.nodes[node][1]) * MapPack.mpp(rr.def)
-			var sprint_end := not t.main.closed and (k == 0 or k == nodes.size() - 1)
-			if sprint_end and at.distance_to(t.main.points[0 if k == 0 else t.main.count - 1]) > RoadClosures.END_AT_NODE_M:
-				assert_true((c.origins + c.open_sides).any(func(o: Vector2i) -> bool: return o.x == node), "%s: the road at the end by node %d is closed" % [id, node])
-				continue
-			for e in rr.def.graph.edges.size():
-				var ends: Array = rr.def.graph.edges[e]
-				if route_edges.has(e) or (int(ends[0]) != node and int(ends[1]) != node):
-					continue
-				assert_true(closed.has(Vector2i(node, e)), "%s: side road %d at node %d has a barrier" % [id, e, node])
 		for b in c.faces.size():
-			var across := Vector2(-c.dirs[b].y, c.dirs[b].x) * c.half_width
-			for q in [c.faces[b], c.faces[b] + across, c.faces[b] - across]:
-				assert_gt(_main_distance(t, q), c.half_width, "%s: barrier %d stands clear of the event road" % [id, b])
+			var across := c.dirs[b].orthogonal() * c.halves[b]
+			for q: Vector2 in [c.faces[b] + across, c.faces[b] - across, c.faces[b] + c.dirs[b] * c.depths[b] + across, c.faces[b] + c.dirs[b] * c.depths[b] - across]:
+				assert_gt(_path_distance(t.main, q), t.road_width * 0.5, "%s: block %d" % [id, b])
+			assert_between(c.halves[b] * 2.0, 0.5, 3.0, "%s: block %d is about 2 m wide" % [id, b])
+		for i in t.main.count:
+			assert_lt(c.barrier_at(t.main.points[i]), 0, "%s: sample %d" % [id, i])
+		for slot in t.grid_slots.size():
+			assert_lt(c.barrier_at(t.grid_pose(slot).pos), 0, "%s: grid slot %d" % [id, slot])
+
+
+func test_sprints_are_closed_behind_the_start_and_past_the_finish() -> void:
+	var capped := 0
+	for rr in MapPack.all_routes():
+		if bool(rr.rdef.closed):
+			continue
+		var id: String = rr.map + ":" + rr.route
+		var t := _track(id)
+		capped += t.closures.caps.size()
+		for q in t.closures.caps:
+			var d0 := q.distance_to(t.main.points[0])
+			var d1 := q.distance_to(t.main.points[t.main.count - 1])
+			assert_true(d0 >= 17.0 and d1 >= 24.0, "%s: end barrier at %.0f / %.0f m" % [id, d0, d1])
+	assert_gt(capped, 8)
 
 
 func test_a_barrier_is_a_wall_and_the_road_up_to_it_is_road() -> void:
 	var t := _track("city:downtown_loop")
 	var c := t.closures
-	var car: CarStats = CarDb.load_file("res://data/cars.json").roster[0]
-	var sim := VehicleSim.new()
-	sim.configure(car, JsonData.load_physics(), JsonData.load_file("res://data/surfaces.json"))
-	sim.attach(t)
-	var d := c.dirs[0]
-	sim.place(c.faces[0] - d * 2.0, atan2(d.x, -d.y))
-	assert_eq(sim.surface_name, t.road_surface, "the side road before the barrier is not dirt")
-	sim.model.vel = d * 15.0
-	var furthest := 0.0
-	for i in 60:
-		sim.drive_player(0.0, false, 1.0 / 60.0)
-		furthest = maxf(furthest, (sim.model.pos - c.faces[0]).dot(d))
-	assert_gt(sim.wall_hits, 0, "contact counts as a wall hit")
-	assert_lt(furthest, 0.6, "the car does not pass the barrier")
+	var sim := _sim(t)
+	var tried := 0
+	for b in range(0, c.faces.size(), 7):
+		if t.surface.distance(c.faces[b]) > -2.0:
+			continue
+		tried += 1
+		var d := c.dirs[b]
+		sim.place(c.faces[b] - d * 1.5, atan2(d.x, -d.y))
+		assert_eq(sim.surface_name, t.road_surface, "the ground before the barrier is not dirt")
+		var hits := sim.wall_hits
+		sim.model.vel = d * 15.0
+		var furthest := 0.0
+		for i in 40:
+			sim.drive_player(0.0, false, 1.0 / 60.0)
+			furthest = maxf(furthest, (sim.model.pos - c.faces[b]).dot(d))
+		assert_gt(sim.wall_hits, hits, "contact counts as a wall hit")
+		assert_lt(furthest, 0.6, "the car does not pass block %d" % b)
+	assert_gt(tried, 3)
 
 
-func test_respawn_from_a_side_road_returns_to_the_event_road() -> void:
+func test_respawn_beside_a_barrier_returns_to_the_event_road() -> void:
 	var t := _track("city:downtown_loop")
 	var c := t.closures
-	var car: CarStats = CarDb.load_file("res://data/cars.json").roster[0]
-	var sim := VehicleSim.new()
-	sim.configure(car, JsonData.load_physics(), JsonData.load_file("res://data/surfaces.json"))
-	sim.attach(t)
-	sim.place(c.faces[0] - c.dirs[0] * 1.0, 0.0)
+	var sim := _sim(t)
+	sim.place(c.faces[0] - c.dirs[0] * 0.5, 0.0)
 	sim.respawn_to_road()
-	assert_lt(_main_distance(t, sim.model.pos), 1.0)
+	assert_lt(_path_distance(t.main, sim.model.pos), 1.0)
 
 
 func test_pursuit_has_no_barriers() -> void:
@@ -98,12 +157,25 @@ func test_pursuit_has_no_barriers() -> void:
 		assert_null(_track(m + ":pursuit").closures, m)
 
 
-func test_boards_and_barriers_are_built_off_the_event_road() -> void:
-	var t := _track("city:downtown_loop", true)
-	assert_eq(int(t.dressing_stats.barriers), t.closures.faces.size())
-	assert_gt(t.dressing.junction_turns().size(), 0, "the route turns at junctions")
-	for nm in ["ChevronBoards", "SideBarriersRed", "SideBarriersWhite"]:
-		var mmi := t.event_root.get_node(nm) as MultiMeshInstance3D
-		for i in mmi.multimesh.instance_count:
-			var p := mmi.multimesh.get_instance_transform(i).origin
-			assert_gt(_main_distance(t, Vector2(p.x, p.z)), t.road_width * 0.5, "%s %d" % [nm, i])
+func test_the_drawn_blocks_are_the_wall_and_furniture_stands_clear() -> void:
+	for id in ["city:downtown_loop", "closed_circuit:grand_circuit"]:
+		var t := _track(id, true)
+		var c := t.closures
+		assert_eq(int(t.dressing_stats.barriers), c.faces.size())
+		assert_gt(t.dressing.junction_turns().size() + 1, 0)
+		var drawn := 0
+		for nm in ["SideBarriersRed", "SideBarriersWhite"]:
+			var items: Array = t.dressing.placed[nm]
+			drawn += items.size()
+			for i in items.size():
+				var p: Vector3 = items[i].origin
+				assert_gte(c.barrier_at(Vector2(p.x, p.z)), 0, "a drawn block is solid")
+		assert_eq(drawn, c.faces.size())
+		for nm in ["ChevronBoards", "Cones"]:
+			var items: Array = t.dressing.placed.get(nm, [])
+			for i in items.size():
+				var p: Vector3 = items[i].origin
+				assert_false(c.hides(Vector2(p.x, p.z), 0.2), "%s %d of %s is clear of the barriers" % [nm, i, id])
+				assert_gt(_path_distance(t.main, Vector2(p.x, p.z)), t.road_width * 0.5, "%s %d" % [nm, i])
+		for xf: Transform3D in t.flares._stands:
+			assert_false(c.hides(Vector2(xf.origin.x, xf.origin.z), 0.3), "flare stand of %s is clear of the barriers" % id)

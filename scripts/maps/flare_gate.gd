@@ -68,7 +68,11 @@ func build(track: Track, gates: Array[Dictionary], settings: Dictionary, checkpo
 			var tj := track.main.tangents[j]
 			var nj := Vector2(-tj.y, tj.x)
 			for side: float in [-1.0, 1.0]:
-				_flare(gate, track.main.points[j] + tj * (want - s) + nj * side * (hw + float(cfg.side_m)), nj * side, size, col, puffs)
+				var foot := track.main.points[j] + tj * (want - s)
+				var p := foot + nj * side * (hw + float(cfg.side_m))
+				if track.closures != null and track.closures.hides(p, 0.5 * size):   # MAP-06: in front of a barrier, not in it
+					p = foot + nj * side * (RoadClosures.LINE_M - 0.5 * size - 0.1)
+				_flare(gate, p, nj * side, size, col, puffs)
 		var strip := _ground_basis(track.main.points[i], n, t, hw, float(cfg.strip_half_m))
 		_add(gate, Transform3D(strip, _on_ground(track.main.points[i], 0.32)), STRIP, 0.0, 1.0, col)
 	_commit(light)

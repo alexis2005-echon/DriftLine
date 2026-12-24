@@ -8,6 +8,7 @@ extends RefCounted
 ## Settings: data/dressing.json (default plus per map).
 
 const POST_COLOR := Color(0.16, 0.17, 0.2)
+const BLOCK_HALF_DEPTH := 0.3
 const ROAD_TOP := 0.19   # the drawn road surface above the ground (Track.ROAD_Y + ROAD_LIFT)
 
 static var _mesh_cache := {}
@@ -19,6 +20,7 @@ var corners: Array[Dictionary] = []   # the event route's corners (boards)
 var world_corners: Array = []         # [PathSamples, corner] over every road and turn of the map (curbs, tyre walls)
 var _role := 4.0
 var stats := {"crosswalks": 0, "trap_quads": 0, "corners": 0, "curb_corners": 0, "chevrons": 0, "gates": 0, "cones": 0, "runoff_quads": 0, "lane_quads": 0, "tyre_wall_m": 0.0, "multimeshes": 0, "barriers": 0, "junction_boards": 0}
+var placed := {}                      # name -> [Transform3D] of the standing furniture (the headless renderer keeps none)
 var _event_index := RoadIndex.new()   # the event road, for "no board on it"
 
 
@@ -304,6 +306,7 @@ func _tyre_walls(out: ChunkedSurface) -> void:
 # --- standing furniture --------------------------------------------------------------------------------
 
 func _mm(mesh: Mesh, items: Array, mm_name: String) -> void:
+	placed[mm_name] = items
 	if items.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -399,7 +402,7 @@ func _verge(path: PathSamples, i: int, side: float, gap: float) -> Vector3:
 	if _t.surface == null:
 		return p
 	for k in 12:
-		if _t.surface.distance(Vector2(p.x, p.z)) >= minf(gap, 3.0):
+		if _t.surface.distance(Vector2(p.x, p.z)) >= minf(gap, 3.0) and not _hidden(p, 1.7 * float(_cfg.chevron_scale)):
 			return p
 		p = _pt(path, i, side * (_hw + gap + k + 1.0), 0.0)
 	return Vector3.INF
@@ -433,28 +436,26 @@ func junction_turns() -> Array:
 	return out
 
 
-## MAP-06: the red and white barriers that close the side roads, just behind their wall faces.
+## MAP-06: the red and white blocks that close the side roads: each is exactly the front of its piece of wall.
 func _barriers() -> void:
 	if _t.closures == null:
 		return
+	var c := _t.closures
 	var red: Array = []
 	var white: Array = []
-	var blocks := roundi(_t.closures.half_width)   # 2 m blocks across the road
-	var width := _t.closures.half_width * 2.0 / blocks
-	for b in _t.closures.faces.size():
-		var d: Vector2 = _t.closures.dirs[b]
-		var across := Vector2(-d.y, d.x)
-		var basis := Basis.looking_at(Vector3(d.x, 0.0, d.y), Vector3.UP)
-		var wing := 1 if _t.closures.skirt > 0.0 else 0   # out to the guardrail, where there is one
-		for k in range(-wing, blocks + wing):
-			var q: Vector2 = _t.closures.faces[b] + d * 1.6 + across * (-_t.closures.half_width + width * (k + 0.5))
-			if (k < 0 or k >= blocks) and _event_index.distance(q, _hw + 4.0) < _hw + 1.5:
-				continue
-			var item := Transform3D(basis, Vector3(q.x, ROAD_TOP + _t.height_at(q), q.y))
-			(red if posmod(k, 2) == 0 else white).append(item)
+	for b in c.faces.size():
+		var d := c.dirs[b]
+		var q := c.faces[b] + d * BLOCK_HALF_DEPTH
+		var basis := Basis.looking_at(Vector3(d.x, 0.0, d.y), Vector3.UP) * Basis.from_scale(Vector3(c.halves[b], 1.0, 1.0))
+		(red if b % 2 == 0 else white).append(Transform3D(basis, Vector3(q.x, ROAD_TOP + _t.height_at(q), q.y)))
 	_mm(_cached("barrier_red", func() -> Mesh: return barrier_mesh(Color.html(str(_cfg.curb_a)))), red, "SideBarriersRed")
 	_mm(_cached("barrier_white", func() -> Mesh: return barrier_mesh(Color.html(str(_cfg.curb_b)))), white, "SideBarriersWhite")
-	stats.barriers = _t.closures.faces.size()
+	stats.barriers = c.faces.size()
+
+
+## True when a board, cone or post at p would stand in or behind a barrier.
+func _hidden(p: Vector3, size: float) -> bool:
+	return _t.closures != null and _t.closures.hides(Vector2(p.x, p.z), size)
 
 
 static func barrier_mesh(col: Color) -> ArrayMesh:
@@ -496,7 +497,7 @@ func _gates() -> void:
 			for k in [-1.0, 1.0]:
 				for d in ([-3, 3] if bool(g.finish) else [-2, 2]):
 					var at := _pt(path, path.wrap_i(i + d), k * (_hw + 0.8), 0.0)
-					if _t.surface == null or _t.surface.distance(Vector2(at.x, at.z)) > 0.3:
+					if _t.surface == null or (_t.surface.distance(Vector2(at.x, at.z)) > 0.3 and not _hidden(at, 0.3)):
 						cone_items.append(Transform3D(Basis(), at))
 	_mm(_cached("cone", cone_mesh), cone_items, "Cones")
 	stats.cones = cone_items.size()
