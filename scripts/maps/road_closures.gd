@@ -312,9 +312,16 @@ func barrier_at(p: Vector2) -> int:
 	return -1
 
 
-## Out of the block i, to the side p is on.
+## Out of the block i by the shortest way: its front, its back, or an end that no other block stands against.
 func normal(i: int, p: Vector2) -> Vector2:
-	return dirs[i] if (p - faces[i]).dot(dirs[i]) > depths[i] * 0.5 else -dirs[i]
+	var rel := p - faces[i]
+	var along := rel.dot(dirs[i])
+	var out := dirs[i] if along > depths[i] * 0.5 else -dirs[i]
+	var across := dirs[i].orthogonal() * (1.0 if rel.dot(dirs[i].orthogonal()) >= 0.0 else -1.0)
+	var to_end := halves[i] + along * 0.1 - rel.dot(across)
+	if to_end < minf(along, depths[i] - along) and barrier_at(p + across * (to_end + 0.2)) < 0:
+		return across
+	return out
 
 
 ## True when something `size` metres across at p touches a block, or stands behind one seen from the event road.

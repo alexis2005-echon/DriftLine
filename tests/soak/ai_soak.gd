@@ -1,12 +1,15 @@
 extends SceneTree
 ## Headless AI soak test (SYS-03): the AI drives 20 laps (closed tracks, one continuous run)
 ## or 20 A->B runs (sprint) on each placeholder track. "Stuck" = speed under 2 m/s for 5 s.
+## A scripted player (arrows and handbrake only, scripted_player.gd) drives every race route too; the PLAYER line compares
+## a tier F rival with it: SYS-03 wants the rival 2 to 8% slower on average.
 ## Exit code 1 on any stuck event, DNF or NaN. Run:
 ##   godot --headless --path . --script res://tests/soak/ai_soak.gd -- laps=20 seed=20261220
 ## "pack" runs races instead (SYS-03): 6 cars on closed routes, 4 on sprints, real grid slots, collisions on, and prints
 ## the traffic metrics per tier. Optional: tiers=F,S routes=city:downtown_loop
 ##   godot --headless --path . --script res://tests/soak/ai_soak.gd -- pack
 
+const ScriptedPlayer := preload("res://tests/soak/scripted_player.gd")
 const DT := 1.0 / 60.0
 const STUCK_SPEED := 2.0
 const STUCK_TIME := 5.0
@@ -48,6 +51,7 @@ func _init() -> void:
 	for m in ["city", "suburban"]:
 		if MapPack.exists(m):
 			specs.append([m + ":pursuit", true])
+	var ratios: Array[float] = []
 	for entry in specs:
 		if not only.is_empty() and not only.any(func(o: String) -> bool: return str(entry[0]).begins_with(o)):
 			continue
@@ -57,17 +61,27 @@ func _init() -> void:
 			entry[0], r.laps, r.stuck, r.dnf, r.nan, r.tmin, r.tavg, r.tmax,
 			r.drift_pct, r.dirt_pct, r.max_beta, r.respawns, r.wall_hits, str(r.variants), Time.get_ticks_msec() - t0])
 		failures += r.stuck + r.dnf + r.nan
+		if entry[1]:
+			continue
+		var p := _soak(entry[0], false, physics, surfaces, ai_cfg, car, true)
+		failures += p.stuck + p.dnf + p.nan
+		var slower: float = 100.0 * (r.tavg / maxf(p.tavg, 0.1) - 1.0)
+		ratios.append(slower)
+		print("PLAYER %-26s %.1f s | tier %s rival %+.1f%% | drifting %.0f%%, dirt %.1f%%, respawns %d, wall hits %d, points %d" % [
+			entry[0], p.tavg, car.tier, slower, p.drift_pct, p.dirt_pct, p.respawns, p.wall_hits, int(p.points)])
+	print("SOAK RIVAL GAP: " + ",".join(ratios.map(func(x: float) -> String: return "%.1f" % x)))
 	print("SOAK RESULT: %s (%d failures, %d laps/runs per track, seed %d, car %d %s)" % ["PASS" if failures == 0 else "FAIL", failures, laps_target, base_seed, car_id, car.display_name])
 	quit(0 if failures == 0 else 1)
 
 
-func _soak(track_id: String, flee: bool, physics: Dictionary, surfaces: Dictionary, ai_cfg: Dictionary, car: CarStats) -> Dictionary:
+func _soak(track_id: String, flee: bool, physics: Dictionary, surfaces: Dictionary, ai_cfg: Dictionary, car: CarStats,
+		player: bool = false) -> Dictionary:
 	var track := _track(track_id)
 	var sim := VehicleSim.new()
 	sim.configure(car, physics, surfaces)
 	sim.attach(track)
 	var ai := AIDriver.new()
-	ai.configure(ai_cfg, "F", base_seed, sim.model.top_speed)
+	ai.configure(ai_cfg, car.tier, base_seed, sim.model.top_speed)
 	ai.flee = flee
 	if flee:
 		ai.routes = track.routes
@@ -75,8 +89,9 @@ func _soak(track_id: String, flee: bool, physics: Dictionary, surfaces: Dictiona
 		ai.race_on(track.road_width)
 	if flee:
 		return _soak_flee(track, sim, ai, track_id)
+	var pilot: ScriptedPlayer = ScriptedPlayer.new() if player else null
 	var res := {"laps": 0, "stuck": 0, "dnf": 0, "nan": 0, "tmin": INF, "tavg": 0.0, "tmax": 0.0,
-		"drift_pct": 0.0, "dirt_pct": 0.0, "max_beta": 0.0, "variants": {}, "respawns": 0, "wall_hits": 0}
+		"drift_pct": 0.0, "dirt_pct": 0.0, "max_beta": 0.0, "variants": {}, "respawns": 0, "wall_hits": 0, "points": 0.0}
 	var times: Array[float] = []
 	var st := {"ticks": 0, "drift": 0, "dirt": 0, "slow": 0.0, "stuck_flag": false}
 	var gap := 1000.0 if flee else 0.0
@@ -86,13 +101,19 @@ func _soak(track_id: String, flee: bool, physics: Dictionary, surfaces: Dictiona
 		var pose := track.grid_pose(track.player_slot)
 		sim.place(pose.pos, pose.heading)
 		ai.set_route(track.routes[0], pose.pos)
+		if pilot:
+			pilot.set_route(track.routes[0], pose.pos, track.road_width, ai_cfg)
 		var t := 0.0
 		var t_line := 0.0
 		var crossings := 0
 		var prev := sim.main_idx
 		var used_alley := false
 		while crossings < laps_target + 1 and t < MAX_RUN_S * (laps_target + 1):
-			sim.drive_ai(ai, gap, DT)
+			if pilot:
+				pilot.drive(sim, DT)
+			else:
+				sim.drive_ai(ai, gap, DT)
+			res.points += sim.last_points
 			t += DT
 			if not _tick_checks(sim, st, res, t, track_id, crossings):
 				break
@@ -116,11 +137,17 @@ func _soak(track_id: String, flee: bool, physics: Dictionary, surfaces: Dictiona
 			var pose := track.grid_pose(track.player_slot)
 			sim.place(pose.pos, pose.heading)
 			ai.set_route(track.routes[0], pose.pos)
+			if pilot:
+				pilot.set_route(track.routes[0], pose.pos, track.road_width, ai_cfg)
 			var t := 0.0
 			st.slow = 0.0
 			st.stuck_flag = false
 			while t < MAX_RUN_S and sim.main_idx < n - 3:
-				sim.drive_ai(ai, gap, DT)
+				if pilot:
+					pilot.drive(sim, DT)
+				else:
+					sim.drive_ai(ai, gap, DT)
+				res.points += sim.last_points
 				t += DT
 				if not _tick_checks(sim, st, res, t, track_id, run):
 					break

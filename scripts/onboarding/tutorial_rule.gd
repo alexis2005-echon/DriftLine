@@ -59,8 +59,8 @@ func on_tick(dt: float) -> void:
 			met = _drift_t >= float(s.need)
 		"combo":
 			met = sim.scorer.combo >= int(s.need)
-		"braked":
-			met = sim.braking
+		"corner_drift":
+			met = sim.handbrake and sim.model.drifting and absf(d.track.main.kappas[sim.main_idx]) >= float(s.need)
 		"boost":
 			met = sim.boost.is_active()
 		"lap":

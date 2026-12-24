@@ -28,6 +28,7 @@ var brake_look_s := 1.5
 var min_brake_look := 12.0
 var allowance := 0.25
 var straight_kappa := 0.002
+var handling_use := 0.0          # racers: how much of their car's handling they trust in a corner (0 none, 1 all)
 var drift_need := 0.95           # handbrake once a corner needs more than this share of the grip turn rate
 var drift_min_speed := 12.0
 var drift_release_deg := 6.0     # let go when the nose is this close to the road direction ahead
@@ -154,6 +155,9 @@ func race_on(road_width: float) -> void:
 	steer_gain = float(_racer_cfg.get("steer_gain", steer_gain))   # a tighter hold on the line than the centre follower
 	look_speed_s = float(_racer_cfg.get("look_speed_s", look_speed_s))
 	drift_need = float(_racer_cfg.get("drift_need", drift_need))
+	allowance = float(_racer_cfg.get("allowance", allowance))
+	handling_use = float(_racer_cfg.get("handling_use", handling_use))
+	brake_look_s = float(_racer_cfg.get("brake_look_s", brake_look_s))
 	mistake_speed_mult = minf(mistake_speed_mult, float(_racer_cfg.get("mistake_speed_mult", mistake_speed_mult)))
 
 
@@ -350,7 +354,7 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 			_mistake(peak, spd)
 		else:
 			_mistake_left = mistake_len_s
-	var free_speed := target_speed_for(kappa, mu, allowance, top_speed, scale * mult * corner_speed, g, straight_kappa)
+	var free_speed := target_speed_for(kappa, mu * lerpf(1.0, model.handling, handling_use), allowance, top_speed, scale * mult * corner_speed, g, straight_kappa)
 	craft.pace = free_speed   # for the next tick's "am I faster than the car ahead"
 	target_speed = minf(free_speed * craft.speed_mult, cap)
 

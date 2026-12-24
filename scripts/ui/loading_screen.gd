@@ -9,7 +9,10 @@ const TIPS: Array[String] = [
 	"Stay close behind another car to pick up a slipstream.",
 	"Finish without a wall hit or a bump for a clean race bonus.",
 	"In a pursuit, stay right behind the suspect to fill the bust bar.",
-	"Two fingers fire the boost, once a Turbo part is fitted.",
+	"Drifts fill the nitro ring. Tap it when it turns gold, once a Turbo part is fitted.",
+	"Steering alone never drifts. Hold the handbrake to slide.",
+	"Let go of the handbrake when the car points down the road.",
+	"Switch arrows while you hold the handbrake to keep the combo going.",
 ]
 const FADE_S := 0.18
 

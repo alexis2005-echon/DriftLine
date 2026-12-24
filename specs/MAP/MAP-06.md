@@ -41,6 +41,7 @@ As a player, every circuit, sprint and duel is a path through the roads of its m
 ### Side road barriers (built)
 - `scripts/maps/road_closures.gd` (`Track.closures`) walks both sides of the event road over the MAP-09 surface image and lays blocks end to end over every paved stretch (block width 1.5-2.5 m, so a line is exactly as long as its opening). 16-340 blocks and 15-50 ms per event. `tests/test_road_closures.gd` floods the paved ground of all 28 events to prove there is no way out.
 - Nearer than 34 m behind the start because of a junction: Quay Dash and Crosstown Run (about 18-22 m).
+- A car that touches the end of a block is pushed out sideways, not through it, and a car that keeps scraping a wall walks out of it: before this fix it could stay in one spot at speed. `test_no_block_pins_a_moving_car` covers both.
 - Barriers and the extra junction chevron boards are part of the Event layer (`RoadDressing`). Police Pursuit and the test track have no closures.
 - The HUD mini-map shows the whole map image dimmed (`UiTheme.MAP_DIM`) with the event road bright; Pursuit keeps the zoomed window.
 - AI soak, 2 laps: lap times unchanged from stage 1, no wall hits, stuck or DNF.

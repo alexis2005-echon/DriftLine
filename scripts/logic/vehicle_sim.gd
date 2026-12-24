@@ -195,6 +195,8 @@ func _wall_pass() -> void:
 	if track.wall_at(_free_pos, road_lat, edge_ok):
 		_free_pos += n * 0.1
 	model.pos = _free_pos + n * 0.1          # back out of the wall
+	if not track.wall_at(model.pos, road_lat, edge_ok):
+		_free_pos = model.pos                # or a car that keeps touching would start every tick from the same spot
 	if r.kind == "none":
 		return
 	if r.graze and _graze_cd > 0.0:

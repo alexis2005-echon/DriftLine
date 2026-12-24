@@ -34,7 +34,7 @@ Tunables: data/ai.json (night), data/feedback.json (headlights, lights)
 (none)
 
 ## Implementation notes
-- Files: scripts/logic/ai_field.gd, scripts/logic/ai_racecraft.gd, scripts/logic/ai_driver.gd, scripts/swipe_input.gd, scripts/car_controller.gd, scripts/ui/race_hud.gd, scripts/race/race_director.gd, data/ai.json, data/feedback.json, assets/ui/icons/headlight*.svg, tests/test_headlights.gd.
+- Files: scripts/logic/ai_field.gd, scripts/logic/ai_racecraft.gd, scripts/logic/ai_driver.gd, scripts/race_input.gd, scripts/car_controller.gd, scripts/ui/race_hud.gd, scripts/race/race_director.gd, data/ai.json, data/feedback.json, assets/ui/icons/headlight*.svg, tests/test_headlights.gd.
 - Rule 5 applies to any lit car behind, rivals included, not only the player.
 - The headlight button is not offered in the tutorial, Test Drive, side quests or Pursuit. The Tier King duel is a Circuit race, so it has it.
 - Headless night races at tier S (City bridge run, Closed Circuit) had no wall hits or respawns, and rival finish times stayed within 0.4 s of the same race without the cover move.

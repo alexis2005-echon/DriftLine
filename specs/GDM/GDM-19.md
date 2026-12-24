@@ -15,7 +15,7 @@ As a player, I tuck in behind a rival to gain speed, then pull out and pass.
    speed at least 12 m/s. Travel direction, not nose direction, so drifting behind a car still counts.
 3. Strength s runs 0 to 1: fills in 0.6 s in the tow, holds 0.5 s after leaving, then fades in 0.8 s.
 4. At s = 1: top speed x1.08 and +3 m/s2 thrust, scaled by s. The thrust is multiplied by throttle, and the higher top
-   speed applies only with throttle on, so auto-brake works exactly as without a tow.
+   speed applies only with throttle on, so braking rivals behave exactly as without a tow.
 5. With Turbo active the higher of the two top-speed multipliers is used, never their product. The thrusts add.
    Slipstream needs no Turbo part and does not fill the boost meter.
 6. A wall hit, car bump, respawn or missed-checkpoint reset sets s to 0.

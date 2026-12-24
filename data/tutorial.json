@@ -1,19 +1,19 @@
 {
-  "_comment": "SYS-04 guided first race on the starter car. A step ends when its condition is met or its timeout passes (so the tutorial can never stall). est_s = nominal time for a new player; timeout_s = hard cap. The sum of the timeouts plus the countdown stays under 180 s (tested).",
+  "_comment": "SYS-04 guided first race on the starter car. A step ends when its condition is met or its timeout passes (so the tutorial can never stall). corner_drift: need = the least road curvature (1/m) that counts as a tight corner. est_s = nominal time for a new player; timeout_s = hard cap. The sum of the timeouts plus the countdown stays under 180 s (tested).",
   "track": "circuit_loop",
   "car_id": 1,
   "reward": { "dd": 500, "parts_package": 1 },
   "steps": [
     { "id": "steer", "cond": "steer_both", "est_s": 12, "timeout_s": 15,
-      "text": "Swipe left and right to steer. The car drives and brakes itself." },
+      "text": "Hold the left and right ARROWS to steer. The car speeds up by itself." },
     { "id": "drift", "cond": "drift_time", "need": 1.5, "est_s": 18, "timeout_s": 25,
-      "text": "A SMALL swipe holds your line. Swipe a bit further and keep holding: the tail slides out and you drift!" },
+      "text": "Now hold HANDBRAKE and an arrow together: the tail slides out and you drift!" },
     { "id": "combo", "cond": "combo", "need": 2, "est_s": 20, "timeout_s": 30,
-      "text": "Keep the slide going to build a COMBO. Drift points fill your boost." },
-    { "id": "brake", "cond": "braked", "est_s": 15, "timeout_s": 20,
-      "text": "See AUTO-BRAKE? The car slows itself for tight corners. Just steer." },
+      "text": "Keep holding HANDBRAKE and switch arrows to swing across. A long slide builds your COMBO." },
+    { "id": "corner", "cond": "corner_drift", "need": 0.02, "est_s": 15, "timeout_s": 20,
+      "text": "Tight corner? Hold HANDBRAKE just before it, steer in, and let go when the road opens up." },
     { "id": "boost", "cond": "boost", "est_s": 15, "timeout_s": 20,
-      "text": "Your loaner TURBO is full (boost needs a Turbo part). Tap with TWO FINGERS to fire it on a straight!" },
+      "text": "Your loaner TURBO is full (nitro needs a Turbo part). Tap the gold NITRO button on a straight!" },
     { "id": "finish", "cond": "lap", "est_s": 45, "timeout_s": 60,
       "text": "Finish the lap to claim your reward." }
   ]

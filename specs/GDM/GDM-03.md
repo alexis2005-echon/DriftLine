@@ -1,42 +1,43 @@
 ---
 id: GDM-03
-title: Swipe Steering
+title: Touch Buttons
 status: Built
 depends_on: [GDM-06]
 ---
 ## Story
-As a player, I steer only by swiping left and right.
+As a player, I drive with two thumbs: arrows on one side, handbrake and nitro on the other.
 
 ## Rules
-1. Steer s = f(horizontal offset from touch-down point); s = ((|Δx| − dz) / (sat − dz))^1.35; dead zone dz 4%, full lock sat 28% of screen width.
-2. Sensitivity setting 0.6–1.6×.
-3. Release → s eases to 0 in 0.12 s.
-4. First finger steers; a second-finger tap is Boost (GDM-06).
-5. Setting `steer_control`: "floating" (default, rules 1-4) or "fixed". Old saves get "floating".
-6. The ring is drawn at 0.4 of the full-lock travel in both modes (about 121 px at 1080 wide). Visual only: dead zone,
-   full lock, curve and sensitivity do not change, and the dot reaches the ring edge at full lock.
-7. Fixed: the ring is always visible during a race (even with `touch_guide` off), centred, 460 px above the bottom safe
-   edge at 1080 wide, above the speed gauge. Steering is measured from the ring centre. A touch grabs the control only
-   within 1.75 x the ring radius; a grabbed finger may slide anywhere until it lifts. While steering, a second finger
-   anywhere boosts. A touch outside the grab area does nothing, and does not stop a later finger on the ring.
-8. Fixed: the hint reads "slide to steer" and sits above the ring.
-9. A mode changed in the pause menu applies on resume, with any held finger cleared.
-Tunables: data/physics.json → steering.*; data/feedback.json → steering_ring.*
+1. Positions and sizes are fractions of the safe area:
+   - Steering pad, bottom left, 47% wide and 13.5% high, split into a left and a right arrow.
+   - Handbrake, bottom right, round, 27% of the width, drift orange, labelled HANDBRAKE.
+   - Nitro, above the handbrake, round, 19.5% of the width (GDM-06). Hidden without a Turbo part.
+   - Headlights, above the arrows, round, 14.8% of the width, only while the lamps are lit (GDM-15).
+2. All buttons work at the same time. A finger belongs to the button it first touched until it lifts. On the pad it may
+   slide between the arrows; it never moves to another button. With two thumbs on the pad the last one steers.
+3. Pause, resume and losing the window focus release everything. A finger held through it must touch again.
+4. An arrow is full left or full right. The wheel follows at `steer_rise_per_s` x strength and returns at
+   `steer_return_per_s` (GDM-05).
+5. Setting `steer_strength` 0.5 to 1.3 (default 0.85) scales the turn rate and the wheel speed of the player's car only.
+   It is a new key: an old save starts at the default.
+6. Setting `controls_swapped` mirrors the buttons for left-handed players. `left_handed` still moves the pause button and
+   the map only.
+7. Keyboard for testing: A/D or the arrow keys, Space = handbrake, Shift = nitro, L = headlights.
+Tunables: data/feedback.json -> controls.*; data/physics.json -> drift.steer_*; data/settings.json
 
 ## Acceptance
-- GIVEN a 28% swipe right
-  THEN s = +1.0 within 1 frame
-- GIVEN finger lifted
-  THEN s = 0 within 0.12 s
-
-- GIVEN fixed control WHEN a finger lands 2 ring radii from the centre
-  THEN the car does not steer.
-- GIVEN a save without `steer_control`
-  THEN it loads as "floating".
+- GIVEN steering, handbrake and nitro pressed together
+  THEN all three register
+- GIVEN a thumb sliding from the left to the right arrow
+  THEN the car steers right without the thumb lifting
+- GIVEN a pause while buttons are held
+  THEN nothing is pressed afterwards
+- GIVEN a save from before the buttons
+  THEN steer_strength is 0.85 and the buttons are not swapped
 
 ## Open questions
 (none)
-- Built (Phase 7 part E): faint touch circle and a steer dot while a finger is down (TouchGuide).
-- Built (steering control): `SwipeSteer.ring_radius/ring_centre/grabs` (pure), `SwipeInput.fixed`, `TouchGuide`.
-  In fixed mode the SLOWED tag draws to the right of the ring, and the ring bottom meets the outer edge of the boost arc.
-  The settings screen has a "Steering control" row. Tutorial text still says "swipe".
+- Built: `scripts/logic/control_layout.gd` (one layout for the picture and the touch areas), `scripts/race_input.gd`
+  (fingers and keys), `scripts/ui/touch_controls.gd` (drawing). Tests: tests/test_race_controls.gd, test_race_hud.gd.
+- Removed: swipe steering, the floating and fixed ring, the touch guide, two-finger boost, and the settings
+  `steer_control`, `steer_sensitivity` and `touch_guide`.

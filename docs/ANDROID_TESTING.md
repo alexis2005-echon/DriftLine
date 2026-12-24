@@ -65,7 +65,7 @@ JSON in `data/` is packed into the build, so changes need a re-deploy. For fast 
 1. Bridges: in City (Bridge Run, then Pursuit) cross all three from the race camera. The deck, river and railings read clearly, lamps do not clip the hump, and nothing flickers at the deck ends.
 2. Frame rate at night: with the developer overlay on, race City and Coastal after dusk (an S-tier event starts at 21:30) on Low and then Medium. Note fps and watch for dips on long lamp runs. Time the Police Pursuit load.
 3. Lamp brightness: check at dusk and at midnight, indoors and outdoors. Pools should light the road without washing out cars, and the road should stay easy to tell from the ground. Tune `data/street_lamps.json` (pool_strength) and `data/time.json` (ground_lift).
-4. Headlight button while steering: hold a swipe with one thumb and tap the button with another finger, in both floating and fixed steering, right and left handed. The lights toggle, the car keeps its line and no boost fires. Check the button is easy to reach and not hit by accident.
+4. Headlight button while steering: hold an arrow with one thumb and tap the button with another finger, with normal and swapped controls. The lights toggle, the car keeps its line and no boost fires. Check the button is easy to reach and not hit by accident.
 
 ## Automated checks (local and CI)
 

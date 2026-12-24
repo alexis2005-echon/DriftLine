@@ -179,3 +179,30 @@ func test_the_drawn_blocks_are_the_wall_and_furniture_stands_clear() -> void:
 				assert_gt(_path_distance(t.main, Vector2(p.x, p.z)), t.road_width * 0.5, "%s %d" % [nm, i])
 		for xf: Transform3D in t.flares._stands:
 			assert_false(c.hides(Vector2(xf.origin.x, xf.origin.z), 0.3), "flare stand of %s is clear of the barriers" % id)
+
+
+## A car held in one spot while its speed says it is driving: what happens when a block pushes it back the wrong way.
+func test_no_block_pins_a_moving_car() -> void:
+	var bad: Array[String] = []
+	for id: String in ["dirt_rally:dirt_rally_loop", "city:downtown_loop"]:
+		var t := _track(id)
+		var sim := _sim(t)
+		var c := t.closures
+		for i in c.faces.size():
+			var mid: Vector2 = c.faces[i] + c.dirs[i] * c.depths[i] * 0.5
+			for turn in 8:
+				var way := Vector2.from_angle(TAU * turn / 8.0)
+				var from := mid - way * (c.halves[i] + c.depths[i] + 1.5)
+				if t.wall_at(from, t.paved_lat(from, _path_distance(c.event_path, from))):
+					continue
+				sim.place(from, atan2(way.x, -way.y))
+				sim.model.vel = way * 15.0
+				var still := 0
+				for k in 120:
+					var was := sim.model.pos
+					sim.drive_player(0.0, false, false, 1.0 / 60.0)
+					still = still + 1 if sim.model.speed() > 8.0 and was.distance_to(sim.model.pos) < 0.02 else 0
+					if still >= 45:
+						bad.append("%s block %d turn %d at %s" % [id, i, turn, sim.model.pos])
+						break
+	assert_eq(bad.size(), 0, "\n".join(bad.slice(0, 12)))

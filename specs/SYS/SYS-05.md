@@ -5,7 +5,7 @@ status: Built
 depends_on: [SYS-02, GDM-05, GDM-06]
 ---
 ## Story
-As a player, every swipe produces smoke, sound and a little buzz.
+As a player, every slide produces smoke, sound and a little buzz.
 
 ## Rules
 1. Audio buses: Master, Music, SFX, UI; volumes come from the settings. Every sound is a file in assets/audio/ looked up by name (ogg, then wav) so final audio can replace the generated placeholders without code changes. Sounds are generated placeholders only; no third-party audio.

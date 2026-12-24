@@ -93,3 +93,19 @@ func test_telemetry_respects_consent_and_rotates() -> void:
 	consent.on = true
 	t.log_event("tutorial_step", {"step": "steer"})
 	assert_eq(sink.n, 1, "Phase 10 hook receives events")
+
+
+func test_every_tutorial_condition_exists_and_its_track_has_a_tight_corner() -> void:
+	var t := JsonData.load_file("res://data/tutorial.json")
+	var rule := FileAccess.get_file_as_string("res://scripts/onboarding/tutorial_rule.gd")
+	for s: Dictionary in t.steps:
+		assert_true(rule.contains("\"%s\":" % s.cond), str(s.cond))
+		assert_false(str(s.text).to_lower().contains("swipe") or str(s.text).to_lower().contains("brakes itself"), str(s.id))
+	var track := Track.new()
+	autofree(track)
+	track.load_from(Config.track_data(str(t.track)))
+	var need := float(t.steps.filter(func(s: Dictionary) -> bool: return s.cond == "corner_drift")[0].need)
+	var tight := 0
+	for k in track.main.kappas:
+		tight += 1 if absf(k) >= need else 0
+	assert_gt(tight * track.main.ds, 40.0, "metres of tight corner")

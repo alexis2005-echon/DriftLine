@@ -2,7 +2,7 @@
 id: SYS-03
 title: AI Driver
 status: Built
-depends_on: [GDM-04, GDM-05, MAP-02]
+depends_on: [GDM-05, MAP-02]
 ---
 ## Story
 As a player, I race rivals that drive like me, at a fair level, so races stay close.
@@ -10,10 +10,10 @@ As a player, I race rivals that drive like me, at a fair level, so races stay cl
 ## Rules
 1. AI is matched by tier (PR in the full game) with limited rubber-banding so races stay close but fair (plan section 11).
 2. The AI follows the track racing line and uses the same car model and physics as the player, so it can slide and drift.
-3. Target speed = min(v_safe from look-ahead curvature, top speed) × tier skill scale; the AI brakes with the same brake law as GDM-04.
+3. Target speed = min(v_safe from look-ahead curvature, top speed) × tier skill scale; above it the AI brakes (scripts/logic/corner_speed.gd). Suspects and traffic do the same; the player's car never brakes by itself.
 4. Tier skill (data/ai.json): speed scale and mistake chance (a short moment of carrying extra speed).
 5. Rubber-banding changes target speed by at most ±8% within 80 m of the player and can be turned off in data/ai.json (rubber_band.enabled).
-6. Drift behaviour: a short full-lock kick into tight corners; afterwards the path-following error counter-steers the slide.
+6. Drift behaviour: the driver pulls the handbrake when the coming corner needs more turning than grip gives (`drift_need`), steers the slide along its line, and lets go when the nose points down the road (`drift_release_deg`, `drift_release_s`).
 7. Flee behaviour (Pursuit suspects): same driver, picks the main route or a shortcut alley each lap, fires one boost per cooldown when the police are close.
 8. Auto-respawn (plan section 11 "Collision recovery"): when a car is off the track (far from every road, or in water), upside down, or below 2 m/s for 5 s, it is put back on the nearest track point facing forward after a short fade. Respawns are counted on the results screen and in the telemetry log. Tunables: data/walls.json → respawn.
 Tunables: data/ai.json
@@ -84,3 +84,11 @@ Same command, seed and routes as the baseline.
 
 Every target is met except wall hits (7 against 0). All of them come from visible mistakes: with mistakes off there are none.
 Lap times are matched in a pack, so a rival alone on the road is slower than before these rules.
+
+## Tuning for the handbrake drift
+- `tests/soak/scripted_player.gd` plays like a person: arrows and handbrake only, ten decisions a second. The soak drives
+  every race route with it and prints how much slower a rival of the car's tier is (PLAYER lines).
+- Target: tier F rivals 2 to 8% slower. data/ai.json -> racer: speed_scale F .93, D .98, C 1.12, B 1.12, A 1.22, S 1.26;
+  allowance 0.42 (extra corner speed), handling_use 1 (trusts the car's handling), brake_look_s 1.0 (brakes later).
+  Higher tiers land at about 3 to 14%, before catch-up.
+- The pack tables above are from before the handbrake drift.

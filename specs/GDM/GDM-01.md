@@ -10,8 +10,8 @@ As a player, I hold the phone upright and see a 3D world from just behind and ab
 ## Rules
 1. Locked portrait; supports 16:9 to 21:9.
 2. Chase camera: FOV 62°, 11 m behind and 6.5 m above the car. It turns with a 0.15 s lag and never trails the car by distance.
-3. HUD inside OS safe areas (insets from DisplayServer safe area, scripts/ui/safe_area.gd); swipe zone has no buttons (debug buttons sit at the top).
-4. Screen zones (plan section 6): top 15% position/lap/drift score/minimap; middle 50% play area (car at ~60% height, above the speed gauge); bottom 35% swipe zone (no buttons) + boost bar.
+3. HUD inside OS safe areas (insets from DisplayServer safe area, scripts/ui/safe_area.gd); the race buttons (GDM-03) stay inside them too.
+4. Screen zones (plan section 6): top 15% position/lap/drift score/minimap; middle 50% play area (car at ~60% height, above the speed gauge); bottom 35% race buttons with the speed between them.
 5. Camera leads the car along its velocity (look-ahead 8-11 m); slight yaw into drift.
 6. The camera stays at least 2.5 m above the ground under it. When a building, cliff or bridge would hide the car it moves closer and higher, smoothly.
 7. Boost zoom, shake, corner roll and the Reduced motion rules apply. Shake is scaled down for the shorter distance.
