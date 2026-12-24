@@ -65,6 +65,15 @@ static func cycle_stripe(p: Profile, car_id: int, cfg: Dictionary) -> int:
 	return i
 
 
+## Picks a stripe or a badge text directly (the Shop shows them all as choices).
+static func set_stripe(p: Profile, car_id: int, i: int, cfg: Dictionary) -> void:
+	p.paint.get_or_add(str(car_id), {})["stripe"] = clampi(i, 0, (cfg.stripes as Array).size() - 1)
+
+
+static func set_badge(p: Profile, car_id: int, i: int, cfg: Dictionary) -> void:
+	p.paint.get_or_add(str(car_id), {})["badge"] = clampi(i, 0, (cfg.badges as Array).size() - 1)
+
+
 ## Badge text for a car: the chosen text, or the car's name when none is chosen.
 static func badge_for(p: Profile, car_id: int, cfg: Dictionary, car_name: String) -> String:
 	var i := int(p.paint.get(str(car_id), {}).get("badge", 0))

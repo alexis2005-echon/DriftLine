@@ -50,6 +50,10 @@ func _screens() -> Dictionary:
 		out["events_%s" % start[1]] = e
 	out["garage"] = CarSelect.new()
 	out["shop"] = ShopScreen.new()
+	for tab: String in ["kits", "paint", "roulette"]:
+		var sh := ShopScreen.new()
+		sh.start_tab = tab
+		out["shop_%s" % tab] = sh
 	out["quests"] = QuestBoard.new()
 	out["settings"] = SettingsScreen.new()
 	out["pause"] = PauseMenu.new()

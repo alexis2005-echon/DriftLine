@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Garage (UI mockup, screen 3): a large 3D preview with the tier badge, category, Turbo state, name and PR over it, five stat
 ## bars (fixed 0-100 scale), paint swatches, filter chips and a sideways car strip (owned = check, price pill, or a lock with
 ## the unlock level). The bottom button follows the state: DRIVE THIS CAR, SET ACTIVE, BUY n DD or UNLOCK AT LV n.
-## Signals: back, test_drive(car_id). Livery stripe and badge pickers live in Shop > Customize.
+## Signals: back, test_drive(car_id). Stripe and badge pickers live in Shop > Paint.
 
 signal back
 signal test_drive(car_id: int)
@@ -330,29 +330,10 @@ func _build_paint_row(id: int) -> void:
 	if not _paint_row.get_parent().visible:
 		return
 	_paint_row.add_child(UiWidgets.label("Paint", 32, &"Muted"))
-	var cur := str(GameState.profile.paint.get(str(id), {}).get("color", "stock"))
-	for s in Paint.swatches(GameState.profile, _paint_cfg):
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(112, 112)
-		b.tooltip_text = s.name
-		var on: bool = s.id == cur
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color.html(s.color) if s.color != "" else UiTheme.SWATCH_NONE
-		sb.set_corner_radius_all(56)
-		sb.set_border_width_all(6)
-		sb.border_color = UiTheme.TEXT if on else UiTheme.INK
-		for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-			b.add_theme_stylebox_override(st, sb)
-		if s.color == "":
-			b.text = "A"
-			b.add_theme_font_size_override("font_size", UiTheme.fs(32))
-		b.pressed.connect(func() -> void:
-			if Paint.set_color(GameState.profile, id, s.id, _paint_cfg):
-				GameState.save()
-				_build_paint_row(id)
-				_show_model(id))
-		_paint_row.add_child(b)
+	for sw in PaintPicker.swatches(id, _paint_cfg, func() -> void:
+			_build_paint_row(id)
+			_show_model(id)):
+		_paint_row.add_child(sw)
 
 
 func _show_model(id: int) -> void:

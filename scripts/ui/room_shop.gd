@@ -129,7 +129,7 @@ func _upgrades_card(p: Profile) -> Button:
 	var car := Config.car(p.active_car)
 	var card := ArtCard.new(UiTheme.PANEL, [], UPGRADE_H + 140)
 	card.name = "Upgrades"
-	card.pressed.connect(func() -> void: hub.open.emit("shop", {"tab": "upgrades"}))
+	card.pressed.connect(func() -> void: hub.open.emit("shop", {"tab": "parts"}))
 	var title := UiWidgets.label("Upgrades for %s" % car.display_name, 48, &"Heading")
 	title.position = Vector2(24, 24)
 	title.size = Vector2(820, 0)
@@ -222,7 +222,7 @@ func _kits_card(p: Profile) -> ArtCard:
 	var car := Config.car(p.active_car)
 	var card := ArtCard.new(UiTheme.CYAN, [[0.55, UiTheme.KERB_LIGHT]], KITS_H)
 	card.name = "Kits"
-	card.pressed.connect(func() -> void: hub.open.emit("shop", {"tab": "customize"}))
+	card.pressed.connect(func() -> void: hub.open.emit("shop", {"tab": "kits"}))
 	var art := card.add_car(car, 8, 8)
 	art.anchor_left = 0.55
 	_ink(card, "Body kits and livery", 48, &"Heading", Vector2(32, 24), 500)

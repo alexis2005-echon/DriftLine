@@ -35,8 +35,8 @@ func setup(owner_hub: HubScreen) -> void:
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 24)
 	col.add_child(actions)
-	actions.add_child(_action("Fit parts", "engine", UiTheme.GOLD, "upgrades"))
-	actions.add_child(_action("Kits and paint", "star", UiTheme.CYAN_TEXT, "customize"))
+	actions.add_child(_action("Fit parts", "engine", UiTheme.GOLD, "parts"))
+	actions.add_child(_action("Kits and paint", "star", UiTheme.CYAN_TEXT, "kits"))
 
 	var strip := ScrollContainer.new()
 	strip.custom_minimum_size = Vector2(0, UiTheme.CHIP_TAP_H + 8)
