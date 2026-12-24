@@ -147,7 +147,7 @@ func _ready() -> void:
 	_skip = Button.new()
 	_skip.text = "SKIP"
 	_skip.focus_mode = Control.FOCUS_NONE
-	_skip.add_theme_font_size_override("font_size", UiTheme.fs(30))
+	_skip.add_theme_font_size_override("font_size", UiTheme.fs(32))
 	_skip.pressed.connect(func() -> void: skip_pressed.emit())
 	hrow.add_child(_skip)
 
@@ -435,7 +435,7 @@ func _make_headlights(inset: Vector4) -> void:
 	_root.add_child(_lamp)
 	_style_lamp()
 
-	_sight = _pill(UiTheme.GOLD, UiTheme.GOLD, 30)
+	_sight = _pill(UiTheme.GOLD, UiTheme.GOLD, 32)
 	_sight_text = UiWidgets.label("", 32, &"Heading", UiTheme.INK)
 	_sight.add_child(_sight_text)
 	_root.add_child(_sight)

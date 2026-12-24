@@ -60,7 +60,7 @@ func apply_all() -> void:
 	UiTheme.colorblind_type = str(s.get("colorblind_type", "deuteranopia"))
 	UiTheme.reduced_motion = bool(s.reduced_motion)
 	UiTheme.text_scale = Settings.text_scale(int(s.text_size), cfg())
-	UiTheme.get_theme().default_font_size = UiTheme.fs(30)
+	UiTheme.get_theme().default_font_size = UiTheme.fs(32)
 	apply_config()
 
 
