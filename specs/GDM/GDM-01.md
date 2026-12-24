@@ -5,14 +5,20 @@ status: Built
 depends_on: []
 ---
 ## Story
-As a player, I hold the phone upright and see a 3D world from high behind my car.
+As a player, I hold the phone upright and see a 3D world from just behind and above my car.
 
 ## Rules
 1. Locked portrait; supports 16:9 to 21:9.
-2. Perspective camera: FOV 42°, pitch ~52°, ~36 m behind and ~48 m above the car, 0.15 s follow lag, +10% height at top speed.
+2. Chase camera: FOV 62°, 11 m behind and 6.5 m above the car. It turns with a 0.15 s lag and never trails the car by distance.
 3. HUD inside OS safe areas (insets from DisplayServer safe area, scripts/ui/safe_area.gd); swipe zone has no buttons (debug buttons sit at the top).
-4. Screen zones (plan section 6): top 15% position/lap/drift score/minimap; middle 50% play area (car at ~62% height); bottom 35% swipe zone (no buttons) + boost bar.
-5. Camera leads the car along its velocity (look-ahead 4-10 m); slight yaw into drift.
+4. Screen zones (plan section 6): top 15% position/lap/drift score/minimap; middle 50% play area (car at ~60% height, above the speed gauge); bottom 35% swipe zone (no buttons) + boost bar.
+5. Camera leads the car along its velocity (look-ahead 8-11 m); slight yaw into drift.
+6. The camera stays at least 2.5 m above the ground under it. When a building, cliff or bridge would hide the car it moves closer and higher, smoothly.
+7. Boost zoom, shake, corner roll and the Reduced motion rules apply. Shake is scaled down for the shorter distance.
+8. Nothing blocks the view: other cars dither away between the camera and the player, tyre smoke and dust are small and fade near the camera, headlight beams of cars behind or beside the camera are hidden, and the checkpoint line dims up close.
+9. Rival name tags keep a small constant size on screen. They are hidden behind the player and more than 60 m ahead, and fade near the screen edges.
+10. Replay "Follow" uses this camera. Low chase and TV are unchanged.
+11. Medium stays within 150 draw calls and 400k triangles; to hold that at night, blob shadows are off on night tracks and front headlamps are drawn only for a camera ahead of the car.
 Tunables: data/physics.json → camera.*
 
 ## Acceptance

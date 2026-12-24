@@ -217,6 +217,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	cam.apply_config(Config.physics.get("camera", {}))
 	juice.configure(Config.feedback.get("juice", {}))
 	cam.juice = juice
+	CarController.set_beam_fade(true)
 	_slip.configure(Config.physics.get("slipstream", {}))
 
 	hud = RaceHud.new()
@@ -428,6 +429,7 @@ func _physics_process(dt: float) -> void:
 	Engine.time_scale = juice.time_scale() if state == State.RACING else 1.0
 	if state == State.RACING and juice.hitstop_active():
 		return
+	_tick_car_view()
 	match state:
 		State.COUNTDOWN:
 			swipe.consume_boost()
@@ -543,6 +545,15 @@ func _tick_sight() -> void:
 			hud.set_sight(state, cam.unproject_position(at))
 			return
 	hud.set_sight(RaceHud.SIGHT_NONE, Vector2.ZERO)
+
+
+## Name tags and headlamps follow the race camera. The replay places its own.
+func _tick_car_view() -> void:
+	if _replay != null:
+		return
+	for c: CarController in [player] + rivals + (traffic.cars if traffic != null else []):
+		c.update_tag(cam, player.model.pos, player.model.heading)   # the player has no tag
+		c.face_lamps(cam.global_position)
 
 
 ## GDM-19, before the player's own step. Rivals are the only lead cars (suspects in Pursuit): traffic is not one, and

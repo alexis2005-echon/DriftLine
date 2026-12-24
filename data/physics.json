@@ -74,15 +74,20 @@
   },
   "perf": { "_note": "Hard particle cap per smoke emitter (GDM-05 smoke).", "smoke_max": 40 },
   "camera": {
-    "fov": 42.0,
-    "back_m": 36.0,
-    "height_m": 48.0,
+    "fov": 62.0,
+    "back_m": 11.0,
+    "height_m": 6.5,
     "lag_s": 0.15,
-    "height_gain_at_top": 0.10,
-    "look_ahead_min_m": 4.0,
-    "look_ahead_max_m": 10.0,
+    "height_gain_at_top": 0.0,
+    "look_ahead_min_m": 8.0,
+    "look_ahead_max_m": 11.0,
     "drift_yaw_blend": 0.25,
-    "near": 1.0,
-    "far": 800.0
+    "near": 0.3,
+    "far": 800.0,
+    "aim_up_m": -1.2,
+    "min_clear_m": 2.5,
+    "pull_back": 0.6,
+    "pull_up_m": 8.0,
+    "shake_scale": 0.3
   }
 }

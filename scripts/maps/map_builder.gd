@@ -5,7 +5,7 @@ extends RefCounted
 ## Low-poly with vertex colours; the ENV detail pass adds procedural detail textures in the shaders (EnvMaterials, LOW quality
 ## keeps the flat look). Returns triangle statistics.
 
-const CHUNK_CELLS := 32
+const CHUNK_CELLS := 96           # terrain and water: wide chunks, because the chase camera looks far along them
 const MM_CELL := 256.0
 const LOD_CHUNK := 128.0          # trees and houses: chunk size and the distance where the cheap far mesh takes over
 const LOD_NEAR_M := 150.0
@@ -199,11 +199,16 @@ func _build_terrain() -> void:
 			var mi := MeshInstance3D.new()
 			mi.mesh = mesh
 			mi.material_override = mat
-			mi.visibility_range_end = _far
+			mi.visibility_range_end = _ground_range()
 			mi.visibility_range_end_margin = 20.0
 			_track.world_root.add_child(mi)
 			_stats.terrain_tris += idx.size() / 3
 			_stats.chunks += 1
+
+
+## Ranges are measured to a chunk's centre, so a wide chunk needs its half diagonal on top.
+func _ground_range() -> float:
+	return _far + CHUNK_CELLS * _terrain.cell_m * 0.36
 
 
 # --- water --------------------------------------------------------------------------------
@@ -283,7 +288,7 @@ func _build_water() -> void:
 			var mi := MeshInstance3D.new()
 			mi.mesh = mesh
 			mi.material_override = m
-			mi.visibility_range_end = _far
+			mi.visibility_range_end = _ground_range()
 			_track.world_root.add_child(mi)
 			_stats.water_tris += idx.size() / 3
 

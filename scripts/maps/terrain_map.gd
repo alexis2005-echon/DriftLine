@@ -10,6 +10,7 @@ var heights := PackedFloat32Array()     # metres, vertical exaggeration applied
 var water := PackedByteArray()          # 1 = water cell
 var cliff := PackedByteArray()          # 1 = slope above max_slope_deg
 var building := PackedByteArray()       # 1 = inside a building footprint (a wall)
+var building_top := PackedFloat32Array()   # roof height (world y) of those cells, for the camera
 var water_level := 0.0
 var max_slope_deg := 35.0
 var size_m := Vector2.ZERO
@@ -72,13 +73,24 @@ func is_building(x: float, z: float) -> bool:
 	return building.size() > 0 and building[_idx(int(x / cell_m), int(z / cell_m))] == 1
 
 
-## Marks building footprints (metres: x, z, w, d) as walls.
+## Marks building footprints (metres: x, z, w, d, and optionally the height) as walls.
 func stamp_buildings(rects: Array) -> void:
 	building.resize(cols * rows)
+	building_top.resize(cols * rows)
 	for r: Array in rects:
+		var top := height_at(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5) + (float(r[4]) if r.size() > 4 else 0.0)
 		for row in range(maxi(int(r[1] / cell_m), 0), mini(int((r[1] + r[3]) / cell_m) + 1, rows)):
 			for col in range(maxi(int(r[0] / cell_m), 0), mini(int((r[0] + r[2]) / cell_m) + 1, cols)):
 				building[row * cols + col] = 1
+				building_top[row * cols + col] = maxf(building_top[row * cols + col], top)
+
+
+## The top of what stands at (x, z): the roof on a building, else the ground.
+func solid_top(x: float, z: float) -> float:
+	var h := height_at(x, z)
+	if not is_building(x, z):
+		return h
+	return maxf(h, building_top[_idx(int(x / cell_m), int(z / cell_m))])
 
 
 func is_cliff(x: float, z: float) -> bool:

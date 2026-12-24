@@ -24,6 +24,7 @@ varying flat int v_kind;
 varying flat float v_phase;
 varying flat float v_burst;
 varying float v_age;
+varying float v_far;                   // the road line and ground glow are toned down when the camera is close
 
 float flicker(float seed) {
 	return 0.86 + 0.09 * sin(TIME * 23.0 + seed * 40.0) + 0.05 * sin(TIME * 41.0 + seed * 91.0);
@@ -47,6 +48,7 @@ void vertex() {
 	if (v_kind == GLOW || v_kind == STRIP) {
 		view_pos = (VIEW_MATRIX * MODEL_MATRIX * vec4(q.x, 0.0, q.y, 1.0)).xyz;   // flat on the road, sized by the transform
 		view_pos *= 1.0 - 1.3 / max(length(view_pos), 2.0);   // slide towards the camera: same place on screen, never cut by a slope
+		v_far = smoothstep(10.0, 45.0, length(view_pos));
 	} else if (v_kind == SMOKE) {
 		float age = fract(TIME / smoke_life + v_phase);
 		v_age = age;
@@ -78,10 +80,10 @@ void fragment() {
 	float power = light * flicker(v_phase) * (1.0 + 1.2 * v_burst);
 	if (v_kind == GLOW) {
 		float d = clamp(1.0 - length(q), 0.0, 1.0);
-		add = tint * d * d * 0.85 * power;
+		add = tint * d * d * 0.85 * power * mix(0.45, 1.0, v_far);
 	} else if (v_kind == STRIP) {
 		float edge = pow(clamp(1.0 - abs(q.y), 0.0, 1.0), 1.8);
-		add = tint * edge * mix(0.30, 1.0, q.x * q.x) * 0.75 * power;   // brightest beside the flares
+		add = tint * edge * mix(0.30, 1.0, q.x * q.x) * 0.75 * power * mix(0.3, 1.0, v_far);   // brightest beside the flares
 	} else if (v_kind == SMOKE) {
 		float a = atan(q.y, q.x);
 		float lump = 0.88 + 0.06 * sin(a * 3.0 + v_phase * 40.0 + TIME * 0.6) + 0.04 * sin(a * 5.0 - v_phase * 70.0);

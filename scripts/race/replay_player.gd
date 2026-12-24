@@ -94,6 +94,7 @@ func set_follow(i: int) -> void:
 	cam_rig.target = cars[follow]
 	cam_rig.apply_config(cam_rig.cfg)
 	_cut = true
+	_apply_fades()
 	controls.set_car_name("YOU" if follow == 0 else Config.car(cars[follow].car_id).display_name)
 
 
@@ -104,7 +105,16 @@ func set_camera(mode: int) -> void:
 		cam_rig.make_current()
 	else:
 		_cam.make_current()
+	_apply_fades()
 	controls.set_camera_name(NAMES[camera_mode])
+
+
+## The near fades suit the race camera only: the low chase and TV shots sit close to a car. The followed car never fades.
+func _apply_fades() -> void:
+	var chase := camera_mode == FOLLOW
+	for i in cars.size():
+		cars[i].set_camera_fade(chase and i != follow)
+	CarController.set_beam_fade(chase)
 
 
 ## Hands the race camera and the engine sound back.
@@ -114,7 +124,9 @@ func stop() -> void:
 	cam_rig.juice = _juice
 	cam_rig.apply_config(cam_rig.cfg)
 	cam_rig.make_current()
+	CarController.set_beam_fade(true)
 	for c in cars:
+		c.set_camera_fade(not c.is_player)
 		c.show_pose(c.model.pos, c.model.heading, c.model.vel, 0.0, 0, 1.0, true)
 	AudioManager.engine_stop()
 
@@ -138,6 +150,15 @@ func _physics_process(dt: float) -> void:
 			_pose_cars(false)
 			controls.set_state(false, true)
 	_update_camera(dt)
+	_update_car_view()
+
+
+func _update_car_view() -> void:
+	var cam: Camera3D = cam_rig if camera_mode == FOLLOW else _cam
+	var lead := cars[follow]
+	for c in cars:
+		c.update_tag(cam, lead.model.pos, lead.model.heading, camera_mode != FOLLOW)
+		c.face_lamps(cam.global_position)
 
 
 func _pose_cars(cut: bool) -> void:

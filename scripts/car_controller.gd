@@ -29,6 +29,13 @@ var _flash_mat: StandardMaterial3D
 var _body_meshes: Array[MeshInstance3D] = []
 var _tag: Label3D                # rival name tag (flashes on contact)
 var _tag_left := 0.0
+var _tag_alpha := 1.0
+var _lamps_seen := true          # false while the camera is behind: the body hides the front headlamps
+const TAG_MAX_M := 60.0          # name tags: hidden farther ahead than this and for cars behind the player
+const TAG_EDGE := 0.15           # fade over this share of the screen width at the edges
+const TAG_PIXEL := 0.0006        # Label3D pixel size at a 62 degree vertical field of view: about 38 px text on 1920
+const FADE_NEAR_M := 6.0         # other cars dither away between these distances from the camera
+const FADE_FAR_M := 11.0
 var _lit := false                        # ENV-10: lamps on (the clock decides)
 var light_nodes: Array[MeshInstance3D] = []   # headlamps and beams
 var ring: MeshInstance3D                 # GDM-15: marks the player's car while its lights are off
@@ -136,7 +143,7 @@ func _process(dt: float) -> void:
 	if _tag_left > 0.0:
 		_tag_left -= dt
 		if _tag_left <= 0.0 and _tag != null:
-			_tag.modulate = UiTheme.TEXT
+			_tag.modulate = Color(UiTheme.TEXT, _tag_alpha)
 			_tag.scale = Vector3.ONE
 	if not police and _flash_left <= 0.0 and _tag_left <= 0.0:
 		set_process(false)
@@ -157,8 +164,8 @@ func _apply_transform(dt: float = 0.0) -> void:
 	if _smoke:
 		_smoke.emitting = fx > 0.0 and smoke_max > 0
 		if fx > 0.0:   # bigger angle, bigger puffs
-			_smoke.scale_amount_min = 0.8 * fx
-			_smoke.scale_amount_max = 1.6 * fx
+			_smoke.scale_amount_min = 0.35 * fx
+			_smoke.scale_amount_max = 0.7 * fx
 	if _flame:
 		_flame.emitting = sim.boost.is_active() and _flame_cap > 0
 	# MAP-03: dirt throws dust and gravel while the car is moving; both emitters are capped by the quality preset.
@@ -190,7 +197,19 @@ func set_lights(on: bool) -> void:
 	_lit = on
 	for n in light_nodes:
 		n.visible = on and not _dark
+	if not _lamps_seen and not light_nodes.is_empty():
+		light_nodes[0].visible = false
 	_apply_tail()
+
+
+## The front headlamps are drawn only for a camera ahead of the car: from behind they are hidden anyway, and every car
+## would still cost a draw call for them.
+func face_lamps(cam_pos: Vector3) -> void:
+	var fwd := Vector2(sin(model.heading), -cos(model.heading))
+	var seen := (Vector2(cam_pos.x, cam_pos.z) - model.pos).dot(fwd) > 0.0
+	if seen != _lamps_seen:
+		_lamps_seen = seen
+		set_lights(_lit)
 
 
 func is_dark() -> bool:
@@ -346,6 +365,7 @@ func _build_visual() -> void:
 		_build_fx()
 	else:
 		_build_name_tag(node)
+		set_camera_fade(true)
 	_build_night_lights(node)
 	set_lights(sim.track != null and sim.track.night)
 
@@ -373,8 +393,8 @@ func _build_smoke() -> void:
 	_smoke.initial_velocity_min = 1.5
 	_smoke.initial_velocity_max = 3.5
 	_smoke.gravity = Vector3(0, 0.8, 0)
-	_smoke.scale_amount_min = 0.8
-	_smoke.scale_amount_max = 1.6
+	_smoke.scale_amount_min = 0.35
+	_smoke.scale_amount_max = 0.7
 	var sc := Curve.new()
 	sc.add_point(Vector2(0, 0.4))
 	sc.add_point(Vector2(0.3, 1.0))
@@ -386,15 +406,16 @@ func _build_smoke() -> void:
 	puff.radial_segments = 6
 	puff.rings = 3
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.92, 0.92, 0.92, 0.6)
+	mat.albedo_color = Color(0.92, 0.92, 0.92, 0.28)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_fade_near_camera(mat)
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	if _stats != null and _stats.turbo_tier >= 4:   # Drift Wizard: glowing cyan to violet smoke (additive, same particle cap)
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		mat.vertex_color_use_as_albedo = true
 		mat.albedo_color = Color.WHITE
 		var g := Gradient.new()
-		g.set_color(0, Color(0.55, 0.95, 1.0, 0.85))
+		g.set_color(0, Color(0.55, 0.95, 1.0, 0.4))
 		g.set_color(1, Color(0.65, 0.3, 1.0, 0.0))
 		_smoke.color_ramp = g
 	puff.material = mat
@@ -446,7 +467,8 @@ func _build_name_tag(node: Node3D) -> void:
 	_tag = Label3D.new()
 	_tag.text = _stats.display_name
 	_tag.font_size = 40
-	_tag.pixel_size = 0.016
+	_tag.pixel_size = TAG_PIXEL
+	_tag.fixed_size = true   # the same small size on screen at any distance
 	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_tag.no_depth_test = true
 	_tag.shaded = false
@@ -455,6 +477,65 @@ func _build_name_tag(node: Node3D) -> void:
 	_tag.modulate = UiTheme.TEXT
 	_tag.position = Vector3(0, float(node.get_meta("roof_y", 1.5)) + 1.4, 0)
 	add_child(_tag)
+
+
+## A see-through puff fades out as it nears the camera, so it never covers the view.
+static func _fade_near_camera(mat: BaseMaterial3D) -> void:
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	mat.distance_fade_min_distance = 4.0
+	mat.distance_fade_max_distance = 11.0
+
+
+## Rival and traffic cars between the camera and the player dither away. Off for replay cameras that sit close to a car.
+func set_camera_fade(on: bool) -> void:
+	for mi in _body_meshes:
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(s) as BaseMaterial3D
+			if mat != null:
+				mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER if on else BaseMaterial3D.DISTANCE_FADE_DISABLED
+				mat.distance_fade_min_distance = FADE_NEAR_M
+				mat.distance_fade_max_distance = FADE_FAR_M
+
+
+## 0..1: how visible a name tag is. ahead = metres in front of the player, dist = metres from the player, at = its place
+## on screen.
+static func tag_alpha(ahead: float, dist: float, at: Vector2, view: Vector2) -> float:
+	if ahead <= 0.0 or dist > TAG_MAX_M:
+		return 0.0
+	var edge := minf(minf(at.x, view.x - at.x), minf(at.y, view.y - at.y))
+	return clampf(edge / (view.x * TAG_EDGE), 0.0, 1.0)
+
+
+## A fixed-size Label3D still grows when the field of view narrows (replay TV), so its pixel size follows the view.
+static func tag_pixel_size(vertical_fov: float) -> float:
+	return TAG_PIXEL * tan(deg_to_rad(vertical_fov) * 0.5) / tan(deg_to_rad(31.0))
+
+
+## Shows, fades and sizes this car's name tag for the camera. always_ahead: a replay camera that does not follow the
+## player hides no car for being behind.
+func update_tag(cam: Camera3D, player_pos: Vector2, player_heading: float, always_ahead: bool = false) -> void:
+	if _tag == null:
+		return
+	var rel := model.pos - player_pos
+	var ahead := 1.0 if always_ahead else rel.dot(Vector2(sin(player_heading), -cos(player_heading)))
+	var view := cam.get_viewport().get_visible_rect().size
+	var at := _tag.global_position
+	_tag_alpha = 0.0 if cam.is_position_behind(at) else tag_alpha(ahead, rel.length(), cam.unproject_position(at), view)
+	_tag.visible = _tag_alpha > 0.01
+	_tag.modulate.a = _tag_alpha
+	_tag.outline_modulate.a = _tag_alpha
+	var vfov := cam.fov
+	if cam.keep_aspect == Camera3D.KEEP_WIDTH:
+		vfov = rad_to_deg(2.0 * atan(tan(deg_to_rad(cam.fov) * 0.5) * view.y / maxf(view.x, 1.0)))
+	_tag.pixel_size = tag_pixel_size(vfov)
+
+
+## Headlight beams of cars behind or beside the camera fade out (headlight.gdshader). A replay camera that sits close to
+## the car it follows turns this off.
+static func set_beam_fade(on: bool) -> void:
+	if _cone_mat != null:
+		_cone_mat.set_shader_parameter("near_from", 7.0 if on else -2.0)
+		_cone_mat.set_shader_parameter("near_to", 11.0 if on else -1.0)
 
 
 ## Headlight glow and cones (emissive, unshaded, additive: no real lights, so it stays cheap on phones). Always built and
@@ -568,8 +649,8 @@ func _build_fx() -> void:
 	_flame.initial_velocity_min = 7.0
 	_flame.initial_velocity_max = 11.0
 	_flame.gravity = Vector3.ZERO
-	_flame.scale_amount_min = 0.35
-	_flame.scale_amount_max = 0.6
+	_flame.scale_amount_min = 0.2
+	_flame.scale_amount_max = 0.35
 	var g := Gradient.new()
 	var blue := _stats != null and _stats.turbo_tier >= 4   # Drift Wizard turbo: blue flame
 	g.set_color(0, Color(0.5, 0.8, 1.0, 1.0) if blue else Color(1.0, 0.85, 0.3, 1.0))
@@ -584,11 +665,12 @@ func _build_fx() -> void:
 	fmat.vertex_color_use_as_albedo = true
 	fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_fade_near_camera(fmat)
 	fm.material = fmat
 	_flame.mesh = fm
 	add_child(_flame)
 
-	_dust = _make_burst_emitter(Color(0.62, 0.5, 0.36, 0.55), 0.9, 0.9, 2.2, Vector3(0, 0.6, 0), 0.7, 1.5, true)
+	_dust = _make_burst_emitter(Color(0.62, 0.5, 0.36, 0.3), 0.9, 0.9, 2.2, Vector3(0, 0.6, 0), 0.35, 0.7, true)
 	_gravel = _make_burst_emitter(Color(0.5, 0.45, 0.4, 1.0), 0.5, 3.0, 6.0, Vector3(0, -12.0, 0), 0.05, 0.1, false)
 	_apply_fx_caps()
 
@@ -612,6 +694,7 @@ func _make_burst_emitter(col: Color, life: float, v_min: float, v_max: float, gr
 	m.albedo_color = col
 	if soft:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_fade_near_camera(m)
 		var sm := SphereMesh.new()
 		sm.radius = 0.5
 		sm.height = 1.0
@@ -630,7 +713,8 @@ func _make_burst_emitter(col: Color, life: float, v_min: float, v_max: float, gr
 
 func _apply_blob() -> void:
 	var perf: Dictionary = Config.physics.get("perf", {})
-	_blob.visible = bool(perf.get("blob_shadow", true)) and not bool(perf.get("shadows", false))
+	# not at night either: it hardly shows on a dark road, and every car would cost a draw call for it
+	_blob.visible = bool(perf.get("blob_shadow", true)) and not bool(perf.get("shadows", false)) and not (sim.track != null and sim.track.night)
 
 
 func _apply_fx_caps() -> void:

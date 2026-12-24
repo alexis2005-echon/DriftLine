@@ -126,7 +126,8 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 			var m := MapPack.mpp(map_def)
 			var rects: Array = []
 			for b: Array in map_def.buildings_px:
-				rects.append([float(b[0]) * m, float(b[1]) * m, float(b[2]) * m, float(b[3]) * m])
+				var floors := int(b[4])
+				rects.append([float(b[0]) * m, float(b[1]) * m, float(b[2]) * m, float(b[3]) * m, floors * 3.3 + 1.0 if floors > 1 else 5.4])
 			terrain.stamp_buildings(rects)
 	if world_roads.is_empty():
 		world_roads = roads.duplicate()
@@ -245,6 +246,12 @@ func height_at(p: Vector2) -> float:
 		if br.in_deck(p):
 			return br.deck_y(br.s_of(p))
 	return terrain.height_at(p.x, p.y) if terrain != null else 0.0
+
+
+## The top of what stands at p (roof, cliff, deck or ground): what the camera must see over.
+func solid_top(p: Vector2) -> float:
+	var h := height_at(p)
+	return maxf(h, terrain.solid_top(p.x, p.y)) if terrain != null and not on_deck(p) else h
 
 
 func on_deck(p: Vector2) -> bool:
