@@ -109,3 +109,20 @@ func _scan(dir: String, needle: String, hits: Array[String]) -> void:
 		if f.ends_with(".gd") or f.ends_with(".tscn") or f.ends_with(".tres"):
 			if FileAccess.get_file_as_string(dir.path_join(f)).contains(needle):
 				hits.append(dir.path_join(f))
+
+
+## STAB-04: a save from before the first migration comes through every step, whatever order they are written in.
+func test_a_very_old_save_gets_every_field_and_keeps_what_it_had() -> void:
+	var old := {"wallet": {"dd": 700, "gold": 3}, "tutorial_done": true, "owned_kits": ["a", "b"], "equipped": {"1": "a"}}
+	var d := SaveSystem.migrate(old.duplicate(true), 0)
+	assert_eq(int(d.wallet.dd), 700)
+	assert_eq(d.tutorial_done, true, "kept")
+	assert_eq(d.tutorial_skipped, false)
+	assert_eq(d.first_run_measured, false)
+	for k in ["quests", "installed", "pity", "spins", "xp_boost_races"]:
+		assert_true(d.has(k), k)
+	for k in ["unlocked_vehicles", "liveries", "part_tokens", "roulette_log", "spare_tyres"]:
+		assert_eq(d[k] as Array, [], k)
+	assert_eq(int(d.kit_tokens), 2, "each old part kit became a token")
+	assert_eq(d.owned_kits as Array, [])
+	assert_eq(d.equipped as Dictionary, {})

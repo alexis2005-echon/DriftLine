@@ -102,36 +102,36 @@ static func _real_tyres(s: Dictionary) -> bool:
 	return (cfg.types as Array).has(s.type) and (cfg.qualities as Array).has(s.quality)
 
 
-## Migration stub: add `if from_version < N:` steps that upgrade `data` one version at a time.
+## Upgrades `data` one version at a time: add new `if from_version < N:` steps at the end, in ascending order.
 static func migrate(data: Dictionary, from_version: int) -> Dictionary:
 	var d := data
-	if from_version < 5:
-		# v4 -> v5 (Phase 9): tutorial flags and settings. Profile.from_dict defaults them.
-		for k in ["tutorial_done", "tutorial_skipped", "first_run_measured"]:
-			if not d.has(k):
-				d[k] = false
-	if from_version < 4:
-		# v3 -> v4 (Phase 8): quests, unlocked vehicles, liveries. Profile.from_dict defaults them.
-		for k in ["quests", "unlocked_vehicles", "liveries"]:
-			if not d.has(k):
-				d[k] = {} if k == "quests" else []
-	if from_version < 3:
-		# v2 -> v3 (Phase 6): kits. Profile.from_dict defaults them.
-		if not d.has("owned_kits"):
-			d["owned_kits"] = []
-		if not d.has("equipped"):
-			d["equipped"] = {}
+	if from_version < 1:
+		pass   # pre-release saves: nothing to convert yet
 	if from_version < 2:
 		# v1 -> v2 (Phase 5): parts, roulette and kit fields. Profile.from_dict defaults them,
 		# so the data only needs to exist; nothing is converted.
 		for k in ["part_tokens", "installed", "kit_tokens", "pity", "spins", "xp_boost_races", "roulette_log"]:
 			if not d.has(k):
 				d[k] = [] if k in ["part_tokens", "roulette_log"] else ({} if k == "installed" else 0)
-	if from_version < 1:
-		pass   # pre-release saves: nothing to convert yet
+	if from_version < 3:
+		# v2 -> v3 (Phase 6): kits. Profile.from_dict defaults them.
+		if not d.has("owned_kits"):
+			d["owned_kits"] = []
+		if not d.has("equipped"):
+			d["equipped"] = {}
+	if from_version < 4:
+		# v3 -> v4 (Phase 8): quests, unlocked vehicles, liveries. Profile.from_dict defaults them.
+		for k in ["quests", "unlocked_vehicles", "liveries"]:
+			if not d.has(k):
+				d[k] = {} if k == "quests" else []
+	if from_version < 5:
+		# v4 -> v5 (Phase 9): tutorial flags and settings. Profile.from_dict defaults them.
+		for k in ["tutorial_done", "tutorial_skipped", "first_run_measured"]:
+			if not d.has(k):
+				d[k] = false
 	if from_version < 6:
 		# v5 -> v6 (PCU-05): whole-car kits. Each old part kit becomes a kit token and every car is Stock again.
-		# Last on purpose: the steps above run newest first, and this one needs the fields v2 and v3 add.
+		# Needs the fields v2 and v3 add.
 		d["kit_tokens"] = int(d.get("kit_tokens", 0)) + (d.get("owned_kits", []) as Array).size()
 		d["owned_kits"] = []
 		d["equipped"] = {}
