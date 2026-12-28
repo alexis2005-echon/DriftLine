@@ -144,7 +144,7 @@ func _init() -> void:
 		var body := str(entry.get("body", ""))
 		bases[body] = int(bases.get(body, 0)) + 1
 		_check(models.get("bases", {}).has(body), "car %d has no valid body base ('%s')" % [c.id, body])
-		var node := CarModels.instance_for(c.id, models, c.display_name, null, true)
+		var node := CarModels.instance_for(c.id, models)
 		var tris := int(node.get_meta("tris", 0))
 		max_tris = maxi(max_tris, tris)
 		if tris > 2000 or tris < 50:

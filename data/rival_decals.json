@@ -1,0 +1,80 @@
+{
+  "_comment": "Decal sets of the AI racers, looks only, in the format of the player's sets (DecalSet). kings and rivals by first name; every other racer wears one of the shared sets, picked from the name or the car. A white or black set that would not show on the paint is swapped to the other.",
+  "kings": {
+    "dex": [
+      {"zone": "windshield", "id": "dking", "size": 1.1, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"},
+      {"zone": "door", "id": "hollerpipe", "size": 1.2, "along": -0.4, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"},
+      {"zone": "door", "id": "spokeworks", "size": 0.7, "along": 0.7, "up": -0.6, "turn": 0.0, "colour": "black", "side": "both"},
+      {"zone": "quarter", "id": "thumpaka", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"},
+      {"zone": "hood", "id": "joltana", "size": 1.3, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"},
+      {"zone": "rear_window", "id": "side", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"},
+      {"zone": "rear_bumper", "id": "rasptone", "size": 1.0, "along": -0.6, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"}
+    ],
+    "mara": [
+      {"zone": "windshield", "id": "lap1", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"},
+      {"zone": "door", "id": "mudlark", "size": 1.3, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"},
+      {"zone": "door", "id": "stiltz", "size": 0.6, "along": -0.9, "up": 0.7, "turn": 0.0, "colour": "gold", "side": "both"},
+      {"zone": "quarter", "id": "slickwell", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"},
+      {"zone": "hood", "id": "grundhalt", "size": 1.1, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"},
+      {"zone": "hood", "id": "lugnutt", "size": 0.6, "along": -0.9, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"},
+      {"zone": "rear_window", "id": "kalabaw", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"},
+      {"zone": "rear_bumper", "id": "holdfast", "size": 1.0, "along": 0.6, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"}
+    ],
+    "silas": [
+      {"zone": "windshield", "id": "tofu", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"},
+      {"zone": "door", "id": "kazeto", "size": 1.3, "along": -0.3, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"},
+      {"zone": "door", "id": "frostbite", "size": 0.7, "along": 0.8, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"},
+      {"zone": "quarter", "id": "bluebottle", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"},
+      {"zone": "quarter", "id": "km100", "size": 0.6, "along": 0.0, "up": -0.8, "turn": 0.0, "colour": "white", "side": "both"},
+      {"zone": "rear_window", "id": "oleandro", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"},
+      {"zone": "rear_bumper", "id": "tankard", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"}
+    ],
+    "ada": [
+      {"zone": "windshield", "id": "nowl", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"},
+      {"zone": "door", "id": "voltago", "size": 1.2, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"},
+      {"zone": "door", "id": "maplab", "size": 0.6, "along": 0.8, "up": 0.6, "turn": 0.0, "colour": "black", "side": "both"},
+      {"zone": "hood", "id": "sparrow", "size": 1.2, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"},
+      {"zone": "quarter", "id": "noctave", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"},
+      {"zone": "rear_bumper", "id": "haltmark", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"}
+    ],
+    "ines": [
+      {"zone": "windshield", "id": "lbreak", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"},
+      {"zone": "door", "id": "treadwolf", "size": 1.2, "along": -0.5, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"},
+      {"zone": "door", "id": "bite9", "size": 1.0, "along": 0.5, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"},
+      {"zone": "door", "id": "whistlepig", "size": 0.6, "along": 0.0, "up": -0.9, "turn": 0.0, "colour": "white", "side": "both"},
+      {"zone": "quarter", "id": "spoolhaus", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"},
+      {"zone": "hood", "id": "camclub", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"},
+      {"zone": "rear_window", "id": "fermata", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"},
+      {"zone": "rear_bumper", "id": "hexalite", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"}
+    ],
+    "orin": [
+      {"zone": "windshield", "id": "lbreak", "size": 1.2, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"},
+      {"zone": "door", "id": "kestrel", "size": 1.1, "along": -0.6, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"},
+      {"zone": "door", "id": "bassliner", "size": 1.0, "along": 0.4, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"},
+      {"zone": "quarter", "id": "n2go", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"},
+      {"zone": "hood", "id": "vorno", "size": 1.4, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"},
+      {"zone": "hood", "id": "lowbelly", "size": 0.5, "along": 1.0, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"},
+      {"zone": "rear_window", "id": "dking", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"},
+      {"zone": "rear_bumper", "id": "wrenchsons", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"},
+      {"zone": "rear_bumper", "id": "maplab", "size": 0.8, "along": 0.8, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"}
+    ]
+  },
+  "rivals": {
+    "jace": [
+      {"zone": "door", "id": "frostbite", "size": 1.3, "along": 0.0, "up": 0.0, "turn": 6.0, "colour": "white", "side": "both"},
+      {"zone": "hood", "id": "spoolhaus", "size": 1.0, "along": 0.8, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"},
+      {"zone": "quarter", "id": "treadwolf", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"},
+      {"zone": "rear_window", "id": "side", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"}
+    ]
+  },
+  "shared": [
+    [{"zone": "door", "id": "vorno", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"}, {"zone": "rear_bumper", "id": "kestrel", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"}],
+    [{"zone": "door", "id": "stiltz", "size": 1.0, "along": -0.4, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"}, {"zone": "quarter", "id": "slickwell", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"}],
+    [{"zone": "hood", "id": "thumpaka", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"}, {"zone": "door", "id": "treadwolf", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"}, {"zone": "rear_window", "id": "nowl", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"}],
+    [{"zone": "quarter", "id": "bite9", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"}],
+    [{"zone": "door", "id": "spoolhaus", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"}, {"zone": "rear_bumper", "id": "sparrow", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "gold", "side": "both"}],
+    [{"zone": "rear_window", "id": "tofu", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"}, {"zone": "door", "id": "frostbite", "size": 1.0, "along": 0.3, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"}],
+    [{"zone": "door", "id": "lugnutt", "size": 1.0, "along": -0.6, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"}, {"zone": "hood", "id": "kalabaw", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "black", "side": "both"}],
+    [{"zone": "windshield", "id": "lap1", "size": 1.0, "along": 0.0, "up": 0.0, "turn": 0.0, "colour": "white", "side": "both"}]
+  ]
+}

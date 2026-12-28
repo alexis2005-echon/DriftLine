@@ -37,24 +37,10 @@ func test_checkpoints_cover_every_route_without_gaps() -> void:
 	t2.free()
 
 
-func test_access_rules_apply_to_the_map_environments() -> void:
-	var acc := JsonData.load_file("res://data/access.json")
-	var roster: Array[CarStats] = CarDb.load_file("res://data/cars.json").roster
-	var by_name := {}
-	for c in roster:
-		by_name[c.display_name] = c
+func test_dirt_rally_is_a_dirt_map() -> void:
 	var dirt := MapPack.definition("dirt_rally")
 	assert_eq(dirt.environment, "dirt")
 	assert_eq(dirt.surface, "dirt")
-	for tier_ok in ["Tsubame", "Pfennig", "Shiden", "Kanzler"]:
-		assert_true(Access.can_enter(by_name[tier_ok], dirt.environment, acc).ok, "%s may race Dirt Rally" % tier_ok)
-	assert_false(Access.can_enter(by_name["Blackjack"], dirt.environment, acc).ok, "Powerhouse: never on dirt")
-	assert_false(Access.can_enter(by_name["Ryujin"], dirt.environment, acc).ok, "Tier B Import: hidden")
-	assert_false(Access.can_enter(by_name["Nordlys"], dirt.environment, acc).ok, "Tier S Touring: hidden")
-	for id in ["city", "suburban", "closed_circuit", "coastal", "mountain_pass"]:
-		var env := str(MapPack.definition(id).environment)
-		assert_true(Access.can_enter(by_name["Blackjack"], env, acc).ok, "%s is open to every category" % id)
-		assert_true(Access.can_enter(by_name["Nordlys"], env, acc).ok, "%s is open to every tier" % id)
 
 
 func test_terrain_import_flattens_roads_and_marks_cliffs_and_water() -> void:

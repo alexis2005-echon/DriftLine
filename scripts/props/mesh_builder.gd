@@ -41,6 +41,33 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
 	_tri(a, c, d, col)
 
 
+## A box turned about its own centre by `basis`.
+func box_turned(center: Vector3, size: Vector3, col: Color, basis: Basis) -> void:
+	var from := _v.size()
+	box(Vector3.ZERO, size, col)
+	for i in range(from, _v.size()):
+		_v[i] = center + basis * _v[i]
+
+
+## A ball of radius r, squashed to y_scale in height; `colours` go round it in equal sectors.
+func ball(center: Vector3, r: float, y_scale: float, segments: int, rings: int, colours: Array[Color]) -> void:
+	var at := func(seg: int, ring: int) -> Vector3:
+		var lat := PI * (float(ring) / rings - 0.5)
+		var lon := TAU * seg / segments
+		return center + Vector3(cos(lat) * cos(lon), sin(lat) * y_scale, cos(lat) * sin(lon)) * r
+	for i in segments:
+		var col := colours[i * colours.size() / segments]
+		for j in rings:
+			var a: Vector3 = at.call(i, j)
+			var b: Vector3 = at.call(i, j + 1)
+			var c: Vector3 = at.call(i + 1, j + 1)
+			var d: Vector3 = at.call(i + 1, j)
+			if j + 1 < rings:
+				_tri(a, b, c, col)
+			if j > 0:
+				_tri(a, c, d, col)
+
+
 ## Box centred at `center`. The bottom face is skipped (it sits on the ground) unless `bottom` is true.
 func box(center: Vector3, size: Vector3, col: Color, bottom: bool = false) -> void:
 	var h := size * 0.5

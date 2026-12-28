@@ -1,7 +1,7 @@
 extends Node3D
-## Dev tool: fly around any of the six maps, built by the real Track / MapBuilder. No cars, no HUD, no fog.
+## Dev tool: fly around any map, built by the real Track / MapBuilder. No cars, no HUD, no fog.
 ## Open tools/map_viewer.tscn in the editor and press F6 (Run Current Scene).
-##   1-6 map | R roads: all routes together, then each route as raced | N day / dusk / night
+##   1-9 map | R roads: all routes together, then each route as raced | N day / dusk / night
 ##   Tab bird's-eye or fly | right mouse + move = look, WASD = move, Q / E = down / up, Shift = faster
 ##   wheel = fly speed (zoom in bird's-eye) | Esc = quit
 ## Never writes the save file. Optional args after --: map=<id>
@@ -134,7 +134,7 @@ func _home() -> void:
 func _refresh_label() -> void:
 	var def := MapPack.definition(MapPack.MAP_IDS[_map])
 	var road := "all roads" if _route == 0 else str(def.routes[_route - 1].name)
-	_label.text = "%d  %s  |  %s  |  %s\n1-6 map   R roads   N time   Tab %s   Esc quit\n%s" % [
+	_label.text = "%d  %s  |  %s  |  %s\n1-9 map   R roads   N time   Tab %s   Esc quit\n%s" % [
 		_map + 1, def.name, road, HOUR_NAMES[_hour], "fly" if _top else "bird's-eye",
 		"WASD pan   wheel zoom" if _top else "Right mouse look   WASD move   Q/E down/up   Shift faster   wheel speed (%d m/s)" % int(_speed)]
 
@@ -145,7 +145,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			get_tree().quit()
 		if _busy:
 			return
-		if e.keycode >= KEY_1 and e.keycode <= KEY_6:
+		if e.keycode >= KEY_1 and e.keycode < KEY_1 + MapPack.MAP_IDS.size():
 			_map = e.keycode - KEY_1
 			_route = 0
 			_load_map()

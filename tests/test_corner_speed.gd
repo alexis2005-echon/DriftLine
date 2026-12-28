@@ -38,6 +38,7 @@ func _sim(track: Track) -> VehicleSim:
 	sim.attach(track)
 	sim.place(Vector2(0, 0), PI * 0.5)
 	sim.model.vel = Vector2(sim.model.top_speed * 0.8, 0.0)
+	sim.model.gearbox.follow(0.8)
 	return sim
 
 

@@ -62,7 +62,7 @@ func test_following_never_closes_to_contact() -> void:
 	craft.configure(Config.ai.racecraft)
 	craft.aggression = 1.0   # the shortest following gap
 	var k_b := float(Config.physics.ai_brake.k_b)
-	var max_brake := float(Config.physics.ai_brake.max_brake_mps2)
+	var max_brake := float(Config.physics.brake.decel_mps2)
 	var field := AiField.new()
 	field.setup(2, 1000.0, false)
 	var me := 0.0

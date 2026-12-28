@@ -100,7 +100,7 @@ func test_text_contrast_is_at_least_4_5_to_1() -> void:
 
 
 func test_all_shared_icons_exist() -> void:
-	assert_eq(UiTheme.ICON_NAMES.size(), 37)
+	assert_eq(UiTheme.ICON_NAMES.size(), 43)
 	for n in ["gear", "car", "cart", "flag", "star", "lock", "pause", "bolt", "back", "check", "diamond", "tri", "burst"]:
 		assert_true(UiTheme.ICON_NAMES.has(n), n)
 	for n in UiTheme.ICON_NAMES:

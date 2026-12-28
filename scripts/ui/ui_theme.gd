@@ -28,6 +28,7 @@ const PANEL := Color("#1C2B3D")
 const PANEL_LIGHT := Color("#243649")  # PANEL_RAISED
 const LINE := Color("#34495F")       # borders and dividers
 const LIP := Color("#0A111A")        # the underside of a secondary button
+const CHROME := Color("#E8EDF5")     # bright chrome: the name letters on a car's trunk
 
 # Screen and overlay tokens (so no screen needs a literal colour)
 const SCREEN_BG := BG
@@ -37,6 +38,8 @@ const DIM := Color(0.04, 0.067, 0.102, 0.78) # modal scrim (pause, results)
 const SHADE_SOFT := Color(0.0, 0.0, 0.0, 0.25)
 const MAP_BG := Color(0.078, 0.125, 0.18, 0.86)   # HUD chips and mini-map backing
 const MAP_DIM := Color(0.55, 0.55, 0.6)   # the whole map behind a bright route (MAP-06)
+const HUD_GLASS := Color(0.078, 0.125, 0.18, 0.62)   # race HUD bar, message slot and arrows: the road shows through
+const HUD_TRACK := Color(0.957, 0.969, 0.984, 0.3)     # the empty part of a HUD bar or ring
 const HUD_EDGE := Color(1.0, 1.0, 1.0, 0.12)
 const PANEL_DARK := Color(0.05, 0.06, 0.09, 0.88)
 const FLASH := Color(1.0, 1.0, 1.0, 0.85)
@@ -48,14 +51,32 @@ const ROUTE_LINE := Color("#FF7A1A")
 const ROUTE_START := Color("#6FD69A")
 const ROUTE_END := Color("#55C8F0")
 const BAR_BUST := Color("#FF4033")
+const POLICE_RED := Color("#FF4336")    # GDM-31: the light bar, on the map and in the heat lamps
+const POLICE_BLUE := Color("#4F9BFF")
+const BLOCK_RED := Color("#E2362B")
+const ALERT_RED := Color("#B3241C")     # message plates: white text on them
+const ALERT_GOLD := Color("#5A430A")
+const ALERT_BLUE := Color("#1D4FA3")
 const BAR_ESCAPE := Color("#4D99FF")
 const SUSPECT := Color("#FF8A7E")
 const PURSUER := Color("#FFD23F")
 const SWATCH_NONE := Color(0.3, 0.32, 0.38)
 const SWATCH_EDGE := Color(0.0, 0.0, 0.0, 0.5)
-const BOOST_TRACK := Color(0.12, 0.655, 0.84, 0.25)   # the empty part of the nitro ring
+# Curve arrow (UI-22): the shape, the word and the distance carry the meaning, the colour repeats it
+const CURVE_EASY := Color("#6FD69A")
+const CURVE_MEDIUM := Color("#FFD23F")
+const CURVE_TIGHT := Color("#FF9A4D")
+const CURVE_HAIRPIN := Color("#FF6B5E")
+# Pink slip (GDM-24)
+const SLIP_PAPER := Color("#F9C3D2")
+const SLIP_ROAD := Color("#EFA0B7")
+const SLIP_FADED := Color("#C98A9D")
+const SLIP_INK := Color("#8E2347")
 
 # Hub (UI-13): room backgrounds (top, bottom), card fills and the Race room stage
+const STORY_MAP := Color(0.42, 0.45, 0.5)            # the home map behind a story chapter
+const STORY_INK := Color("#14202E")                    # eyes and glasses of the portraits
+const TROPHY := {"bronze": Color("#E0A070"), "silver": Color("#D5DEE8"), "gold": Color("#FFD23F"), "platinum": Color("#9BE4E0")}
 const ROOM_GARAGE: Array[Color] = [Color("#127079"), Color("#0A3340")]
 const ROOM_SHOP: Array[Color] = [Color("#5B3FA6"), Color("#281A52")]
 const ROOM_EVENTS: Array[Color] = [Color("#B8432B"), Color("#4A1824")]
@@ -100,7 +121,7 @@ const CB_PALETTES := {
 # --- type, spacing, shape ------------------------------------------------------------------------------
 const SCALE: Array[int] = [12, 16, 28, 32, 48, 96]   # type scale at 1080 px wide
 const MIN_TEXT := 12
-const HERO_PX := 220                                 # the place readout on the results screen (outside the scale on purpose)
+const HERO_PX := 170                                 # the place readout on the results screen (outside the scale on purpose)
 const GRID := 8
 const RADIUS := 14
 const RADIUS_CARD := 28                              # hub cards and dock tabs
@@ -123,7 +144,8 @@ const WGHT := 2003265652                              # OpenType 'wght' axis tag
 const ICON_NAMES: Array[String] = ["gear", "car", "cart", "flag", "star", "lock", "pause", "bolt", "back", "check", "diamond", "tri", "burst",
 	"shop_tab", "garage_tab", "race_tab", "events_tab", "driver_tab", "engine", "drivetrain", "suspension", "tire", "package", "road", "muscle", "crown",
 	"driving_tab", "sound_tab", "display_tab", "access_tab", "more_tab", "side_left", "side_right",
-	"arrow_left", "arrow_right", "handbrake", "nitro"]
+	"arrow_left", "arrow_right", "handbrake", "nitro",
+	"curve_easy", "curve_medium", "curve_tight", "curve_hairpin", "disc", "map_pin"]
 
 static var colorblind := false
 static var colorblind_type := "deuteranopia"   # deuteranopia | protanopia | tritanopia (UI-08)
@@ -196,6 +218,11 @@ static func fs(size: int) -> int:
 ## The results place readout (1ST, 2ND): 220 px at 1080 wide, with the text-size step applied.
 static func fs_hero() -> int:
 	return roundi(HERO_PX * text_scale)
+
+
+## A token with less opacity.
+static func faded(token: Color, alpha: float) -> Color:
+	return Color(token, alpha)
 
 
 ## Multiple of the 8 px grid.

@@ -8,6 +8,7 @@ var look_s := 1.2
 var block_m := 2.6          # a car this close sideways is in the way
 var pass_sep_m := 3.2
 var side_min_m := 2.8       # centres when alongside (collision circles touch at 2.0 m)
+var oncoming_s := 2.2       # this long before meeting traffic that comes the other way, it has moved over
 var side_len_m := 5.5       # "alongside" along the road
 var follow_gap_m := 7.0
 var follow_gain := 0.8
@@ -29,6 +30,7 @@ var may_defend := false
 var target := -1            # the car being passed
 var side := 0               # +1 right of it, -1 left
 var speed_cap := INF
+var ignore := -1            # GDM-31: the car a police car is after: it does not keep clear of that one
 var pace := 0.0             # the speed this car would do on an empty road
 var speed_mult := 1.0       # below 1 while hesitating
 var _cover := 0.0           # sideways move toward the headlights behind
@@ -48,6 +50,7 @@ func configure(cfg: Dictionary) -> void:
 	block_m = float(cfg.get("block_m", block_m))
 	pass_sep_m = float(cfg.get("pass_sep_m", pass_sep_m))
 	side_min_m = float(cfg.get("side_min_m", side_min_m))
+	oncoming_s = float(cfg.get("oncoming_s", oncoming_s))
 	side_len_m = float(cfg.get("side_len_m", side_len_m))
 	follow_gap_m = float(cfg.get("follow_gap_m", follow_gap_m))
 	follow_gain = float(cfg.get("follow_gain", follow_gain))
@@ -106,7 +109,7 @@ func plan(field: AiField, me: int, base: float, kappa: float, limit: float, dt: 
 		var near := look
 		for j in field.count:
 			var g := field.gap(me, j)
-			if j != me and g > 0.0 and g < near and minf(absf(field.lat[j] - my_lat), absf(field.lat[j] - base)) < block_m:
+			if j != me and j != ignore and field.speed[j] >= 0.0 and g > 0.0 and g < near and minf(absf(field.lat[j] - my_lat), absf(field.lat[j] - base)) < block_m:
 				ahead = j
 				near = g
 		if ahead >= 0 and maxf(spd, pace) > field.speed[ahead] + lerpf(1.5, 0.0, aggression):
@@ -128,10 +131,17 @@ func plan(field: AiField, me: int, base: float, kappa: float, limit: float, dt: 
 		want = clampf(want + _cover, -limit, limit)   # the loop below still keeps clear of a car alongside
 	var gap_wanted := follow_gap_m * lerpf(1.2, 0.85, aggression)
 	for j in field.count:
-		if j == me:
+		if j == me or j == ignore:
 			continue
 		var g := field.gap(me, j)
 		var other := field.lat[j]
+		if field.speed[j] < -0.5:   # traffic coming the other way: move over early, or nearly stop
+			if g > -side_len_m and g < maxf(look, (spd - field.speed[j]) * oncoming_s) and absf(want - other) < side_min_m:
+				var over := other + side_min_m if other + side_min_m <= limit else other - side_min_m
+				want = clampf(over, -limit, limit)
+				if absf(want - other) < side_min_m - 0.3 or absf(my_lat - other) < side_min_m - 0.6 and g < spd:
+					speed_cap = minf(speed_cap, maxf(g, 6.0))
+			continue
 		if absf(g) < side_len_m:
 			var away := signf(my_lat - other)
 			if away == 0.0:

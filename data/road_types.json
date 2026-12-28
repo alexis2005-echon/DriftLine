@@ -1,0 +1,28 @@
+{
+  "_comment": "Big Rework page 7. Each map's road type, with areas (map image pixels) that differ. Off the road it is `beside`. tint / mix: the colour laid over the map's road colour; skid_pitch: the tyre sound; dust: the colour thrown up, empty for none.",
+  "beside": "gravel",
+  "types": {
+    "tarmac":  { "name": "Smooth tarmac", "short": "Tarmac",    "tint": "#24272F", "mix": 0.55, "skid_pitch": 1.06, "dust": "" },
+    "asphalt": { "name": "City asphalt", "short": "City",     "tint": "#000000", "mix": 0.0,  "skid_pitch": 1.0,  "dust": "" },
+    "worn":    { "name": "Worn asphalt", "short": "Worn",     "tint": "#77726A", "mix": 0.3,  "skid_pitch": 0.93, "dust": "" },
+    "cobble":  { "name": "Cobble, concrete", "short": "Cobble", "tint": "#8A8074", "mix": 0.55, "skid_pitch": 0.82, "dust": "" },
+    "gravel":  { "name": "Gravel", "short": "Gravel",           "tint": "#8C877C", "mix": 0.45, "skid_pitch": 0.7,  "dust": "#A59C8C55" },
+    "dirt":    { "name": "Dirt", "short": "Dirt",             "tint": "#000000", "mix": 0.0,  "skid_pitch": 0.75, "dust": "#9E80594D" }
+  },
+  "maps": {
+    "closed_circuit": { "road": "tarmac" },
+    "pinewood_ring": { "road": "tarmac" },
+    "midnight_bayline": { "road": "tarmac" },
+    "city": { "road": "asphalt", "areas": [
+      { "name": "Old Quarter", "type": "cobble", "px": [175, 790], "radius_px": 150 },
+      { "name": "Docks", "type": "cobble", "px": [600, 1600], "radius_px": 140 }
+    ] },
+    "suburban": { "road": "asphalt" },
+    "coastal": { "road": "asphalt" },
+    "mountain_pass": { "road": "worn" },
+    "maple_switchbacks": { "road": "worn" },
+    "dirt_rally": { "road": "dirt", "areas": [
+      { "name": "Quarry", "type": "gravel", "px": [330, 1390], "radius_px": 210 }
+    ] }
+  }
+}

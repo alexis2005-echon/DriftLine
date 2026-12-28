@@ -35,10 +35,14 @@ static func place(track: Track, cfg: Dictionary, density: float) -> Array[Dictio
 static func place_paced(track: Track, cfg: Dictionary, density: float) -> Array[Dictionary]:
 	var pl := PropPlacer.new()
 	pl.setup(track, cfg)
+	pl.put_placed()
+	var fixed := pl.out.size()
 	for li in pl.layers().size():
 		if LoadPacer.due():
 			await LoadPacer.frame()
-		pl.run_layer(li, density)
+		pl.run_layer(li, 1.0)
+	pl.run_shoulder()
+	pl.thin(fixed, density)
 	return pl.out
 
 
@@ -60,9 +64,133 @@ func setup(track: Track, cfg: Dictionary) -> void:
 
 func run(track: Track, cfg: Dictionary, density: float) -> Array[Dictionary]:
 	setup(track, cfg)
+	put_placed()
+	var fixed := out.size()
 	for li in layers().size():
-		run_layer(li, density)
+		run_layer(li, 1.0)
+	run_shoulder()
+	thin(fixed, density)
 	return out
+
+
+## ENV-17: the shoulder of a guardrail map (data/smackables.json "shoulder"): a few soft and light things between the road
+## and the rail, on alternating sides and on the outside where a corner lets out. Also the stone lanterns in the lots.
+func run_shoulder() -> void:
+	var cfg: Dictionary = SmackIndex.config().shoulder
+	var kinds: Array = cfg.maps.get(_t.map_id, [])
+	if kinds.is_empty():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = (hash(_t.map_id) & 0x7fffffff) + 104729
+	var off: Array = cfg.off_m
+	var every := float(cfg.every_m)
+	var group: Array = cfg.group
+	var keep_out := _shoulder_keep_out(cfg)
+	var n := 0
+	for path: PathSamples in _t.world_roads:
+		var exits: Array = []   # [s where a sharp corner lets out, the outside]
+		for pc: Array in corners:
+			if pc[0] == path:
+				var c: Dictionary = pc[1]
+				exits.append([path.s_of(path.wrap_i(int(c.start) + int(c.count))), -float(c.sign)])
+		var s := every * 0.5
+		while s < path.length:
+			var side := 1.0 if n % 2 == 0 else -1.0
+			for e: Array in exits:
+				if s >= float(e[0]) and s - float(e[0]) < float(cfg.corner_exit_m):
+					side = float(e[1])
+			var kit: String = kinds[rng.randi() % kinds.size()]
+			var lat := _hw + rng.randf_range(float(off[0]), float(off[1]))
+			var count := rng.randi_range(int(group[0]), int(group[1]))
+			for k in count:
+				var i := path.index_at_s(minf(s + k * float(cfg.group_gap_m), path.length))
+				var t := path.tangents[i]
+				var nrm := Vector2(-t.y, t.x)
+				var at: Vector2 = path.points[i] + nrm * side * lat
+				if _shoulder_ok(at, keep_out):
+					_add(kit, at, _yaw("face_road", t, -nrm * side, rng), 1.0, rng)
+					out[-1].y = _t.height_at(at)
+					out[-1]["shoulder"] = true
+			n += 1
+			s += every
+	_lot_lanterns(cfg, rng)
+
+
+## Discs nothing on the shoulder may stand in: [centre, radius]. Route starts, junctions and tunnel mouths.
+func _shoulder_keep_out(cfg: Dictionary) -> Array:
+	var discs: Array = []
+	var m := MapPack.mpp(_t.map_def)
+	var start_m := float(cfg.keep_clear.start_m)
+	for r: Dictionary in _t.map_def.routes:
+		discs.append([Vector2(r.points_px[0][0], r.points_px[0][1]) * m, start_m])
+	for j: Dictionary in _t.map_def.junctions:
+		discs.append([Vector2(j.px[0], j.px[1]) * m, float(j.radius_m) + float(cfg.junction_clear_m)])
+	for l: Dictionary in Landmarks.find(_t, JsonData.load_file("res://data/props.json"), JsonData.load_file("res://data/landmarks.json")):
+		if str(l.id) == "tunnel_mouth":
+			discs.append([l.pos, float(cfg.tunnel_clear_m)])
+	return discs
+
+
+func _shoulder_ok(p: Vector2, keep_out: Array) -> bool:
+	var tr := _t.terrain
+	if not tr.in_bounds(p.x, p.y) or tr.is_building(p.x, p.y):
+		return false
+	if _t.road_index.distance(p, _hw + 2.0) < _hw:   # the shoulder of one road, but inside another
+		return false
+	if _t.deck == null and (tr.is_water(p.x, p.y) or tr.is_cliff(p.x, p.y)):
+		return false
+	for br in _t.bridges:
+		if br.in_deck(p) or br.at_railing(p):
+			return false
+	if _t.surface != null and _t.surface.distance(p) < 0.6:   # paved: a junction corner, a lot or a side road
+		return false
+	if road_distance(p, _hw + 2.0) < _hw + 0.7 or in_inside_zone(p):
+		return false
+	for d: Array in keep_out:
+		if p.distance_squared_to(d[0]) < float(d[1]) * float(d[1]):
+			return false
+	return _t.gutters == null or not _t.gutters.blocks(p)
+
+
+## Stone lanterns at the two far corners of each parking lot.
+func _lot_lanterns(cfg: Dictionary, rng: RandomNumberGenerator) -> void:
+	if not str(cfg.get("stone_lantern", "")).contains(_t.map_id) or _t.surface == null:
+		return
+	for lot: Dictionary in _t.surface.lots:
+		var u: Vector2 = lot.u
+		for side: float in [-1.0, 1.0]:
+			var at: Vector2 = lot.c + u * (float(lot.d) - 1.0) + u.orthogonal() * side * (float(lot.w) * 0.5 - 1.0)
+			if not _t.surface.cars.any(func(c: Vector3) -> bool: return Vector2(c.x, c.y).distance_to(at) < 2.5) and not (_t.gutters != null and _t.gutters.blocks(at)):
+				_add("stone_lantern", at, atan2(-u.x, -u.y), 1.0, rng)
+				out[-1].y = _t.height_at(at)
+				out[-1]["shoulder"] = true
+
+
+## The graphics setting (`density`, 1 = High) only thins out the scenery: what a car can hit close to a road is the same
+## on every phone. Everything from index `from` on was placed by a layer.
+func thin(from: int, density: float) -> void:
+	if density >= 1.0:
+		return
+	var keep_m := float(SmackIndex.config().same_on_every_quality_within_m)
+	var kept: Array[Dictionary] = []
+	kept.assign(out.slice(0, from))
+	var n := 0
+	for i in range(from, out.size()):
+		var e := out[i]
+		if SmackIndex.kind_of(str(e.kit)) != SmackIndex.NONE and near_road(e.pos, keep_m):
+			kept.append(e)
+			continue
+		if floori((n + 1) * density) > floori(n * density):
+			kept.append(e)
+		n += 1
+	out = kept
+
+
+## True within `m` metres of the edge of a road.
+func near_road(p: Vector2, m: float) -> bool:
+	if _t.surface != null:
+		return _t.surface.distance(p) <= m
+	return road_distance(p, _hw + m + 1.0) <= _hw + m
 
 
 func layers() -> Array:
@@ -82,6 +210,8 @@ func run_layer(li: int, density: float) -> void:
 			_corner(layer, rng, density)
 		"at_s":
 			_at_s(layer, rng)
+		"verge":
+			_roadside(layer, rng, density)
 
 
 # --- roads ----------------------------------------------------------------------------------------
@@ -154,7 +284,8 @@ func valid(p: Vector2, layer: Dictionary = {}) -> bool:
 		var q: Vector2 = p + d
 		if tr.in_bounds(q.x, q.y) and (tr.is_building(q.x, q.y) or tr.is_water(q.x, q.y)):
 			return false
-	if road_distance(p, _hw + float(_rules.road_gap_m) + 1.0) < _hw + float(_rules.road_gap_m) + 0.5:
+	var clear := float(_rules.get("verge_gap_m", 3.0)) - 0.3 if str(layer.get("type", "")) == "verge" else float(_rules.road_gap_m) + 0.5
+	if road_distance(p, _hw + clear + 0.5) < _hw + clear or (clear < 6.0 and _t.surface != null and _t.surface.distance(p) < 1.0):
 		return false
 	if in_inside_zone(p):
 		return false
@@ -175,6 +306,8 @@ func valid(p: Vector2, layer: Dictionary = {}) -> bool:
 
 
 func _add(kit: String, p: Vector2, yaw: float, scale: float, rng: RandomNumberGenerator) -> void:
+	if _t.gutters != null and SmackIndex.kind_of(kit) != SmackIndex.NONE and _t.gutters.blocks(p):
+		return   # ENV-18: nothing to hit in or beside a gutter
 	_placed[Vector2i(floori(p.x / 4.0), floori(p.y / 4.0))] = p
 	var tints := PropKits.tints(kit)
 	out.append({"kit": kit, "pos": p, "y": _t.terrain.height_at(p.x, p.y), "yaw": yaw, "scale": scale, "tint": (rng.randi() % tints.size()) if not tints.is_empty() else -1})
@@ -192,6 +325,41 @@ func _yaw(mode: String, tangent: Vector2, toward_road: Vector2, rng: RandomNumbe
 func _scale(layer: Dictionary, rng: RandomNumberGenerator) -> float:
 	var r: Array = layer.get("scale", [1.0, 1.0])
 	return rng.randf_range(float(r[0]), float(r[1]))
+
+
+## ENV-15: the buildings and large props of a map: "placements" of the map data (map pixels) and data/roadside.json
+## (metres). [{kit, pos, yaw (radians), scale}]. Track stamps the solid ones as walls from the same list.
+static func placed(map_def: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var road := JsonData.load_file("res://data/roadside.json")
+	var skip: Array = road.get("skip", {}).get(str(map_def.id), [])   # map-data spots that turned out to be in the road
+	var m := MapPack.mpp(map_def)
+	var kits: Dictionary = PropKits.definitions().kits
+	for e: Dictionary in map_def.get("placements", []):
+		var id := str(e.kit).to_lower()
+		if kits.has(id) and not skip.has("%s@%d,%d" % [id, int(e.px[0]), int(e.px[1])]):
+			out.append({"kit": id, "pos": Vector2(float(e.px[0]), float(e.px[1])) * m, "yaw": deg_to_rad(float(e.yaw)), "scale": float(e.get("scale", 1.0))})
+	for e: Dictionary in road.get("maps", {}).get(str(map_def.id), []):
+		if kits.has(str(e.kit)):
+			out.append({"kit": str(e.kit), "pos": Vector2(float(e.at[0]), float(e.at[1])), "yaw": deg_to_rad(float(e.yaw)), "scale": float(e.get("scale", 1.0))})
+	out.append_array(SetBuilder.placed(map_def))   # the set pieces of data/map_sets/
+	return out
+
+
+func put_placed() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for e in placed(_t.map_def):
+		if e.has("shoulder") and _t.road_index.distance(e.pos, _hw + 2.0) < _hw:
+			continue   # a set thing beside the drawn road line, but inside the road as built
+		var before := out.size()
+		_add(str(e.kit), e.pos, float(e.yaw), float(e.scale), rng)
+		if out.size() == before:
+			continue
+		for mark: String in ["shoulder", "works"]:
+			if e.has(mark):
+				out[-1][mark] = true
+		out[-1].y = maxf(out[-1].y, _t.terrain.water_level) if _t.terrain.is_water(e.pos.x, e.pos.y) else out[-1].y   # boats and jetties
 
 
 # --- layer types ----------------------------------------------------------------------------------------

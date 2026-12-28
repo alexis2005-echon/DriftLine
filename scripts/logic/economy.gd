@@ -70,7 +70,7 @@ static func can_buy(p: Profile, car: CarStats, cur: String, cfg: Dictionary) -> 
 	if p.is_owned(car.id):
 		return {"ok": false, "reason": "owned", "need": 0}
 	var skip_gate := cur == "gold" and bool(cfg.get("gold_skips_level_gate", true))
-	if not skip_gate and p.level < car.unlock_level:
+	if not skip_gate and p.level < car.unlock_level and not p.licences.has(car.tier):   # GDM-22: a licence opens its tier
 		return {"ok": false, "reason": "level", "need": car.unlock_level - p.level}
 	var price := car.price_dd if cur == "dd" else car.price_gold
 	var short := p.wallet.shortfall(cur, price)
@@ -101,7 +101,7 @@ static func set_active(p: Profile, car_id: int) -> bool:
 
 ## Daily login reward. `day` = unix days. Returns {claimed, streak, dd, gold}.
 static func claim_daily(p: Profile, day: int, cfg: Dictionary) -> Dictionary:
-	if day == p.last_login_day:
+	if day <= p.last_login_day:   # SYS-09: last_login_day is the latest date ever seen, so a clock set back pays nothing
 		return {"claimed": false, "streak": p.login_streak, "dd": 0, "gold": 0}
 	p.login_streak = p.login_streak + 1 if day == p.last_login_day + 1 else 1
 	p.last_login_day = day
@@ -115,7 +115,12 @@ static func claim_daily(p: Profile, day: int, cfg: Dictionary) -> Dictionary:
 	return {"claimed": true, "streak": p.login_streak, "dd": dd, "gold": gold}
 
 
-## Race result -> wallet + XP. ev = {mode, track, tier, place, points, busted}.
+## MAP-10: the drift points that count for money and XP on this map.
+static func paid_points(points: float, map_id: String, cfg: Dictionary) -> float:
+	return points * float(cfg.get("drift_pay_map", {}).get(map_id, 1.0))
+
+
+## Race result -> wallet + XP. ev = {mode, track, tier, place, points, busted, weather_bonus}.
 ## Returns {dd, place_dd, drift_dd, first_win_dd, xp, levels: Array[Dictionary]}.
 static func race_award(p: Profile, ev: Dictionary, cfg: Dictionary) -> Dictionary:
 	var tier := str(ev.get("tier", "F"))
@@ -134,6 +139,10 @@ static func race_award(p: Profile, ev: Dictionary, cfg: Dictionary) -> Dictionar
 		xp_main = float(xpc.get("tier_base", {}).get(tier, 120)) * float(pc.get("xp_bust_mult", 1.25) if busted else pc.get("xp_escape_mult", 0.33))
 		won = busted
 		drift_dd = 0   # the drift bonus is a race payout; pursuits pay bounty only
+	elif ev.has("purse_share"):   # GDM-30, GDM-29: paid by result, not by place
+		place_dd = roundi(purse * float(ev.purse_share))
+		xp_main = float(xpc.get("tier_base", {}).get(tier, 120)) * float(ev.get("xp_share", ev.purse_share))
+		won = bool(ev.get("won", false))
 	else:
 		var place := int(ev.get("place", 6))
 		place_dd = roundi(purse * Payout.place_fraction(cfg.get("place_fractions", [1.0]), place))
@@ -151,7 +160,8 @@ static func race_award(p: Profile, ev: Dictionary, cfg: Dictionary) -> Dictionar
 	var clean_dd := 0
 	if mode != "pursuit" and bool(ev.get("clean", false)):   # UI-06: no wall hit and no bump in a Circuit or Sprint
 		clean_dd = ResultsCalc.clean_bonus(place_dd + drift_dd + first_dd, float(cfg.get("clean_bonus_pct", 0.1)))
-	var total := place_dd + drift_dd + first_dd + clean_dd
+	var weather_dd := roundi((place_dd + drift_dd) * float(ev.get("weather_bonus", 0.0)))   # GDM-25: Weather.bonus()
+	var total := place_dd + drift_dd + first_dd + clean_dd + weather_dd
 	p.wallet.grant(total, 0, "race %s %s" % [mode, track])
 	var ups := add_xp(p, xp, cfg)
-	return {"dd": total, "place_dd": place_dd, "drift_dd": drift_dd, "first_win_dd": first_dd, "clean_dd": clean_dd, "xp": xp, "levels": ups, "style_mult": float(ev.get("style_mult", 1.0))}
+	return {"dd": total, "place_dd": place_dd, "drift_dd": drift_dd, "first_win_dd": first_dd, "clean_dd": clean_dd, "weather_dd": weather_dd, "xp": xp, "levels": ups, "style_mult": float(ev.get("style_mult", 1.0))}

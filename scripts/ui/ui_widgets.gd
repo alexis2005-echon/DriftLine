@@ -332,6 +332,27 @@ static func shell(layer: CanvasLayer, title: String, on_back: Callable, right: A
 	return body
 
 
+## Landscape screens: the list on the left, a column of `side_w` beside it. Returns [list column, side column].
+static func columns(body: VBoxContainer, side_w: float, gap: int = 32) -> Array[VBoxContainer]:
+	var split := HBoxContainer.new()
+	split.name = "Columns"
+	split.add_theme_constant_override("separation", gap)
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(split)
+	var out: Array[VBoxContainer] = []
+	for i in 2:
+		var col := VBoxContainer.new()
+		col.name = "Side" if i == 1 else "Main"
+		col.add_theme_constant_override("separation", 20)
+		if i == 0:
+			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		else:
+			col.custom_minimum_size = Vector2(side_w, 0)
+		split.add_child(col)
+		out.append(col)
+	return out
+
+
 ## Makes a ScrollContainer a touch list: a drag that starts on anything in it scrolls it after 16 px and presses
 ## nothing, a tap still works. Every control inside that would keep the drag (mouse_filter STOP) passes it on, also the
 ## ones added when the list is rebuilt. Sliders, scroll bars and KEEPS_DRAG controls keep their own drag.
@@ -393,3 +414,72 @@ static func _num(n: int) -> String:
 		out = "," + s.substr(s.length() - 3) + out
 		s = s.substr(0, s.length() - 3)
 	return ("-" if n < 0 else "") + s + out
+
+
+## A tinted icon that takes no touches.
+## A maker's logo from the decal atlas, its own colours.
+static func maker_badge(id: String, px: int) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = Makers.logo(id)
+	t.custom_minimum_size = Vector2(px, px)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+
+## The maker's badge and name in small text over the car's name in large text.
+static func car_name(c: CarStats, size: int = 48, variation: StringName = &"Heading") -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "CarName"
+	row.add_theme_constant_override("separation", 16)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(maker_badge(c.maker, mini(size + 32, 112)))
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 0)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(col)
+	col.add_child(label(Makers.name_of(c.maker), 28, &"Muted"))
+	col.add_child(label(c.display_name, size, variation))
+	return row
+
+
+static func icon_rect(icon_name: String, tint: Color, px: int) -> TextureRect:
+	var ic := TextureRect.new()
+	ic.texture = UiTheme.icon(icon_name)
+	ic.modulate = tint
+	ic.custom_minimum_size = Vector2(px, px)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return ic
+
+
+## The grip line of a loose road, with the button that fits the car's Off-road set. null on other roads.
+static func loose_row(car_id: int, road: String, after: Callable) -> Control:
+	var p := GameState.profile
+	var text := Tyres.loose_line(p, car_id, road)
+	if text == "":
+		return null
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	var l := label(text, 28, &"Bold", UiTheme.CYAN_TEXT)
+	l.name = "LooseLine"
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.add_child(l)
+	var spare := Tyres.offroad_spare(p, car_id)
+	if spare >= 0:
+		var b := button("Fit Off-road tyres", "secondary", UiTheme.BTN_SECONDARY, 28)
+		b.name = "FitOffroad"
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.pressed.connect(func() -> void:
+			GameState.swap_tyres(car_id, spare)
+			after.call())
+		row.add_child(b)
+	return row

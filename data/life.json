@@ -1,6 +1,9 @@
 {
   "_comment": "ENV-04 to ENV-06 map life, built by scripts/maps/map_life.gd after the props. steam / sprinklers: capped particle emitters at prop positions. flock: birds circling a landmark (one MultiMesh). wander: a dog or ducks walking a short line. spinner: the windmill blades. crowd: blobs on every grandstand that bob and jump when a combo of x4 or more lands. flags: waving cloth on every flag pole. clouds: slow cloud shadows (decals) over the Mountain Pass. Low quality (prop_density under 0.5) builds none of it.",
   "maps": {
+    "midnight_bayline": {},
+    "maple_switchbacks": { "clouds": { "count": 2, "size_m": 90.0, "speed_mps": 2.5 } },
+    "pinewood_ring": { "crowd": { "kit": "crowd_blob", "grandstand": "grandstand", "per_stand": 36 }, "flags": { "pole": "flag_pole", "top_m": 8.0, "size_m": [1.6, 1.0] } },
     "city": { "steam": { "kit": "steam_vent", "max": 6, "amount": 10 } },
     "suburban": {
       "sprinklers": { "kit": "sprinkler", "max": 6, "amount": 14 },

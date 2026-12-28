@@ -31,8 +31,8 @@ func test_the_garage_strip_shows_real_cars_and_builds_only_the_visible_ones() ->
 	var art := first.get_node_or_null("Art") as TextureRect
 	assert_not_null(art, "the first card has its car")
 	assert_eq(art.texture.resource_path, ArtCard.THUMBS % int(str(first.name).trim_prefix("Car_")))
-	assert_null(last.get_node_or_null("Art"), "a card far off the strip is not built yet")
-	(g._strip.get_parent() as ScrollContainer).scroll_horizontal = 100000
+	assert_null(last.get_node_or_null("Art"), "a card far down the list is not built yet")
+	(g._strip.get_parent() as ScrollContainer).scroll_vertical = 100000
 	await wait_process_frames(3)
 	assert_not_null(last.get_node_or_null("Art"), "it is built when scrolled into view")
 

@@ -1,9 +1,0 @@
-{
-  "_comment": "MAP-01 access rules. environment -> allowed categories and tier range. Missing environment = open to all.",
-  "tier_order": ["F", "D", "C", "B", "A", "S"],
-  "environments": {
-    "city":     { "categories": ["Import", "Powerhouse", "Touring", "Electric"], "tiers": ["F", "S"] },
-    "track":    { "categories": ["Import", "Powerhouse", "Touring", "Electric"], "tiers": ["F", "S"] },
-    "dirt":     { "categories": ["Import", "Touring"], "tiers": ["F", "C"] }
-  }
-}

@@ -9,6 +9,16 @@ const SIGHT_STEPS := 16
 const PULLS := [0.0, 0.25, 0.5, 0.75]
 const PULL_IN_S := 0.15     # how fast it moves closer when the car is about to be hidden, and back again
 const PULL_OUT_S := 0.6
+const VIEWS: Array[String] = ["chase", "close", "hood", "bumper", "cockpit"]   # GDM-34
+const NAMES := {"chase": "Chase", "close": "Close chase", "hood": "Bonnet", "bumper": "Bumper", "cockpit": "Cockpit"}
+
+var view := "chase"
+var cockpit: Cockpit
+var wet := 0.0                  # rain or snow on the windscreen, 0..1
+var snow := false
+var _seat: CarController        # the car whose body is hidden or whose cockpit is shown
+var _base: Dictionary = {}
+var _top := 0.0                 # the bonnet under the bonnet camera
 
 var target: CarController
 var cfg: Dictionary = {}
@@ -26,21 +36,88 @@ func _ready() -> void:
 	current = true
 
 
+## GDM-34: chase, close, hood, bumper or cockpit. The first two follow the car, the others ride on it.
+func set_view(v: String) -> void:
+	view = v if v in VIEWS else "chase"
+	apply_config(_base)
+
+
+func rides() -> bool:
+	return view in ["hood", "bumper", "cockpit"]
+
+
 func apply_config(c: Dictionary) -> void:
+	_base = c
 	cfg = c
+	if view != "chase" and c.has("views"):
+		cfg = c.duplicate()
+		cfg.merge(c.views[view], true)
+	_take_seat()
+	c = cfg
 	_base_fov = float(c.get("fov", 62.0))
 	fov = _base_fov
-	near = float(c.get("near", 0.3))
+	near = 0.06 if rides() else float(c.get("near", 0.3))
 	far = float(c.get("far", 800.0))
 	_ready_pose = false
 
 
+func _take_seat() -> void:
+	if is_instance_valid(_seat):
+		_seat.hide_body(false)
+	if cockpit != null:
+		cockpit.queue_free()
+		cockpit = null
+	_seat = target if rides() else null
+	if _seat == null:
+		return
+	_seat.hide_body(view == "cockpit")
+	if view == "cockpit":
+		cockpit = Cockpit.new()
+		cockpit.setup(_seat, GameState.profile.driver_look if _seat.is_player else {})
+		cockpit.set_weather(wet, snow)
+		add_child(cockpit)   # it moves with the eye
+	elif view == "hood":
+		_top = _seat.top_ahead(float(cfg.back_share))
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_seat):
+		_seat.hide_body(false)
+
+
+## The camera on the car itself. It leans with the road and less with the body.
+func _ride(dt: float) -> void:
+	var len_ := target.length_m()
+	var at := Vector3.ZERO
+	match view:
+		"hood": at = Vector3(0.0, _top + float(cfg.up_m), -len_ * float(cfg.back_share))
+		"bumper": at = Vector3(0.0, float(cfg.up_m), -len_ * 0.5 - 0.12)
+		"cockpit": at = Vector3(0.0, target.roof_m() - float(cfg.roof_m), len_ * float(cfg.back_share))
+	var b := target.global_transform.basis.orthonormalized()
+	global_transform = Transform3D(b * Basis(Vector3.RIGHT, -deg_to_rad(float(cfg.tilt_deg))), target.global_position + b * at)
+	fov = _base_fov + (juice.fov_add() if juice != null else 0.0)
+	if juice != null and not UiTheme.reduced_motion:
+		var m := target.model
+		_roll = lerpf(_roll, juice.roll_deg(m.speed(), wrapf(m.heading - _prev_heading, -PI, PI) / maxf(dt, 0.0001)), 1.0 - exp(-dt / 0.12))
+		rotate_object_local(Vector3(0, 0, 1), -deg_to_rad(_roll * 0.6))
+	_prev_heading = target.model.heading
+	if cockpit != null:
+		cockpit.tick(target, dt)
+	if not _ready_pose:
+		_ready_pose = true
+		reset_physics_interpolation()
+
+
 ## [eye, aim] behind a car at `car` looking along `yaw`. frac = speed / top speed. pull 0 is the usual spot; 1 is
 ## closer, higher and looking straight at the car (something was in the way).
-static func pose(car: Vector3, yaw: float, frac: float, pull: float, c: Dictionary) -> Array[Vector3]:
+## fast: 0..1 of the sense of speed, which drops the camera by drop_m and pulls it back by fast_back_m.
+static func pose(car: Vector3, yaw: float, frac: float, pull: float, c: Dictionary, fast: float = 0.0, sense: Dictionary = {}) -> Array[Vector3]:
 	var fwd := Vector3(sin(yaw), 0.0, -cos(yaw))
 	var back := float(c.get("back_m", 11.0)) * (1.0 - pull * float(c.get("pull_back", 0.6)))
 	var height := float(c.get("height_m", 6.5)) * (1.0 + float(c.get("height_gain_at_top", 0.0)) * frac) + pull * float(c.get("pull_up_m", 8.0))
+	if fast > 0.0:
+		back += float(sense.get("back_m", 0.0)) * fast * (1.0 - pull)
+		height -= float(sense.get("drop_m", 0.0)) * fast * (1.0 - pull)
 	var ahead := lerpf(float(c.get("look_ahead_min_m", 8.0)), float(c.get("look_ahead_max_m", 11.0)), frac) * (1.0 - pull)
 	var aim := car + fwd * ahead + Vector3.UP * lerpf(float(c.get("aim_up_m", -1.2)), CAR_EYE_M, pull)
 	return [car - fwd * back + Vector3.UP * height, aim]
@@ -73,9 +150,14 @@ static func clear_of_ground(eye: Vector3, ground: Callable, c: Dictionary) -> Ve
 func _physics_process(dt: float) -> void:
 	if target == null:
 		return
+	if rides():
+		if target != _seat:
+			_take_seat()
+		_ride(dt)
+		return
 	var m := target.model
 	var spd := m.speed()
-	var frac := clampf(spd / maxf(m.top_speed, 1.0), 0.0, 1.0)
+	var frac := clampf(spd / maxf(float(cfg.get("look_ref_mps", 60.0)), 1.0), 0.0, 1.0)   # by real speed, so a slow car looks no further
 	var track: Track = target.sim.track
 
 	# Camera yaw: travel direction, nudged toward where the nose points (yaw into drift).
@@ -93,8 +175,10 @@ func _physics_process(dt: float) -> void:
 	else:
 		_pull = lerpf(_pull, want_pull, 1.0 - exp(-dt / (PULL_IN_S if want_pull > _pull else PULL_OUT_S)))
 
-	var p := pose(car_pos, _yaw, frac, _pull, cfg)
-	global_position = clear_of_ground(p[0], track.height_at, cfg) if track != null else p[0]
+	var sense: Dictionary = juice.sense if juice != null and not juice.reduced_motion else {}
+	var fast := 0.0 if sense.is_empty() else Juice.speed_amount(spd, float(sense.fov_from_mps), float(sense.fov_full_mps))
+	var p := pose(car_pos, _yaw, frac, _pull, cfg, fast, sense)
+	global_position = clear_of_ground(p[0], track.camera_floor, cfg) if track != null else p[0]
 	look_at(p[1], Vector3.UP)
 	# ENV-07: a slight roll into corners (max 3 degrees, off with Reduced motion) and the boost / combo FOV pulses
 	if juice != null:
@@ -123,9 +207,22 @@ func shake(amp: float, dur: float) -> void:
 	_shake_left = dur
 
 
+## The light tremble of high speed, 0 when off.
+func _rumble() -> float:
+	if target == null or juice == null or juice.sense.is_empty() or juice.reduced_motion or not bool(Prefs.get_s("camera_shake")):
+		return 0.0
+	var s: Dictionary = juice.sense
+	return float(s.shake_m) * Juice.speed_amount(juice.speed_mps * 3.6, float(s.shake_from_kmh), float(s.shake_full_kmh))
+
+
 func _process(dt: float) -> void:
 	if _shake_left <= 0.0:
-		if h_offset != 0.0 or v_offset != 0.0:
+		var rumble := _rumble()
+		if rumble > 0.0:
+			_shake_t += dt
+			h_offset = sin(_shake_t * 47.0) * rumble * 0.6
+			v_offset = cos(_shake_t * 67.0) * rumble
+		elif h_offset != 0.0 or v_offset != 0.0:
 			h_offset = 0.0
 			v_offset = 0.0
 		return

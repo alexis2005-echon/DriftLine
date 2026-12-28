@@ -12,12 +12,24 @@ func setup(owner_hub: HubScreen) -> void:
 	var col := scroll_column()
 	var p := GameState.profile
 	col.add_child(title_row("Events", "%d to play" % HubInfo.events_badge(p, Config.quests)))
-	col.add_child(_pursuit_card(p))
-	col.add_child(_kings_card(p))
-	col.add_child(_jobs_card(p))
+	var grid := GridContainer.new()   # two columns
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 24)
+	col.add_child(grid)
+	for card: Control in [_pursuit_card(p), _kings_card(p), _jobs_card(p)]:
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(card)
+	var more := VBoxContainer.new()
+	more.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	more.add_theme_constant_override("separation", 24)
+	grid.add_child(more)
+	more.add_child(_daily_button())
+	more.add_child(_trial_button())
+	more.add_child(_online_button())
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
-	col.add_child(row)
+	more.add_child(row)
 	row.add_child(_small("Test drive", "testdrive"))
 	row.add_child(_small("Tutorial", "tutorial"))
 	restore_scroll()
@@ -28,6 +40,79 @@ func _small(text: String, target: String) -> Button:
 	b.name = text.replace(" ", "")
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func() -> void: hub.open.emit(target, {}))
+	return b
+
+
+## Big Rework page 11: today's challenge and how many days in a row.
+func _daily_button() -> Button:
+	var day := GameState.daily_day()
+	var e := DailyChallenge.entry(day)
+	var b := soft(UiWidgets.button("", "secondary", 160, 48))
+	b.name = "Daily"
+	b.tooltip_text = "Daily challenge"
+	b.pressed.connect(func() -> void: hub.open.emit("daily", {}))
+	var col := VBoxContainer.new()
+	col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	col.offset_left = 32
+	col.offset_right = -32
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(col)
+	col.add_child(UiWidgets.label("Daily challenge", 48, &"Heading"))
+	var days := int(DailyChallenge.config().streak.days)
+	var run := DailyChallenge.streak(GameState.profile, day)
+	var l := UiWidgets.label("%s, %s" % [e.title, "done today" if DailyChallenge.done(GameState.profile, day) else "%d of %d days" % [run % days, days]], 28, &"Bold", UiTheme.GOLD)
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	col.add_child(l)
+	return b
+
+
+## GDM-18: the way to the time trial, with this week's challenge on it.
+func _trial_button() -> Button:
+	var w := Boards.weekly(int(Time.get_unix_time_from_system()))
+	var b := soft(UiWidgets.button("", "secondary", 200, 48))
+	b.name = "TimeTrial"
+	b.tooltip_text = "Time trial"
+	b.pressed.connect(func() -> void: hub.open.emit("trial", {}))
+	var col := VBoxContainer.new()
+	col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	col.offset_left = 32
+	col.offset_right = -32
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(col)
+	col.add_child(UiWidgets.label("Time trial", 48, &"Heading"))
+	var l := UiWidgets.label("This week: %s, %s" % [TimeTrialScreen.route_name(w.route), Config.car(w.car).display_name], 28, &"Bold", UiTheme.GOLD)
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	col.add_child(l)
+	return b
+
+
+## UI-12: the way to the Online screens, which are a preview for now.
+func _online_button() -> Button:
+	var b := soft(UiWidgets.button("", "secondary", 160, 48))
+	b.name = "Online"
+	b.tooltip_text = "Online, coming soon"
+	b.pressed.connect(func() -> void: hub.open.emit("online", {}))
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 32
+	row.offset_right = -32
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(row)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(col)
+	col.add_child(UiWidgets.label("Online", 48, &"Heading"))
+	col.add_child(UiWidgets.label("Race friends, world boards", 28, &"Muted"))
+	var chip := UiWidgets.chip("Coming soon", UiTheme.GOLD)
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(chip)
 	return b
 
 

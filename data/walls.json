@@ -4,10 +4,20 @@
  "bounce": 0.25,
  "throttle_ramp_s": 0.4,
  "guardrail_offset_m": 2.5,
+ "body": {
+  "_comment": "The car's body against walls: four corners, nose and tail. rail_half_m = half the thickness of the drawn rail (the stop is its face). substep_m = longest move tested in one go. yaw_nudge_deg = turn away from the wall on a nose or tail hit at yaw_full_mps into it.",
+  "rail_half_m": 0.14,
+  "substep_m": 0.5,
+  "yaw_nudge_deg": 5.0,
+  "yaw_full_mps": 10.0
+ },
  "road_edge_walls": {
   "closed_circuit": true,
   "mountain_pass": true,
   "coastal": true,
+  "midnight_bayline": true,
+  "maple_switchbacks": true,
+  "pinewood_ring": true,
   "dirt_rally": false,
   "city": false,
   "suburban": false
@@ -42,6 +52,20 @@
   "min_closing_mps": 0.5,
   "cooldown_s": 0.35,
   "shake_amp": 0.35,
-  "shake_dur_s": 0.25
+  "shake_dur_s": 0.25,
+  "hit": {
+   "_comment": "The car that drives into the other faster along the contact normal is the hitter and loses hitter_loss of its speed; the other loses control for stun_s: steering and throttle cut, no handbrake or nitrous, easing back over the last ease_s, with a yaw kick of at most kick_deg. Full at a closing speed of hard_mps, nothing under rub_mps. Within equal_share of each other, each gets half of both. No second loss of control for again_s after one.",
+   "rub_mps": 2.0,
+   "hard_mps": 5.0,
+   "hitter_loss": 0.75,
+   "equal_share": 0.1,
+   "stun_s": 2.0,
+   "ease_s": 0.5,
+   "steer_share": 0.25,
+   "throttle_share": 0.5,
+   "kick_deg": 45.0,
+   "kick_rate": 4.0,
+   "again_s": 2.0
+  }
  }
 }

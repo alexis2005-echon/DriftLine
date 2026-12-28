@@ -94,6 +94,7 @@ func close(accepted: bool) -> void:
 	get_tree().paused = _was_paused
 	queue_free()
 	closed.emit(accepted)
+	GameDialog._next.call_deferred()
 
 
 func _exit_tree() -> void:

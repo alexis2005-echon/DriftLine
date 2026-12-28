@@ -10,11 +10,16 @@ signal resume
 signal retry
 signal quit
 signal dev_tools
+signal set_centre        # tilt steering: hold the phone level, then tap
+
+const SIDE_W := 900.0
 
 var map_rect := Rect2()          # kept for older callers; the map now sits inside the panel
 var track: Track
 var player: CarController
 var rivals: Array[CarController] = []
+var target: CarController
+var suspects := false
 var info: Dictionary = {}
 var _box: Control
 var _settings: SettingsScreen
@@ -40,23 +45,35 @@ func _ready() -> void:
 	margin.add_theme_constant_override("margin_bottom", 40 + int(inset.w))
 	add_child(margin)
 	_box = margin
+	var split := HBoxContainer.new()   # the map on the left, the buttons beside it
+	split.add_theme_constant_override("separation", 48)
+	margin.add_child(split)
 	var box := VBoxContainer.new()
+	box.name = "Side"
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.custom_minimum_size = Vector2(SIDE_W, 0)
 	box.add_theme_constant_override("separation", 36)
-	margin.add_child(box)
 	var t := UiWidgets.label("PAUSED", 96, &"Hero")
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
 	var panel := UiWidgets.panel()
+	panel.name = "Map"
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var pcol := VBoxContainer.new()
 	pcol.alignment = BoxContainer.ALIGNMENT_CENTER
 	pcol.add_theme_constant_override("separation", 24)
 	panel.add_child(pcol)
 	var mp := MiniMap.new()
-	mp.custom_minimum_size = Vector2(640, 560)
+	mp.bare = true
+	mp.names = true
+	mp.custom_minimum_size = Vector2(900, 760)
 	mp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pcol.add_child(mp)
 	if track != null and player != null:
+		mp.suspects = suspects
+		mp.suspect_color = UiTheme.SUSPECT if suspects else UiTheme.MUTED
+		mp.target = target
 		mp.bind(track, player, rivals)
 	var irow := HBoxContainer.new()
 	irow.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -69,10 +86,18 @@ func _ready() -> void:
 		if int(info.get("place", 0)) > 0:
 			irow.add_child(UiWidgets.label("%d%s" % [int(info.place), RaceHud.ordinal(int(info.place))], 32, &"Muted"))
 		irow.add_child(UiWidgets.label(RaceHud.fmt_time(float(info.get("time", 0.0))), 32, &"Bold", UiTheme.CYAN_TEXT))
-	box.add_child(panel)
+	split.add_child(panel)
+	split.add_child(box)
 	var res := UiWidgets.button("RESUME", "primary", UiTheme.BTN_PRIMARY, 48)
 	res.pressed.connect(func() -> void: resume.emit())
 	box.add_child(res)
+	if Steering.usable(str(Prefs.get_s("control_type"))) == "tilt":
+		var sc := UiWidgets.button("Set centre", "secondary", UiTheme.BTN_SECONDARY, 32)
+		sc.name = "SetCentre"
+		sc.pressed.connect(func() -> void:
+			set_centre.emit()
+			sc.text = "Centre set")
+		box.add_child(sc)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
 	box.add_child(row)

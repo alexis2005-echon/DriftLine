@@ -18,7 +18,9 @@ static func sanitize(raw: Dictionary, cfg: Dictionary) -> Dictionary:
 			continue
 		var d: Variant = out[k]
 		var v: Variant = raw[k]
-		if typeof(d) == TYPE_BOOL:
+		if typeof(d) == TYPE_DICTIONARY:   # HUD layouts: ControlLayout checks what is inside when it uses them
+			out[k] = v if typeof(v) == TYPE_DICTIONARY else d
+		elif typeof(d) == TYPE_BOOL:
 			out[k] = bool(v) if typeof(v) == TYPE_BOOL else d
 		elif cfg.choices.has(k):
 			var opts: Array = cfg.choices[k]
@@ -34,6 +36,10 @@ static func sanitize(raw: Dictionary, cfg: Dictionary) -> Dictionary:
 					out[k] = int(out[k])
 			else:
 				out[k] = d
+	if not raw.has("steer_defaults"):   # once: a wheel or tilt value still on the old default moves to the new one
+		for old: Array in [["wheel_angle", 110.0], ["tilt_angle", 22.0], ["tilt_dead", 2.0]]:
+			if raw.has(old[0]) and is_equal_approx(float(raw[old[0]]), old[1]):
+				out[old[0]] = float(cfg.defaults[old[0]])
 	return out
 
 

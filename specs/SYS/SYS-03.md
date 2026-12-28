@@ -92,3 +92,6 @@ Lap times are matched in a pack, so a rival alone on the road is slower than bef
   allowance 0.42 (extra corner speed), handling_use 1 (trusts the car's handling), brake_look_s 1.0 (brakes later).
   Higher tiers land at about 3 to 14%, before catch-up.
 - The pack tables above are from before the handbrake drift.
+
+## GDM-27
+The five archetypes are now five named kinds of driver and differ more. Their rules and numbers are in GDM-27.

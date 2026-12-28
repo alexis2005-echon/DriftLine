@@ -1,0 +1,21 @@
+{
+ "_comment": "GDM-25 automatic weather of Circuit and Sprint. chance: share of races with rain, fog and both at once (the rest is clear). fog_dawn_mult applies while the game clock is between dawn_from and dawn_to; fog_map_mult per map. grip multiplies tyre grip, never below grip_floor in total (dirt starts lower). view multiplies the map's own fog end distance (data/environments.json); near_m is where the haze starts. grey: how far sky and light go to an overcast look. dark_view_m: how far the player sees with the headlights off at night. bonus: share added to the place and drift pay of a top-three finish (bonus_places). streaks: rain lines by quality.",
+ "chance": { "rain": 0.18, "fog": 0.12, "storm": 0.03 },
+ "dawn_from": 4.5, "dawn_to": 8.0, "fog_dawn_mult": 2.5,
+ "fog_map_mult": { "mountain_pass": 1.5, "maple_switchbacks": 1.5, "pinewood_ring": 1.5, "coastal": 1.5 },
+ "map_variant": { "patchwork_ridge": { "id": "morning_fog", "chance": 0.3 } },
+ "bonus_places": 3,
+ "grip_floor": 0.45,
+ "kinds": {
+  "clear": { "name": "Clear", "note": "Dry road, full view", "grip": 1.0, "view": 1.0, "near_m": 0.0, "grey": 0.0, "sun": 1.0, "wet": 0.0 },
+  "rain": { "name": "Rain", "note": "Half the grip, half the view", "grip": 0.5, "view": 0.5, "near_m": 22.0, "grey": 0.8, "sun": 0.35, "wet": 1.0, "bonus": 0.25 },
+  "fog": { "name": "Fog", "note": "A quarter of the view", "grip": 1.0, "view": 0.25, "near_m": 8.0, "grey": 0.95, "sun": 0.3, "wet": 0.0, "bonus": 0.15 },
+  "storm": { "name": "Rain and fog", "note": "Half the grip, a quarter of the view", "grip": 0.5, "view": 0.25, "near_m": 8.0, "grey": 1.0, "sun": 0.2, "wet": 1.0, "bonus": 0.6 },
+  "snow": { "name": "Snowfall", "note": "75% of the grip, half the view", "grip": 0.75, "view": 0.5, "near_m": 22.0, "grey": 0.7, "sun": 0.45, "wet": 0.0, "bonus": 0.25 },
+  "morning_fog": { "name": "Morning fog", "note": "Thick in the valley, thinner up by the teahouse", "icon": "fog", "grip": 1.0, "view": 0.17, "end_m": 110.0, "end_high_m": 220.0, "thin_below_m": [70.0, 10.0], "near_m": 22.0, "grey": 0.95, "sun": 0.4, "wet": 0.0, "bonus": 0.15, "lamps": true, "wet_leaves": true, "ai_brake_look": 1.2, "marks": true },
+  "blizzard": { "name": "Blizzard", "note": "75% of the grip, a quarter of the view", "grip": 0.75, "view": 0.25, "near_m": 8.0, "grey": 1.0, "sun": 0.3, "wet": 0.0, "bonus": 0.6 }
+ },
+ "sky_day": "#C3CDD3", "sky_night": "#202A37",
+ "dark_view_m": 130.0, "dark_near_m": 14.0,
+ "streaks": { "low": 260, "medium": 600, "high": 1000 }
+}

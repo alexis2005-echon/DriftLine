@@ -1,0 +1,515 @@
+{
+  "_comment": "GDM-16 every word of the story. scenes: prologue, prologue_garage, chN_open, chN_close, <event>_before, <event>_after; each line is [speaker, text], 90 characters at most. radio: at most two lines per event, [when, speaker, text], when = start | final (last lap, or 60% of a run). Another language is a second file.",
+  "speakers": {
+    "nita": {"name": "Nita Ramos", "role": "Mechanic", "color": "#FF9A4D"},
+    "jace": {"name": "Jace Viento", "role": "Your rival", "color": "#55C8F0"},
+    "dex": {"name": "Dex Domingo", "role": "King of Home Streets", "color": "#F2C230"},
+    "mara": {"name": "Mara Quill", "role": "King of Dust", "color": "#8DB255"},
+    "silas": {"name": "Silas Reef", "role": "King of Salt Air", "color": "#6FA3F5"},
+    "ada": {"name": "Ada Vale", "role": "King of City Lights", "color": "#7FA6FF"},
+    "ines": {"name": "Ines Calder", "role": "King of Thin Air", "color": "#B99BFF"},
+    "orin": {"name": "Orin Kade", "role": "King of The Line", "color": "#FF8A7E"}
+  },
+  "scenes": {
+    "prologue": [
+      ["nita", "Ten years ago, six stages decided who was the best."],
+      ["nita", "My engine beat everyone that night."],
+      ["nita", "Everyone but Orin Kade."],
+      ["nita", "He bought the track. Then he locked the gates."],
+      ["nita", "Six drivers kept six plates. People call them Kings."]
+    ],
+    "prologue_garage": [
+      ["nita", "So. You found it."],
+      ["nita", "Tsubame. Ten years asleep."],
+      ["nita", "Let's see if you can drive it."]
+    ],
+    "ch1_open": [
+      ["nita", "Home Streets. Every King started on roads like these."],
+      ["nita", "Hold a clean line first. Then learn to drift."],
+      ["nita", "Dex Domingo knows every driveway here. You know one."],
+      ["nita", "Go and take the first plate."]
+    ],
+    "1-1_before": [
+      ["nita", "Two laps, three cars. Top three will do. I am not greedy."]
+    ],
+    "1-2_before": [
+      ["nita", "Cul-de-sacs have two ends here. Do not ask me why."]
+    ],
+    "1-3_before": [
+      ["nita", "Loud car. Loud driver. You will like him later."],
+      ["jace", "You're the one with the museum piece? I'm Jace. Remember it!"],
+      ["nita", "He talks through every corner. Use that."],
+      ["jace", "See you at the finish. I'll be early!"]
+    ],
+    "1-3_after": [
+      ["jace", "Okay. Okay! That was luck. You had luck."],
+      ["nita", "He had an excuse ready. I like that in a rival."]
+    ],
+    "1-4_before": [
+      ["nita", "The gates mark the zones. Slide between them, not before."]
+    ],
+    "1-5_before": [
+      ["nita", "The neighbourhood wants a word with a driver. Go and get him."]
+    ],
+    "1-6_before": [
+      ["nita", "No rivals today. Only you and a stopwatch. It never blinks."]
+    ],
+    "1-7_before": [
+      ["nita", "A full grid. Dex is watching this one. Behave."]
+    ],
+    "1-K_before": [
+      ["nita", "That's him. He waves at everyone. Don't wave back."],
+      ["dex", "Cute car! My aunt had one. Want a head start?"],
+      ["nita", "He brakes late at the hill. You don't have to."],
+      ["dex", "Two laps. Loser washes both cars."]
+    ],
+    "1-K_after": [
+      ["dex", "Well, look at that. The old thing bites."],
+      ["dex", "Take the plate. And bring sponges, I hate washing cars."],
+      ["jace", "Luck. I said it once and I'll say it again."]
+    ],
+    "ch1_close": [
+      ["nita", "One plate. Five to go."],
+      ["nita", "I built that engine ten years ago. It remembers more than I do."],
+      ["nita", "Next is Dust. Pack water."]
+    ],
+    "ch2_open": [
+      ["nita", "Dirt lies to you. It says you have grip. You do not."],
+      ["nita", "So swing it early. Earlier than feels right."],
+      ["mara", "You want my plate? Work first. Race later."],
+      ["nita", "She farms by day. Be polite."]
+    ],
+    "2-1_before": [
+      ["nita", "Two laps on dirt. Your car will hate it. It will learn."]
+    ],
+    "2-2_before": [
+      ["mara", "My van. My eggs. City by noon. Do not spill."]
+    ],
+    "2-3_before": [
+      ["nita", "Asphalt again, but with a view. Do not look at the view."]
+    ],
+    "2-4_before": [
+      ["mara", "Judges are my cousins. They like it sideways."]
+    ],
+    "2-5_before": [
+      ["jace", "Museum! I've been practising. Ask anyone. Ask my tyres!"],
+      ["nita", "He has new mud flaps. That is not practice."],
+      ["jace", "Two laps. No luck allowed this time!"]
+    ],
+    "2-5_after": [
+      ["jace", "That's twice. Twice is not luck, is it?"],
+      ["nita", "No. Twice is a habit."]
+    ],
+    "2-6_before": [
+      ["mara", "Clock does not care about dust. Go."]
+    ],
+    "2-7_before": [
+      ["mara", "Harvest night. Everybody races. Nobody sleeps."]
+    ],
+    "2-K_before": [
+      ["nita", "Hear that? She never lifts."],
+      ["mara", "You did the work. Fine."],
+      ["nita", "Three laps on loose ground. Turn in early."],
+      ["mara", "Keep up."]
+    ],
+    "2-K_after": [
+      ["mara", "Good."],
+      ["nita", "That is the longest speech I have heard from her."],
+      ["mara", "Plate. Take it. Eggs too."]
+    ],
+    "ch2_close": [
+      ["nita", "Two plates. I hung them over the workbench."],
+      ["jace", "I'm coming to the coast too. For the food. Not for you."],
+      ["nita", "The next King tells stories. Bring a chair."]
+    ],
+    "ch3_open": [
+      ["silas", "That light has watched every race on this coast."],
+      ["nita", "Long roads. Link one slide into the next."],
+      ["silas", "Put the plates side by side. See? One road."],
+      ["silas", "Come and find me by the water."]
+    ],
+    "3-1_before": [
+      ["silas", "Drive the coast once for me. My knees do not bend that way now."]
+    ],
+    "3-2_before": [
+      ["nita", "A kart and some cones. Silas calls it training. I call it Tuesday."]
+    ],
+    "3-3_before": [
+      ["nita", "Riverside. Full grid. Someone always ends up in the river."]
+    ],
+    "3-4_before": [
+      ["ada", "City unit here. I am short one driver. You will do, for now."]
+    ],
+    "3-5_before": [
+      ["silas", "The tide turns at noon. Be back before it does."]
+    ],
+    "3-6_before": [
+      ["jace", "Night, one road, you and me. I even washed the car."],
+      ["nita", "He asked me how you link corners. I told him. Sorry."],
+      ["jace", "She told me everything. I understood half!"]
+    ],
+    "3-6_after": [
+      ["jace", "I had you until the pond. You saw that, right?"],
+      ["nita", "You are both getting faster. Say thank you."],
+      ["jace", "Thank you. Ugh."]
+    ],
+    "3-7_before": [
+      ["silas", "In my day we ran this with one lamp. You have two. Lucky."]
+    ],
+    "3-K_before": [
+      ["nita", "The old man keeps the lighthouse. And the record."],
+      ["silas", "I raced Orin here once. The tide was out. So was my luck."],
+      ["nita", "One road, one try. Link every corner."],
+      ["silas", "Follow the light home."]
+    ],
+    "3-K_after": [
+      ["silas", "Ha! I have waited years to see somebody take that last bend."],
+      ["silas", "The plates make one road, you know. All the way to his gate."],
+      ["silas", "Here. Mine is the third piece."]
+    ],
+    "ch3_close": [
+      ["nita", "Three plates. They do fit together. He was right."],
+      ["nita", "Half way. Do not celebrate. The city is watching."],
+      ["ada", "I heard that. Report to me in the morning."]
+    ],
+    "ch4_open": [
+      ["ada", "City unit to you. Lights on. We do this by the book."],
+      ["ada", "Chase for me and I will think about your race."],
+      ["ada", "Break the rules once and you race nobody."],
+      ["nita", "Night driving. Trust your headlights."]
+    ],
+    "4-1_before": [
+      ["ada", "Downtown. Four laps. I closed the roads myself. With forms."]
+    ],
+    "4-2_before": [
+      ["nita", "Two bridges and one road between them. Straight, then very much not."]
+    ],
+    "4-3_before": [
+      ["ada", "A driver called in sick. The city still needs taxis. Take the keys."]
+    ],
+    "4-4_before": [
+      ["ada", "Two suspects, one of you. I did the maths. Go anyway."]
+    ],
+    "4-5_before": [
+      ["nita", "The judges wear suits here. Slide politely."]
+    ],
+    "4-6_before": [
+      ["ada", "I will time this personally. My watch is certified."]
+    ],
+    "4-7_before": [
+      ["nita", "The expressway, at night, against five cars. Ada calls it a permit."]
+    ],
+    "4-K_before": [
+      ["nita", "You worked for her. Now you race her."],
+      ["ada", "Off duty. From the docks to the palace I am not police."],
+      ["nita", "No corners to hide in up there. Your lights show her where you are."],
+      ["ada", "Clean race. By the book."]
+    ],
+    "4-K_after": [
+      ["ada", "I checked the footage twice. You won."],
+      ["ada", "One plate, signed over. Initial here, and here."],
+      ["nita", "She smiled. I have a witness. It was you."]
+    ],
+    "ch4_close": [
+      ["nita", "Four plates. The gate must be getting nervous."],
+      ["ada", "The next King is Ines Calder. She was in his car that night."],
+      ["ada", "I never closed that file."]
+    ],
+    "ch5_open": [
+      ["ines", "The road is narrow here. The drop is not."],
+      ["nita", "No room for mistakes. So make none."],
+      ["ines", "I sat next to Orin on the night he won."],
+      ["ines", "There is another pass, all maples. Beat me there and I will tell you the rest."]
+    ],
+    "5-1_before": [
+      ["ines", "To the summit. It is mostly corners. I will not read them for you."]
+    ],
+    "5-2_before": [
+      ["nita", "Four laps of the ridge. The wall is on one side. The other side is air."]
+    ],
+    "5-3_before": [
+      ["silas", "They need a fifth car at the coast. I told them I knew one."]
+    ],
+    "5-4_before": [
+      ["ines", "The judges sit between the hairpins. They will not move. You must."]
+    ],
+    "5-5_before": [
+      ["ada", "Two runaways, back where you started. Consider it a homecoming."]
+    ],
+    "5-6_before": [
+      ["ines", "I still have my old stopwatch. It is not kind."]
+    ],
+    "5-7_before": [
+      ["nita", "Ridge, night, five cars. I will be here. With my eyes shut."]
+    ],
+    "5-K_before": [
+      ["nita", "She read the notes for Orin. She knows this road by heart."],
+      ["ines", "He missed a checkpoint that night. Nobody said so."],
+      ["ines", "I should have. Beat me and I will."],
+      ["nita", "Do not hit anything."]
+    ],
+    "5-K_after": [
+      ["ines", "That was clean. I forgot what clean looks like."],
+      ["ines", "He drove past the ninth marker. I saw it. I said nothing."],
+      ["nita", "Then I lost to a man who did not finish."],
+      ["ines", "Take my plate. And take this to his gate."]
+    ],
+    "ch5_close": [
+      ["nita", "Ten years I thought my engine was not enough."],
+      ["nita", "Five plates. The old rules say he must open."],
+      ["jace", "I'm driving behind you. Someone has to see his face!"]
+    ],
+    "ch6_open": [
+      ["nita", "Five plates. The old rules say he has to open up."],
+      ["jace", "I called it luck. I was wrong. Go and get him."],
+      ["dex", "All of us came to watch. Nobody wants to miss this."],
+      ["orin", "You kept me waiting. Ten years."]
+    ],
+    "6-1_before": [
+      ["orin", "The gates are open. Show me you belong on this side."]
+    ],
+    "6-2_before": [
+      ["nita", "The long way round. He built this part after he locked it."]
+    ],
+    "6-3_before": [
+      ["dex", "I'm a judge today! Mara too. She has said nothing for an hour."]
+    ],
+    "6-4_before": [
+      ["jace", "No jokes this time. I want to know how good I am."],
+      ["nita", "He slept at the garage. He rebuilt that car twice."],
+      ["jace", "Three laps. If you win, you win. I won't call it anything else."]
+    ],
+    "6-4_after": [
+      ["jace", "That's four. It was never luck, was it?"],
+      ["jace", "Beat him. Then teach me the thing with the last corner."]
+    ],
+    "6-5_before": [
+      ["ada", "Two cars want to stop the final. I would like them not to."]
+    ],
+    "6-6_before": [
+      ["ines", "His time from that night is on the board. It should not be there."]
+    ],
+    "6-7_before": [
+      ["dex", "One race, all five of us, no plates. Just because we can!"]
+    ],
+    "6-K_before": [
+      ["nita", "This is it. The one he never lost."],
+      ["orin", "I know what I missed. I have known for ten years."],
+      ["orin", "So beat me properly. Then it ends."],
+      ["nita", "Bring her home."]
+    ],
+    "6-K_after": [
+      ["orin", "That was clean. The first clean one in ten years."],
+      ["orin", "The sixth plate. And the key. They were never mine."],
+      ["jace", "Same time next week? I'll win that one."],
+      ["nita", "Ten years asleep. Look at her now."]
+    ],
+    "ch6_close": [
+      ["nita", "Six plates, one road. The gates stay open now."],
+      ["orin", "Leave them open. I would like to hear the engines."],
+      ["nita", "Go on. The road is yours. Try not to scratch it."]
+    ],
+  "ch7_open": [["dex", "The gates are open and nobody wants to go home!"], ["orin", "New roads. Old drivers. Pick any of us."], ["nita", "No plates this time. They only want to know."]],
+  "7-1_before": [["dex", "I washed your car. You owe me a race! All hairpins, my idea."]],
+  "7-2_before": [["mara", "No dust here. Still me."]],
+  "7-3_before": [["silas", "Water on one side, a city on the other. I have a story for each corner."]],
+  "7-4_before": [["ada", "This race is not in any report. I would know. I write them."]],
+  "7-5_before": [["ines", "Uphill this time. Pass every marker. I am counting."]],
+  "7-6_before": [["orin", "No gate. No plate. One lap of the whole ring."], ["nita", "He is smiling. I had to look twice."]],
+  "7-6_after": [["orin", "Again next week?"], ["jace", "That's my line!"]]
+  },
+  "radio": {
+    "1-1": [
+      ["start", "nita", "Easy on the first corner. They all go in too fast."],
+      ["final", "nita", "Last lap. Same again, but quicker."]
+    ],
+    "1-2": [
+      ["start", "nita", "One road, no second try."],
+      ["final", "nita", "Nearly there. Do not look at the gardens."]
+    ],
+    "1-3": [
+      ["start", "jace", "Try to keep up, museum!"],
+      ["final", "jace", "Hey! Where did you come from?"]
+    ],
+    "1-4": [
+      ["start", "nita", "First gate ahead. Handbrake, then the arrow."]
+    ],
+    "1-5": [
+      ["start", "nita", "Stay behind him. Close. The bar does the rest."],
+      ["final", "nita", "He is getting tired. You are not."]
+    ],
+    "1-6": [
+      ["start", "nita", "The clock starts at the line, not before."],
+      ["final", "nita", "One more lap. Leave the brakes alone. You have none."]
+    ],
+    "1-7": [
+      ["start", "nita", "Six cars, one road. Pick your moment."],
+      ["final", "nita", "Final lap. Dex just put his sandwich down."]
+    ],
+    "1-K": [
+      ["start", "dex", "See you in a minute, friend!"],
+      ["final", "dex", "Huh. You're still there."]
+    ],
+    "2-1": [
+      ["start", "nita", "It slides sooner here. Let it."],
+      ["final", "nita", "Last lap. Shake the stones out later."]
+    ],
+    "2-2": [
+      ["start", "mara", "Slow hands. Fast road."],
+      ["final", "mara", "I can hear the eggs."]
+    ],
+    "2-3": [
+      ["start", "nita", "Five cars and a long drop. Stay on the grey part."],
+      ["final", "nita", "Final lap. Now you may look at the view. No. Do not."]
+    ],
+    "2-4": [
+      ["start", "mara", "Gate. Slide. Gate."]
+    ],
+    "2-5": [
+      ["start", "jace", "Eat my dust! I always wanted to say that!"],
+      ["final", "jace", "No no no. Not again!"]
+    ],
+    "2-6": [
+      ["start", "mara", "Clock runs."],
+      ["final", "mara", "One more."]
+    ],
+    "2-7": [
+      ["start", "nita", "Your lights are your eyes now."],
+      ["final", "mara", "Last lap. Then soup."]
+    ],
+    "2-K": [
+      ["start", "mara", "Go."],
+      ["final", "mara", "Hm."]
+    ],
+    "3-1": [
+      ["start", "silas", "Smell the salt? That means you are near the edge."],
+      ["final", "silas", "The lamp is mine. Drive to it."]
+    ],
+    "3-2": [
+      ["start", "nita", "The cones are fifty each. In my head."]
+    ],
+    "3-3": [
+      ["start", "nita", "Five of them. All local. All rude."],
+      ["final", "nita", "Last lap. The river is still on your left."]
+    ],
+    "3-4": [
+      ["start", "ada", "One suspect. Stay close behind. Do not ram the public."],
+      ["final", "ada", "Half his fuel is gone. Continue."]
+    ],
+    "3-5": [
+      ["start", "silas", "The sea keeps better time than any clock."],
+      ["final", "silas", "The tide has turned. Hurry a little."]
+    ],
+    "3-6": [
+      ["start", "jace", "I'm linking! Look, I'm linking!"],
+      ["final", "jace", "Stop linking better than me!"]
+    ],
+    "3-7": [
+      ["start", "silas", "Turn your lamps off and nobody knows where you are. Even you."],
+      ["final", "silas", "I can see you from up here. Come on."]
+    ],
+    "3-K": [
+      ["start", "silas", "This reminds me of the storm of ninety-one."],
+      ["final", "silas", "Oh, you are quick. I forgot what I was saying."]
+    ],
+    "4-1": [
+      ["start", "ada", "The limit is suspended. Until I say so."],
+      ["final", "ada", "Final lap. I am still counting."]
+    ],
+    "4-2": [
+      ["start", "nita", "The river is under you. Keep it there."],
+      ["final", "nita", "Second bridge. Nothing left to save."]
+    ],
+    "4-3": [
+      ["start", "ada", "First passenger is waiting. Smile."],
+      ["final", "ada", "Last fare. He tips badly."]
+    ],
+    "4-4": [
+      ["start", "ada", "Take one, then the other. In that order."],
+      ["final", "ada", "One minute of paperwork saved per suspect. Continue."]
+    ],
+    "4-5": [
+      ["start", "nita", "Between the gates. They are taking notes."]
+    ],
+    "4-6": [
+      ["start", "ada", "Time is running. As documented."],
+      ["final", "ada", "I would hurry."]
+    ],
+    "4-7": [
+      ["start", "nita", "They see your lights, you see theirs. Fair."],
+      ["final", "nita", "Over the bridge and home. You can sleep after this."]
+    ],
+    "4-K": [
+      ["start", "ada", "Begin."],
+      ["final", "ada", "This is irregular."]
+    ],
+    "5-1": [
+      ["start", "ines", "Left. Then left again. That is all the help you get."],
+      ["final", "ines", "The last corner closes. They always forget."]
+    ],
+    "5-2": [
+      ["start", "nita", "Slide towards the wall if you must slide."],
+      ["final", "nita", "Final lap. The air is thin. So is the road."]
+    ],
+    "5-3": [
+      ["start", "silas", "The coast missed you. I missed you. The gulls did not."],
+      ["final", "silas", "There is my light. Go on."]
+    ],
+    "5-4": [
+      ["start", "ines", "The first gate comes early."]
+    ],
+    "5-5": [
+      ["start", "ada", "They know these streets. So do you."],
+      ["final", "ada", "One minute. I have already typed half the report."]
+    ],
+    "5-6": [
+      ["start", "ines", "It is running."],
+      ["final", "ines", "You are close. I will not say to what."]
+    ],
+    "5-7": [
+      ["start", "nita", "If you see stars below you, turn."],
+      ["final", "nita", "Last lap. I opened one eye."]
+    ],
+    "5-K": [
+      ["start", "ines", "Corner one. Go."],
+      ["final", "ines", "You are faster than he was."]
+    ],
+    "6-1": [
+      ["start", "nita", "Four laps at night. His lamps, his rules, your car."],
+      ["final", "nita", "Final lap. He is standing up."]
+    ],
+    "6-2": [
+      ["start", "nita", "One very long straight. Save the nitro for it."],
+      ["final", "nita", "Last lap. Everything you have left."]
+    ],
+    "6-3": [
+      ["start", "dex", "Ten from me already! Wait, am I allowed to say that?"]
+    ],
+    "6-4": [
+      ["start", "jace", "Go!"],
+      ["final", "jace", "This is the best I've ever driven. How are you still there?"]
+    ],
+    "6-5": [
+      ["start", "ada", "Both of them, please. Quietly."],
+      ["final", "ada", "Nearly. The final starts on time."]
+    ],
+    "6-6": [
+      ["start", "ines", "Every marker counts. Pass every one."],
+      ["final", "ines", "One lap. Take his name off that board."]
+    ],
+    "6-7": [
+      ["start", "silas", "Ha! Look at us. Five old fools and you."],
+      ["final", "mara", "Long straight. No mercy."]
+    ],
+    "6-K": [
+      ["start", "orin", "Show me."],
+      ["final", "orin", "There it is. That is how it should have been."]
+    ],
+  "7-1": [["start", "dex", "Loser washes both cars! Again!"]],
+  "7-2": [["final", "mara", "Faster."]],
+  "7-3": [["final", "silas", "And that, my friend, is how I lost my hat."]],
+  "7-4": [["start", "ada", "Begin. Unofficially."]],
+  "7-5": [["final", "ines", "Three markers left. Do not skip one."]],
+  "7-6": [["final", "orin", "Now the straight. Everything."]]
+  }
+}

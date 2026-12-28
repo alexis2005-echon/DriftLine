@@ -1,0 +1,13 @@
+{
+  "_comment": "Big Rework page 8: four free sliders, saved per car. Each runs from -1 to 1 (angle: degrees) with the car as built at `normal`. ends / middle: the words shown. grip: loose slides sooner and holds the line less (slip_in, grip) and comes back slower (slip_out). steering: how fast the wheel turns in and how tight. brake: left stops shorter and straight, right stops a little longer and lets the tail help the car turn. off_modes: no setup there.",
+  "sliders": [
+    { "key": "grip",     "name": "Grip balance",  "min": -1,  "max": 1,  "step": 0.25, "normal": 0,  "words": ["Stable", "Even", "Loose"] },
+    { "key": "steering", "name": "Steering",      "min": -1,  "max": 1,  "step": 0.25, "normal": 0,  "words": ["Calm", "Normal", "Quick"] },
+    { "key": "angle",    "name": "Drift angle",   "min": 32,  "max": 44, "step": 1,    "normal": 38, "words": [] },
+    { "key": "brake",    "name": "Brake balance", "min": -1,  "max": 1,  "step": 0.25, "normal": 0,  "words": ["Straight", "Even", "Turn in"] }
+  ],
+  "grip":     { "slip_in": 0.2, "slip_out": 0.2, "grip": 0.04 },
+  "steering": { "rise": 0.35, "tight": 0.08 },
+  "brake":    { "power": 0.05, "turn_in": 0.25, "turn_straight": 0.1 },
+  "off_modes": ["time_trial", "daily"]
+}

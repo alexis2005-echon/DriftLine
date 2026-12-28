@@ -96,7 +96,7 @@ func test_unique_kits_with_landmarks_and_life_stay_inside_the_budget() -> void:
 			if def.has("kit"):
 				used[def.kit] = true
 			else:
-				used["builder:" + str(def.builder)] = true
+				used["builder:" + str(def.get("builder", def.get("shape", "")))] = true
 		for k: String in _life.maps.get(m, {}):
 			var d: Dictionary = _life.maps[m][k]
 			if d.has("kit") and k != "sprinklers" and k != "crowd":

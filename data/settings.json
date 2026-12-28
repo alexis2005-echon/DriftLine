@@ -8,13 +8,25 @@
     "quality": "medium",
     "fps_cap": 60,
     "steer_strength": 0.85,
-    "controls_swapped": false,
+    "curve_arrow": true, "camera_view": "chase",
+    "story_radio": true,
+    "cutscenes": true,
+    "race_intros": true,
     "ghost_car": true,
     "camera_shake": true,
     "reduced_motion": false,
     "colorblind": false,
     "text_size": 1,
+    "steer_defaults": 2,
     "left_handed": false,
+    "control_type": "tap",
+    "control_asked": false,
+    "wheel_angle": 70,
+    "wheel_follow": false,
+    "tilt_angle": 16,
+    "tilt_dead": 1,
+    "tilt_reverse": false,
+    "layouts": {},
     "telemetry_consent": false,
     "dev_overlay": false,
     "colorblind_type": "deuteranopia"
@@ -36,6 +48,9 @@
       0.5,
       1.3
     ],
+    "wheel_angle": [45, 150],
+    "tilt_angle": [10, 35],
+    "tilt_dead": [0, 6],
     "text_size": [
       0,
       2
@@ -51,6 +66,7 @@
       30,
       60
     ],
+    "control_type": ["tap", "wheel", "tilt"], "camera_view": ["chase", "close", "hood", "bumper", "cockpit"],
     "colorblind_type": [
       "deuteranopia",
       "protanopia",

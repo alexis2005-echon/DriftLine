@@ -16,7 +16,8 @@ As a player, every slide, hit and boost has a visible and felt payoff.
 6. Big combo (x4 or more): 0.3 s slow-motion, a camera punch and a crowd cheer on the Circuit.
 7. Camera: a slight roll into corners (max 3 degrees), the 0.1 s boost zoom-out and the 40 ms hit-stop.
 8. Cars get a rim light on the sun side, a glossy paint highlight, darker tyres, glowing headlights and tail lights at night, and tail lights that stay bright while the auto-brake is on. Contact never dents cars.
-9. Reduced motion switches off shake, hit-stop, zoom, slow-motion, flash, roll and speed lines. Sparks and tags stay.
+9. Reduced motion switches off shake, hit-stop, zoom, slow-motion, flash, roll, speed lines and the sense-of-speed effects of rule 10. Sparks and tags stay.
+10. Sense of speed, by real speed (data/feedback.json speed_sense): the view widens by up to 14 degrees, the chase camera drops and pulls back a little, a light tremble starts above 160 km/h, faint speed lines show at the screen edges above 180 km/h (also without a boost), and wind grows from 60 km/h (the wind stays with reduced motion).
 10. All effects are pooled and capped by the quality preset. Low turns skid marks and sparks off.
 Tunables: data/feedback.json, data/physics.json (camera block), data/settings.json
 

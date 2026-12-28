@@ -1,0 +1,13 @@
+{
+  "_comment": "Big Rework page 11: the daily challenge. days: Monday first. type: race (sprint or circuit), tandem, touge, cargo, time, hunt. car: a roster car or special vehicle, lent to the player. goal: as in campaign.json. weather: forced for that day. tickets: roulette tickets for doing that day. streak: every streak.days in a row give tickets and gold; a missed day starts the count again. Trying again is free and the runs pay nothing else.",
+  "days": [
+    {"title": "Drift 6,000", "text": "Score 6,000 drift points on one run.", "type": "race", "route": "city:bridge_run", "car": "Umbra", "rivals": 0, "goal": {"type": "drift", "n": 6000}},
+    {"title": "Sprint in the wet", "text": "Win the sprint in the rain.", "type": "race", "route": "coastal:coastal_run", "car": "Hayate", "rivals": 3, "weather": "rain", "goal": {"type": "win"}},
+    {"title": "Tandem", "text": "Follow the lead car and score 5,000.", "type": "tandem", "route": "maple_switchbacks:leaf_fall", "car": "Touge", "goal": {"type": "points", "n": 5000}},
+    {"title": "Cargo run", "text": "Deliver at least 4 of the 6 boxes.", "type": "cargo", "route": "city:downtown_loop", "car": "hauler", "params": {"time_limit_s": 100, "drop_frac": 0.5, "drop_radius_m": 14}, "goal": {"type": "boxes", "n": 4}},
+    {"title": "Touge", "text": "Win the two-run duel.", "type": "touge", "route": "maple_switchbacks:upper_stacks", "car": "Senko", "goal": {"type": "win"}},
+    {"title": "Dirt lap", "text": "One lap on the dirt, bronze time or better.", "type": "time", "route": "dirt_rally:dirt_rally_loop", "car": "Kitsune", "goal": {"type": "medal", "n": 1}},
+    {"title": "Suspect hunt", "text": "Take the suspect down.", "type": "hunt", "route": "city:pursuit", "car": "Tsurugi", "tickets": 1, "goal": {"type": "bust", "n": 1}}
+  ],
+  "streak": {"days": 7, "tickets": 1, "gold": 20}
+}

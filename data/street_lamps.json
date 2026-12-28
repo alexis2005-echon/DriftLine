@@ -1,5 +1,5 @@
 {
- "_comment": "ENV-11 street lamps. pole_off_m: pole distance beyond the road edge (a map rule can override it with off_m; maps with guardrails put the pole behind the rail). head_y_m / head_reach_m: where the lamp head of the kit is. Pools are additive light on the road: colour, pool_strength (the most one spot can gain), half size pool_along_m x pool_across_m, pool_shoulder_m past the road edge (fading out over pool_edge_fade_m), falloff = how fast the light drops from the centre, sampled every step_m. bulb_*: the glow at the head. Lamps switch on in a wave of `wave` lamps between lamp glow on_from_glow and on_to_glow. low_pole_step: Low quality draws every n-th pole and keeps all pools. Map rule types: line (every_m, sides alternate|right|left|sea), corners (radius_m, per_corner, tunnel), start (every_m, before_m, after_m, sides), towers (reuse the light_tower props).",
+ "_comment": "ENV-11 street lamps. pole_off_m: pole distance beyond the road edge (a map rule can override it with off_m; maps with guardrails put the pole behind the rail). head_y_m / head_reach_m: where the lamp head of the kit is. Pools are additive light on the road: colour, pool_strength (the most one spot can gain), half size pool_along_m x pool_across_m, pool_shoulder_m past the road edge (fading out over pool_edge_fade_m), falloff = how fast the light drops from the centre, sampled every step_m. bulb_*: the glow at the head. Lamps switch on in a wave of `wave` lamps between lamp glow on_from_glow and on_to_glow. low_pole_step: Low quality draws every n-th pole and keeps all pools; a pole within smackables same_on_every_quality_within_m of a road can be hit and is always drawn. Map rule types: line (every_m, sides alternate|right|left|sea), corners (radius_m, per_corner, tunnel), start (every_m, before_m, after_m, sides), towers (reuse the light_tower props).",
  "colour": "#FFDAA6",
  "pool_strength": 0.26,
  "bulb_strength": 0.9,
@@ -21,6 +21,12 @@
  "on_to_glow": 1.0,
  "low_pole_step": 2,
  "maps": {
+    "prairie_junction": {"type": "start", "every_m": 30.0, "before_m": 60.0, "after_m": 60.0, "off_m": 3.4},
+    "ironhook_port": {"type": "line", "every_m": 40.0, "sides": "alternate", "off_m": 2.9},
+    "patchwork_ridge": {"type": "corners", "radius_m": 25.0, "per_corner": 2, "off_m": 3.4},
+  "midnight_bayline": { "type": "line", "every_m": 38.0, "sides": "alternate", "off_m": 2.9 },
+  "maple_switchbacks": { "type": "corners", "radius_m": 20.0, "per_corner": 1, "off_m": 3.4 },
+  "pinewood_ring": { "type": "start", "every_m": 30.0, "before_m": 60.0, "after_m": 60.0, "off_m": 3.4 },
   "city": { "type": "line", "every_m": 32.0, "sides": "alternate" },
   "suburban": { "type": "line", "every_m": 45.0, "sides": "right" },
   "coastal": { "type": "line", "every_m": 40.0, "sides": "sea", "off_m": 3.4 },

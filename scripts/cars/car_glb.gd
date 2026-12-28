@@ -14,6 +14,7 @@ const MIRROR_Y := 0.7         # body width is measured below this height, so mir
 
 static var _roster: Array[CarStats] = []
 static var _cache: Dictionary = {}   # car id -> {mesh, paint, fit, paint_tris, wheels}
+static var _want_soup := false       # soup_for only: keep the body triangles of the next merge
 
 
 ## "" when the car has no GLB (the specials).
@@ -27,13 +28,27 @@ static func path_for(car_id: int) -> String:
 	return ""
 
 
-## Measured body parameters in the same keys as data/car_models.json bases, so KitMesh fits the GLB hull.
+## Measured body parameters in the same keys as data/car_models.json bases; KitHull adds what body kits need.
 static func fit_for(car_id: int) -> Dictionary:
 	return _data(car_id, path_for(car_id)).fit
 
 
+## What CarBadge and CarDecals need of the GLB, as loose triangles: {grille, trim, lamps} (tail lamps), {skin, glass}.
+static func marks_for(car_id: int) -> Dictionary:
+	var d := _data(car_id, path_for(car_id))
+	return {"grille": d.grille, "trim": d.trim, "lamps": d.lamps, "skin": d.skin, "glass": d.glass}
+
+
+## The hull as loose triangles, for KitHull: {body, paint, head, tail, tyre_in, tyre_out}. Reads the GLB again and keeps nothing.
+static func soup_for(car_id: int) -> Dictionary:
+	_want_soup = true
+	var d := _merge(path_for(car_id))
+	_want_soup = false
+	return d.soup
+
+
 ## Same contract as CarKit.build: a Node3D with metas tail_mat, length, width, roof_y, tris.
-static func build(car_id: int, path: String, color_override: Variant, badge_text: String, vis_scale: float, stripe: Color) -> Node3D:
+static func build(car_id: int, path: String, color_override: Variant, vis_scale: float, stripe: Color) -> Node3D:
 	var d := _data(car_id, path)
 	var fit: Dictionary = d.fit
 	var root := Node3D.new()
@@ -76,25 +91,30 @@ static func build(car_id: int, path: String, color_override: Variant, badge_text
 		strip.mesh = _stripe_mesh(d.paint_tris, float(fit.width) * 0.5 * STRIPE_HALF_W)
 		strip.material_override = sm
 		mi.add_child(strip)
-	if badge_text != "":
-		var z := 0.40 * float(fit.length)
-		var lab := Label3D.new()
-		lab.text = badge_text.to_upper()
-		lab.font_size = 48
-		lab.pixel_size = 0.006
-		lab.modulate = Color(0.95, 0.95, 0.95)
-		lab.shaded = false
-		lab.double_sided = true
-		lab.rotation_degrees = Vector3(-90, 0, 0)
-		lab.position = Vector3(0, _top_over(d.paint_tris, z - 0.15, z + 0.15, float(fit.deck_h)) + 0.03, z)
-		mi.add_child(lab)
 	root.scale = Vector3.ONE * vis_scale
 	root.set_meta("tail_mat", tail)
 	root.set_meta("length", float(fit.length) * vis_scale)
 	root.set_meta("width", float(fit.width) * vis_scale)
 	root.set_meta("roof_y", float(fit.roof_h) * vis_scale)
+	root.set_meta("paint", color_override if color_override is Color else d.paint)
 	root.set_meta("tris", CarKit.triangle_count(root))
 	return root
+
+
+## Puts a baked kit (KitMesh) on a car from `build`. It is a child of the body, so it rolls with it, and shares the car's
+## paint material. A Widebody also moves the wheels out to fill its flares; tyres and hitbox stay the same size.
+static func wear(root: Node3D, car_id: int, kit: Dictionary) -> void:
+	var body := root.get_child(0) as MeshInstance3D
+	var node := KitMesh.node_for(kit, body.get_surface_override_material(PAINT))
+	if node == null:
+		return
+	body.add_child(node)
+	if kit.get("flares") is Dictionary:
+		for w: Node3D in root.get_meta("front_wheels"):
+			w.position.x += signf(w.position.x) * KitMesh.TRACK_OUT
+		var rear := root.get_meta("rear_wheels") as MeshInstance3D   # the pair is one mesh on the axle: stretched a little
+		var half := rear.mesh.get_aabb().end.x
+		rear.scale.x = (half + KitMesh.TRACK_OUT) / half
 
 
 static func _mat() -> StandardMaterial3D:
@@ -121,6 +141,12 @@ static func _merge(path: String) -> Dictionary:
 	var body := PackedVector3Array()    # triangle soup of the Body node, for measuring
 	var paint_tris := PackedVector3Array()
 	var glass := PackedVector3Array()
+	var head := PackedVector3Array()
+	var tail := PackedVector3Array()
+	var grille := PackedVector3Array()
+	var trim := PackedVector3Array()
+	var skin := PackedVector3Array()    # everything a decal may lie on: no glass, no lamps
+	var tyre := Vector2(INF, 0.0)       # nearest and farthest |x| of the tyres
 	var axles := {}
 	var wheel_tools: Array[SurfaceTool] = []   # front left, front right, rear pair
 	var wheel_at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
@@ -163,12 +189,24 @@ static func _merge(path: String) -> Dictionary:
 				st.set_normal(xf.basis * normals[i])
 				st.set_color(mat.albedo_color)
 				st.add_vertex(v - pivot)
-				if not wheel:
+				if wheel:
+					tyre = Vector2(minf(tyre.x, absf(v.x)), maxf(tyre.y, absf(v.x)))
+				else:
 					body.append(v)
+					if not mat_name in ["Car_Glass", "Head_Lamp", "Tail_Lamp"]:
+						skin.append(v)
 					if slot == PAINT:
 						paint_tris.append(v)
 					elif mat_name == "Car_Glass":
 						glass.append(v)
+					elif mat_name == "Tail_Lamp":
+						tail.append(v)
+					elif mat_name == "Head_Lamp":
+						head.append(v)
+					elif mat_name == "Grille_Dark":
+						grille.append(v)
+					elif mat_name == "Trim":
+						trim.append(v)
 	scene.free()
 	var mesh := ArrayMesh.new()
 	for st in tools:
@@ -178,7 +216,8 @@ static func _merge(path: String) -> Dictionary:
 	for k in 3:
 		wheel_tools[k].index()
 		wheels.append([wheel_tools[k].commit(), wheel_at[k]])
-	return {"mesh": mesh, "wheels": wheels, "paint": paint_color, "paint_tris": paint_tris,
+	return {"soup": {"body": body, "paint": paint_tris, "head": head, "tail": tail, "tyre_in": tyre.x, "tyre_out": tyre.y} if _want_soup else {},
+		"mesh": mesh, "wheels": wheels, "paint": paint_color, "paint_tris": paint_tris, "grille": grille, "trim": trim, "lamps": tail, "skin": skin, "glass": glass,
 		"fit": _measure(body, paint_tris, glass, axles)}
 
 

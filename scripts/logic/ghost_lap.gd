@@ -28,6 +28,11 @@ func tick(dt: float, pos: Vector2, heading: float) -> void:
 		_cur_h.append(heading)
 
 
+## The lap being recorded: [points, headings].
+func lap_points() -> Array:
+	return [_cur.duplicate(), _cur_h.duplicate()]
+
+
 ## Ends the lap. Returns true when it became the new best.
 func finish_lap(lap_time: float) -> bool:
 	var is_best := lap_time < best_time and _cur.size() > 1

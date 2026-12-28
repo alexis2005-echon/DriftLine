@@ -7,41 +7,48 @@ const ROULETTE_H := 520
 const PAIR_H := 400
 const UPGRADE_H := 210
 const KITS_H := 300
-const SLOT_ICONS := {"engine": "engine", "drivetrain": "drivetrain", "suspension": "suspension", "tires": "tire", "turbo": "bolt"}
-const SLOT_NAMES := {"engine": "Engine", "drivetrain": "Drive", "suspension": "Susp.", "tires": "Tires", "turbo": "Turbo"}
+const SIDE_W := 1000
+const SLOT_ICONS := {"engine": "engine", "transmission": "drivetrain", "suspension": "suspension", "brakes": "disc", "turbo": "bolt", "nitrous": "nitro"}
+const SLOT_NAMES := {"engine": "Engine", "transmission": "Gears", "suspension": "Susp.", "brakes": "Brakes", "turbo": "Turbo", "nitrous": "Nitrous"}
 
 var _col: VBoxContainer
+var _side: VBoxContainer       # the next car (or the roulette) beside the list
 var _opened: Array = []      # the parts of the package just opened
 
 
 func setup(owner_hub: HubScreen) -> void:
 	super.setup(owner_hub)
-	_col = scroll_column()
+	_side = VBoxContainer.new()
+	_side.add_theme_constant_override("separation", 24)
+	side_panel(SIDE_W).add_child(_side)
+	_col = scroll_column(SIDE_W)
 	_build()
 	restore_scroll()
 
 
 func _build() -> void:
-	for ch in _col.get_children():
-		_col.remove_child(ch)
-		ch.queue_free()
+	for box: Control in [_col, _side]:
+		for ch in box.get_children():
+			box.remove_child(ch)
+			ch.queue_free()
 	var p := GameState.profile
 	_col.add_child(title_row("Shop", ""))
 	_col.add_child(UiWidgets.label("Parts, spins, kits and cars", 32, &"Bold"))
 	if not _opened.is_empty():
 		_col.add_child(_opened_row())
-	_col.add_child(_roulette_card(p))
 	var next := HubInfo.next_car(p, Config.roster)
+	if next:
+		var card := _next_car_card(p, next)
+		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_side.add_child(card)
+	var roulette := _roulette_card(p)
+	if next:
+		_col.add_child(roulette)
+	else:
+		_side.add_child(roulette)
 	if p.parts_packages > 0:
-		var pair := HBoxContainer.new()
-		pair.add_theme_constant_override("separation", 24)
-		pair.add_child(_package_card(p))
-		if next:
-			pair.add_child(_next_car_card(p, next))
-		_col.add_child(pair)
-	elif next:
-		_col.add_child(_next_car_card(p, next))
-	_col.add_child(_upgrades_card(p))
+		_col.add_child(_package_card(p))
+	_col.add_child(_upgrades_card(p))   # full width each: six slots do not fit half of it
 	_col.add_child(_kits_card(p))
 
 
@@ -160,7 +167,7 @@ func _upgrades_card(p: Profile) -> Button:
 
 ## One slot: its icon, name and the next shop tier's price or level lock.
 func _upgrade_slot(p: Profile, car: CarStats, slot: String) -> Control:
-	var tints := {"engine": UiTheme.GOLD, "drivetrain": UiTheme.CYAN_TEXT, "suspension": UiTheme.TIERS["B"], "tires": UiTheme.GREEN_TEXT, "turbo": UiTheme.WARN_TEXT}
+	var tints := {"engine": UiTheme.GOLD, "transmission": UiTheme.CYAN_TEXT, "suspension": UiTheme.TIERS["B"], "brakes": UiTheme.GREEN_TEXT, "turbo": UiTheme.WARN_TEXT, "nitrous": UiTheme.GOLD}
 	var pc := PanelContainer.new()
 	pc.name = "Slot_%s" % slot
 	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -190,8 +197,9 @@ func _upgrade_slot(p: Profile, car: CarStats, slot: String) -> Control:
 	var text := "Max"
 	var coin := ""
 	if next != "":
-		if p.level < Parts.shop_level(next, Config.parts):
-			text = "Lv %d" % Parts.shop_level(next, Config.parts)
+		var gate := PartsShop.shop_level(p, car.id, next, Config.parts)
+		if p.level < gate:
+			text = "Lv %d" % gate
 		else:
 			text = UiWidgets._num(Parts.price_dd(car.tier, next, Config.parts))
 			coin = "dd"
@@ -226,9 +234,8 @@ func _kits_card(p: Profile) -> ArtCard:
 	card.pressed.connect(func() -> void: hub.open.emit("shop", {"tab": "kits"}))
 	var art := card.add_car(car, 8, 8)
 	art.anchor_left = 0.55
-	_ink(card, "Body kits and livery", 48, &"Heading", Vector2(32, 24), 500)
-	var st := Config.style
-	_ink(card, "%d slots, %d families. A matching set adds XP." % [st.slots.size(), st.families.size()], 28, &"Bold", Vector2(32, 160), 480)
+	_ink(card, "Body kits and livery", 48, &"Heading", Vector2(32, 24), 640)
+	_ink(card, "Three full kits for every car. A better kit adds XP.", 28, &"Bold", Vector2(32, 100), 560)
 	var tokens := UiWidgets.chip("Kit tokens: %d" % p.kit_tokens, UiTheme.TEXT, UiTheme.INK, 28)
 	tokens.position = Vector2(32, KITS_H - 88)
 	card.add_child(tokens)
@@ -240,6 +247,7 @@ func _open_package() -> void:
 	if not r.ok:
 		return
 	_opened = r.tokens
+	GameDialog.reward("Parts package", _opened.map(func(t: Dictionary) -> Array: return [Parts.reward_name(str(t.part), str(t.tier), Config.parts), str(Config.parts.slot_info[t.part].name)]))
 	_build.call_deferred()
 	hub.refresh_badges.call_deferred()
 	UiTheme.finalize.call_deferred(self)
@@ -252,5 +260,5 @@ func _opened_row() -> Control:
 	row.add_theme_constant_override("h_separation", 12)
 	row.add_theme_constant_override("v_separation", 12)
 	for t: Dictionary in _opened:
-		row.add_child(UiWidgets.reward_card(str(Config.parts.slot_info[t.part].name), "%s +%d" % [str(Config.parts.tier_info[t.tier].name), Parts.bonus(t.tier, Config.parts)], UiTheme.GOLD))
+		row.add_child(UiWidgets.reward_card(str(Config.parts.slot_info[t.part].name), Parts.reward_name(str(t.part), str(t.tier), Config.parts), UiTheme.GOLD))
 	return row

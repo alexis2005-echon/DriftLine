@@ -17,6 +17,9 @@ uniform float gravel : hint_range(0.0, 1.0) = 0.0;            // 1 = gravel / di
 uniform float damp : hint_range(0.0, 1.0) = 0.0;              // night maps: a damp sheen (rougher surface loses roughness)
 uniform vec3 ground_tint : source_color = vec3(0.36, 0.55, 0.30);   // ground colour the shoulder fades toward
 uniform vec3 asphalt_color : source_color = vec3(0.30, 0.31, 0.34); // what shows through chipped paint
+uniform vec3 edge_color : source_color = vec3(0.9);            // ENV-16: snow or dust along the road edge
+uniform float edge_amount : hint_range(0.0, 1.0) = 0.0;
+uniform float edge_from : hint_range(0.0, 1.5) = 1.0;          // where it begins across the road: 0 middle, 1 edge
 uniform float rut_pos = 0.18;                                  // lateral position (-1..1 units) of the two gravel ruts
 
 varying vec3 world_pos;
@@ -118,6 +121,10 @@ void fragment() {
 	vec3 srgb = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));
 	srgb = srgb * tone + (tone - 1.0) * 0.12;
 	ALBEDO = pow(max(srgb, vec3(0.0)), vec3(2.2)) * (1.0 + (n - 0.5) * 2.0 * noise_amount);
+	if (edge_amount > 0.0 && (role < 2.5 || role > 5.5)) {
+		float wob = (value_noise(world_pos.xz * 0.33) - 0.5) * 0.13 + (value_noise(world_pos.xz * 1.3) - 0.5) * 0.05;
+		ALBEDO = mix(ALBEDO, edge_color, edge_amount * smoothstep(edge_from - 0.03, edge_from + 0.04, abs(road_uv.y) + wob));
+	}
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	// Subtle retro-reflective emission lift on road paint at night so lane lines & crossings stay super readable

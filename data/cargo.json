@@ -1,0 +1,16 @@
+{
+  "_comment": "Big Rework page 10: the cargo run. boxes in the pickup's bed, `win` of them delivered wins (win+1 two stars, all three). A box only starts to slide above hold_share of the pickup's grip (physics drift.grip_lateral_mps2 x surface), slides with slide_share of that as friction, and falls off when it hits a side at fall_mps or more. bed: inner width and length in metres; box: edge of a box. place: where the boxes start, [right, forward] from the middle of the bed. throttle_mps2: speeding up more gently than this does not move boxes. spread: each box grips a little differently. floor_y / mid_z: where the bed is on the model.",
+  "boxes": 6,
+  "win": 4,
+  "hold_share": 0.7,
+  "slide_share": 0.8,
+  "fall_mps": 5.0,
+  "throttle_mps2": 18.0,
+  "bounce": 0.2,
+  "spread": 0.12,
+  "bed": [1.7, 2.3],
+  "box": 0.56,
+  "place": [[-0.4, 0.62], [0.4, 0.62], [-0.4, 0.0], [0.4, 0.0], [-0.4, -0.62], [0.4, -0.62]],
+  "floor_y": 0.72,
+  "mid_z": 1.48
+}

@@ -15,14 +15,14 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var done := 0
 	var first: CarStats = Config.roster[0]   # warm-up: the first frames after start-up can come out half built
-	var warm := ArtCard.car_viewport(CarModels.instance_for(first.id, Config.car_models, first.display_name), ArtCard.THUMB_PX)
+	var warm := ArtCard.car_viewport(CarModels.instance_for(first.id, Config.car_models), ArtCard.THUMB_PX)
 	warm.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(warm)
 	for i in 30:
 		await RenderingServer.frame_post_draw
 	warm.queue_free()
 	for c: CarStats in Config.roster:
-		var vp := ArtCard.car_viewport(CarModels.instance_for(c.id, Config.car_models, c.display_name), ArtCard.THUMB_PX)
+		var vp := ArtCard.car_viewport(CarModels.instance_for(c.id, Config.car_models), ArtCard.THUMB_PX)
 		add_child(vp)
 		for i in 3:
 			await RenderingServer.frame_post_draw

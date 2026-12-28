@@ -15,13 +15,13 @@ func test_asphalt_dirt_mu_and_dirt_drifts_earlier() -> void:
 	assert_lt(Surface.drift_enter_deg(table, "dirt"), Surface.drift_enter_deg(table, "asphalt"))
 
 
-func test_ten_seconds_straight_reaches_top_speed_within_2_percent() -> void:
+func test_a_long_straight_reaches_top_speed_within_2_percent() -> void:
 	var physics := JsonData.load_physics()
 	var car: CarStats = CarDb.load_file("res://data/cars.json").roster[0]
 	var m := CarModel.new()
 	m.configure(car, physics)
 	m.reset(Vector2.ZERO, 0.0)
 	var asphalt := Surface.lookup(table, "asphalt")
-	for i in 600:
+	for i in 60 * 40:
 		m.step(0.0, false, 1.0, 0.0, false, asphalt, 1.0 / 60.0)
 	assert_almost_eq(m.speed(), m.top_speed, m.top_speed * 0.02)

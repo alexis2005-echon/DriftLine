@@ -46,6 +46,7 @@ func test_a_room_slides_in_from_the_side_of_its_tab() -> void:
 func test_the_roster_lists_owned_then_buyable_then_locked_by_tier() -> void:
 	var p := Profile.new()
 	p.level = 5
+	p.licences.clear()
 	var cars := [_car(1, "D", 9), _car(2, "D", 1), _car(3, "F", 1), _car(4, "F", 9)]
 	p.owned.clear()
 	p.owned.append(2)
@@ -95,7 +96,7 @@ func test_the_lowest_unbeaten_king_and_the_first_three_side_jobs() -> void:
 func test_the_driver_totals_come_from_the_save() -> void:
 	var p := Profile.new()
 	p.active_car = 1
-	p.installed = {"1": {"engine": "budget", "tires": "sport"}, "2": {"engine": "pro"}}
+	p.installed = {"1": {"engine": "budget", "brakes": "sport"}, "2": {"engine": "pro"}}
 	p.first_wins = {"suburban:hilltop_loop": true, "suburban:pursuit": true}
 	p.quests = {"q_king_F": {"clears": 2}, "q_taxi_1": {"clears": 1}, "q_taxi_2": {"clears": 0}}
 	assert_eq(HubInfo.parts_fitted(p), 2)

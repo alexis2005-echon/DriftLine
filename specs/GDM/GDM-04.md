@@ -11,7 +11,7 @@ calibrator are gone. Rivals, suspects and traffic keep the braking law below: `s
 
 ## Rules that still apply to rivals, suspects and traffic
 1. v_safe = sqrt(mu * g / curvature) * (1 + allowance), from the sharpest curvature in the look-ahead.
-2. Above it, brake force is proportional to (v - v_safe), capped at `max_brake_mps2`. No braking on straights.
+2. Above it, brake force is proportional to (v - v_safe), capped at the car's own brake: 12 m/s2, or 13 / 14 / 16 / 18 with a Budget / Sport / Pro / Drift Wizard Brakes part. The player's brake button uses the same number. No braking on straights.
 
 ## Acceptance
 - GIVEN the player on a straight or in a corner with no input

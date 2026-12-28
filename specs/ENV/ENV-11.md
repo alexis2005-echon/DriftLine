@@ -19,7 +19,7 @@ As a player, I see warm lamp light on the road at night, so the road ahead reads
 3. Pools are additive, unshaded meshes on the road mesh's own samples, so slopes and bridge humps do not cut them off. No real lights and no particle nodes.
 4. A spot takes the strongest lamp, never the sum, so overlapping pools cannot blow out.
 5. Lamps switch on one after another at dusk and off at dawn. By day the pools are not drawn.
-6. Low quality keeps the pools and draws every second pole.
+6. Low quality keeps the pools and every pole near a road (ENV-17 rule 5), and draws every second pole further away.
 Tunables: data/street_lamps.json
 
 ## Acceptance
@@ -30,7 +30,7 @@ Tunables: data/street_lamps.json
 - GIVEN night
   THEN every lamp is on
 - GIVEN Low quality
-  THEN all pools remain and half the poles are drawn
+  THEN all pools remain, the poles near a road are all drawn and half of the others
 
 ## Open questions
 (none)

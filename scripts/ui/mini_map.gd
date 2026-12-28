@@ -5,9 +5,18 @@ extends Control
 ## When the map pack minimap images exist (Phase 7) they replace the drawn lines; until then it is
 ## drawn from the road splines, so it always matches the racing line.
 
+const AHEAD_M := 160.0              # how much of the road ahead is gold
+
 var player: CarController
 var rivals: Array[CarController] = []
+var lost_at := Vector2.INF   # hunt: where the suspect was last seen; it is not shown until it is found again
 var suspect_color := UiTheme.SUSPECT
+var suspects := false               # Pursuit: the other cars are suspects, drawn as red diamonds
+var target: CarController           # the rival the player catches next
+var bare := false                   # race HUD and pause: no background, the race road white with a dark edge
+var police: Array[CarController] = []   # GDM-31: blue dots with a red heart, only those on the road
+var hazard: RoadHazard              # the roadblock or strip that stands now
+var names := false                  # car names beside the dots (pause)
 var pin_color := UiTheme.GOLD       # the player's pin: the map's accent colour (ENV-01 rule 6), set by bind()
 
 var _roads: Array[PackedVector2Array] = []
@@ -25,6 +34,7 @@ func bind(track: Track, p_player: CarController, p_rivals: Array[CarController])
 	if track.map_id != "":   # the pin wears the map's accent colour
 		pin_color = EnvPreset.get_preset(EnvPreset.load_config(), track.map_id, false).get("accent", UiTheme.GOLD)
 	_roads.clear()
+	_path = track.main if not track.modes.has("pursuit") else null
 	_whole = Rect2()
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
@@ -43,7 +53,11 @@ func bind(track: Track, p_player: CarController, p_rivals: Array[CarController])
 		lo = lo.min(path.bounds.position)
 		hi = hi.max(path.bounds.end)
 	var sz := custom_minimum_size
-	if fit_main_only:   # MAP-06: the whole map, dimmed, with the event road bright on top
+	if bare:
+		if _path != null:   # a race: only its own road, as large as it fits
+			lo = _path.bounds.position
+			hi = _path.bounds.end
+	elif fit_main_only:   # MAP-06: the whole map, dimmed, with the event road bright on top
 		_tex = MapPack.minimap_texture(track.map_def)
 		_whole = Rect2(Vector2.ZERO, Vector2(track.map_def.image_px[0], track.map_def.image_px[1]) * MapPack.mpp(track.map_def))
 		_region = Rect2(Vector2.ZERO, _tex.get_size())
@@ -60,7 +74,8 @@ func bind(track: Track, p_player: CarController, p_rivals: Array[CarController])
 		var k := float(track.map_def.get("minimap_scale", 0.5)) / MapPack.mpp(track.map_def)
 		_region = Rect2(lo * k, (hi - lo) * k)
 	var size_m := (hi - lo).max(Vector2.ONE)
-	_scale = minf((sz.x - 16.0) / size_m.x, (sz.y - 16.0) / size_m.y)
+	var edge := 16.0 if not bare else 40.0 * _ink()
+	_scale = minf((sz.x - edge) / size_m.x, (sz.y - edge) / size_m.y)
 	_origin = lo - ((sz - size_m * _scale) * 0.5) / _scale
 	_side_lines.clear()
 	_prepared = false
@@ -94,7 +109,105 @@ func _to_local_pt(p: Vector2) -> Vector2:
 	return (p - _origin) * _scale
 
 
+var _path: PathSamples     # the race road; null in Pursuit, where every road counts
+
+
+## Line widths follow the map's size: 1.0 on the race HUD.
+func _ink() -> float:
+	return custom_minimum_size.x / 326.0
+
+
+## The dark edge under everything makes it read on sky, grass, snow and at night without a backing panel.
+func _rival_at(r: CarController) -> Vector2:
+	return r.model.pos if lost_at == Vector2.INF else lost_at
+
+
+func _draw_bare() -> void:
+	if not _prepared:
+		_prepare_lines()
+	if _main_line.size() < 2:
+		return
+	var k := _ink()
+	if _path == null:
+		if _side_lines.size() >= 2:
+			draw_multiline(_side_lines, UiTheme.faded(UiTheme.LIP, 0.8), 15.0 * k)
+			draw_polyline(_main_line, UiTheme.faded(UiTheme.LIP, 0.8), 15.0 * k, true)
+			draw_multiline(_side_lines, UiTheme.TEXT, 6.0 * k)
+		draw_polyline(_main_line, UiTheme.TEXT, 6.0 * k, true)
+	else:
+		draw_polyline(_main_line, UiTheme.faded(UiTheme.LIP, 0.85), 25.0 * k, true)
+		draw_polyline(_main_line, UiTheme.TEXT, 12.0 * k, true)
+		if player:
+			var ahead := PackedVector2Array()   # the road coming up
+			var step := maxi(1, int(12.0 / _path.ds))
+			for i in range(0, int(AHEAD_M / _path.ds), step):
+				var at := player.sim.main_idx + i
+				if not _path.closed and at >= _path.count:
+					break
+				ahead.append(_to_local_pt(_path.points[_path.wrap_i(at)]))
+			if ahead.size() > 1:
+				draw_polyline(ahead, UiTheme.GOLD, 15.0 * k, true)
+		var flag := _to_local_pt(_path.points[0 if _path.closed else _path.count - 1])
+		draw_rect(Rect2(flag - Vector2(14, 14) * k, Vector2(28, 28) * k), UiTheme.TEXT, true)
+		draw_rect(Rect2(flag - Vector2(8, 8) * k, Vector2(16, 16) * k), UiTheme.INK, true)
+	var dots: Array[CarController] = []
+	for r in rivals:
+		var c := _to_local_pt(_rival_at(r))
+		if suspects:
+			for d: Array in [[20.0, UiTheme.INK], [14.0, suspect_color]]:
+				var e: float = d[0] * k
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -e), c + Vector2(e, 0), c + Vector2(0, e), c + Vector2(-e, 0)]), d[1])
+		else:
+			dots.append(r)
+	for pass_i in 2:   # the same picture in a row costs one draw call
+		for r in dots:
+			var half := (15.0 if pass_i == 0 else 10.0) * k
+			var tint := UiTheme.INK if pass_i == 0 else (UiTheme.CYAN_TEXT if r == target else suspect_color)
+			draw_texture_rect(UiTheme.icon("disc"), Rect2(_to_local_pt(r.model.pos) - Vector2(half, half), Vector2(half, half) * 2.0), false, tint)
+	for r in police:
+		if r.visible:
+			for d: Array in [[15.0, UiTheme.INK], [11.0, UiTheme.POLICE_BLUE], [5.0, UiTheme.POLICE_RED]]:
+				var h: float = d[0] * k
+				draw_texture_rect(UiTheme.icon("disc"), Rect2(_to_local_pt(r.model.pos) - Vector2(h, h), Vector2(h, h) * 2.0), false, d[1])
+	if is_instance_valid(hazard):
+		var at := _to_local_pt(hazard.path.pos_at_s(hazard.s))
+		if hazard.kind == RoadHazard.BLOCK:
+			draw_rect(Rect2(at - Vector2(26, 13) * k, Vector2(52, 26) * k), UiTheme.TEXT, true)
+			draw_rect(Rect2(at - Vector2(21, 8) * k, Vector2(42, 16) * k), UiTheme.BLOCK_RED, true)
+		else:
+			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -24) * k, at + Vector2(24, 18) * k, at + Vector2(-24, 18) * k]), UiTheme.INK)
+			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -15) * k, at + Vector2(16, 13) * k, at + Vector2(-16, 13) * k]), UiTheme.GOLD)
+	if player:
+		draw_set_transform(_to_local_pt(player.model.pos), player.model.heading, Vector2.ONE)
+		draw_texture_rect(UiTheme.icon("map_pin"), Rect2(Vector2(-30, -30) * k, Vector2(60, 60) * k), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if names:
+		_draw_names(k)
+
+
+func _draw_names(k: float) -> void:
+	var font := UiTheme.bold_font()
+	var fsz := UiTheme.fs(28)
+	var taken: Array[Rect2] = []
+	for r in rivals:
+		var text := Config.car(r.car_id).display_name
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz)
+		var c := _to_local_pt(_rival_at(r))
+		for off: Vector2 in [Vector2(24.0 * k, -w.y * 0.5), Vector2(-w.x - 24.0 * k, -w.y * 0.5), Vector2(-w.x * 0.5, 18.0 * k), Vector2(-w.x * 0.5, -w.y - 18.0 * k)]:
+			var box := Rect2(c + off, w)
+			if not Rect2(Vector2.ZERO, size).encloses(box) or taken.any(func(t: Rect2) -> bool: return t.intersects(box)):
+				continue
+			taken.append(box)
+			var at := box.position + Vector2(0.0, font.get_ascent(fsz))
+			draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, 10, UiTheme.INK)
+			draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, UiTheme.TEXT)
+			break
+
+
 func _draw() -> void:
+	if bare:
+		_draw_bare()
+		return
 	if _tex != null and _whole.has_area():
 		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.MAP_BG, true)
 		draw_texture_rect_region(_tex, Rect2(_to_local_pt(_whole.position), _whole.size * _scale), _region, UiTheme.MAP_DIM)
@@ -111,7 +224,7 @@ func _draw() -> void:
 	if _main_line.size() > 1:
 		draw_polyline(_main_line, UiTheme.CYAN, 4.0, true)
 	for r in rivals:
-		draw_circle(_to_local_pt(r.model.pos), 5.0, suspect_color)
+		draw_circle(_to_local_pt(_rival_at(r)), 5.0, suspect_color)
 	if player:
 		var c := _to_local_pt(player.model.pos)
 		var h := player.model.heading

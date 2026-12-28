@@ -5,7 +5,7 @@ extends GutTest
 
 const BACKDROPS := ["BG", "SCREEN_BG", "PANEL", "PANEL_LIGHT"]
 
-const SCREEN_SIZES := {"16:9": Vector2i(1080, 1920), "20:9": Vector2i(1080, 2400), "21:9": Vector2i(1080, 2520)}
+const SCREEN_SIZES := {"16:9": Vector2i(2340, 1316), "19.5:9": Vector2i(2340, 1080), "21:9": Vector2i(2520, 1080)}   # what the UI gets
 
 var _bg: Array[Color] = [UiTheme.BG, UiTheme.SCREEN_BG, UiTheme.PANEL, UiTheme.PANEL_LIGHT]
 var _path: String
@@ -50,11 +50,42 @@ func _screens() -> Dictionary:
 		out["events_%s" % start[1]] = e
 	out["garage"] = CarSelect.new()
 	out["shop"] = ShopScreen.new()
-	for tab: String in ["kits", "paint", "roulette"]:
+	for tab: String in ["kits", "paint", "decals", "roulette"]:
 		var sh := ShopScreen.new()
 		sh.start_tab = tab
 		out["shop_%s" % tab] = sh
 	out["quests"] = QuestBoard.new()
+	out["story"] = CampaignMap.new()
+	var last := CampaignMap.new()
+	last.start_event = "6-4"
+	out["story_last"] = last
+	out["story_card"] = StoryCard.new("1-3_before")
+	out["trials"] = TimeTrialScreen.new()
+	for pg: String in ["home", "host", "join"]:
+		var os := OnlineScreen.new()
+		os.page = pg
+		out["online_" + pg] = os
+	var ob := OnlineScreen.new()
+	ob.ready.connect(func() -> void:
+		OnlineScreen.tab = 1
+		ob.show_page("home")
+		OnlineScreen.tab = 0)
+	out["online_boards"] = ob
+	out["toast"] = TrophyToast.new({"ids": ["win_1", "clean_1"], "dd": 400, "gold": 10, "rank": 2, "rank_before": 1})
+	var trophies := HubScreen.new()
+	trophies.room = "driver"
+	trophies.ready.connect(func() -> void:
+		RoomDriver.tab = 1
+		for g in Trophies.groups():
+			TrophyCabinet._open[g] = true
+		trophies.show_room("driver", false)
+		RoomDriver.tab = 0
+		TrophyCabinet._open = {})
+	out["trophies"] = trophies
+	var sr := ResultsScreen.new()
+	sr.ready.connect(func() -> void: sr.show_race(_race_data().merged({"goals": [{"text": "Finish top 3", "done": true, "note": "New"}, {"text": "Win", "done": false, "note": "2nd"},
+		{"text": "No walls, no bumps", "done": false, "note": "2 walls, 13 bumps"}], "star_bits": 1, "items": ["Plate One", "1 parts package", "Tier D licence", "Pink slip, pick your car next"], "next": "NEXT", "story_dd": 100}), false))
+	out["results_story"] = sr
 	out["settings"] = SettingsScreen.new()
 	out["pause"] = PauseMenu.new()
 	out["hud"] = RaceHud.new()
@@ -62,6 +93,20 @@ func _screens() -> Dictionary:
 	var r := ResultsScreen.new()
 	r.ready.connect(func() -> void: r.show_race(_race_data(), false))
 	out["results"] = r
+	out["driver_editor"] = DriverEditor.new()
+	var photo := PhotoControls.new()
+	photo.caption = "Plate One"
+	out["photo"] = photo
+	GameState.profile.pink_slip = {"tier": "F", "options": [{"car": 0, "slot": "brakes"}, {"car": 1, "slot": "brakes"}, {"car": 2, "slot": "brakes"}]}
+	out["pink_slip"] = PinkSlipScreen.new()
+	var loading := LoadingScreen.new()
+	loading.title = "Harbor Run"
+	loading.ready.connect(func() -> void:
+		var rows: Array = []
+		for who: Dictionary in Rivals.lineup(Config.ai.personality.archetypes.keys(), 5, 1):
+			rows.append({"who": who, "car": "Harbor Roadster"})
+		loading.show_lineup(rows))
+	out["loading"] = loading
 	return out
 
 
@@ -96,12 +141,16 @@ func _audit(root: Node, tap_min: float) -> Array[String]:
 	return bad
 
 
-## The backgrounds a label can sit on: its nearest filled PanelContainer when there is one, else the screen colours.
+## The backgrounds a label can sit on: its nearest filled PanelContainer or button when there is one, else the screen colours.
 func _bg_behind(c: Control) -> Array:
 	var p := c.get_parent()
 	while p != null:
 		if p is PanelContainer:
 			var sb := (p as PanelContainer).get_theme_stylebox("panel") as StyleBoxFlat
+			if sb != null and sb.bg_color.a > 0.9:
+				return [sb.bg_color]
+		elif p is Button and not (p as Button).disabled:
+			var sb := (p as Button).get_theme_stylebox("normal") as StyleBoxFlat
 			if sb != null and sb.bg_color.a > 0.9:
 				return [sb.bg_color]
 		p = p.get_parent()
@@ -141,7 +190,7 @@ static func off_screen(root: Node, size: Vector2) -> Array[String]:
 	return bad
 
 
-func test_nothing_leaves_the_screen_at_16_9_20_9_and_21_9() -> void:
+func test_nothing_leaves_the_screen_at_16_9_19_5_9_and_21_9() -> void:
 	UiTheme.reduced_motion = true   # no entrance slide while measuring
 	var problems: Array[String] = []
 	for text_scale: float in [1.0, 1.2]:
@@ -271,14 +320,14 @@ func test_pause_has_resume_restart_settings_and_quit() -> void:
 		assert_true(names.has(want), want)
 
 
-func test_race_is_the_biggest_button_of_the_race_room_and_the_turntable_stops_with_reduced_motion() -> void:
+func test_story_is_the_biggest_button_of_the_race_room_and_the_turntable_stops_with_reduced_motion() -> void:
 	var h := HubScreen.new()
 	add_child_autofree(h)
 	await wait_frames(3)
-	var race: Button = (h._room_node as RoomRace).race_button
+	var race: Button = (h._room_node as RoomRace).story_button
 	for b: Button in h.find_children("*", "Button", true, false):
 		if b != race:
-			assert_gt(race.size.x * race.size.y, b.size.x * b.size.y, "Race is bigger than " + str(b.name))
+			assert_gt(race.size.x * race.size.y, b.size.x * b.size.y, "Continue story is bigger than " + str(b.name))
 	assert_gt(CarTurntable.spin_rate(false), 0.0)
 	assert_eq(CarTurntable.spin_rate(true), 0.0)
 
@@ -336,6 +385,6 @@ func test_garage_warns_when_the_car_has_no_turbo() -> void:
 	var g := CarSelect.new()
 	add_child_autofree(g)
 	await wait_frames(3)
-	assert_true(g._turbo_label.text.contains("No Turbo - no boost"), g._turbo_label.text)
+	assert_true(g._turbo_label.text.contains("No Nitrous - no nitro"), g._turbo_label.text)
 	var chips := g._chips.get_child_count()
 	assert_eq(chips, 2, "tier badge and category chips")

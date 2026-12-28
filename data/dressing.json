@@ -43,6 +43,29 @@
     "crosswalks": null
   },
   "maps": {
+    "prairie_junction": {"runoff": {"type": "grass", "width_m": 3.5}},
+    "ironhook_port": {"runoff": {"type": "pavement", "width_m": 3.0}, "corner_radius_m": 30.0},
+    "patchwork_ridge": {"runoff": {"type": "grass", "width_m": 2.5}},
+    "midnight_bayline": {
+      "runoff": {
+        "type": "pavement",
+        "width_m": 3.0
+      },
+      "corner_radius_m": 45.0
+    },
+    "maple_switchbacks": {
+      "runoff": {
+        "type": "gravel",
+        "width_m": 2.5
+      }
+    },
+    "pinewood_ring": {
+      "runoff": {
+        "type": "grass",
+        "width_m": 3.0
+      },
+      "corner_radius_m": 40.0
+    },
     "city": {
       "runoff": {
         "type": "pavement",

@@ -24,6 +24,14 @@ static func for_race(cfg: Dictionary, saved_hour: float, night_event: bool) -> W
 	return c
 
 
+## A clock that stands still: the maps with their own light (environments.json "hour").
+static func held(cfg: Dictionary, at_hour: float) -> WorldClock:
+	var c := WorldClock.new(cfg, at_hour)
+	c._rate = 0.0
+	c.persists = false
+	return c
+
+
 func advance(dt: float) -> void:
 	hour = fposmod(hour + dt * _rate, 24.0)
 

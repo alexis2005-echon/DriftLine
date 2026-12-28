@@ -2,13 +2,14 @@ class_name SplashScreen
 extends CanvasLayer
 ## UI-18: the animated cold-start splash. Its first frame is the Android splash icon; it zooms into the D, the wordmark
 ## slides in, the car drives off and it fades out. Numbers are ported from docs/driftline_splash_motion.js, in a canvas
-## 1080 wide ("box" units are that file's 1024 box). Main adds it, builds the hub behind it, then calls begin().
+## 1080 wide, centred on a wide screen ("box" units are that file's 1024 box). Main adds it, builds the hub behind it, then calls begin().
 
 signal landed     # the wordmark is in place (Main starts the menu music)
 signal finished   # the fade is over (Main frees the splash)
 
 const ART := "res://assets/ui/brand/%s.png"
 const DESIGN_W := 1080.0
+const DESIGN_H := 1400.0   # what the time line needs top to bottom: a wide screen is fitted by its height
 const END := 2.6
 const FADE_AT := 2.4
 const SKIP_FADE := 0.15
@@ -68,10 +69,15 @@ static func wanted(args: PackedStringArray) -> bool:
 
 
 ## Box-to-design scale that draws the box at the size of the Android splash icon.
-static func icon_scale(dpi: float, window_w: float, vp_w: float) -> float:
+static func icon_scale(dpi: float, window_w: float, vp_w: float, d: float = 0.0) -> float:
 	if dpi <= 0.0 or window_w <= 0.0:
 		return FALLBACK_SCALE
-	return UiTheme.dp_to_px(ICON_DP, dpi, window_w, vp_w) / ICON_UNITS * DESIGN_W / vp_w
+	return UiTheme.dp_to_px(ICON_DP, dpi, window_w, vp_w) / ICON_UNITS / (d if d > 0.0 else vp_w / DESIGN_W)
+
+
+## Screen pixels per design unit.
+static func design_scale(view: Vector2) -> float:
+	return minf(view.x / DESIGN_W, view.y / DESIGN_H)
 
 
 func _ready() -> void:
@@ -175,22 +181,22 @@ func _slide_sound() -> void:
 func _on_resized() -> void:
 	_icon_s = FALLBACK_SCALE
 	if OS.has_feature("android"):
-		_icon_s = icon_scale(float(DisplayServer.screen_get_dpi()), float(DisplayServer.window_get_size().x),
-			get_viewport().get_visible_rect().size.x)
+		var view := get_viewport().get_visible_rect().size
+		_icon_s = icon_scale(float(DisplayServer.screen_get_dpi()), float(DisplayServer.window_get_size().x), view.x, design_scale(view))
 	_pose(STILL_POSE if reduced and _t >= STILL_ICON else _t)
 
 
 ## One frame of the time line.
 func _pose(t: float) -> void:
 	var view := get_viewport().get_visible_rect().size
-	var d := view.x / DESIGN_W
+	var d := design_scale(view)
 	var h := view.y / d
 	var z := smoothstep(0.35, 0.95, t)
 	var ex := pow(_k(2.05, 2.5, t), 1.7)
 	var l := lerpf(462.0, 372.0, z) + 34.0 * _k(0.95, 2.05, t) * z + ex * 760.0
 	var shake := 0.0 if reduced else maxf(0.0, 1.0 - absf(t - 1.28) / 0.12) * 9.0
 	canvas.scale = Vector2(d, d)
-	canvas.position = Vector2(shake, -shake) * d
+	canvas.position = Vector2(shake, -shake) * d + Vector2((view.x - DESIGN_W * d) * 0.5, 0.0)
 	var s := lerpf(_icon_s, ZOOM, z)
 	stage.scale = Vector2(s, s)
 	stage.position = Vector2(lerpf(DESIGN_W * 0.5 - ICON_CENTRE.x * _icon_s, -845.0, z),

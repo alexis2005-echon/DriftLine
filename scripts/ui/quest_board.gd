@@ -5,12 +5,13 @@ extends CanvasLayer
 ## from Config.quests; start_quest(quest_id) goes through main.gd like an event.
 
 signal back
-signal start_quest(quest_id: String)
+signal start_quest(quest_id: String, loaner: int)   # loaner: car id, or -1 for the player's own car
 
 var start_filter := ""     # optional: a kind_of() name, set before add_child (UI-15)
 var _filter := "All"
-var _list: VBoxContainer
+var _list: GridContainer
 var _filters: HBoxContainer
+var _pr_prompt: PrPrompt
 
 
 func _ready() -> void:
@@ -33,9 +34,12 @@ func _ready() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
 	UiWidgets.prepare_scroll(scroll)
-	_list = VBoxContainer.new()
+	_list = GridContainer.new()
+	_list.name = "Quests"
+	_list.columns = 2
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 24)
+	_list.add_theme_constant_override("h_separation", 24)
+	_list.add_theme_constant_override("v_separation", 24)
 	scroll.add_child(_list)
 	_render()
 
@@ -43,7 +47,7 @@ func _ready() -> void:
 func _available_count() -> int:
 	var n := 0
 	for q: Dictionary in Config.quests.get("quests", []):
-		if Quests.availability(GameState.profile, q, Config.quests).ok and Quests.vehicle_ok(GameState.profile, q).ok:
+		if Quests.playable(GameState.profile, q, Config.quests):
 			n += 1
 	return n
 
@@ -85,8 +89,7 @@ func _render() -> void:
 	for q: Dictionary in cfg.quests:
 		if _filter != "All" and kind_of(q) != _filter:
 			continue
-		var av := Quests.availability(p, q, cfg)
-		var ok: bool = av.ok and Quests.vehicle_ok(p, q).ok
+		var ok := Quests.playable(p, q, cfg)
 		var cleared := Quests.clears(p, q.id)
 		rows.append({"q": q, "rank": 0 if (ok and cleared == 0) else (1 if ok else 2)})
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.rank) < int(b.rank))
@@ -102,6 +105,7 @@ func _card(p: Profile, q: Dictionary, cfg: Dictionary) -> Control:
 	var cleared := Quests.clears(p, q.id)
 	var locked: bool = not av.ok
 	var card := UiWidgets.panel()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 28)
 	card.add_child(row)
@@ -173,15 +177,39 @@ func _card(p: Profile, q: Dictionary, cfg: Dictionary) -> Control:
 		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		why.add_child(rl)
 	var go := UiWidgets.button("GO", "primary" if cleared == 0 else "secondary", UiTheme.BTN_SECONDARY, 32)
-	go.disabled = locked or not vok.ok
+	go.disabled = locked or (not vok.ok and not vok.has("loaner"))   # a King offers a loaner instead
 	go.name = "Go_" + str(q.id)
-	go.pressed.connect(func() -> void: start_quest.emit(q.id))
+	go.pressed.connect(func() -> void:
+		if vok.ok:
+			start_quest.emit(q.id, -1)
+		else:
+			_ask_loaner(q, vok))
 	prow.add_child(go)
 	return card
 
 
+func _ask_loaner(q: Dictionary, vok: Dictionary) -> void:
+	if _pr_prompt != null:
+		return
+	_pr_prompt = PrPrompt.new(q, vok)
+	add_child(_pr_prompt)
+	_pr_prompt.closed.connect(func() -> void: close_prompt())
+	_pr_prompt.borrow.connect(func() -> void: start_quest.emit(q.id, (vok.loaner as CarStats).id))
+
+
+## Android back closes the PR prompt first. False when it was not open.
+func close_prompt() -> bool:
+	if _pr_prompt == null:
+		return false
+	_pr_prompt.queue_free()
+	_pr_prompt = null
+	return true
+
+
 func _vehicle_name(q: Dictionary) -> String:
 	if str(q.vehicle) == "active":
+		if q.mode == "tier_king_duel":
+			return "Tier %s, PR %d or more" % [q.tier, int(Quests.vehicle_ok(GameState.profile, q).need_pr)]
 		return "your car" + ((" (Tier %s)" % q.tier) if q.has("tier") else "")
 	var v := Config.special_by_key(str(q.vehicle))
 	return v.display_name if v != null else str(q.vehicle)

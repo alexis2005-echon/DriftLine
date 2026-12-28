@@ -15,6 +15,11 @@ var bounds := Rect2()
 # SYS-03 racing line (rivals only): signed lateral offset per sample (+ = right of travel) and the curvature of the
 # offset path. `points` stays the centreline.
 var line_offsets := PackedFloat32Array()
+var lo := PackedFloat32Array()    # per sample: the places right of the centre a racer may take (road works)
+var hi := PackedFloat32Array()
+var soft_lo := PackedFloat32Array()   # and where it would rather be, to miss the potholes
+var soft_hi := PackedFloat32Array()
+var cap := PackedFloat32Array()   # per sample: how far from the centre a racer may run (raised roads); empty = no cap
 var line_kappas := PackedFloat32Array()
 static var _lines := {}   # computed lines, so a retry on the same route costs nothing
 
@@ -192,7 +197,7 @@ func right_of(i: int) -> Vector2:
 
 ## Minimum-curvature racing line within max_off of the centre (out-in-out). Computed once per route and limit.
 func build_line(max_off: float, sweeps: int) -> void:
-	var key := "%d/%d/%.2f/%d" % [count, hash(points), max_off, sweeps]
+	var key := "%d/%d/%.2f/%d/%d" % [count, hash(points), max_off, sweeps, hash(cap)]
 	if not _lines.has(key):
 		var off := PackedFloat32Array()
 		off.resize(count)
@@ -205,6 +210,8 @@ func build_line(max_off: float, sweeps: int) -> void:
 				for k in range(-2, 3):
 					sum += prev[wrap_i(i + k)]
 				off[i] = sum / 5.0
+		for i in cap.size():
+			off[i] = clampf(off[i], -cap[i], cap[i])
 		var pts := PackedVector2Array()
 		pts.resize(count)
 		for i in count:
@@ -223,6 +230,11 @@ func build_line(max_off: float, sweeps: int) -> void:
 		_lines[key] = [off, ks]
 	line_offsets = _lines[key][0]
 	line_kappas = _lines[key][1]
+
+
+## `lim`, or less where this sample has a cap.
+func limit_at(i: int, lim: float) -> float:
+	return lim if cap.is_empty() else minf(lim, cap[i])
 
 
 ## One level of the solve, on every stride-th sample. The offset path's curvature is about k + e'' + k*k*e (k =

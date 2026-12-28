@@ -17,7 +17,6 @@ static func apply(p: Dictionary, env: Environment, sun: DirectionalLight3D) -> v
 	# depth fog (+ height fog on High), tinted by the map
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_sky_affect = 0.35
 	env.fog_height = 12.0
 	# glow: headlights, brake lights and the boost flame pass the threshold
 	env.glow_intensity = 0.8
@@ -49,6 +48,8 @@ static func update(p: Dictionary, env: Environment, sun: DirectionalLight3D) -> 
 	env.ambient_light_energy = p.ambient
 	env.tonemap_exposure = p.tonemap.exposure
 	env.tonemap_white = p.tonemap.white
+	env.fog_density = float(p.fog.get("density", Weather.CLEAR_DENSITY))   # GDM-25: 1 in rain and fog
+	env.fog_sky_affect = float(p.fog.get("sky", 0.35))
 	env.fog_light_color = p.fog.color
 	env.fog_depth_begin = p.fog.start
 	env.fog_depth_end = p.fog["end"]

@@ -2,10 +2,12 @@ class_name SettingsScreen
 extends CanvasLayer
 ## Settings (UI-17, SYS-02): five tabs in the hub dock (Driving, Sound, Display, Access, More). Every control writes Prefs
 ## and applies at once; a slider writes the save file only when its drag ends. A control that does nothing right now is
-## dimmed and disabled, and keeps its saved value. Signals: back, replay_tutorial (not offered from the pause menu).
+## dimmed and disabled, and keeps its saved value. Signals: back, replay_tutorial and test_drive (both not offered from the
+## pause menu).
 
 signal back
 signal replay_tutorial
+signal test_drive       # from the HUD editor: drive with the layout just saved
 
 const TABS: Array[String] = ["driving", "sound", "display", "access", "more"]
 const NAMES := {"driving": "Driving", "sound": "Sound", "display": "Display", "access": "Access", "more": "More"}
@@ -23,11 +25,12 @@ var _shell: Control
 var _title: Label
 var _side: Label
 var _scroll: ScrollContainer
-var _list: VBoxContainer
+var _list: GridContainer
 var _dock: HubDock
 var _bottom := 0.0
 var _unsaved := false
 var _dragging := false
+var _editor: HudEditor
 
 
 func _ready() -> void:
@@ -71,9 +74,12 @@ func _ready() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_shell.add_child(_scroll)
 	UiWidgets.prepare_scroll(_scroll)
-	_list = VBoxContainer.new()
+	_list = GridContainer.new()   # the cards of a tab, two beside each other
+	_list.name = "Cards"
+	_list.columns = 2
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 28)
+	_list.add_theme_constant_override("h_separation", 28)
+	_list.add_theme_constant_override("v_separation", 28)
 	_scroll.add_child(_list)
 	_dock = HubDock.new()
 	_shell.add_child(_dock)
@@ -115,10 +121,66 @@ func _restore_scroll(y: int) -> void:
 
 # --- tabs -------------------------------------------------------------------------------------------------
 
+## Controls and Parts pages 2 and 3: the steering type with its own settings, and the way into the HUD editor.
+func _controls_card() -> void:
+	var card := _card()
+	var types: Array[String] = ["tap", "wheel"]
+	if Steering.tilt_available():
+		types.append("tilt")
+	var type := Steering.usable(str(Prefs.get_s("control_type")))
+	var v := _block(card)
+	_name(v, "Steering", str({"tap": "Two arrows under the left thumb", "wheel": "Turn the wheel with the left thumb",
+		"tilt": "Turn the phone like a wheel. The brake moves to the left thumb"}[type]))
+	_options(v, types.map(func(id: String) -> String: return {"tap": "Arrows", "wheel": "Wheel", "tilt": "Tilt"}[id]), types.find(type), ["control_type", "control_asked"],
+		func(i: int) -> void:
+			Prefs.set_s("control_asked", true)
+			Prefs.set_s("control_type", types[i]))
+	if type == "wheel":
+		_slider(_block(card), "Turn for full lock", "wheel_angle", 45.0, 150.0, 5.0, ["Quick", "Fine"], _degrees)
+		_toggle(card, "Wheel follows the thumb", "It appears where your thumb lands", "wheel_follow")
+	elif type == "tilt":
+		_slider(_block(card), "Tilt for full lock", "tilt_angle", 10.0, 35.0, 1.0, ["Quick", "Fine"], _degrees)
+		_slider(_block(card), "Dead zone", "tilt_dead", 0.0, 6.0, 0.5, [], _degrees)
+		_toggle(card, "Reverse tilt", "Turn the steering around", "tilt_reverse")
+		_name(_block(card), "Centre", "Hold the phone level at the countdown. Set centre is in the pause menu")
+	v = _block(card)
+	var edit := UiWidgets.button("Edit layout", "secondary", UiTheme.BTN_SECONDARY, 32)
+	edit.name = "EditLayout"
+	edit.pressed.connect(_open_editor)
+	edit.set_meta("setting_keys", ["layouts"])
+	v.add_child(edit)
+
+
+func _open_editor() -> void:
+	if _editor != null:
+		return
+	_editor = HudEditor.new()
+	_editor.from_pause = from_pause
+	add_child(_editor)
+	_editor.layer = layer + 2
+	_editor.closed.connect(func() -> void:
+		_editor.queue_free()
+		_editor = null)
+	_editor.test_drive.connect(func() -> void: test_drive.emit())
+
+
+func _degrees(x: float) -> String:
+	return ("%d°" if is_equal_approx(x, roundf(x)) else "%.1f°") % x
+
+
 func _tab_driving() -> void:
+	_controls_card()
 	var card := _card()
 	_slider(_block(card), "Steering strength", "steer_strength", 0.5, 1.3, 0.05, ["Calm", "Sharp"], _percent)
-	_toggle(card, "Swap controls", "Arrows on the right, handbrake and nitro on the left", "controls_swapped")
+	var v := _block(card)
+	_name(v, "Camera", "The camera button in a race switches it too")
+	_options(v, CameraRig.VIEWS.map(func(id: String) -> String: return CameraRig.NAMES[id]), CameraRig.VIEWS.find(str(Prefs.get_s("camera_view"))), ["camera_view"],
+		func(i: int) -> void: Prefs.set_s("camera_view", CameraRig.VIEWS[i]), 3)
+	_toggle(card, "Curve arrow", "Shows the next curve and blinks before it", "curve_arrow")
+	_toggle(card, "Story radio", "Two short lines from the cast in a story event", "story_radio")
+	card = _card()
+	_toggle(card, "Story films", "Off: the story is told on cards", "cutscenes")
+	_toggle(card, "Race intros", "A short film of the grid before a race", "race_intros")
 	_toggle(_card(), "Best-lap ghost", "Race a see-through copy of your best lap", "ghost_car")
 
 
@@ -214,6 +276,8 @@ func _card(flush: bool = false) -> VBoxContainer:
 	var pc := PanelContainer.new()
 	var sb := _fill(UiTheme.PANEL, UiTheme.RADIUS_CARD, 0 if flush else 32, 0 if flush else 12)
 	pc.add_theme_stylebox_override("panel", sb)
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pc.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	if flush:
 		pc.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	_list.add_child(pc)

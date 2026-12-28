@@ -4,7 +4,7 @@ extends Node
 ## Every sound is a FILE looked up by name in assets/audio (ogg, mp3, then wav): drop final audio in under the same name.
 
 const DIR := "res://assets/audio/"
-const LOOPS := ["skid_loop", "music_menu", "music_race", "music_garage", "music_shop", "music_quests"]
+const LOOPS := ["skid_loop", "turbo_loop", "nitro_loop", "wind_loop", "music_menu", "music_race", "music_garage", "music_shop", "music_quests"]
 const POOL := 8
 
 var _cache := {}
@@ -12,12 +12,16 @@ var _pool: Array[AudioStreamPlayer] = []
 var _pool_i := 0
 var _music: AudioStreamPlayer      # the track fading in or playing
 var _music_old: AudioStreamPlayer  # the track fading out
-var _music_mode := ""             # "menu" or "race"
+var _music_mode := ""             # "menu", "race", "pursuit" or "results"
 var _music_counts := {}           # mode -> tracks started, so each list alternates
 var _fade: Tween
 var _engine: EngineAudio      # player car only
-var _gear := 0
 var _skid: AudioStreamPlayer
+var _turbo: AudioStreamPlayer      # the player's car only: whistle that follows the spool
+var _nitro: AudioStreamPlayer      # hiss while a shot burns
+var _wind: AudioStreamPlayer       # grows with speed
+var _upshifts := 0
+var _empties := 0
 var _race_paused := false
 var _engine_owner := 0        # instance id of the race the loops belong to
 
@@ -45,6 +49,15 @@ func _ready() -> void:
 	_skid = AudioStreamPlayer.new()
 	_skid.bus = "SFX"
 	add_child(_skid)
+	_turbo = AudioStreamPlayer.new()
+	_turbo.bus = "SFX"
+	add_child(_turbo)
+	_nitro = AudioStreamPlayer.new()
+	_nitro.bus = "SFX"
+	add_child(_nitro)
+	_wind = AudioStreamPlayer.new()
+	_wind.bus = "SFX"
+	add_child(_wind)
 	Prefs.changed.connect(func(k: String) -> void:
 		if k in ["music_vol", "sfx_vol"]:
 			apply_volumes())
@@ -86,10 +99,11 @@ func load_sound(sound: String) -> AudioStream:
 			var w := (s as AudioStreamWAV).duplicate() as AudioStreamWAV   # never touch the shared imported resource
 			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			w.loop_begin = 0
-			w.loop_end = w.data.size() / (2 if w.format == AudioStreamWAV.FORMAT_16_BITS else 1)
+			w.loop_end = int(w.get_length() * w.mix_rate)   # right for compressed imports too
 			s = w
 		elif s is AudioStreamOggVorbis:
 			(s as AudioStreamOggVorbis).loop = true
+			(s as AudioStreamOggVorbis).loop_offset = float(Config.feedback.audio.music_loop_from_s.get(sound, 0.0))   # the intro plays once
 		elif s is AudioStreamMP3:
 			(s as AudioStreamMP3).loop = true
 	_cache[sound] = s
@@ -118,9 +132,20 @@ func music_for(_screen: String) -> void:
 	_play_music("menu")
 
 
-## Called at the start of every race (and retry): the next race song.
-func race_music() -> void:
-	_play_music("race")
+## Called at the start of every race (and retry): the next race song, or the pursuit song in Police Pursuit.
+func race_music(pursuit: bool = false) -> void:
+	_play_music("pursuit" if pursuit else "race")
+
+
+## GDM-28: a film with a song of its own stops the game's music where it is, and lets it go on afterwards.
+func hold_music(on: bool) -> void:
+	_music.stream_paused = on
+	_music_old.stream_paused = on
+
+
+## The Results screen, until the player leaves it or retries.
+func results_music() -> void:
+	_play_music("results")
 
 
 ## Track lists are data/feedback.json -> audio.music_tracks. Switching crossfades over music_fade_s.
@@ -156,7 +181,6 @@ func engine_start(car_id: int, owner: Object = null) -> void:
 	_engine_owner = owner.get_instance_id() if owner != null else 0
 	var c := Config.car(car_id)
 	_race_paused = false
-	_gear = 0
 	_engine.set_engine(AudioMap.engine_folder(c.category, c.key),
 		AudioMap.engine_level(GameState.profile.installed.get(str(car_id), {}), c.special))
 	_engine.rpm = float(EngineAudio.LAYER_RPM[_engine.category][0])
@@ -166,6 +190,14 @@ func engine_start(car_id: int, owner: Object = null) -> void:
 		_skid.stream = s
 		_skid.volume_db = -80.0
 		_skid.play()
+	_upshifts = 0
+	_empties = 0
+	for pair: Array in [[_turbo, "turbo_loop"], [_nitro, "nitro_loop"], [_wind, "wind_loop"]]:
+		var p: AudioStreamPlayer = pair[0]
+		p.stream = load_sound(str(pair[1]))
+		p.volume_db = -80.0
+		if p.stream != null:
+			p.play()
 
 
 ## With an `owner`, only stops the loops that owner started; without one, always.
@@ -174,6 +206,9 @@ func engine_stop(owner: Object = null) -> void:
 		return
 	_engine.stop()
 	_skid.stop()
+	_turbo.stop()
+	_nitro.stop()
+	_wind.stop()
 
 
 func is_race_paused() -> bool:
@@ -185,6 +220,9 @@ func set_race_paused(paused: bool) -> void:
 	_engine.set_paused(paused)
 	if paused:
 		_skid.volume_db = -80.0
+		_turbo.volume_db = -80.0
+		_nitro.volume_db = -80.0
+		_wind.volume_db = -80.0
 
 
 ## Called every physics tick by the race director with the player's car.
@@ -193,13 +231,32 @@ func drive_update(car: CarController) -> void:
 		return
 	var m := car.model
 	var a: Dictionary = Config.feedback.audio
-	var frac := m.speed() / maxf(m.top_speed * 1.12, 1.0)
-	var r := AudioMap.engine_rpm(frac, _gear, _engine.category, a.engine)
-	_gear = r.gear
-	_engine.rpm = r.rpm
+	_engine.rpm = AudioMap.engine_rpm(m.gearbox.revs, _engine.category)
 	_engine.throttle = 0.15 if car.sim.braking else 1.0
+	_drive_sounds(car, a.drive)
+	var sense: Dictionary = Config.feedback.speed_sense
+	var wind := Juice.speed_amount(m.speed() * 3.6, float(sense.wind_from_kmh), float(sense.wind_full_kmh))
+	_wind.volume_db = lerpf(float(sense.wind_min_db), float(sense.wind_max_db), wind) if wind > 0.0 else -80.0
 	_skid.volume_db = AudioMap.skid_volume_db(m.slip_deg(), a) if m.speed() > 3.0 else -80.0
-	_skid.pitch_scale = AudioMap.skid_pitch(m.slip_deg(), a)
+	_skid.pitch_scale = AudioMap.skid_pitch(m.slip_deg(), a) * float(RoadTypes.info(car.sim.road_type).skid_pitch)
+
+
+## Shift clunk and blow-off at an upshift (never on an electric car: it has one gear), the turbo whistle, the nitrous
+## hiss and the click of an empty tank.
+func _drive_sounds(car: CarController, d: Dictionary) -> void:
+	var box := car.model.gearbox
+	if box.upshifts > _upshifts:
+		sfx(str(d.shift[box.tier]))
+		if box.push > 0.0:
+			sfx("blowoff")
+	_upshifts = box.upshifts
+	var whistle := box.push > 0.0 and box.spool > 0.02
+	_turbo.volume_db = lerpf(float(d.turbo_min_db), float(d.turbo_max_db), box.spool) if whistle else -80.0
+	_turbo.pitch_scale = lerpf(float(d.turbo_pitch[0]), float(d.turbo_pitch[1]), box.revs)
+	_nitro.volume_db = float(d.nitro_db) if car.sim.nitrous.is_active() else -80.0
+	if car.sim.nitrous.empties > _empties:
+		sfx("nitro_empty")
+	_empties = car.sim.nitrous.empties
 
 
 # --- every button clicks (no per-screen wiring) ------------------------------------------

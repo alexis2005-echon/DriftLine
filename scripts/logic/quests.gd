@@ -17,7 +17,7 @@ static func clears(p: Profile, id: String) -> int:
 static func availability(p: Profile, q: Dictionary, cfg: Dictionary) -> Dictionary:
 	var ch_level := int(cfg.chapters[str(int(q.chapter))].min_level)
 	var need_level := maxi(int(q.min_level), ch_level)
-	if p.level < need_level:
+	if p.level < need_level and not (q.has("tier") and p.licences.has(str(q.tier))):   # GDM-22: a licence opens the next King too
 		return {"ok": false, "reason": "level", "need": need_level}
 	for r: String in q.requires:
 		if clears(p, r) <= 0:
@@ -38,13 +38,33 @@ static func career_allowed(car: CarStats) -> bool:
 	return not car.special
 
 
-## Tier King duels need a car of the quest's tier.
+## GDM-23: a Tier King duel needs a car of his tier with enough PR; the player may borrow a loaner instead. For a King the
+## answer also holds car, boss, loaner (CarStats), need_pr and have_pr.
 static func vehicle_ok(p: Profile, q: Dictionary) -> Dictionary:
-	if q.mode == "tier_king_duel":
-		var c := Config.car(p.active_car)
-		if c.tier != str(q.tier):
-			return {"ok": false, "reason": "Drive a Tier %s car for this duel (your active car is Tier %s)." % [q.tier, c.tier]}
-	return {"ok": true, "reason": ""}
+	if q.mode != "tier_king_duel":
+		return {"ok": true, "reason": ""}
+	var gap := int(Config.quests.get("king_pr_gap", 25))
+	var c := PartsShop.effective_car(p, Config.car(p.active_car), Config.parts)
+	var out := {"ok": true, "reason": "", "car": c, "have_pr": c.total_rating(), "boss": PrRules.boss(str(q.tier), Config.roster, c.id),
+		"need_pr": PrRules.king_need(str(q.tier), Config.roster, c.id, gap), "loaner": loaner_stats(PrRules.loaner(str(q.tier), Config.roster, gap))}
+	if c.tier != str(q.tier):
+		out.ok = false
+		out.reason = "This race is for Tier %s cars and your %s is Tier %s. Change your car, or borrow one." % [q.tier, c.display_name, c.tier]
+	elif out.have_pr < out.need_pr:
+		out.ok = false
+		out.reason = "Your %s is %d PR short. Fit better parts, change your car, or borrow one." % [c.display_name, out.need_pr - out.have_pr]
+	return out
+
+
+## Can the player start this quest now, with his own car or a loaner?
+static func playable(p: Profile, q: Dictionary, cfg: Dictionary) -> bool:
+	var v := vehicle_ok(p, q)
+	return availability(p, q, cfg).ok and (v.ok or v.has("loaner"))
+
+
+## A loaner is a stock car with a Sport Turbo and a Sport Nitrous.
+static func loaner_stats(car: CarStats) -> CarStats:
+	return Parts.apply(car, {"turbo": "sport", "nitrous": "sport"}, Config.parts)
 
 
 ## Records a finished attempt and grants the reward. Returns
@@ -87,28 +107,16 @@ static func complete(p: Profile, q: Dictionary, success: bool, medal: String, cf
 		if rw.has("livery") and not p.liveries.has(str(rw.livery)):
 			p.liveries.append(str(rw.livery))
 			out.items.append("Livery %s" % rw.livery)
-		var kit := _pick_kit(p, rw, kits, rng)
-		if not kit.is_empty():
-			p.owned_kits.append(kit.id)
-			out.items.append("Kit: %s" % kit.name)
+		if rw.has("kit"):
+			var pool := KitShop.winnable(p, kits, str(rw.kit))
+			if pool.is_empty():   # every car already has it: a token keeps its worth
+				p.kit_tokens += 1
+				out.items.append("1 Kit token")
+			else:
+				var kit: Dictionary = pool[rng.randi() % pool.size()]
+				p.owned_kits.append(kit.id)
+				out.items.append("Kit: %s" % kit.name)
 	return out
-
-
-static func _pick_kit(p: Profile, rw: Dictionary, kits: Array, rng: RandomNumberGenerator) -> Dictionary:
-	if not rw.has("kit") and not rw.has("kit_slot"):
-		return {}
-	var pool: Array = []
-	for k: Dictionary in kits:
-		if p.owned_kits.has(k.id):
-			continue
-		if rw.has("kit") and k.rarity != rw.kit:
-			continue
-		if rw.has("kit_slot") and k.slot != rw.kit_slot:
-			continue
-		pool.append(k)
-	if pool.is_empty():
-		return {}
-	return pool[rng.randi() % pool.size()]
 
 
 ## Medal bonus (GDM-10): each medal level is paid once per quest, the first time it is reached (a gold on the first
@@ -141,10 +149,10 @@ static func reward_text(q: Dictionary) -> String:
 		parts.append("Roulette ticket")
 	if rw.has("kit"):
 		parts.append("%s kit" % str(rw.kit).capitalize())
-	if rw.has("kit_slot"):
-		parts.append("%s kit" % str(rw.kit_slot).capitalize())
 	if rw.has("unlock_vehicle"):
 		parts.append("%s unlock" % str(rw.unlock_vehicle).capitalize())
 	if rw.has("livery"):
 		parts.append("Livery")
+	if rw.has("pink_slip"):
+		parts.append("Pink slip")
 	return ", ".join(parts)

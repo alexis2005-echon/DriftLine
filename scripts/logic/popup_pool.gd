@@ -2,13 +2,13 @@ class_name PopupPool
 extends RefCounted
 ## UI-03 popups: tiers, styling and the pool rules. Pure logic; the HUD draws what this returns.
 ##  - drift tiers OK / GREAT / PERFECT by the points of the drift that was just banked;
-##  - penalties SLOWED (wall contact) and BUMP (car contact), both warn red;
+##  - penalties SLOWED (wall contact), BUMP (car contact) and HIT (control lost), all warn red;
 ##  - each popup lives life_s (0.8 s): pops in (scale 0.6 to 1 over pop_in_s), floats up, fades out;
 ##  - at most max_visible (3) at once, a new popup replaces the oldest; never allocated per frame (fixed slots);
 ##  - Reduced motion: no pop-in scale and no float, the text still shows and fades.
 ## Config: data/feedback.json "popups".
 
-const KINDS := ["OK", "GREAT", "PERFECT", "SLOWED", "BUMP"]
+const KINDS := ["OK", "GREAT", "PERFECT", "SLOWED", "BUMP", "LEAVES", "SMACK", "GUTTER", "HIT"]
 
 var cfg: Dictionary = {}
 var slots: Array[Dictionary] = []     # fixed size max_visible: {active, kind, text, age}
@@ -41,14 +41,18 @@ static func style(kind: String, colorblind: bool = false) -> Dictionary:
 				return {"size": 48, "color": cb.perfect, "penalty": false}
 			"GREAT":
 				return {"size": 32, "color": cb.great, "penalty": false}
-			"SLOWED", "BUMP":
+			"SLOWED", "BUMP", "LEAVES", "HIT":
 				return {"size": 32, "color": cb.penalty, "penalty": true}
 	match kind:
-		"PERFECT":
+		"PERFECT", "NEAR MISS":
 			return {"size": 48, "color": UiTheme.GOLD, "penalty": false}
 		"GREAT":
 			return {"size": 32, "color": UiTheme.CYAN_TEXT, "penalty": false}
-		"SLOWED", "BUMP":
+		"SMACK":
+			return {"size": 32, "color": UiTheme.GOLD, "penalty": false}
+		"GUTTER":
+			return {"size": 32, "color": UiTheme.CYAN_TEXT, "penalty": false}
+		"SLOWED", "BUMP", "LEAVES", "HIT":
 			return {"size": 32, "color": UiTheme.WARN_TEXT, "penalty": true}
 	return {"size": 28, "color": UiTheme.TEXT, "penalty": false}
 
@@ -56,9 +60,9 @@ static func style(kind: String, colorblind: bool = false) -> Dictionary:
 ## The shape that comes with a popup kind (colour is never the only carrier): burst, diamond or a triangle with "!".
 static func shape(kind: String) -> String:
 	match kind:
-		"PERFECT":
+		"PERFECT", "NEAR MISS":
 			return "burst"
-		"SLOWED", "BUMP":
+		"SLOWED", "BUMP", "LEAVES", "HIT":
 			return "tri"
 	return "diamond"
 

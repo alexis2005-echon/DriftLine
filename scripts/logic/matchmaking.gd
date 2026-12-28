@@ -4,8 +4,9 @@ extends RefCounted
 ## Pure. pool = candidate cars (the event tier's roster, never the player's own car).
 
 ## Returns n car ids: first those within +-band PR of the player (closest first), then the closest of the rest.
+## cap: no rival is more than this much PR above the player (-1 = no limit); if every car is, the closest one races.
 ## Wraps around the pool if it is smaller than n, so an event always gets n rivals.
-static func pick(pool: Array, player_pr: int, n: int, band: int = 15) -> Array[int]:
+static func pick(pool: Array, player_pr: int, n: int, cap: int = -1) -> Array[int]:
 	var sorted := pool.duplicate()
 	sorted.sort_custom(func(a: CarStats, b: CarStats) -> bool:
 		var da := absi(a.total_rating() - player_pr)
@@ -14,6 +15,9 @@ static func pick(pool: Array, player_pr: int, n: int, band: int = 15) -> Array[i
 	var out: Array[int] = []
 	if sorted.is_empty():
 		return out
+	if cap >= 0:
+		var fair := sorted.filter(func(c: CarStats) -> bool: return c.total_rating() <= player_pr + cap)
+		sorted = fair if not fair.is_empty() else [sorted[0]]
 	for i in n:
 		out.append((sorted[i % sorted.size()] as CarStats).id)
 	return out

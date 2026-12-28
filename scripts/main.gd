@@ -10,8 +10,23 @@ var _hub_drive := false     # the drive was started from a room, so it ends ther
 var _garage: CarSelect
 var _shop: ShopScreen
 var _quests: QuestBoard
+var _driver_editor: DriverEditor
 var _events: EventSelect
 var _settings: SettingsScreen
+var _picker: ControlPicker
+var _slips: PinkSlipScreen
+var _story: CampaignMap
+var _trial: TimeTrialScreen
+var _online: OnlineScreen
+var _card: StoryCard
+var _card_left: Array = []      # scenes still to show
+var _card_then: Callable        # what follows them
+var _story_event := ""          # the story event being driven
+var _film: CutscenePlayer       # GDM-28: the film on screen
+var _before: Array = []         # story scenes that play on the loaded race, before the countdown
+var _again := false             # this load is a restart: no films
+var _player_car := 0            # the car of the last race, for a film after it
+var _trial_setup: Dictionary = {}
 var _director: RaceDirector
 var _screen := ""
 var _mode := ""
@@ -26,6 +41,7 @@ var _hold_music := false   # the splash starts the menu music when its wordmark 
 
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(true)
+	GameDialog.on_go_race = func(event_id: String) -> void: _go(_show_story.bind(event_id))
 	var fade_layer := CanvasLayer.new()
 	fade_layer.layer = 100
 	add_child(fade_layer)
@@ -35,7 +51,8 @@ func _ready() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fade_layer.add_child(_fade)
 
-	var args := OS.get_cmdline_user_args()
+	var args := OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()   # SYS-09: a release takes none
+	GameState.trophies_earned.connect(func(_r: Dictionary) -> void: _show_toast.call_deferred())
 	for a in args:   # dev: winsize=540x1200 resizes the window to test other aspect ratios
 		if a.begins_with("winsize="):
 			var wh := a.substr(8).split("x")
@@ -65,6 +82,24 @@ func _boot(args: PackedStringArray) -> void:
 		if a.begins_with("mode="):
 			_start(a.substr(5), car)
 			return
+		if a.begins_with("campaign="):   # dev: campaign=1-3 bot=1
+			var e := Campaign.event(a.substr(9))
+			var choice := Campaign.choices(GameState.profile, e)[0]
+			if args.has("bot=1"):
+				_start_story(e.id, choice)
+			else:
+				_open_story(e.id, choice)
+			return
+		if a.begins_with("scene="):      # dev: scene=prologue or scene=3-K_before
+			_play_scenes([a.substr(6)], _show_hub.bind("race"))
+			return
+		if a.begins_with("trial="):      # dev: trial=city:bridge_run bot=1
+			_start_trial({"route": a.substr(6), "tier": "F", "car": 1, "ghost": "medal", "weekly": {}})
+			return
+		if a.begins_with("daily="):   # dev: daily=0 (Monday) .. daily=6 bot=1
+			var today := GameState.daily_day()
+			_load_race("race", _start_daily, "Daily challenge", DailyChallenge.race_args(today - DailyChallenge.weekday(today) + int(a.substr(6))))
+			return
 		if a.begins_with("quest="):
 			_start_quest(a.substr(6))
 			return
@@ -79,10 +114,16 @@ func _boot(args: PackedStringArray) -> void:
 		_show_garage()
 	elif args.has("events=1"):
 		_show_events()
+	elif args.has("story=1"):
+		_show_story()
+	elif args.has("trials=1"):
+		_show_trials()
+	elif args.has("online=1"):
+		_show_online()
 	elif args.has("settings=1"):
 		_show_settings()
 	elif not GameState.profile.tutorial_done and args.is_empty():
-		_start_tutorial()   # first launch: the guided first race (skippable)
+		_first_drive()   # first launch: the guided first race (skippable)
 	else:
 		_show_hub("race")
 
@@ -122,7 +163,7 @@ func _end_splash(tutorial: bool) -> void:
 	_splash = null
 	if tutorial:
 		_fade.color.a = 1.0
-		_start_tutorial()
+		_first_drive()
 		create_tween().tween_property(_fade, "color:a", 0.0, 0.11)
 
 
@@ -151,7 +192,13 @@ func _notification(what: int) -> void:
 	if _splash:
 		_splash.skip()   # never quits the app
 		return
-	if _loading != null or ConfirmPrompt.close_top():   # a build cannot be left half way
+	if _film != null and _loading == null:
+		_film.skip()
+		return
+	if _card != null and _loading == null and _screen == "race":   # a card over the loaded race
+		_card.end()
+		return
+	if _loading != null or ConfirmPrompt.close_top() or GameDialog.close_top():   # a build cannot be left half way
 		return
 	match _screen:
 		"hub":
@@ -162,23 +209,48 @@ func _notification(what: int) -> void:
 		"race", "garage_drive":
 			if _director:
 				_director.go_back()
+		"garage":
+			if _garage == null or not _garage.step_back():
+				_back_to_hub()
 		"events":
 			if _events == null or not _events.step_back():
+				_back_to_hub()
+		"quests":
+			if _quests == null or not _quests.close_prompt():
+				_back_to_hub()
+		"online":
+			if _online == null or not _online.step_back():
+				_back_to_hub()
+		"story_card":
+			if _card:
+				_card.end()
+		"pink_slip":
+			if _slips.picked >= 0:   # a slip has to be turned over first
 				_back_to_hub()
 		_:
 			_back_to_hub()
 
 
 func _clear() -> void:
-	for n in [_hub, _garage, _shop, _quests, _events, _settings, _director]:
+	for n in [_hub, _garage, _shop, _quests, _events, _settings, _driver_editor, _slips, _story, _trial, _online, _card, _film, _director, _picker]:
 		if n:
 			n.queue_free()
 	_hub = null
 	_garage = null
 	_shop = null
 	_quests = null
+	_driver_editor = null
 	_events = null
 	_settings = null
+	_picker = null
+	_slips = null
+	_story = null
+	_trial = null
+	_online = null
+	_card = null
+	if _film != null:
+		AudioManager.hold_music(false)
+	_film = null
 	_director = null
 	get_tree().paused = false
 	AudioManager.engine_stop()
@@ -187,20 +259,46 @@ func _clear() -> void:
 ## Entrance animation per screen (data/feedback.json -> screen_anim): the new screen slides in while the fade clears.
 ## Skipped with Reduced motion.
 func _enter_anim() -> void:
-	var nodes := {"hub": _hub, "garage": _garage, "shop": _shop, "quests": _quests, "events": _events, "settings": _settings}
+	var nodes := {"hub": _hub, "garage": _garage, "shop": _shop, "quests": _quests, "events": _events, "settings": _settings, "driver": _driver_editor, "story": _story, "trial": _trial, "online": _online}
 	var node: CanvasLayer = nodes.get(_screen)
 	ScreenTransition.enter(node, str(Config.feedback.get("screen_anim", {}).get(_screen, "")), bool(Prefs.get_s("reduced_motion")))   # UI-07
 
 
 func _show_hub(tab: String) -> void:
+	if not GameState.profile.pink_slip.is_empty():   # won and not picked yet, also after the game was closed
+		_show_pink_slip()
+		return
 	if not _hold_music:
 		AudioManager.music_for("menu")
+	_mode = ""
 	_clear()
 	_screen = "hub"
 	_hub = HubScreen.new()
 	_hub.room = tab
 	add_child(_hub)
 	_hub.open.connect(_on_hub_open)
+	_show_toast()
+	if GameState.profile.notice == "tt_cleared":
+		GameState.profile.notice = ""
+		GameState.save()
+		GameDialog.open({"kind": "notice", "title": "New driving, fresh boards", "yes": "OK",
+			"lines": ["Cars now have real top speeds, gears and pull. Your old best times and ghosts were cleared.", "Your medals stay."]})
+
+
+## GDM-24: the cars of the King just beaten.
+func _show_pink_slip() -> void:
+	if not _hold_music:
+		AudioManager.music_for("garage")
+	_clear()
+	_screen = "pink_slip"
+	_hub_drive = false
+	_slips = PinkSlipScreen.new()
+	add_child(_slips)
+	_slips.done.connect(func() -> void:
+		if _mode == "story":
+			_go(_show_story.bind(Campaign.next_event(GameState.profile)))
+		else:
+			_back_to_hub())
 
 
 ## A screen opened from a room. args: the last event for Choose event (the Race button).
@@ -215,8 +313,16 @@ func _on_hub_open(target: String, args: Dictionary) -> void:
 			_go(_show_shop.bind(str(args.get("tab", ""))))
 		"quests":
 			_go(_show_quests.bind(str(args.get("filter", ""))))
+		"story":
+			_go(_show_story.bind(str(args.get("event", ""))))
+		"trial":
+			_go(_show_trials)
+		"online":
+			_go(_show_online)
 		"settings":
 			_go(_show_settings)
+		"driver":
+			_go(_show_driver)
 		"testdrive":
 			_hub_drive = true
 			_go(_start.bind("testdrive", GameState.profile.active_car))
@@ -225,7 +331,278 @@ func _on_hub_open(target: String, args: Dictionary) -> void:
 			_go(_start_quest.bind(str(args.id)))
 		"tutorial":
 			_hub_drive = true
-			_go(_start_tutorial)
+			_go(_first_drive)
+		"daily":
+			_ask_daily()
+
+
+## Big Rework page 11: today's challenge, its car and the days in a row, then the race.
+func _ask_daily() -> void:
+	var day := GameState.daily_day()
+	var e := DailyChallenge.entry(day)
+	var done := DailyChallenge.done(GameState.profile, day)
+	var text := "%s In the %s. %s %d of %d days in a row." % [e.text, DailyChallenge.car_of(e).display_name,
+		"Done today." if done else "Not done today.", posmod(DailyChallenge.streak(GameState.profile, day) - 1, int(DailyChallenge.config().streak.days)) + 1 if DailyChallenge.streak(GameState.profile, day) > 0 else 0,
+		int(DailyChallenge.config().streak.days)]
+	ConfirmPrompt.ask(self, str(e.title), text, "Drive", "Not now", func() -> void:
+		_hub_drive = true
+		_go(_start_daily))
+
+
+func _start_daily() -> void:
+	var day := GameState.daily_day()
+	_mode = "daily"
+	_event = {}
+	_load_race("race", _start_daily, "Daily challenge: %s" % DailyChallenge.entry(day).title, DailyChallenge.race_args(day))
+
+
+# --- the story (GDM-22, UI-09) --------------------------------------------------------------------------------
+
+func _show_story(event_id: String = "") -> void:
+	AudioManager.music_for("events")
+	_clear()
+	_screen = "story"
+	_hub_drive = false
+	_story = CampaignMap.new()
+	_story.start_event = event_id
+	add_child(_story)
+	_story.back.connect(_back_to_hub)
+	_story.go.connect(func(id: String, choice: Dictionary) -> void: _go(_open_story.bind(id, choice)))
+	_story.replay_scene.connect(func(ids: Array) -> void: _go(_play_scenes.bind(ids, func() -> void: _go(_show_story.bind(event_id)))))
+	_show_toast()
+
+
+## The scenes before an event. A film uses the race's own track and cars, so then everything waits for the race to load.
+func _open_story(id: String, choice: Dictionary) -> void:
+	var ids := Story.before(GameState.profile, id)
+	if Cutscenes.has_film(Cutscenes.steps(ids, bool(Prefs.get_s("cutscenes")))):
+		_before = ids
+		_start_story(id, choice)
+	else:
+		_play_scenes(ids, _start_story.bind(id, choice))
+
+
+## How it all began (once), then the guided race. First launch, and the tutorial from Settings or the hub.
+func _first_drive() -> void:
+	_play_scenes(["prologue", "prologue_garage"].filter(func(s: String) -> bool: return not Story.seen(GameState.profile, s)), _ask_controls.bind(_start_tutorial))
+
+
+## Shows the scenes one after the other, then calls `then`. A scene counts as seen when it ends, also when skipped.
+## Controls and Parts page 2: the tutorial asks for the control type once, then shows matching hints.
+func _ask_controls(then: Callable) -> void:
+	if bool(Prefs.get_s("control_asked")):
+		then.call()
+		return
+	_clear()
+	_screen = "controls"
+	_picker = ControlPicker.new()
+	add_child(_picker)
+	_picker.picked.connect(func(type: String) -> void:
+		Prefs.set_s("control_type", type)
+		Prefs.set_s("control_asked", true)
+		_picker.queue_free()
+		_picker = null
+		then.call())
+
+
+func _play_scenes(ids: Array, then: Callable) -> void:
+	_card_left = Cutscenes.steps(ids, bool(Prefs.get_s("cutscenes")))
+	_card_then = then
+	_next_scene()
+
+
+func _next_scene() -> void:
+	if _card_left.is_empty():
+		_card_then.call()
+		return
+	var step: Dictionary = _card_left.pop_front()
+	if step.has("film"):
+		_play_film(step)
+		return
+	var id := str(step.card)
+	_clear()
+	_screen = "story_card"
+	_card = StoryCard.new(id)
+	add_child(_card)
+	_card.done.connect(func() -> void:
+		GameState.mark_scene(id)
+		_next_scene())
+
+
+## A film without a race around it: the prologue, the ending, or one watched again. It loads its own map, or takes the track
+## of the race that just ended when that is the one it needs.
+func _play_film(step: Dictionary) -> void:
+	var f := Cutscenes.film(step.film)
+	var kept: Track = _director.release_track() if _director else null
+	_clear()
+	_screen = "film"
+	_loading = LoadingScreen.new()
+	_loading.title = str(f.title)
+	add_child(_loading)
+	await _on_screen()
+	var pacer := LoadPacer.start()
+	pacer.progressed.connect(_loading.show_progress)
+	var with := {"player_car": _player_car if _player_car > 0 else GameState.profile.active_car}
+	if kept != null:
+		if kept.track_id == str(f.track):
+			with["track"] = kept
+		else:
+			kept.queue_free()
+	_film = CutscenePlayer.new()
+	add_child(_film)
+	await _film.prepare(step.film, with)
+	LoadPacer.stop()
+	for i in 2:
+		await _on_screen()
+	_loading.close()
+	_loading = null
+	_film.play()
+	await _film.finished
+	for id: String in step.scenes:
+		GameState.mark_scene(id)
+	_next_scene()
+
+
+## Films and cards on the loaded race, before its countdown. Returns when the last one is over.
+func _open_race(first: Dictionary, list: Array[Dictionary]) -> void:
+	for step in list:
+		if step.has("card"):
+			_card = StoryCard.new(step.card)
+			add_child(_card)
+			await _card.done
+			_card.queue_free()
+			_card = null
+			GameState.mark_scene(step.card)
+			continue
+		if step.film == first.get("film", ""):
+			_film = first.player
+		else:
+			_film = CutscenePlayer.new()
+			add_child(_film)
+			await _film.prepare(step.film, _director.film_ctx())
+		_film.tap_skips = not step.has("scenes")
+		_director.film_mode(true)
+		_film.play()
+		await _film.finished
+		_film.release()
+		_film.queue_free()
+		_film = null
+		_director.film_mode(false)
+		for id: String in step.get("scenes", []):
+			GameState.mark_scene(id)
+
+
+func _start_story(id: String, choice: Dictionary) -> void:
+	_mode = "story"
+	_story_event = id
+	var e := Campaign.event(id)
+	_load_race("race", _start_story.bind(id, choice), "%s %s" % [id, e.title], Campaign.race_args(GameState.profile, e, choice))
+
+
+## After a story event: what was said, the pink slip, then the map on the next event.
+func _after_story() -> void:
+	_go(_play_scenes.bind(Story.after(GameState.profile, _story_event), func() -> void:
+		if not GameState.profile.pink_slip.is_empty():
+			_show_pink_slip()
+		else:
+			var at := _story_event if not Campaign.cleared(GameState.profile, _story_event) else Campaign.next_event(GameState.profile)
+			_show_story(at)))
+
+
+# --- time trial (GDM-18, UI-11) ---------------------------------------------------------------------------------
+
+func _show_trials() -> void:
+	AudioManager.music_for("events")
+	_clear()
+	_screen = "trial"
+	_hub_drive = false
+	_trial = TimeTrialScreen.new()
+	add_child(_trial)
+	_trial.back.connect(_back_to_hub)
+	_trial.drive.connect(func(s: Dictionary) -> void: _go(_start_trial.bind(s)))
+	_show_toast()
+
+
+## UI-12: a preview, nothing in it goes online yet.
+func _show_online() -> void:
+	AudioManager.music_for("events")
+	_clear()
+	_screen = "online"
+	_hub_drive = false
+	_online = OnlineScreen.new()
+	add_child(_online)
+	_online.back.connect(_back_to_hub)
+	_show_toast()
+
+
+## A damaged car, then a better tyre set for the road: asked before the race is built. True when a window is up;
+## `go` runs once every answer is in.
+func _before_race(setup_args: Array, go: Callable) -> bool:
+	var mode := str(setup_args[0])
+	var event: Dictionary = setup_args[3] if setup_args.size() > 3 else {}
+	var ctx: Dictionary = event.get("ctx", {})
+	var quest: Variant = setup_args[2] if setup_args.size() > 2 else {}
+	if quest is String:
+		quest = Quests.by_id(Config.quests, quest) if quest != "" else {}
+	var p := GameState.profile
+	var car_id := int(setup_args[1]) if int(setup_args[1]) > 0 else p.active_car
+	if OS.get_cmdline_user_args().has("bot=1") or mode == "testdrive" or ctx.get("ranked", false) or ctx.get("loaner", false) or not p.is_owned(car_id):
+		return false
+	if not CarHealth.on_in(mode) or not CarHealth.on_in(str(quest.get("mode", ""))) or str(quest.get("id", "")) == "tutorial":
+		return false
+	var road := ""
+	var spec := str(event.get("track", quest.get("track", "")))
+	var map := spec.get_slice(":", 0)
+	if MapPack.exists(map):
+		road = RoadTypes.route_road(map, spec.get_slice(":", 1), str(MapPack.definition(map).get("surface", "asphalt")))
+	var car := Config.car(car_id)
+	var cost := CarHealth.repair_price(p, car)
+	var tyres := func() -> void:
+		var best := Tyres.best_for(p, car_id, road) if road != "" else Tyres.on_index(p, car_id)
+		if best == Tyres.on_index(p, car_id):
+			go.call()
+			return
+		GameDialog.open({"kind": "tyres", "title": "Swap tyres?", "car": car_id,
+			"lines": ["This road is %s." % str(RoadTypes.info(road).name).to_lower(), "Your %s grip it better." % Tyres.name_of(Tyres.sets(p, car_id)[best], Config.parts)],
+			"yes": "Swap and race", "no": "Keep these",
+			"on_yes": func() -> void:
+				GameState.swap_tyres(car_id, best)
+				go.call(),
+			"on_no": go})
+	if cost > 0:
+		GameDialog.repair(car_id, "Repair first?", "Health %d of 100." % roundi(CarHealth.health_of(p, car_id)), cost,
+			func() -> void:
+				var r := GameState.repair_car(car_id)
+				if r.ok:
+					tyres.call()
+				else:
+					GameDialog.funds("dd", int(r.need)),
+			tyres)
+		return true
+	if road != "" and Tyres.best_for(p, car_id, road) != Tyres.on_index(p, car_id):
+		tyres.call()
+		return true
+	return false
+
+
+func _start_trial(setup: Dictionary) -> void:
+	_mode = "trial"
+	_trial_setup = setup
+	_load_race("race", _start_trial.bind(setup), TimeTrialScreen.route_name(setup.route), TimeTrialScreen.race_args(setup))
+
+
+## GDM-17: trophies wait until the player is on a menu or the results.
+func _show_toast() -> void:
+	if GameState.trophy_news.is_empty() or _loading != null or (_director != null and _director.state != RaceDirector.State.FINISHED):
+		return
+	var all := GameState.trophy_news[0].duplicate(true)
+	for r in GameState.trophy_news.slice(1):
+		all.ids.append_array(r.ids)
+		all.dd += r.dd
+		all.gold += r.gold
+		all.rank = r.rank
+	GameState.trophy_news.clear()
+	add_child(TrophyToast.new(all))
 
 
 func _back_to_hub() -> void:
@@ -284,7 +661,18 @@ func _show_quests(filter: String = "") -> void:
 	_quests.start_filter = filter
 	add_child(_quests)
 	_quests.back.connect(_back_to_hub)
-	_quests.start_quest.connect(func(id: String) -> void: _go(func() -> void: _start_quest(id)))
+	_quests.start_quest.connect(func(id: String, loaner: int) -> void: _go(func() -> void: _start_quest(id, loaner)))
+
+
+## UI-24: the driver editor.
+func _show_driver() -> void:
+	AudioManager.music_for("garage")
+	_clear()
+	_screen = "driver"
+	_hub_drive = false
+	_driver_editor = DriverEditor.new()
+	add_child(_driver_editor)
+	_driver_editor.back.connect(_back_to_hub)
 
 
 func _show_settings() -> void:
@@ -295,50 +683,88 @@ func _show_settings() -> void:
 	_settings = SettingsScreen.new()
 	add_child(_settings)
 	_settings.back.connect(_back_to_hub)
-	_settings.replay_tutorial.connect(func() -> void: _go(_start_tutorial))
+	_settings.replay_tutorial.connect(func() -> void: _go(_first_drive))
+	_settings.test_drive.connect(func() -> void:
+		_hub_drive = true
+		_go(_start.bind("testdrive", GameState.profile.active_car)))
 
 
 func _start(mode_id: String, car_id: int, event: Dictionary = {}) -> void:
 	_mode = mode_id
 	_car = car_id
 	_event = event
+	var setup := event.duplicate()
+	if event.has("track"):
+		setup["track"] = EventSelect.track_of(str(event.track))
+	var quest := HighwayRules.event_quest(setup.track) if mode_id == "highway" else {}
 	_load_race("garage_drive" if mode_id == "testdrive" else "race", _start.bind(mode_id, car_id, event), _race_title(mode_id, event),
-		[mode_id, car_id, {}, event])
+		["quest" if mode_id == "highway" else mode_id, car_id, quest, setup])
 
 
 ## SYS-10: builds a race behind the loading screen, a little every frame. `again` is what a restart calls. A restart of the
 ## same event keeps the built track, so only the cars are made again.
-func _load_race(screen: String, again: Callable, title: String, setup_args: Array) -> void:
+func _load_race(screen: String, again: Callable, title: String, setup_args: Array, checked := false) -> void:
 	if _loading != null:
 		return
+	if not checked and not _again and _before_race(setup_args, _load_race.bind(screen, again, title, setup_args, true)):
+		return
+	var fresh := not _again and not OS.get_cmdline_user_args().has("bot=1")
+	_again = false
 	_loading = LoadingScreen.new()
 	_loading.title = title
 	add_child(_loading)
 	var kept: Track = _director.release_track() if _director else null
+	var again_same := kept != null
 	_clear()
 	_screen = screen
 	await _on_screen()   # the loading screen is up before the work starts, and the old race is gone
 	var t0 := Time.get_ticks_msec()
 	var pacer := LoadPacer.start()
 	pacer.progressed.connect(_loading.show_progress)
+	var ctx: Dictionary = setup_args[3].get("ctx", {}) if setup_args.size() > 3 else {}
+	Config.ranked = bool(ctx.get("ranked", false))   # SYS-08
 	Config.reload()   # picks up edited data/*.json (and saved tuning) on every start/retry
 	_director = RaceDirector.new()
 	_director.bot_enabled = OS.get_cmdline_user_args().has("bot=1")
 	_director.hold = true
 	_director.kept_track = kept
+	_director.lineup_ready.connect(_loading.show_lineup)
 	add_child(_director)
 	if setup_args[0] == "quest" and setup_args[2] is String:
 		setup_args[2] = Quests.by_id(Config.quests, setup_args[2])
 	await _director.setup.callv(setup_args)
+	_player_car = _director.player.car_id
+	var list: Array[Dictionary] = []
+	if fresh:
+		list = Cutscenes.steps(_before, bool(Prefs.get_s("cutscenes")))
+		if not Cutscenes.has_film(list) and bool(Prefs.get_s("race_intros")) and _director.intro_film() != "":
+			list.append({"film": _director.intro_film()})
+	_before = []
+	var first := {}      # the first film is built behind the loading screen
+	if not list.is_empty() and list[0].has("film"):
+		first = {"film": list[0].film, "player": CutscenePlayer.new()}
+		add_child(first.player)
+		await first.player.prepare(first.film, _director.film_ctx())
+		_director.film_mode(true)
 	LoadPacer.stop()
 	_loading.show_progress(1.0, "Ready")
-	_director.request_retry.connect(func() -> void: again.call_deferred())
+	_director.request_retry.connect(func() -> void:
+		if _mode == "trial" and not _director.bot_enabled:
+			_director.toggle_pause_off()
+			_director.restart_in_place()   # the same run again at once
+		else:
+			_again = true
+			again.call_deferred())
 	_director.request_menu.connect(func() -> void: call_deferred("_after_drive"))
 	for i in 2:   # the first frames compile shaders and upload meshes: still behind the loading screen
 		await _on_screen()
 	print("Loaded in %d ms, longest stretch without a frame %d ms" % [Time.get_ticks_msec() - t0, pacer.longest_ms])
+	if not again_same and not _director.bot_enabled:
+		await _loading.linger()
 	_loading.close()
 	_loading = null
+	if not list.is_empty():
+		await _open_race(first, list)
 	_director.begin()
 
 
@@ -353,10 +779,16 @@ func _race_title(mode_id: String, event: Dictionary) -> String:
 
 
 func _after_drive() -> void:
-	if _hub_drive:
+	if _mode == "story":
+		_after_story()
+	elif not GameState.profile.pink_slip.is_empty():
+		_go(_show_pink_slip)
+	elif _hub_drive:
 		_back_to_hub()
 	elif _mode == "testdrive":
 		_go(_show_garage.bind(_car))
+	elif _mode == "trial":
+		_go(_show_trials)
 	elif _mode == "quest":
 		_go(_show_quests)
 	elif _mode == "tutorial":
@@ -365,9 +797,9 @@ func _after_drive() -> void:
 		_go(_show_events)
 
 
-func _start_quest(quest_id: String) -> void:
+func _start_quest(quest_id: String, loaner: int = -1) -> void:
 	_mode = "quest"
-	_load_race("race", _start_quest.bind(quest_id), str(Quests.by_id(Config.quests, quest_id).get("title", "Quest")), ["quest", -1, quest_id])
+	_load_race("race", _start_quest.bind(quest_id, loaner), str(Quests.by_id(Config.quests, quest_id).get("title", "Quest")), ["quest", loaner, quest_id])
 
 
 func _start_tutorial() -> void:

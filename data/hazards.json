@@ -1,0 +1,15 @@
+{
+ "_comment": "GDM-26 leaf piles on the shoulder of every event route, at spots worked out from the route (same every time). every_m: one pile about this often. in_m: middle of the pile, inward from the road edge. half_*: size. line_gap_m: least distance from the racing line. grip: tyre grip for grip_s after touching one; again_s: the same car is safe this long. look per map: leaves, palm or straw.",
+ "every_m": 190.0, "max": 8, "start_clear_m": 60.0, "in_m": 1.5, "half_along_m": 2.6, "half_across_m": 1.5, "line_gap_m": 2.4,
+ "grip": 0.5, "grip_s": 0.6, "again_s": 2.0, "kick_mps": 4.0,
+ "set_leaves": { "grip_s": 0.4, "wet_grip_s": 0.7, "wet_burst": 0.5, "small_scale": 0.7 },
+ "potholes": { "fast_mps": 14.0, "speed_loss": 0.06, "health": 2, "twitch_deg": 2.5, "offroad_share": 0.5, "car_half_m": 0.8, "dodge_m": 1.4, "kick_mps": 2.5, "stud_half_m": 0.6 },
+ "look": {
+    "prairie_junction": "straw",
+    "patchwork_ridge": "leaves", "coastal": "palm", "dirt_rally": "straw", "closed_circuit": "leaves", "maple_switchbacks": "leaves", "pinewood_ring": "leaves" },
+ "looks": {
+  "leaves": { "mound": "#8E4F24", "colors": ["#E07A29", "#99602A", "#E8B53B", "#C4521F"] },
+  "palm": { "mound": "#6F6A34", "colors": ["#A9A24B", "#8A8A3C", "#C9B765", "#6E7A35"] },
+  "straw": { "mound": "#A98D3C", "colors": ["#D6B95A", "#CFAE4A", "#E6CF7D", "#B9983F"] }
+ }
+}

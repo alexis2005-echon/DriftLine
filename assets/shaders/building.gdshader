@@ -5,6 +5,7 @@ render_mode cull_disabled, specular_disabled;
 
 uniform float lit : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 window_color : source_color = vec3(1.0, 0.78, 0.42);
+uniform float snow : hint_range(0.0, 1.0) = 0.0;   // ENV-16: white roofs
 uniform vec2 cell_size = vec2(2.8, 3.3);
 
 varying vec3 world_pos;
@@ -31,6 +32,7 @@ void fragment() {
 	float flicker = step(0.96, hash21(id * 1.7 + 9.0)) * step(0.0, sin(TIME * 6.0 + hash21(id) * 40.0));
 	float glow = pane * on * (1.0 - flicker) * lit;
 	ALBEDO = mix(base, base * 0.4, pane * (1.0 - glow));
+	ALBEDO = mix(ALBEDO, vec3(0.84, 0.90, 0.96), snow * step(0.5, world_normal.y));
 	ROUGHNESS = 1.0;
 	EMISSION = window_color * glow * 1.6;
 }

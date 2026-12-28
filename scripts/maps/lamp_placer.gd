@@ -170,6 +170,14 @@ func _add(path_i: int, i: int, s: float, side: float, pos: Vector2, k: int, pole
 	var path: PathSamples = _t.roads[path_i]
 	var t := path.tangents[i]
 	var toward := -Vector2(-t.y, t.x) * side
+	if pole and _t.gutters != null:   # ENV-18: a post beside a gutter stands further back
+		var from := pos
+		for n in 6:
+			if not _t.gutters.blocks(pos):
+				break
+			pos -= toward * 0.5
+		if pos != from and not _pole_ok(pos):
+			return   # no room behind the gutter
 	var y := _t.height_at(pos)
 	var reach := float(_rule.get("head_reach_m", _cfg.head_reach_m))
 	var head := Vector3(pos.x + toward.x * reach, y + float(_rule.get("head_y_m", _cfg.head_y_m)), pos.y + toward.y * reach)

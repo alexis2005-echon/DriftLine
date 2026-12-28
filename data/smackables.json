@@ -1,0 +1,96 @@
+{
+  "_comment": "Smackables (docs/DRIFTLINE_Smackables_Plan.pdf). Speeds are shares of current speed, health is points, lengths in metres. hit_shape: square_ratio = a footprint whose sides differ by less is a circle; height_window_m = a thing this far above or below the car is not touched; grid_m = lookup cell.",
+  "hits": {
+    "soft": {"speed_loss": 0.03, "health": 0, "points": 0, "breaks_combo": false, "ends_clean": false},
+    "light": {
+      "speed_loss": 0.05,
+      "health": 0,
+      "points": 25,
+      "breaks_combo": false,
+      "ends_clean": false,
+      "exceptions": {"beach_ball": {"speed_loss": 0}}
+    },
+    "heavy": {
+      "speed_loss": 0.18,
+      "health": 4,
+      "points": 0,
+      "breaks_combo": true,
+      "ends_clean": true,
+      "min_break_kmh": 80,
+      "below_min": "acts as solid"
+    },
+    "solid": {},
+    "soft_light_max_loss_per_s": 0.12,
+    "points_max_per_race": 40,
+    "suspect_health_loss": {"heavy": 5, "solid": 5},
+    "moving_max": {"low": 8, "medium": 8, "high": 12},
+    "time_trial_reset": "every lap",
+    "race_reset": "restart or new event only"
+  },
+  "kinds": {
+    "soft": ["gravel_heap", "verge_bush", "verge_shrub", "verge_scrub", "verge_hedge", "round_bush", "scrub_bush", "hedge", "flower_bed", "dune_tuft"],
+    "light": ["works_arrow_sign", "portable_toilet", "cable_reel", "fuel_drums", "fish_crates", "road_sign", "cone", "bin", "bench", "mailbox", "garden_lamp", "picket_fence", "wooden_fence", "crate_stack", "barrel", "hay_bale", "stacked_bales", "tyre_stack", "warning_sign", "sign_arrow", "snow_post", "sprinkler", "surfboard_rack", "beach_umbrella", "trampoline", "cairn", "buoy", "trash_bags", "news_box", "cafe_set", "boxes", "wheelie_bin", "lawn_chair", "cooler", "beach_ball", "pumpkins", "pallets", "foam_board", "bollard", "sand_barrel", "works_barrier", "brake_post", "chevron_board"],
+    "heavy": ["corner_mirror", "street_lamp", "traffic_light", "neon_sign", "bus_stop", "hydrant", "planter", "verge_planter", "banner", "flag_pole", "basketball_hoop", "swing_set", "marshal_post", "fruit_stall", "stone_lantern"],
+    "solid": ["digger", "road_roller", "pipe_bundle", "pass_teahouse", "tunnel_mouth", "station", "power_pole", "grain_elevator", "courthouse", "diner", "gas_station", "depot", "white_church", "wind_pump", "drive_in_screen", "tree_pine", "tree_palm", "tree_oak", "tree_pine_snow", "boulder", "rock_stack", "cliff_rock_large", "parked_car", "concrete_barrier", "billboard", "light_tower", "fallen_log", "hairpin_barrier", "tractor", "beach_hut", "lifeguard_tower", "grandstand", "pit_box", "tent_paddock", "water_tower", "lighthouse", "summit_lookout", "stone_chapel", "barn", "windmill", "tree"],
+    "none": ["steel_plate", "corn_row", "wheat_row", "soy_row", "rail_track", "pool", "steam_vent", "dog", "duck", "bird", "crowd_blob", "grass_tuft", "fern_leaves", "drift_gate_entry", "drift_gate_exit", "jetty_section", "fishing_boat", "sponsor_arch_panel"],
+    "already_walls_leave_alone": ["house_suburban", "shed", "seafood_shack", "tea_house", "log_cabin", "farmhouse", "grain_silo", "pit_building", "control_tower", "kiosk", "corner_shop", "city_office_04f", "city_office_06f", "city_office_08f", "city_office_11f", "city_office_15f", "city_apartment_05f", "city_apartment_08f", "city_shops_03f", "city_parking_04f", "storefront_a", "storefront_b", "storefront_c"]
+  },
+  "other_things": {
+    "light": ["brake marker posts", "corner arrow boards", "gate cones"],
+    "unchanged": ["guardrails", "road closed barriers", "police roadblocks", "cars parked in the parking lots"]
+  },
+  "fx": {
+    "gravity": 18.0, "carry": 0.85, "up": 4.5, "side": 2.0, "spin": 9.0, "bounce": 0.35, "friction": 0.6, "rest_mps": 0.8,
+    "rest_after_s": 2.5, "topple_s": 0.7, "flatten": 0.28, "debris_max": 128, "water_s": 6.0, "leaves": 14,
+    "leaf_colour": "#6E9A45", "water_colour": "#BFE3FF",
+    "pieces": {"picket_fence": 7, "wooden_fence": 7, "bus_stop": 9},
+    "topple": ["street_lamp", "traffic_light", "neon_sign", "banner", "flag_pole"],
+    "lit": ["neon_sign"],
+    "jet": ["hydrant"],
+    "wood": ["picket_fence", "wooden_fence", "crate_stack", "pallets", "fruit_stall", "stacked_bales", "boxes", "bench"],
+    "sound": {"soft": "rustle", "light": "knock", "points": "knock", "heavy": "metal_clang", "wood": "wood_crack", "jet": "water"}
+  },
+  "hit_shape": {
+    "default": "from the kit AABB in the ground plane times instance scale: circle if nearly square, else a turned box",
+    "trees": "circle, radius 0.35 x scale (trunk only)",
+    "billboard": "post only, about 0.4 x 0.4",
+    "square_ratio": 1.25,
+    "tree_radius_m": 0.35,
+    "billboard_post_m": 0.4,
+    "height_window_m": 2.5,
+    "grid_m": 8.0
+  },
+  "effects": {
+    "soft": "flatten to 28% height, leaves",
+    "light": "fly, spin, bounce, rest",
+    "picket_fence, wooden_fence": "split into 7 planks",
+    "bus_stop": "split into 9 pieces",
+    "street_lamp, traffic_light, neon_sign, banner, flag_pole": "topple away from the car; its light goes out",
+    "hydrant": "flies, water jet for 6 s",
+    "tree": "leaves fall, tree stays"
+  },
+  "shoulder": {
+    "off_m": [0.9, 1.9],
+    "every_m": 25,
+    "group": [1, 3],
+    "group_gap_m": 1.3,
+    "corner_exit_m": 25,
+    "junction_clear_m": 12,
+    "tunnel_clear_m": 40,
+    "sides": "alternate, prefer corner exits",
+    "keep_clear": {
+      "start_m": 40,
+      "places": ["tunnel", "bridge", "inside of a sharp corner", "gutter and its entry marks", "junction"]
+    },
+    "maps": {
+      "coastal": ["cooler", "beach_ball", "bollard", "verge_shrub"],
+      "mountain_pass": ["snow_post", "works_barrier", "verge_shrub"],
+      "closed_circuit": ["foam_board", "tyre_stack", "bollard"],
+      "midnight_bayline": ["sand_barrel", "bollard", "boxes"],
+      "maple_switchbacks": ["snow_post", "verge_shrub", "bollard"],
+      "pinewood_ring": ["foam_board", "tyre_stack", "cone"]
+    },
+    "stone_lantern": "parking lots of maple_switchbacks only"
+  },
+  "same_on_every_quality_within_m": 8
+}

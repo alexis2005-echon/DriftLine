@@ -6,6 +6,7 @@ extends Control
 const POINTS := 5
 
 var earned := 0
+var bits := -1               # GDM-22: which stars are gold, when they are not simply the first ones
 var reveal_t := 0.0          # seconds since the reveal started
 var pop_s := 0.18
 var gap_s := 0.22
@@ -48,7 +49,7 @@ func _draw() -> void:
 		var s := pop_scale(i, reveal_t, gap_s, pop_s, instant)
 		if s <= 0.0:
 			continue
-		var gold := i < earned
+		var gold := i < earned if bits < 0 else bits & (1 << i) != 0
 		var pts := PackedVector2Array()
 		for k in POINTS * 2:
 			var a := -PI * 0.5 + PI * k / POINTS

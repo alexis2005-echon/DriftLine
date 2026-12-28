@@ -22,4 +22,5 @@ static func load_physics() -> Dictionary:
 	var p := load_file("res://data/physics.json")
 	p["stat_mapping"] = load_file("res://data/stat_mapping.json")
 	p["walls"] = load_file("res://data/walls.json")
+	p["tyres"] = load_file("res://data/tyres.json")
 	return p

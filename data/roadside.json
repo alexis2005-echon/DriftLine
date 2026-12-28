@@ -1,0 +1,493 @@
+{
+ "_comment": "ENV-15 extra buildings per map, written by tools/place_roadside.gd. at: metres on the map; yaw: degrees, the kit's front (+Z) toward the road. Kits with a solid size in data/prop_kits.json are walls. skip: map-data placements that stand in the road, as kit@px,px.",
+ "skip": {"coastal": ["seafood_shack@326,713"]},
+ "maps": {
+  "midnight_bayline": [],
+  "maple_switchbacks": [],
+  "pinewood_ring": [],
+  "city": [
+   {
+    "at": [
+     249.8,
+     1131.1
+    ],
+    "kit": "corner_shop",
+    "yaw": -120.1
+   },
+   {
+    "at": [
+     676.9,
+     707.5
+    ],
+    "kit": "corner_shop",
+    "yaw": 13.7
+   },
+   {
+    "at": [
+     271.6,
+     733.7
+    ],
+    "kit": "corner_shop",
+    "yaw": 159.3
+   },
+   {
+    "at": [
+     44.2,
+     473.7
+    ],
+    "kit": "corner_shop",
+    "yaw": -101.3
+   },
+   {
+    "at": [
+     334.1,
+     1056.4
+    ],
+    "kit": "corner_shop",
+    "yaw": 116.7
+   },
+   {
+    "at": [
+     78.2,
+     402.3
+    ],
+    "kit": "corner_shop",
+    "yaw": -17.6
+   },
+   {
+    "at": [
+     222.1,
+     621.1
+    ],
+    "kit": "corner_shop",
+    "yaw": 129.3
+   },
+   {
+    "at": [
+     454.9,
+     1070.2
+    ],
+    "kit": "corner_shop",
+    "yaw": 63.1
+   },
+   {
+    "at": [
+     578.3,
+     697.1
+    ],
+    "kit": "corner_shop",
+    "yaw": 19.5
+   },
+   {
+    "at": [
+     337.9,
+     343.2
+    ],
+    "kit": "corner_shop",
+    "yaw": -96.8
+   },
+   {
+    "at": [
+     292.4,
+     764.6
+    ],
+    "kit": "corner_shop",
+    "yaw": 89.8
+   },
+   {
+    "at": [
+     458.3,
+     1202.1
+    ],
+    "kit": "corner_shop",
+    "yaw": -123.7
+   },
+   {
+    "at": [
+     261.6,
+     1170.9
+    ],
+    "kit": "kiosk",
+    "yaw": 105.8
+   },
+   {
+    "at": [
+     146.3,
+     713.4
+    ],
+    "kit": "kiosk",
+    "yaw": -41.6
+   },
+   {
+    "at": [
+     642.9,
+     682.1
+    ],
+    "kit": "kiosk",
+    "yaw": -50.4
+   },
+   {
+    "at": [
+     809.7,
+     671.3
+    ],
+    "kit": "kiosk",
+    "yaw": -75.0
+   },
+   {
+    "at": [
+     483.9,
+     1457.0
+    ],
+    "kit": "kiosk",
+    "yaw": -17.4
+   },
+   {
+    "at": [
+     709.5,
+     743.8
+    ],
+    "kit": "kiosk",
+    "yaw": 83.2
+   }
+  ],
+  "closed_circuit": [
+   {
+    "at": [
+     125.5,
+     621.6
+    ],
+    "kit": "grandstand",
+    "yaw": 125.3
+   },
+   {
+    "at": [
+     181.2,
+     574.0
+    ],
+    "kit": "grandstand",
+    "yaw": 74.3
+   },
+   {
+    "at": [
+     153.6,
+     719.9
+    ],
+    "kit": "tent_paddock",
+    "yaw": 29.8
+   },
+   {
+    "at": [
+     206.8,
+     657.5
+    ],
+    "kit": "tent_paddock",
+    "yaw": -37.2
+   },
+   {
+    "at": [
+     301.2,
+     685.8
+    ],
+    "kit": "tent_paddock",
+    "yaw": -136.1
+   }
+  ],
+  "coastal": [
+   {
+    "at": [
+     403.7,
+     1120.6
+    ],
+    "kit": "corner_shop",
+    "yaw": 164.7
+   },
+   {
+    "at": [
+     546.0,
+     1116.4
+    ],
+    "kit": "corner_shop",
+    "yaw": -149.3
+   },
+   {
+    "at": [
+     556.1,
+     977.3
+    ],
+    "kit": "corner_shop",
+    "yaw": -134.3
+   },
+   {
+    "at": [
+     494.7,
+     1088.4
+    ],
+    "kit": "corner_shop",
+    "yaw": 20.9
+   },
+   {
+    "at": [
+     171.6,
+     512.4
+    ],
+    "kit": "corner_shop",
+    "yaw": 132.0
+   },
+   {
+    "at": [
+     508.4,
+     571.2
+    ],
+    "kit": "corner_shop",
+    "yaw": 89.0
+   },
+   {
+    "at": [
+     254.8,
+     459.6
+    ],
+    "kit": "corner_shop",
+    "yaw": 27.5
+   },
+   {
+    "at": [
+     513.4,
+     635.2
+    ],
+    "kit": "corner_shop",
+    "yaw": 97.9
+   },
+   {
+    "at": [
+     403.1,
+     1017.2
+    ],
+    "kit": "corner_shop",
+    "yaw": -145.7
+   },
+   {
+    "at": [
+     254.6,
+     867.5
+    ],
+    "kit": "corner_shop",
+    "yaw": 70.6
+   }
+  ],
+  "dirt_rally": [
+   {
+    "at": [
+     580.6,
+     1275.5
+    ],
+    "kit": "barn",
+    "yaw": 175.1
+   },
+   {
+    "at": [
+     404.7,
+     282.4
+    ],
+    "kit": "barn",
+    "yaw": 89.9
+   }
+  ],
+  "mountain_pass": [
+   {
+    "at": [
+     518.0,
+     911.7
+    ],
+    "kit": "log_cabin",
+    "yaw": -152.1
+   },
+   {
+    "at": [
+     502.9,
+     632.4
+    ],
+    "kit": "log_cabin",
+    "yaw": 13.6
+   },
+   {
+    "at": [
+     516.2,
+     859.8
+    ],
+    "kit": "log_cabin",
+    "yaw": 11.8
+   },
+   {
+    "at": [
+     512.5,
+     1185.6
+    ],
+    "kit": "log_cabin",
+    "yaw": -33.3
+   }
+  ],
+  "suburban": [
+   {
+    "at": [
+     456.2,
+     986.7
+    ],
+    "kit": "house_suburban",
+    "yaw": -42.5
+   },
+   {
+    "at": [
+     239.8,
+     1146.3
+    ],
+    "kit": "house_suburban",
+    "yaw": -109.4
+   },
+   {
+    "at": [
+     240.6,
+     728.4
+    ],
+    "kit": "house_suburban",
+    "yaw": 18.1
+   },
+   {
+    "at": [
+     178.1,
+     1283.5
+    ],
+    "kit": "house_suburban",
+    "yaw": -163.0
+   },
+   {
+    "at": [
+     535.7,
+     634.5
+    ],
+    "kit": "house_suburban",
+    "yaw": -22.3
+   },
+   {
+    "at": [
+     359.6,
+     1226.0
+    ],
+    "kit": "house_suburban",
+    "yaw": 74.9
+   },
+   {
+    "at": [
+     58.2,
+     1156.3
+    ],
+    "kit": "house_suburban",
+    "yaw": 129.4
+   },
+   {
+    "at": [
+     310.7,
+     890.3
+    ],
+    "kit": "house_suburban",
+    "yaw": 113.5
+   },
+   {
+    "at": [
+     664.1,
+     348.3
+    ],
+    "kit": "house_suburban",
+    "yaw": -121.1
+   },
+   {
+    "at": [
+     422.7,
+     951.5
+    ],
+    "kit": "house_suburban",
+    "yaw": -49.9
+   },
+   {
+    "at": [
+     390.1,
+     915.8
+    ],
+    "kit": "house_suburban",
+    "yaw": -49.2
+   },
+   {
+    "at": [
+     572.2,
+     1065.5
+    ],
+    "kit": "house_suburban",
+    "yaw": -75.9
+   },
+   {
+    "at": [
+     373.0,
+     625.7
+    ],
+    "kit": "house_suburban",
+    "yaw": 16.0
+   },
+   {
+    "at": [
+     565.3,
+     1022.4
+    ],
+    "kit": "house_suburban",
+    "yaw": -107.6
+   },
+   {
+    "at": [
+     348.2,
+     1179.2
+    ],
+    "kit": "corner_shop",
+    "yaw": 106.9
+   },
+   {
+    "at": [
+     352.6,
+     694.2
+    ],
+    "kit": "corner_shop",
+    "yaw": -127.3
+   },
+   {
+    "at": [
+     347.9,
+     978.5
+    ],
+    "kit": "corner_shop",
+    "yaw": 53.7
+   },
+   {
+    "at": [
+     338.3,
+     732.9
+    ],
+    "kit": "corner_shop",
+    "yaw": -92.6
+   },
+   {
+    "at": [
+     148.9,
+     1346.3
+    ],
+    "kit": "corner_shop",
+    "yaw": -72.3
+   },
+   {
+    "at": [
+     638.9,
+     260.4
+    ],
+    "kit": "corner_shop",
+    "yaw": -82.8
+   }
+  ]
+ }
+}

@@ -1,8 +1,11 @@
 {
-  "_comment": "Event setup (Phase 2). Payouts, XP and purses live in data/economy.json (Phase 4). The event tier is the tier of the player's active car.",
+  "route_loose_share": 0.45,
+  "_comment": "Event setup (Phase 2). rival_pr_cap: a race rival is at most this much PR above the player (GDM-07). Payouts, XP and purses live in data/economy.json (Phase 4). The event tier is the tier of the player's active car.",
   "tier_variants": { "F": {}, "D": {}, "C": {}, "B": { "laps_bonus": 1 }, "A": { "laps_bonus": 1 }, "S": { "laps_bonus": 2, "night": true } },
+  "rival_pr_cap": 30,
   "countdown_s": 3.0,
   "gate_half_m": 14.0,
+  "gate_half_by_route_m": {"ironhook_port:harbour_circuit": 24.0, "ironhook_port:steps_loop": 24.0},
   "wrong_way_s": 2.0,
   "circuit": {
     "title": "CIRCUIT",
@@ -21,15 +24,39 @@
     "track": "city:pursuit",
     "suspects": 1,
     "time_limit_s": 150.0,
-    "bust_radius_m": 12.0,
-    "escape_radius_m": 40.0,
-    "cone_deg": 40.0,
-    "fill_rate": 0.25,
-    "close_bonus": 1.0,
-    "drain_rate": 0.15,
-    "escape_fill_rate": 0.10,
-    "escape_drain_rate": 0.25,
-    "traffic": { "count": 5, "shield_count": 2, "shield_start_m": 70.0, "speed_scale": 0.5, "hit_radius_m": 2.4, "seed": 31 }
+    "traffic": { "count": 5, "seed": 31 }
+  },
+  "touge": {
+    "_comment": "GDM-30. gap_m: head start of the car in front. start_m: where the car behind starts. win_gap_m: this far ahead wins at once. tie_m: a total under this needs one more run. respawn_m: ground lost by leaving the road. story_bonus: in a story touge the King drives no faster than this over the tier, in a car no quicker than the loaner (there is no catch-up, so the race bonus would end it in seconds). pay and xp: share of the tier's purse and base XP for a win and a loss.",
+    "name": "Touge duel",
+    "event": "maple_switchbacks:touge",
+    "track": "maple_switchbacks:upper_stacks",
+    "ai_count": 1,
+    "gap_m": 13.0, "start_m": 6.0, "win_gap_m": 80.0, "tie_m": 3.0, "respawn_m": 20.0, "story_bonus": 0.02,
+    "pay": [1.0, 0.3], "xp": [1.0, 0.45]
+  },
+  "highway": {
+    "_comment": "GDM-29. clock_s: seconds at the start. Every gate_m a gate gives the time a car at tier_speed (m/s) x gate_pace needs for the stretch, gate_shrink less each time. Near miss: passing with near_speed or more over the traffic, centres at most near_m apart sideways; touch_m or less is contact. Rows of traffic row_s seconds apart for that pace, at least row_m; two_share: share of rows with two cars; a row comes back at least appear_m ahead. medals: bronze, silver and gold score by tier, from tests/sim/highway_sim.gd. pay and xp: share of the purse and base XP for no medal, bronze, silver, gold.",
+    "name": "Highway run",
+    "event": "midnight_bayline:highway",
+    "track": "midnight_bayline:bayline_loop",
+    "clock_s": 30.0, "gate_m": 300.0, "gate_pace": 0.82, "gate_shrink": 0.03,
+    "tier_speed": { "F": 25.0, "D": 28.0, "C": 31.0, "B": 32.0, "A": 33.0, "S": 34.0 },
+    "point_per_m": 1.0, "near_points": 100, "combo_max": 5, "combo_s": 4.0,
+    "near_m": 3.4, "near_speed": 6.0, "touch_m": 2.1, "touch_len_m": 4.4, "touch_s": 3.0, "touch_slow": 0.3,
+    "lanes_m": [-4.1, 0.0, 4.1], "traffic_speed": 13.0, "cars": 12, "row_m": 45.0, "row_s": 3.2, "first_row_m": 110.0, "appear_m": 160.0, "gone_m": 25.0, "two_share": 0.45,
+    "medals": { "F": [4000, 8500, 12000], "D": [3500, 6000, 9000], "C": [3000, 5500, 8800], "B": [3000, 5000, 9000], "A": [3000, 5200, 7600], "S": [3500, 5600, 9500] },
+    "pay": [0.0, 0.5, 0.7, 1.0], "xp": [0.3, 0.6, 0.8, 1.0]
+  },
+  "tandem": {
+    "_comment": "Big Rework page 11. Lena or Ollie lead one of four roads; the player follows in an equal car. Points only while the lead drifts (drift_deg or more): distance (best close_m, bumper to bumper, nothing under touch_m or over far_m), the same angle (full within angle_deg[0], none past angle_deg[1]) and the same line (metres sideways, line_m). A corner's points are banked corner_gap_s after the lead grips again; touching the lead car loses that corner only. Holding all three well (good or better) raises the multiplier every mult_step_s, up to mult_max. lead_scale, lead_drift_need: the lead's pace and how early it pulls the handbrake; further than wait_gap_m behind, it drives at wait_mps. rate: per road, so the same medals fit a road with fewer bends. medals: bronze, silver, gold. pay and xp: share of the purse and base XP for no medal, bronze, silver, gold.",
+    "name": "Tandem drift", "ai_count": 1, "track": "maple_switchbacks:upper_stacks",
+    "routes": {"maple_switchbacks:upper_stacks": "lena", "maple_switchbacks:leaf_fall": "ollie", "closed_circuit:closed_circuit_lap": "lena", "pinewood_ring:summit_climb": "ollie"},
+    "rate": {"maple_switchbacks:upper_stacks": 0.9, "maple_switchbacks:leaf_fall": 0.9, "closed_circuit:closed_circuit_lap": 2.2, "pinewood_ring:summit_climb": 2.0},
+    "start_m": 6.0, "gap_m": 8.0, "car_length_m": 4.2, "lead_scale": 0.9, "lead_drift_need": 0.35, "lead_drift_min_mps": 10.0, "wait_gap_m": 30.0, "wait_mps": 16.0, "finish_wait_s": 6.0,
+    "drift_deg": 8.0, "close_m": [2.0, 6.0], "touch_m": 0.0, "far_m": 18.0, "angle_deg": [8.0, 30.0], "line_m": [1.0, 4.0], "good": 0.7,
+    "corner_gap_s": 0.5, "mult_step_s": 1.5, "mult_max": 3, "points_per_s": 250.0, "weights": [0.4, 0.3, 0.3],
+    "medals": [5000, 9000, 14000], "pay": [0.1, 0.4, 0.7, 1.0], "xp": [0.3, 0.6, 0.8, 1.0]
   },
   "testdrive": {
     "title": "TEST DRIVE",

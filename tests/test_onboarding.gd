@@ -58,7 +58,7 @@ func test_tutorial_steps_fit_under_three_minutes_and_reward_once_and_flag_persis
 	assert_eq(Ftue.menu_target("done"), {}, "no highlight once finished")
 	assert_eq(Ftue.menu_target("tutorial").room, "events")
 	assert_eq(Ftue.menu_target("upgrade").room, "shop")
-	assert_eq(Ftue.menu_target("earn"), {"room": "race", "button": "Race"})
+	assert_eq(Ftue.menu_target("earn"), {"room": "race", "button": "Story"})
 	assert_eq(Ftue.menu_target("buy_car").room, "garage")
 
 

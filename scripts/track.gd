@@ -26,11 +26,16 @@ var world_roads: Array[PathSamples] = []   # one per graph edge
 var world_turns: Array[PathSamples] = []   # paved junction turns
 var world_exits: Array[PathSamples] = []   # MAP-09: roads that leave the map behind a barrier (scenery past it)
 var surface: RoadSurface                   # MAP-09: the one road surface of the map; null on the flat test track
+var raised: RaisedRoads   # raised roads and ramps of the map set; null = none
 var road_index := RoadIndex.new()          # every world road and turn, and the paved ground beside them
 var ref_path: PathSamples                  # fixed path of the map for scenery placed "along the start" (its first route)
 var world_root: Node3D                     # terrain, water, roads, scenery: depends only on the map, night and quality
 var event_root: Node3D                     # start, finish, checkpoints, gates, corner boards, barriers
+var season := ""                          # ENV-16: set by the race before load_from; "" = the map as it was built
 var tree_points := PackedVector2Array()    # where the builder put the trees
+var smacks: SmackIndex                     # the things beside the road a car can hit; the builders fill it as they draw
+var gutters: GutterSet                     # ENV-18: the gutters of the map; null without a road surface
+var gutters_on := true                     # the race turns them off in the tutorial
 var closures: RoadClosures                 # MAP-06: barriers on the side roads of a circuit or sprint; null otherwise
 var routes: Array[PathSamples] = []   # AI route variants (main first, then one per branch)
 var checkpoints_s := PackedFloat32Array()
@@ -42,6 +47,7 @@ var map_id := ""
 var map_def: Dictionary = {}
 var terrain: TerrainMap                # null on the flat test track
 var bridges: Array[BridgeSpan] = []    # MAP-07 river crossings of this map
+var deck: DeckMap                      # MAP-10: the road heights of a map that stands on viaducts; null when the roads lie on the ground
 const ROLE_BODY := 0.0     # road.gdshader roles (UV.x of the road mesh)
 const ROLE_PAINT := 1.0
 const ROLE_NEUTRAL := 5.0
@@ -54,6 +60,10 @@ var glow_mats: Array[ShaderMaterial] = []     # props, landmarks, bridges: lamp 
 var window_mats: Array[ShaderMaterial] = []   # building walls: lit windows
 var water_mat: ShaderMaterial
 var road_surface := "asphalt"          # surface of the roads (dirt on Dirt Rally); off-road is always dirt
+var road_type := "asphalt"             # RoadTypes id of the map's roads away from its areas
+var road_areas: Array = []             # RoadTypes.areas() of the map
+var stretch_cells := {}                # RoadTypes.cells() of the map: road_stretches of its set file
+var route_road := "asphalt"            # RoadTypes id this route is driven on (tyre hint, rivals, wear)
 var brake_markers := PackedFloat32Array()   # s (m) of AI brake markers
 var laps := 3
 var tiers: Array = ["F", "S"]
@@ -62,7 +72,19 @@ var life: MapLife                      # ENV-04..06 map life (animals, crowd, fl
 var dressing: RoadDressing             # ENV-02: corners and furniture of this track (null until built)
 var dressing_stats := {}
 var edge_walls := false                # guardrails along the road edge (data/walls.json per map)
+const RAIL_HALF_M := 0.14   # half the thickness of the drawn guardrail: cars stop at its face
 var guardrail_offset := 2.5                  # triangle counts of the map build (for reports)
+
+
+## The road type under p (data/road_types.json); off the road it is the gravel beside it. Allocates nothing.
+func road_type_at(p: Vector2, on_road: bool) -> String:
+	if not on_road:
+		return RoadTypes.beside()
+	if not stretch_cells.is_empty():
+		var type: String = stretch_cells.get(RoadTypes.cell(p), "")
+		if type != "":
+			return type
+	return RoadTypes.at(p, road_areas, road_type)
 
 
 ## Spread over frames while a LoadPacer is active (await it then); otherwise it returns when all is built.
@@ -79,6 +101,11 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 	night = map_night or force_night
 	road_surface = str(data.get("surface", "asphalt"))
 	map_id = str(data.get("map_id", ""))
+	road_type = RoadTypes.base(map_id, road_surface)
+	var packed := map_id != "" and MapPack.exists(map_id)
+	road_areas = RoadTypes.areas(map_id, MapPack.mpp(MapPack.definition(map_id))) if packed else []
+	stretch_cells = RoadTypes.cells(map_id) if packed else {}
+	route_road = RoadTypes.route_road(map_id, str(data.get("route_id", "")), road_surface) if packed else road_type
 	laps = int(data.get("laps", 3))
 	tiers = data.get("tiers", ["F", "S"])
 	var spacing := float(data.get("sample_spacing_m", 2.0))
@@ -112,16 +139,25 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 	player_slot = int(grid.get("player_slot", 0))
 	if map_id != "" and MapPack.exists(map_id):
 		map_def = MapPack.definition(map_id)
+		raised = RaisedRoads.of(map_id)
+		if raised != null:
+			for r in routes:
+				raised.cap_lines(r)
+		var wear := RoadWear.of(map_id)
+		if wear != null:
+			for r in routes:
+				wear.mark_line(r)
 		if load_terrain:
 			await _load_world_roads()
 			if LoadPacer.due():
 				await LoadPacer.frame()
 			terrain = TerrainMap.from_map(map_def, 35.0, false)
 			bridges = BridgeSpan.load_map(map_id)
+			deck = DeckMap.load_map(map_def)
 			if LoadPacer.due():
 				await LoadPacer.frame()
 			LoadPacer.at(0.08, "Shaping the land")
-			await terrain.flatten_under(world_roads + world_turns + world_exits, road_width, 12.0, bridges, surface.lots if surface != null else [])
+			await terrain.flatten_under(world_roads + world_turns + world_exits if deck == null else [], road_width, 12.0, bridges, surface.lots if surface != null else [])
 			var wc := JsonData.load_file("res://data/walls.json")
 			edge_walls = bool(wc.road_edge_walls.get(map_id, false))
 			guardrail_offset = float(wc.guardrail_offset_m)
@@ -130,10 +166,28 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 			for b: Array in map_def.buildings_px:
 				var floors := int(b[4])
 				rects.append([float(b[0]) * m, float(b[1]) * m, float(b[2]) * m, float(b[3]) * m, floors * 3.3 + 1.0 if floors > 1 else 5.4])
-			terrain.stamp_buildings(rects, map_def.get("building_yaw", []))
+			var yaws: Array = map_def.get("building_yaw", []).duplicate()
+			while yaws.size() < rects.size():
+				yaws.append(0.0)
+			for e in PropPlacer.placed(map_def):   # ENV-15: cabins, silos and shops are walls too
+				var solid: Array = PropKits.definitions().kits[e.kit].get("solid", [])
+				if not solid.is_empty():
+					var box := Vector2(float(solid[0]), float(solid[1])) * float(e.scale)
+					rects.append([e.pos.x - box.x * 0.5, e.pos.y - box.y * 0.5, box.x, box.y, float(solid[2]) * float(e.scale)])
+					yaws.append(-rad_to_deg(float(e.yaw)))
+			for stack: Array in PortBuilder.walls(map_def):
+				rects.append(stack[0])
+				yaws.append(stack[1])
+			terrain.stamp_buildings(rects, yaws)
+			terrain.set_solids(_footprints(rects, yaws))
 	if world_roads.is_empty():
 		world_roads = roads.duplicate()
 		ref_path = main
+	gutters = null
+	if surface != null:   # ENV-18: before anything is put beside the road
+		gutters = GutterSet.new()
+		for g in GutterFinder.for_map(map_def, road_width * 0.5, surface, on_bridge):
+			gutters.add(g)
 	road_index = RoadIndex.new()
 	road_index.add(world_roads + world_turns + world_exits)
 	if surface != null:
@@ -144,6 +198,10 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 	if LoadPacer.due():
 		await LoadPacer.frame()
 	if with_meshes:
+		smacks = SmackIndex.new()
+		var fx := SmackFx.new()   # it stays with the track, as what it moved does
+		fx.setup(self)
+		add_child(fx)
 		world_root = Node3D.new()
 		world_root.name = "World"
 		add_child(world_root)
@@ -184,6 +242,30 @@ func apply_time(p: Dictionary) -> void:
 		flares.set_light(w.x * float(fg.light_day) + w.y * float(fg.light_dusk) + w.z * float(fg.light_night))
 
 
+## What a car hits of `rects` (buildings_px first, then props and stacks): each footprint turned as MapBuilder draws it.
+## A building over water or a cliff is not drawn, so it is not solid either.
+func _footprints(rects: Array, yaws: Array) -> Array:
+	var out: Array = []
+	var blds: Array = map_def.buildings_px
+	var turned: bool = map_def.get("building_yaw", []).size() == blds.size()
+	var city := map_id in ["city", "midnight_bayline"]
+	var shops := int(MapSet.of(map_id).get("storefronts", 0))
+	for i in rects.size():
+		var r: Array = rects[i]
+		var at := Vector2(float(r[0]) + float(r[2]) * 0.5, float(r[1]) + float(r[3]) * 0.5)
+		var half := Vector2(float(r[2]), float(r[3])) * 0.5
+		var angle := 0.0
+		if i >= blds.size():
+			angle = deg_to_rad(float(yaws[i]))
+		elif terrain.is_water(at.x, at.y) or terrain.is_cliff(at.x, at.y):
+			continue
+		elif turned and i >= shops and (city or int(blds[i][4]) <= 1):
+			angle = deg_to_rad(float(yaws[i]))
+			half = Vector2(maxf(half.x, half.y), minf(half.x, half.y))
+		out.append([at, angle, half])
+	return out
+
+
 ## The map's whole road network, built the same way whichever event is being loaded.
 func _load_world_roads() -> void:
 	world_roads.clear()
@@ -208,6 +290,8 @@ func _load_world_roads() -> void:
 ## True if the plane position is inside a wall. edge_ok = false near the ends of an open route (start grid, finish run-off). road_lat = distance to the nearest road. Roads are never walls
 ## (so a bridge over water is fine); beyond the guardrail offset the road edge is a wall on flagged maps.
 func wall_at(p: Vector2, road_lat: float, edge_ok: bool = true) -> bool:
+	if raised != null and raised.edge_normal(p) != Vector2.ZERO:
+		return true
 	if terrain == null:
 		return false
 	if closures != null and closures.barrier_at(p) >= 0:
@@ -219,16 +303,33 @@ func wall_at(p: Vector2, road_lat: float, edge_ok: bool = true) -> bool:
 	if road_lat <= hw + 1.0:
 		return false
 	if at_railing(p):
-		return true
+		return _past_rail(p)
+	if deck != null:
+		return false   # nothing on the ground below reaches the road
 	if not terrain.in_bounds(p.x, p.y):
 		return true
-	if terrain.is_cliff(p.x, p.y) or terrain.is_water(p.x, p.y) or terrain.is_building(p.x, p.y):
+	if terrain.is_cliff(p.x, p.y) or terrain.is_water(p.x, p.y) or terrain.wall_building(p.x, p.y):
 		return true
-	return (edge_ok or surface != null) and edge_walls and road_lat > hw + guardrail_offset
+	return (edge_ok or surface != null) and edge_walls and road_lat > hw + guardrail_offset - RAIL_HALF_M
+
+
+## At a railing (at_railing), past the face of the drawn one.
+func _past_rail(p: Vector2) -> bool:
+	if deck != null:
+		return true   # at_railing is the face itself
+	for br in bridges:
+		if br.at_railing(p):
+			return absf(br.offset_of(p) - br.centre_at(br.s_of(p))) > br.deck_half - 0.15 - RAIL_HALF_M * 0.5
+	return false
 
 
 ## MAP-09: `lat` (distance to the nearest road centre) corrected for paved ground no centre line covers: the rounded corners
 ## of a junction, parking lots and the open end of an exit road. Half the road width at the edge of the surface.
+## ENV-16: metres from p to the edge of the paved road, inwards; negative beside it.
+func edge_depth(p: Vector2, road_lat: float) -> float:
+	return -surface.distance(p) if surface != null else road_width * 0.5 - road_lat
+
+
 func paved_lat(p: Vector2, lat: float) -> float:
 	if surface == null or lat <= road_width * 0.5 or lat > 45.0 or at_railing(p):
 		return lat
@@ -237,9 +338,14 @@ func paved_lat(p: Vector2, lat: float) -> float:
 
 ## Direction from the wall into free space at p (unit vector). road_pt = nearest point on the road.
 func wall_normal(p: Vector2, road_pt: Vector2, road_lat: float, edge_ok: bool = true) -> Vector2:
+	if raised != null:
+		var edge := raised.edge_normal(p)
+		if edge != Vector2.ZERO:
+			return edge
 	var hw := road_width * 0.5
-	if at_railing(p):
-		return (road_pt - p).normalized()
+	if at_railing(p) and _past_rail(p):
+		var up := surface.inward(p) if deck != null else Vector2.ZERO
+		return up if up != Vector2.ZERO else (road_pt - p).normalized()
 	if closures != null:
 		var b := closures.barrier_at(p)
 		if b >= 0:
@@ -248,13 +354,13 @@ func wall_normal(p: Vector2, road_pt: Vector2, road_lat: float, edge_ok: bool = 
 		var x := surface.exit_at(p)
 		if x >= 0:
 			var d: Vector2 = surface.exits[x].dir
-			return d if (p - (surface.exits[x].at as Vector2)).dot(d) > RoadSurface.BARRIER_DEPTH_M * 0.5 else -d
+			return -d   # back to the map: nobody drives beyond the barrier
 		var parked := surface.car_at(p)
 		if parked >= 0:
 			var q := Vector2(surface.cars[parked].x, surface.cars[parked].y)
 			return (p - q).normalized() if p.distance_to(q) > 0.1 else (road_pt - p).normalized()
 		road_lat = paved_lat(p, road_lat)
-	if (edge_ok or surface != null) and edge_walls and road_lat > hw + guardrail_offset and not (terrain.is_cliff(p.x, p.y) or terrain.is_water(p.x, p.y) or terrain.is_building(p.x, p.y)):
+	if (edge_ok or surface != null) and edge_walls and road_lat > hw + guardrail_offset - RAIL_HALF_M and not (terrain.is_cliff(p.x, p.y) or terrain.is_water(p.x, p.y) or terrain.wall_building(p.x, p.y)):
 		if surface != null:
 			var back := surface.inward(p)
 			if back != Vector2.ZERO:
@@ -265,7 +371,7 @@ func wall_normal(p: Vector2, road_pt: Vector2, road_lat: float, edge_ok: bool = 
 		var a := TAU * i / 8.0
 		var d := Vector2(cos(a), sin(a))
 		var q := p + d * 3.5
-		if not (terrain.is_cliff(q.x, q.y) or terrain.is_water(q.x, q.y) or terrain.is_building(q.x, q.y)) and terrain.in_bounds(q.x, q.y):
+		if not (terrain.is_cliff(q.x, q.y) or terrain.is_water(q.x, q.y) or terrain.wall_building(q.x, q.y)) and terrain.in_bounds(q.x, q.y):
 			n += d
 	if n.length() < 0.01:
 		n = (road_pt - p)
@@ -274,6 +380,18 @@ func wall_normal(p: Vector2, road_pt: Vector2, road_lat: float, edge_ok: bool = 
 
 ## Height (m) of what a car stands on: the deck on a bridge, else the ground. 0 on the flat test track.
 func height_at(p: Vector2) -> float:
+	var h := _ground_at(p)
+	return h + raised.lift(p) if raised != null else h
+
+
+## What the camera stays above: near a raised road, its deck height even just beside it (the stacks stand there).
+func camera_floor(p: Vector2) -> float:
+	return _ground_at(p) + raised.lift(p, 5.0) if raised != null else _ground_at(p)
+
+
+func _ground_at(p: Vector2) -> float:
+	if deck != null and on_deck(p):
+		return deck.height(p)
 	for br in bridges:
 		if br.in_deck(p):
 			return br.deck_y(br.s_of(p))
@@ -286,7 +404,19 @@ func solid_top(p: Vector2) -> float:
 	return maxf(h, terrain.solid_top(p.x, p.y)) if terrain != null and not on_deck(p) else h
 
 
+## On or at the edge of a bridge (the Bayline's deck is the whole road and does not count).
+func on_bridge(p: Vector2) -> bool:
+	if deck != null:
+		return false
+	for br in bridges:
+		if br.in_deck(p) or br.at_railing(p):
+			return true
+	return false
+
+
 func on_deck(p: Vector2) -> bool:
+	if deck != null:
+		return surface.distance(p) <= DeckMap.REACH_M
 	for br in bridges:
 		if br.in_deck(p):
 			return true
@@ -295,6 +425,8 @@ func on_deck(p: Vector2) -> bool:
 
 ## On a deck or just beyond its edge.
 func at_railing(p: Vector2) -> bool:
+	if deck != null:
+		return surface.distance(p) > DeckMap.WALL_M
 	for br in bridges:
 		if br.at_railing(p):
 			return true
@@ -472,6 +604,11 @@ func _material() -> StandardMaterial3D:
 
 func _road_material(asphalt: Color) -> ShaderMaterial:
 	road_mat = EnvMaterials.road(night, road_surface != "asphalt", asphalt, Color(0.36, 0.55, 0.30), road_width * 0.5)
+	var edge: Dictionary = Season.of(season, map_id).road
+	if edge.has("edge_m"):   # ENV-16: dust or snow along the edge
+		road_mat.set_shader_parameter("edge_color", Color.html(str(edge.edge_color)))
+		road_mat.set_shader_parameter("edge_amount", float(edge.edge_a))
+		road_mat.set_shader_parameter("edge_from", 1.0 - float(edge.edge_m) / (road_width * 0.5))
 	return road_mat
 
 
@@ -489,7 +626,7 @@ func _build_meshes() -> void:
 	if surface != null:
 		var pal := MapBuilder.new()
 		pal._def = map_def
-		await surface.build(self, world_root, mat, dcfg, road_col, pal._palette().low, ROAD_DRAW_M)
+		await surface.build(self, world_root, mat, dcfg, road_col, Season.ground(pal._palette().low, Season.of(season, map_id).look), ROAD_DRAW_M)
 		if edge_walls:
 			surface.build_rails(world)
 		await dressing.build_world(world, LINE_Y)
@@ -497,6 +634,7 @@ func _build_meshes() -> void:
 		surface.build_furniture(world_root, dcfg)
 		_build_event_marks(mat)
 		return
+	road_col = RoadTypes.tinted(road_col, road_type)
 	_role = ROLE_BODY
 	for path in world_roads:
 		if LoadPacer.due():

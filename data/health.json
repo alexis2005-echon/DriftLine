@@ -1,0 +1,13 @@
+{
+  "_comment": "Big Rework page 3. Every car has `max` health. losses: points off per contact; a pair is [least, most] and grows with the speed in the matching *_mps pair. bumped_share: the car that was hit loses this much of what the car that drove into it loses. steps: at or under [health, share] top speed and acceleration shrink by share. dents / smoke / heavy: health at or under which the car shows it. rival_floor: the player's bumps take a rival no lower (normal races). free_patch: the garage patches a car up to this for free. repair_full: DD for a repair from 0, by car tier (a quarter of the old first prize); less damage costs less. off_modes: health and tyre wear are off there.",
+  "max": 100,
+  "losses": { "scrape": 2, "wall": [6, 18], "wall_mps": [5, 70], "bump": [3, 8], "bump_mps": [1, 15], "bumped_share": 0.6, "traffic": [8, 20], "traffic_mps": [5, 70], "spikes": 10, "block": 25 },
+  "steps": [[50, 0.05], [30, 0.10], [10, 0.15]],
+  "looks": { "dents": 50, "smoke": 30, "heavy": 10 },
+  "rival_floor": 15,
+  "free_patch": 40,
+  "repair_full": { "F": 100, "D": 225, "C": 500, "B": 1125, "A": 2250, "S": 4500 },
+  "out_brake_mps2": 5.0,
+  "out_results_after_s": 3.0,
+  "off_modes": ["time_trial", "highway_run", "tutorial", "tandem", "daily"]
+}

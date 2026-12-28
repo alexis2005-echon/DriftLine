@@ -7,10 +7,15 @@ extends RefCounted
 
 var cfg: Dictionary = {}
 var reduced_motion := false
+var time_effects := true    # SYS-08: a ranked race has no hit-stop and no slow motion, for everybody
 var hitstop_left := 0.0
 var slowmo_left := 0.0
 var zoom_left := 0.0
 var punch_left := 0.0
+var speed_mps := 0.0        # the player's speed, for the wider view
+var sense: Dictionary = {}   # feedback.json "speed_sense"
+var sling := 0.0            # GDM-19: the slingshot, already eased 0..1
+var dark := 0.0             # GDM-15: driving without headlights, already eased 0..1
 var _last_combo := 0
 
 
@@ -24,7 +29,15 @@ func reset() -> void:
 	slowmo_left = 0.0
 	zoom_left = 0.0
 	punch_left = 0.0
+	sling = 0.0
+	dark = 0.0
 	_last_combo = 0
+	speed_mps = 0.0
+
+
+## 0..1 of a sense-of-speed effect at v, between two speeds, eased at both ends.
+static func speed_amount(v: float, from: float, full: float) -> float:
+	return smoothstep(from, maxf(full, from + 0.1), v)
 
 
 ## Wall hit or car bump: freeze the sim for hitstop_s.
@@ -61,18 +74,20 @@ func tick(real_dt: float) -> void:
 
 
 func hitstop_active() -> bool:
-	return hitstop_left > 0.0 and not reduced_motion
+	return hitstop_left > 0.0 and not reduced_motion and time_effects
 
 
 func time_scale() -> float:
-	return float(cfg.get("slowmo_scale", 0.35)) if slowmo_left > 0.0 and not reduced_motion else 1.0
+	return float(cfg.get("slowmo_scale", 0.35)) if slowmo_left > 0.0 and not reduced_motion and time_effects else 1.0
 
 
 ## Extra field of view (degrees) from the boost zoom-out (wider) and the combo punch (tighter): one smooth pulse each.
 func fov_add() -> float:
 	if reduced_motion:
 		return 0.0
-	var add := 0.0
+	var add := float(cfg.get("sling_fov", 7.0)) * sling + float(cfg.get("dark_fov", -4.0)) * dark
+	if not sense.is_empty():
+		add += float(sense.fov_max_deg) * speed_amount(speed_mps, float(sense.fov_from_mps), float(sense.fov_full_mps))
 	var zs := float(cfg.get("zoom_s", 0.1))
 	if zoom_left > 0.0:
 		add += float(cfg.get("zoom_fov", 4.0)) * sin(PI * (1.0 - zoom_left / maxf(zs, 0.001)))

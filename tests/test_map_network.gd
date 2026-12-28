@@ -142,9 +142,10 @@ func test_no_tree_or_prop_stands_within_the_road() -> void:
 				trees += 1
 		var props := 0
 		for q: Dictionary in PropPlacer.place(t, cfg, 1.0):
-			if t.road_index.distance(q.pos, half + 2.0) < half:
+			if not q.has("works") and t.road_index.distance(q.pos, half + 2.0) < half:
 				props += 1
-		assert_gt(t.tree_points.size(), 0, id + " has trees")
+		if id != "ironhook_port":   # a port: containers and cranes, no trees
+			assert_gt(t.tree_points.size(), 0, id + " has trees")
 		assert_eq(trees, 0, id + ": trees in the road")
 		assert_eq(props, 0, id + ": props in the road")
 
@@ -208,7 +209,7 @@ func test_new_events_follow_the_event_rules() -> void:
 		var pts: Array = rr.rdef.points_px
 		var at := func(i: int) -> Vector2: return Vector2(pts[posmod(i, pts.size())][0], pts[posmod(i, pts.size())][1]) * m
 		if rr.rdef.closed:
-			assert_eq(int(rr.rdef.laps), 2 if float(rr.rdef.length_m) > 1600.0 else 3, id + ": laps")
+			assert_eq(int(rr.rdef.laps), 1 if float(rr.rdef.length_m) > 2500.0 else 2 if float(rr.rdef.length_m) > 1600.0 else 3, id + ": laps")
 			# the line stands on a straight: 36 m behind it to 20 m ahead stay within 2 m of one chord
 			var a: Vector2 = at.call(-9)
 			var b: Vector2 = at.call(5)
@@ -221,5 +222,5 @@ func test_new_events_follow_the_event_rules() -> void:
 					var node := Vector2(rr.def.graph.nodes[n][0], rr.def.graph.nodes[n][1]) * m
 					assert_gte(at.call(0).distance_to(node), 30.0, id + ": start clear of junctions")
 					assert_gte(at.call(pts.size() - 1).distance_to(node), 30.0, id + ": finish clear of junctions")
-		assert_eq(rr.rdef.tiers, ["F", "C"] if rr.map == "dirt_rally" else ["F", "S"], id + ": tiers")
-	assert_eq(added, 16, "every planned event is in")
+		assert_eq(rr.rdef.tiers, ["F", "S"], id + ": tiers")   # dirt events are open to every car
+	assert_eq(added, 42, "every planned event is in")

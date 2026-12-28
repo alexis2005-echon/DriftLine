@@ -20,6 +20,11 @@ static func next_shop_tier(p: Profile, car_id: int, slot: String, cfg: Dictionar
 	return ""
 
 
+## Player level this part needs in the shop. A car won with a pink slip may use Sport parts at once (GDM-24).
+static func shop_level(p: Profile, car_id: int, tier: String, cfg: Dictionary) -> int:
+	return 1 if tier == "sport" and p.sport_cars.has(car_id) else Parts.shop_level(tier, cfg)
+
+
 ## {ok, reason ("", "not_owned", "roulette_only", "not_upgrade", "level", "funds"), need}
 static func can_buy(p: Profile, car: CarStats, slot: String, tier: String, cur: String, cfg: Dictionary) -> Dictionary:
 	if not p.is_owned(car.id):
@@ -29,7 +34,7 @@ static func can_buy(p: Profile, car: CarStats, slot: String, tier: String, cur: 
 	var inst := installed_tier(p, car.id, slot)
 	if inst != "" and Parts.tier_index(inst, cfg) >= Parts.tier_index(tier, cfg):
 		return {"ok": false, "reason": "not_upgrade", "need": 0}
-	var gate := Parts.shop_level(tier, cfg)
+	var gate := shop_level(p, car.id, tier, cfg)
 	if p.level < gate:
 		return {"ok": false, "reason": "level", "need": gate}
 	var price := Parts.price_dd(car.tier, tier, cfg) if cur == "dd" else Parts.price_gold(car.tier, tier, cfg)
@@ -86,6 +91,6 @@ static func _put(p: Profile, car_id: int, slot: String, tier: String, _cfg: Dict
 	p.installed[key][slot] = tier
 
 
-## Stats of a car for this profile (installed parts applied). Unowned cars are stock.
+## Stats of a car for this profile (installed parts and the tyres on it). Unowned cars are stock.
 static func effective_car(p: Profile, car: CarStats, cfg: Dictionary) -> CarStats:
-	return Parts.apply(car, installed_on(p, car.id), cfg)
+	return Tyres.apply(Parts.apply(car, installed_on(p, car.id), cfg), Tyres.on(p, car.id), cfg)

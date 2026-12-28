@@ -10,16 +10,18 @@ As a player, I switch my headlights off at night to slip up on a rival, and pay 
 ## Rules
 1. Circuit and Sprint only. A round headlight button sits at the bottom right above the speed gauge (bottom left for left-handed). It shows only while lamps are lit. Desktop key: L.
 2. A touch on the button toggles the lights and never steers or boosts, also while another finger steers.
-3. Lights off hides the player's lamps, beams and idle tail lights. Brake lights still work. A thin cyan ring marks the player's car. Lights are on at race start and again after each day.
-4. A rival loses the player only when all are true: it is dark enough for lamps, the player is behind it, the player's lights have been off for 1.5 s, and the cars are not alongside. Lights on, daylight or being alongside makes the player visible at once. Rivals behind the player always see it.
+3. Lights off hides the player's lamps, beams and idle tail lights. Brake lights still work. The car keeps a soft moonlight edge (ENV-13). Lights are on at race start and again after each day.
+4. A rival loses the player only when all are true: it is dark enough for lamps, the player is behind it, the player's lights have been off for 1 s, and the cars are not alongside. Lights on, daylight or being alongside makes the player visible at once. Rivals behind the player always see it.
 5. At night a rival that sees lit headlights 4 to 20 m behind moves part of the way toward that car: at most 0.6 m (F) to 1.6 m (S), at a limited speed, always leaving room to pass and never into a car alongside.
 6. A rival that has lost the player drops that move and its defence and returns to its line. When the player then appears alongside, the rival lifts to 94 % of its target speed for 0.6 s, once per pass.
 7. The nearest rival ahead within 20 m carries a "Sees you" (gold) or "Lost you" (cyan) tag. A small "HIDDEN" banner shows when it loses the player. The words carry the meaning.
-8. Deterministic for the same seed and inputs. Daytime rival behaviour does not change.
+8. Lights off changes no speed, score or nitro. Its only gain is that rivals do not see the player; its price is a shorter view (about 130 m).
+9. The switch is smooth: lamps, road light, view distance and a dark edge vignette fade over 0.45 s both ways.
+10. Deterministic for the same seed and inputs. Daytime rival behaviour does not change.
 Tunables: data/ai.json (night), data/feedback.json (headlights, lights)
 
 ## Acceptance
-- GIVEN night, the player behind with lights off for 1.5 s and not alongside
+- GIVEN night, the player behind with lights off for 1 s and not alongside
   THEN the rival does not see the player
 - GIVEN daylight
   THEN rival plans are the same with lights on or off

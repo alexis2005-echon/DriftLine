@@ -1,0 +1,14 @@
+{
+ "_comment": "GDM-31 police in Circuit and Sprint races, GDM-32 the tools of Police Pursuit, GDM-33 the chopper. roll: share of races on these maps that draw the police, by day and at night; rolled once per route and kept like the weather. heat: seconds after the start (1), after heat 1 (2) and after heat 2 (3); hitting a police car brings heat 2 at once, the last lap heat 3. cars per heat. spot: where a roadblock or strip may stand. gap_m: the free side, never less. spikes and block: warn_m is when the player is told.",
+ "maps": ["city", "suburban", "coastal", "mountain_pass", "midnight_bayline", "maple_switchbacks", "prairie_junction", "ironhook_port", "patchwork_ridge"],
+ "roll": { "day": 0.2, "night": 0.35 },
+ "heat": { "at_s": [20.0, 40.0, 60.0], "cars": [0, 1, 2, 3], "on_player": 2 },
+ "patrol": { "spawn_behind_m": 75.0, "lost_m": 230.0, "switch_s": 8.0, "ram_m": 16.0, "back_off_s": 5.0, "range_m": 45.0, "effect": 0.45, "speed_scale": 1.0, "extra_top": 0.10, "extra_push": 2.0 },
+ "spot": { "view_m": 90.0, "past_m": 20.0, "min_radius_m": 60.0, "max_turn": 0.45, "bridge_m": 45.0, "start_m": 150.0, "finish_m": 100.0, "apart_m": 200.0 },
+ "gap_m": 5.0, "ahead_m": 260.0, "pause_s": 20.0, "give_up_s": 25.0,
+ "spikes": { "warn_m": 150.0, "grip": 0.6, "top": 0.75, "drag": 1.2, "flat_s": 4.0, "dodge": [0.55, 0.92], "see_m": 85.0 },
+ "block": { "warn_m": 250.0, "see_m": 120.0, "barrier_loss": 0.2 },
+ "chopper": { "stay_s": 40.0, "up_m": 11.0, "ahead_m": 36.0, "side_m": 3.0, "speed": 1.6, "light_m": 5.0, "frame_m": 20.0 },
+ "pursuit": { "health": { "hunt": 100, "race": 60 }, "slam": 25, "slam_mps": 5.55, "slam_cooldown_s": 1.5, "spikes": 30, "block": 35, "crash": 5, "floor": 5, "tools": { "hunt": { "spikes": 2, "block": 1, "chopper": 1 }, "race": { "spikes": 3, "block": 2, "chopper": 1 } }, "cooldown_s": 15.0, "spikes_ahead": [100, 180], "block_ahead": [135, 210], "escape_m": 210.0, "escape_s": 20.0, "start_m": 160.0, "start_spread_m": 20.0, "race_back_m": 60.0, "chopper_s": 20.0, "suspect_dodges": 0.35, "suspect_gap": 0.4, "turn_off": 0.35,
+  "spot": { "view_m": 45.0, "past_m": 12.0, "min_radius_m": 45.0, "max_turn": 0.6, "start_m": 60.0, "finish_m": 60.0, "apart_m": 30.0 }, "junction_m": 24.0 }
+}

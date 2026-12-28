@@ -1,0 +1,1499 @@
+diff --git a/assets/shaders/road.gdshader b/assets/shaders/road.gdshader
+index e36e2d7..803cf63 100644
+--- a/assets/shaders/road.gdshader
++++ b/assets/shaders/road.gdshader
+@@ -21,6 +21,7 @@ uniform float rut_pos = 0.18;                                  // lateral positi
+ 
+ varying vec3 world_pos;
+ varying vec2 road_uv;
++varying float cut;                                           // MAP-08: metres inside another road (RoadOverlap), negative outside
+ 
+ float hash21(vec2 p) {
+ 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+@@ -37,11 +38,19 @@ float value_noise(vec2 p) {
+ void vertex() {
+ 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+ 	road_uv = UV;
++	cut = UV2.x;
+ }
+ 
+ void fragment() {
+ 	float role = floor(road_uv.x + 0.5);
+ 	float lat = abs(road_uv.y);
++	// where roads cross there is only asphalt: no lines or wear lanes, no kerb, no verge, no darker shoulder
++	if ((role > 0.5 && role < 2.5 && cut > 1.0) || (role > 2.5 && role < 3.5 && cut > 0.3) || (role > 3.5 && role < 4.5 && cut > 0.0)) {
++		role = 0.0;
++		lat = 0.0;
++	} else if (role < 0.5 && cut > 0.0) {
++		lat = 0.0;
++	}
+ 	float d = detail_strength * (role < 4.5 ? 1.0 : 0.0);
+ 	vec2 p = world_pos.xz;
+ 
+@@ -57,14 +66,14 @@ void fragment() {
+ 	float tone = 1.0;
+ 	float rough = 0.95;
+ 	float spec = 0.0;
+-	vec3 col = lin;
++	vec3 col = role < 0.5 ? asphalt : lin;                   // one colour for every piece of road body, so crossings show no seam
+ 
+ 	if (role < 0.5) {                                        // --- road body
+ 		float cracks = m.g * (1.0 - gravel);
+ 		float patch = smoothstep(0.70, 0.76, m.a) * (1.0 - gravel);
+ 		tone += d * (grain * 0.20 + (m.a - 0.5) * 0.08);
+-		tone *= 1.0 - d * 0.15 * patch;                      // repair patch: a little darker and flatter
+-		tone *= 1.0 - d * 0.22 * cracks;                     // sealed cracks: thin dark lines
++		tone *= 1.0 - d * 0.05 * patch;                      // repair patch: a little darker and flatter
++		tone *= 1.0 - d * 0.10 * cracks;                     // sealed cracks: thin dark lines
+ 		float sh = smoothstep(0.76, 1.0, lat);               // shoulder: darker and a touch of the ground colour
+ 		col = mix(col, col * 0.80, d * sh);
+ 		col = mix(col, ground * 0.55, d * sh * 0.22);
+diff --git a/assets/shaders/road_lite.gdshader b/assets/shaders/road_lite.gdshader
+index 42644b0..3ff9246 100644
+--- a/assets/shaders/road_lite.gdshader
++++ b/assets/shaders/road_lite.gdshader
+@@ -6,7 +6,11 @@ render_mode cull_disabled, depth_draw_opaque, specular_disabled;
+ uniform float noise_scale : hint_range(0.005, 0.2) = 0.045;
+ uniform float noise_amount : hint_range(0.0, 0.4) = 0.12;
+ 
++uniform vec3 asphalt_color : source_color = vec3(0.30, 0.31, 0.34);
++
+ varying vec3 world_pos;
++varying vec2 road_uv;
++varying float cut;                                           // MAP-08: metres inside another road, negative outside
+ 
+ float hash21(vec2 p) {
+ 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+@@ -22,12 +26,19 @@ float value_noise(vec2 p) {
+ 
+ void vertex() {
+ 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
++	road_uv = UV;
++	cut = UV2.x;
+ }
+ 
+ void fragment() {
+ 	float n = value_noise(world_pos.xz * noise_scale) * 0.65 + value_noise(world_pos.xz * noise_scale * 3.7) * 0.35;
+ 	vec3 srgb = COLOR.rgb;                                  // vertex colours are authored as sRGB
+ 	vec3 lin = pow(srgb, vec3(2.2));
++	float role = floor(road_uv.x + 0.5);
++	bool crossing = (role > 0.5 && role < 2.5 && cut > 1.0) || (role > 2.5 && role < 3.5 && cut > 0.3) || (role > 3.5 && role < 4.5 && cut > 0.0);
++	if (role < 0.5 || crossing) {
++		lin = asphalt_color;                                // where roads cross there is only asphalt
++	}
+ 	ALBEDO = lin * (1.0 + (n - 0.5) * 2.0 * noise_amount);
+ 	ROUGHNESS = 0.95;
+ }
+diff --git a/scripts/logic/env_materials.gd b/scripts/logic/env_materials.gd
+index 8622001..0af5379 100644
+--- a/scripts/logic/env_materials.gd
++++ b/scripts/logic/env_materials.gd
+@@ -51,11 +51,11 @@ static func road(night: bool, gravel: bool, asphalt: Color, ground: Color, half_
+ 	var detailed := detail_on()
+ 	var m := ShaderMaterial.new()
+ 	m.shader = _shader("road", detailed)
++	m.set_shader_parameter("asphalt_color", asphalt)
+ 	if detailed:
+ 		m.set_shader_parameter("detail", texture("road_detail"))
+ 		m.set_shader_parameter("gravel", 1.0 if gravel else 0.0)
+ 		m.set_shader_parameter("damp", 0.85 if night else 0.0)
+-		m.set_shader_parameter("asphalt_color", asphalt)
+ 		m.set_shader_parameter("ground_tint", ground)
+ 		m.set_shader_parameter("rut_pos", 1.25 / maxf(half_width, 1.0))
+ 	return m
+diff --git a/scripts/main.gd b/scripts/main.gd
+index 73838a6..b20f654 100644
+--- a/scripts/main.gd
++++ b/scripts/main.gd
+@@ -170,6 +170,8 @@ func _notification(what: int) -> void:
+ 
+ 
+ func _clear() -> void:
++	if _director and _director.track:
++		_director.track.keep_world()   # MAP-08: the next event on this map starts on the same world
+ 	for n in [_hub, _garage, _shop, _quests, _events, _settings, _director]:
+ 		if n:
+ 			n.queue_free()
+@@ -228,6 +230,10 @@ func _on_hub_open(target: String, args: Dictionary) -> void:
+ 			_go(_start_tutorial)
+ 
+ 
++func _exit_tree() -> void:
++	Track.drop_world()
++
++
+ func _back_to_hub() -> void:
+ 	_go(_show_hub.bind(_return_tab))
+ 
+diff --git a/scripts/maps/bridge_builder.gd b/scripts/maps/bridge_builder.gd
+index b5b3020..d9f745f 100644
+--- a/scripts/maps/bridge_builder.gd
++++ b/scripts/maps/bridge_builder.gd
+@@ -38,7 +38,7 @@ static func build(track: Track, far: float) -> void:
+ 		mi.material_override = mat
+ 		mi.visibility_range_end = far + span.length
+ 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+-		track.add_child(mi)
++		track.world_root.add_child(mi)
+ 
+ 
+ static func mesh_for(track: Track, span: BridgeSpan) -> ArrayMesh:
+diff --git a/scripts/maps/lamp_builder.gd b/scripts/maps/lamp_builder.gd
+index 7bc6dd5..2502863 100644
+--- a/scripts/maps/lamp_builder.gd
++++ b/scripts/maps/lamp_builder.gd
+@@ -2,7 +2,9 @@ class_name LampBuilder
+ extends Node3D
+ ## ENV-11: draws the street lamps: pole MultiMeshes per chunk and one additive mesh per chunk with the light pools and
+ ## head glows. A pool vertex takes the strongest lamp, never the sum, so overlapping pools cannot blow out. Pools are
+-## built on the road mesh's own samples and lateral bands, so slopes and bridge humps never cut them off.
++## built on a ground grid just above the road paint, one piece across junctions and following slopes and bridge humps.
++
++const POOL_Y := 0.24   # above the lines and kerbs
+ 
+ var amount := 0.0
+ var pools: Node3D
+@@ -74,6 +76,7 @@ func _run(track: Track, low: bool) -> void:
+ 	_build_bulbs()
+ 	_commit()
+ 	_build_poles(int(_cfg.low_pole_step) if low else 1)
++	_t = null   # the lamps belong to the map and outlive the event that built them
+ 
+ 
+ # --- pools ------------------------------------------------------------------
+@@ -103,69 +106,45 @@ func _light_at(p: Vector2, near: Array) -> Color:
+ 	return Color(pow(best, _falloff), order, 0.0)
+ 
+ 
++## One 2 m ground grid for the whole map, filled only around the lamps: every spot is drawn once, so a pool runs across a
++## junction in one piece whatever roads meet there. The light fades out past the road edge.
+ func _build_pools() -> void:
+-	var hw := _t.road_width * 0.5
+-	var edge := hw + float(_cfg.pool_shoulder_m)
+-	var offs: Array[float] = [-edge]
+-	for k in 7:
+-		offs.append(-hw + hw * 2.0 * k / 6.0)
+-	offs.append(edge)
+-	var fades: Array[float] = []   # no hard edge at the shoulder
+-	for off in offs:
+-		fades.append(clampf((edge - absf(off)) / float(_cfg.pool_edge_fade_m), 0.0, 1.0))
+-	var y := Track.ROAD_LIFT + Track.LINE_Y + 0.06
+ 	var step := float(_cfg.step_m)
+-	var covered := {}   # 3 m cells already lit by an earlier road, so crossings do not light twice
+-	var across := offs.size()
+-	for pi in _t.roads.size():
+-		var path: PathSamples = _t.roads[pi]
+-		var edges := path.count if path.closed else path.count - 1
+-		var prev_j := -1
+-		var prev_b: Array[Vector3] = []
+-		var prev_cols: Array[Color] = []   # the last row of the previous sample, shared with this one
+-		for i in edges:
+-			var j := path.wrap_i(i + 1)
+-			var mid := (path.points[i] + path.points[j]) * 0.5
+-			var near := _near(mid)
+-			var length := path.points[i].distance_to(path.points[j])
+-			var reach := float(_cfg.pool_along_m) + edge + length
+-			if not near.any(func(l: Array) -> bool: return mid.distance_squared_to(l[0]) < reach * reach):
+-				continue
+-			var shared := prev_j == i
+-			var a: Array[Vector3] = []
+-			var b: Array[Vector3] = []
+-			for k in across:
+-				a.append(prev_b[k] if shared else _t._pt(path, i, offs[k], y))
+-				b.append(_t._pt(path, j, offs[k], y))
+-			var n := maxi(ceili(length / step), 1)
+-			var verts: Array[Vector3] = []   # (n + 1) rows of `across` points, lit once each
+-			var cols: Array[Color] = []
+-			if shared:
+-				verts.append_array(prev_b)
+-				cols.append_array(prev_cols)
+-			for f in range(1 if shared else 0, n + 1):
+-				for k in across:
+-					var q := a[k].lerp(b[k], float(f) / n)
+-					var col := _light_at(Vector2(q.x, q.z), near)
+-					col.r *= fades[k]
+-					verts.append(q)
+-					cols.append(col)
+-			prev_j = j
+-			prev_b = b
+-			prev_cols = cols.slice(n * across)
+-			for f in n:
+-				for k in across - 1:
+-					var v0 := f * across + k
+-					var v2 := v0 + across
+-					if cols[v0].r + cols[v0 + 1].r + cols[v2].r + cols[v2 + 1].r <= 0.01:
+-						continue
+-					var centre := (verts[v0] + verts[v2 + 1]) * 0.5
+-					var cover := Vector2i(floori(centre.x / 3.0), floori(centre.z / 3.0))
+-					if int(covered.get(cover, pi)) != pi:
+-						continue
+-					covered[cover] = pi
+-					_tri(verts[v0], verts[v0 + 1], verts[v2], cols[v0], cols[v0 + 1], cols[v2])
+-					_tri(verts[v0 + 1], verts[v2 + 1], verts[v2], cols[v0 + 1], cols[v2 + 1], cols[v2])
++	var shoulder := float(_cfg.pool_shoulder_m)
++	var fade := float(_cfg.pool_edge_fade_m)
++	var y := Track.ROAD_LIFT + POOL_Y
++	var roads := RoadOverlap.new(LampPlacer.paths_of(_t), _t.road_width * 0.5, _t.junction_points())
++	var points := {}   # grid point -> [vertex, colour]
++	var cells := {}
++	var r := ceili(maxf(float(_cfg.pool_along_m), float(_cfg.pool_across_m)) / step) + 1
++	for l in _lamps:
++		var near_roads := roads.near(l.road)
++		var c := Vector2i(roundi(l.road.x / step), roundi(l.road.y / step))
++		for gx in range(c.x - r, c.x + r + 1):
++			for gz in range(c.y - r, c.y + r + 1):
++				var key := Vector2i(gx, gz)
++				if points.has(key):
++					continue
++				var p := Vector2(gx, gz) * step
++				var col := _light_at(p, _near(p))
++				if col.r > 0.0:
++					col.r *= clampf((roads.depth_near(near_roads, p) + shoulder) / fade, 0.0, 1.0)
++				points[key] = [Vector3(p.x, _t.height_at(p) + y if col.r > 0.0 else 0.0, p.y), col]
++				cells[key] = true
++	for key: Vector2i in cells:
++		var quad: Array = []
++		var light := 0.0
++		for o: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
++			if points.has(key + o):
++				quad.append(points[key + o])
++				light += (points[key + o][1] as Color).r
++		if quad.size() < 4 or light <= 0.01:
++			continue
++		for k in 4:
++			if quad[k][1].r <= 0.0:   # a dark corner still needs its height
++				quad[k] = [Vector3(quad[k][0].x, _t.height_at(Vector2(quad[k][0].x, quad[k][0].z)) + y, quad[k][0].z), quad[k][1]]
++		_tri(quad[0][0], quad[1][0], quad[2][0], quad[0][1], quad[1][1], quad[2][1])
++		_tri(quad[1][0], quad[3][0], quad[2][0], quad[1][1], quad[3][1], quad[2][1])
+ 
+ 
+ ## A small glowing diamond at every lamp head, seen from the race camera above.
+diff --git a/scripts/maps/lamp_placer.gd b/scripts/maps/lamp_placer.gd
+index d1dfa7e..c39c0e9 100644
+--- a/scripts/maps/lamp_placer.gd
++++ b/scripts/maps/lamp_placer.gd
+@@ -1,7 +1,7 @@
+ class_name LampPlacer
+ extends RefCounted
+-## ENV-11: where the street lamps of a track stand (data/street_lamps.json). Pure and deterministic, no scene nodes.
+-## Each lamp: {pos, y, yaw, side (+1 right of travel), s, path (index into track.roads), road (road centre beside it),
++## ENV-11: where the street lamps of a map stand (data/street_lamps.json), the same for every event on it (MAP-08). Pure and deterministic, no scene nodes.
++## Each lamp: {pos, y, yaw, side (+1 right of travel), s, path (index into paths_of(track)), road (road centre beside it),
+ ## tangent, head (Vector3), order (0..1, switch-on wave), pole (false where another prop already stands)}.
+ 
+ const CELL := 24.0
+@@ -14,6 +14,8 @@ var _t: Track
+ var _cfg: Dictionary
+ var _rule: Dictionary
+ var _hw := 7.0
++var paths: Array[PathSamples] = []   # every road of the map
++
+ var _segments := {}          # Vector2i -> Array of [a, b] road segments
+ 
+ 
+@@ -29,6 +31,7 @@ static func place(track: Track, cfg: Dictionary) -> Array[Dictionary]:
+ 	lp._hw = track.road_width * 0.5
+ 	if lp._rule.is_empty() or track.terrain == null:
+ 		return lp.out
++	lp.paths = paths_of(track)
+ 	lp._index_segments()
+ 	match str(lp._rule.type):
+ 		"line":
+@@ -42,6 +45,11 @@ static func place(track: Track, cfg: Dictionary) -> Array[Dictionary]:
+ 	return lp.out
+ 
+ 
++## The roads lamps are counted along: the map's whole network, one path per road, then its junction turns.
++static func paths_of(track: Track) -> Array[PathSamples]:
++	return track.world_roads + track.world_turns
++
++
+ ## Distance beyond the road edge to the first water in direction `dir` from the road point, INF if none within 90 m.
+ static func water_distance(track: Track, road: Vector2, dir: Vector2) -> float:
+ 	for d in range(5, 91, 5):
+@@ -58,7 +66,9 @@ func _line() -> void:
+ 	var sides := str(_rule.sides)
+ 	var sea := 1.0
+ 	for pi: int in _line_order():
+-		var path: PathSamples = _t.roads[pi]
++		if pi >= _t.world_roads.size():
++			continue   # the roads that meet at a turn light it
++		var path: PathSamples = paths[pi]
+ 		var count := maxi(roundi(path.length / every), 1)
+ 		var step := path.length / count if path.closed else every
+ 		if not path.closed:
+@@ -83,12 +93,12 @@ func _line() -> void:
+ 			s += step
+ 
+ 
+-## The main road first, then the side roads over a bridge, so that a short deck keeps its lamp.
++## The roads over a bridge first, so that a short deck keeps its lamp.
+ func _line_order() -> Array[int]:
+-	var order: Array[int] = [0]
++	var order: Array[int] = []
+ 	var rest: Array[int] = []
+-	for pi in range(1, _t.roads.size()):
+-		var path: PathSamples = _t.roads[pi]
++	for pi in paths.size():
++		var path: PathSamples = paths[pi]
+ 		var crosses := _t.bridges.any(func(br: BridgeSpan) -> bool:
+ 			var mid := br.centre_point(br.length * 0.5)
+ 			return path.points[path.nearest_index(mid, -1)].distance_to(mid) < br.deck_half)
+@@ -101,16 +111,17 @@ func _line_order() -> Array[int]:
+ 
+ 
+ func _corners() -> void:
+-	var path := _t.main
+ 	var per := int(_rule.per_corner)
+ 	var k := 0
+-	for c: Dictionary in CornerFinder.find(path, float(_rule.radius_m)):
+-		for j in per:
+-			var i := path.wrap_i(int(c.start) + int(float(c.count) * (j + 0.5) / per))
+-			var outside := -float(c.sign)
+-			if not _try(0, i, path.s_of(i), outside, k, CORNER_GAP_M):
+-				_try(0, i, path.s_of(i), -outside, k, CORNER_GAP_M)   # a drop on the outside
+-			k += 1
++	for pi in paths.size():
++		var path := paths[pi]
++		for c: Dictionary in CornerFinder.find(path, float(_rule.radius_m)):
++			for j in per:
++				var i := path.wrap_i(int(c.start) + int(float(c.count) * (j + 0.5) / per))
++				var outside := -float(c.sign)
++				if not _try(pi, i, path.s_of(i), outside, k, CORNER_GAP_M):
++					_try(pi, i, path.s_of(i), -outside, k, CORNER_GAP_M)   # a drop on the outside
++				k += 1
+ 	if not bool(_rule.get("tunnel", false)):
+ 		return
+ 	for m: Dictionary in Landmarks.find(_t, JsonData.load_file("res://data/props.json"), JsonData.load_file("res://data/landmarks.json")):
+@@ -119,33 +130,53 @@ func _corners() -> void:
+ 		for d: float in [-TUNNEL_STEP_M, TUNNEL_STEP_M]:
+ 			var s := float(m.s) + d
+ 			for side: float in [-1.0, 1.0]:
+-				_try(0, path.index_at_s(s), s, side, k, 0.0)
++				_try(int(m.road), paths[int(m.road)].index_at_s(s), s, side, k, 0.0)
+ 				k += 1
+ 
+ 
++## The start area of every event on the map.
+ func _start() -> void:
+-	var path := _t.main
+ 	var every := float(_rule.every_m)
+-	var d := -float(_rule.before_m)
++	var m := MapPack.mpp(_t.map_def)
+ 	var k := 0
+-	while d <= float(_rule.after_m):
+-		var s := fposmod(d, path.length) if path.closed else d
+-		if s >= 0.0:
+-			_try(0, path.index_at_s(s), s, 1.0 if k % 2 == 0 else -1.0, k, every * 0.6)
+-		d += every
+-		k += 1
++	for r: Dictionary in _t.map_def.routes:
++		var path := PathSamples.new()
++		path.build((r.points_px as Array).map(func(q: Array) -> Array: return [float(q[0]) * m, float(q[1]) * m]), 2.0, bool(r.closed))
++		var d := -float(_rule.before_m)
++		while d <= float(_rule.after_m):
++			var s := fposmod(d, path.length) if path.closed else d
++			if s >= 0.0:
++				var at := _nearest(path.pos_at_s(s))
++				var same := paths[at.x].tangents[at.y].dot(path.tangents[path.index_at_s(s)]) >= 0.0
++				_try(at.x, at.y, paths[at.x].s_of(at.y), 1.0 if (k % 2 == 0) == same else -1.0, k, every * 0.6)
++			d += every
++			k += 1
++
++
++## Vector2i(path index, sample index) of the road point nearest to p.
++func _nearest(p: Vector2) -> Vector2i:
++	var best := Vector2i.ZERO
++	var best_d := INF
++	for pi in _t.world_roads.size():
++		var i := paths[pi].nearest_index(p, -1)
++		var d := paths[pi].points[i].distance_squared_to(p)
++		if d < best_d:
++			best_d = d
++			best = Vector2i(pi, i)
++	return best
+ 
+ 
+ ## Closed Circuit: no new poles, a pool under each light tower that the props already put there.
+ func _towers() -> void:
+-	var path := _t.main
+ 	var k := 0
+ 	for p: Dictionary in PropPlacer.place(_t, JsonData.load_file("res://data/props.json"), 1.0):
+ 		if str(p.kit) != "light_tower":
+ 			continue
+-		var i := path.nearest_index(p.pos, -1)
++		var at := _nearest(p.pos)
++		var path := paths[at.x]
++		var i := at.y
+ 		var right := Vector2(-path.tangents[i].y, path.tangents[i].x)
+-		_add(0, i, path.s_of(i), signf((p.pos - path.points[i]).dot(right)), p.pos, k, false)
++		_add(at.x, i, path.s_of(i), signf((p.pos - path.points[i]).dot(right)), p.pos, k, false)
+ 		k += 1
+ 
+ 
+@@ -153,7 +184,7 @@ func _towers() -> void:
+ 
+ ## Places a pole beside path point i if there is room. min_gap: no other lamp's road point closer than this.
+ func _try(path_i: int, i: int, s: float, side: float, k: int, min_gap: float) -> bool:
+-	var path: PathSamples = _t.roads[path_i]
++	var path: PathSamples = paths[path_i]
+ 	var road := path.points[i]
+ 	for other in out:
+ 		if road.distance_to(other.road) < min_gap:
+@@ -167,7 +198,7 @@ func _try(path_i: int, i: int, s: float, side: float, k: int, min_gap: float) ->
+ 
+ 
+ func _add(path_i: int, i: int, s: float, side: float, pos: Vector2, k: int, pole: bool) -> void:
+-	var path: PathSamples = _t.roads[path_i]
++	var path: PathSamples = paths[path_i]
+ 	var t := path.tangents[i]
+ 	var toward := -Vector2(-t.y, t.x) * side
+ 	var y := _t.height_at(pos)
+@@ -192,9 +223,9 @@ func _pole_ok(p: Vector2) -> bool:
+ 	return true
+ 
+ 
+-## Every drawn road of the map (MAP-05), plus the event's own (the police network is coarser than the map's).
++## Every drawn road of the map (MAP-05).
+ func _index_segments() -> void:
+-	for path: PathSamples in _t.roads + _t.world_roads + _t.world_turns:
++	for path: PathSamples in paths:
+ 		var edges := path.count if path.closed else path.count - 1
+ 		for i in edges:
+ 			var a := path.points[i]
+@@ -208,7 +239,7 @@ func _index_segments() -> void:
+ 				_segments.get_or_add(c, []).append([a, b])
+ 
+ 
+-## Distance to the nearest road line (segments, so the coarse police network counts too), capped at CELL.
++## Distance to the nearest road line (segments), capped at CELL.
+ func _road_distance(p: Vector2) -> float:
+ 	var best := CELL
+ 	var c := Vector2i(floori(p.x / CELL), floori(p.y / CELL))
+diff --git a/scripts/maps/map_builder.gd b/scripts/maps/map_builder.gd
+index 3c5f377..b1b817f 100644
+--- a/scripts/maps/map_builder.gd
++++ b/scripts/maps/map_builder.gd
+@@ -49,11 +49,22 @@ func _run(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
+ 	BridgeBuilder.build(_track, _far)
+ 	_build_lamps()
+ 	_build_life()
+-	_build_brake_markers()
+ 	_build_grass()
+ 	return _stats
+ 
+ 
++## What one event adds to the built map (MAP-08): its brake markers.
++static func build_event(track: Track, def: Dictionary, terrain: TerrainMap) -> void:
++	if track.is_open_map():
++		return
++	var b := MapBuilder.new()
++	b._track = track
++	b._terrain = terrain
++	b._def = def
++	b._far = float(b._physics().get("camera", {}).get("far", 500.0)) + 60.0
++	b._build_brake_markers()
++
++
+ # --- terrain ------------------------------------------------------------------------------
+ 
+ ## Config.physics without a compile-time reference to the autoload (this script also loads in --script tools).
+@@ -748,7 +759,7 @@ func _build_landmarks() -> void:
+ ## ENV-11: street lamps and their light pools (data/street_lamps.json). Low keeps the pools and halves the poles.
+ func _build_lamps() -> void:
+ 	var lamps := LampBuilder.build(_track, not EnvMaterials.detail_on())
+-	_track.add_child(lamps)
++	_track.world_root.add_child(lamps)
+ 	_track.lamps = lamps
+ 	lamps.set_glow(EnvPreset.lamp_glow(EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)))
+ 	_stats["lamp_count"] = lamps.lamp_count
+diff --git a/scripts/maps/map_life.gd b/scripts/maps/map_life.gd
+index b1bebd7..1b84768 100644
+--- a/scripts/maps/map_life.gd
++++ b/scripts/maps/map_life.gd
+@@ -191,7 +191,7 @@ func _dog(track: Track, def: Dictionary) -> void:
+ 	if spot == null:
+ 		return
+ 	var mm := _multimesh(PropKits.mesh(str(def.kit)), 1, MeshBuilder.prop_material(0.0))
+-	_jobs.append({"kind": "walk", "mm": mm, "origin": spot, "track": track, "walk": float(def.walk_m), "speed": float(def.speed), "yaw": 0.7})
++	_jobs.append({"kind": "walk", "mm": mm, "origin": spot, "terrain": track.terrain, "walk": float(def.walk_m), "speed": float(def.speed), "yaw": 0.7})
+ 	stats.walkers += 1
+ 
+ 
+@@ -213,7 +213,7 @@ func _ducks(track: Track, def: Dictionary) -> void:
+ 		return
+ 	var n := int(def.count)
+ 	var mm := _multimesh(PropKits.mesh(str(def.kit)), n, MeshBuilder.prop_material(0.0))
+-	_jobs.append({"kind": "ducks", "mm": mm, "n": n, "centre": best, "radius": float(def.radius_m), "track": track})
++	_jobs.append({"kind": "ducks", "mm": mm, "n": n, "centre": best, "radius": float(def.radius_m), "terrain": track.terrain})
+ 	stats.walkers += n
+ 
+ 
+@@ -317,7 +317,7 @@ func _process(dt: float) -> void:
+ 				var wp := walk_pose(_t, float(job.walk), float(job.speed))
+ 				var fwd := Vector2(sin(float(job.yaw)), cos(float(job.yaw)))
+ 				var p: Vector2 = job.origin + fwd * float(wp.d)
+-				var y: float = (job.track as Track).terrain.height_at(p.x, p.y)
++				var y: float = (job.terrain as TerrainMap).height_at(p.x, p.y)
+ 				var yaw := float(job.yaw) + (0.0 if float(wp.dir) > 0.0 else PI)
+ 				(job.mm as MultiMesh).set_instance_transform(0, Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, y, p.y)))
+ 			"ducks":
+@@ -326,7 +326,7 @@ func _process(dt: float) -> void:
+ 					var a := TAU * i / float(job.n) + _t * 0.15
+ 					var r := float(job.radius) * (0.5 + 0.3 * float(i % 2))
+ 					var p2: Vector2 = job.centre + Vector2(cos(a), sin(a)) * r
+-					var y2: float = (job.track as Track).terrain.water_level
++					var y2: float = (job.terrain as TerrainMap).water_level
+ 					mm2.set_instance_transform(i, Transform3D(Basis(Vector3.UP, -a - PI * 0.5), Vector3(p2.x, y2, p2.y)))
+ 			"crowd":
+ 				var mm3: MultiMesh = job.mm
+diff --git a/scripts/maps/road_dressing.gd b/scripts/maps/road_dressing.gd
+index 37cb82d..731c705 100644
+--- a/scripts/maps/road_dressing.gd
++++ b/scripts/maps/road_dressing.gd
+@@ -70,6 +70,8 @@ func setup(track: Track) -> void:
+ func build_world(out: ChunkedSurface, y_base: float) -> void:
+ 	_role = 4.0
+ 	_runoff(out)
++	_junction_edges(out, y_base)
++	_role = 4.0
+ 	_corner_runoff(out)
+ 	_role = 2.0
+ 	_lanes(out, y_base)
+@@ -112,15 +114,8 @@ func _in_a_road(path: PathSamples, i: int, off: float, clear_m: float) -> bool:
+ 
+ 
+ ## UV = (role, lateral) for road.gdshader: role 1 paint, 2 wear lane, 3 curb, 4 run-off, 5 neutral; lateral is -1..1 across the road.
+-func _quad(out: ChunkedSurface, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, lat_a: float = 0.0, lat_b: float = 0.0) -> void:
+-	var st := out.at(a)
+-	var verts: Array[Vector3] = [a, b, c, b, d, c]
+-	var lats: Array[float] = [lat_a, lat_b, lat_a, lat_b, lat_b, lat_a]
+-	for k in 6:
+-		st.set_color(col)
+-		st.set_uv(Vector2(_role, lats[k]))
+-		st.set_normal(Vector3.UP)
+-		st.add_vertex(verts[k])
++func _quad(out: ChunkedSurface, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, lat_a: float, lat_b: float, cut: Vector4) -> void:
++	Track.put_quad(out, _role, a, b, c, d, col, lat_a, lat_b, cut)
+ 
+ 
+ func _wall_quad(out: ChunkedSurface, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+@@ -129,12 +124,13 @@ func _wall_quad(out: ChunkedSurface, a: Vector3, b: Vector3, c: Vector3, d: Vect
+ 	for v: Vector3 in [a, b, c, b, d, c]:
+ 		st.set_color(col)
+ 		st.set_uv(Vector2(5.0, 0.0))
++		st.set_uv2(Vector2(RoadOverlap.NONE, 0.0))
+ 		st.set_normal(n)
+ 		st.add_vertex(v)
+ 
+ 
+ ## Strip between two lateral offsets along samples i0..i1 (inclusive of the segment i1-1 -> i1), optional alternating colours.
+-## clear_m > 0 leaves out pieces that would lie inside another road (curbs and traps at a junction).
++## clear_m > 0 leaves out pieces deep inside another road (curbs and traps at a junction); the shader cuts the rest off at its edge.
+ func _band(out: ChunkedSurface, path: PathSamples, i0: int, i1: int, off_a: float, off_b: float, y: float, col_a: Color, col_b: Color = Color(0, 0, 0, 0), block: int = 0, skip_water: bool = false, clear_m: float = 0.0) -> int:
+ 	var n := 0
+ 	for i in range(i0, i1):
+@@ -147,7 +143,8 @@ func _band(out: ChunkedSurface, path: PathSamples, i0: int, i1: int, off_a: floa
+ 		var col := col_a
+ 		if block > 0 and (i / block) % 2 == 1:
+ 			col = col_b
+-		_quad(out, _pt(path, a, off_a, y), _pt(path, a, off_b, y), _pt(path, b, off_a, y), _pt(path, b, off_b, y), col, off_a / _hw, off_b / _hw)
++		_quad(out, _pt(path, a, off_a, y), _pt(path, a, off_b, y), _pt(path, b, off_a, y), _pt(path, b, off_b, y), col, off_a / _hw, off_b / _hw,
++			_t.cut_of(path, a, b, off_a, off_b))
+ 		n += 1
+ 	return n
+ 
+@@ -164,6 +161,31 @@ func _runoff(out: ChunkedSurface) -> void:
+ 			stats.runoff_quads += _band(out, path, 0, edges, side * _hw, side * (_hw + w), 0.045, col, Color(), 0, true)
+ 
+ 
++## MAP-08: the edge line and verge round the outside of every junction and dead end, wherever no road leaves it.
++func _junction_edges(out: ChunkedSurface, y_line: float) -> void:
++	var points := _t.junction_points()
++	var ro: Dictionary = _cfg.runoff
++	var verge := Color.html(str(_cfg.runoff_colors.get(str(ro.type), "#4E7A3A")))
++	var line := Color.html(str(_cfg.line))
++	var parts := 32
++	for n in points.size():
++		var c := points[n]
++		var near := _t.overlap.near_disc(n)
++		for ring: Array in [[4.0, _hw, _hw + float(ro.width_m), 0.045, verge, 0.0], [1.0, _hw - 0.9, _hw - 0.5, y_line, line, 1.0]]:
++			_role = ring[0]
++			for a in parts:
++				var pts: Array[Vector3] = []
++				var cut := Vector4()
++				var wet := false
++				for k in 4:
++					var q := c + Vector2.from_angle(TAU * (a + k / 2) / parts) * float(ring[1 + k % 2])
++					pts.append(Vector3(q.x, float(ring[3]) + _t.height_at(q), q.y))
++					cut[k] = _t.overlap.depth_near(near, q) + float(ring[5])
++					wet = wet or _t.at_railing(q) or _t.terrain.is_water(q.x, q.y)
++				if not wet:
++					_quad(out, pts[0], pts[1], pts[2], pts[3], ring[4], 1.0, 1.0, cut)
++
++
+ ## A different run-off strip on the outside of every sharp corner: the Closed Circuit's gravel traps.
+ func _corner_runoff(out: ChunkedSurface) -> void:
+ 	if not _cfg.has("corner_runoff"):
+@@ -180,7 +202,7 @@ func _corner_runoff(out: ChunkedSurface) -> void:
+ 		if not path.closed:
+ 			i0 = maxi(i0, 0)
+ 			i1 = mini(i1, path.count - 1)
+-		stats.trap_quads += _band(out, path, i0, i1, side * _hw, side * (_hw + w), 0.052, col, Color(), 0, true, _hw)
++		stats.trap_quads += _band(out, path, i0, i1, side * _hw, side * (_hw + w), 0.052, col, Color(), 0, true, _hw - 3.0)
+ 
+ ## Zebra crossings on straight stretches (City): bars run along the road, side by side across it. Flat road paint.
+ func _crosswalks(out: ChunkedSurface) -> void:
+@@ -247,7 +269,9 @@ func _curbs(out: ChunkedSurface) -> void:
+ 		for side in [-int(c.sign), int(c.sign)]:   # outside edge first, then the inside (apex) edge
+ 			var off_a: float = side * (_hw - 0.1)
+ 			var off_b: float = side * (_hw - 0.1 + cw)
+-			_band(out, path, edge_i0, edge_i1, off_a, off_b, 0.09, a, b, block, false, _hw - 0.6)
++			if side == -int(c.sign) and _t.world_turns.has(path):
++				continue   # the outside of a junction turn is the far edge of another road
++			_band(out, path, edge_i0, edge_i1, off_a, off_b, 0.12 if _t.world_turns.has(path) else 0.17, a, b, block, false, _hw - 3.0)
+ 		stats.curb_corners += 1
+ 
+ func _tyre_walls(out: ChunkedSurface) -> void:
+diff --git a/scripts/maps/road_overlap.gd b/scripts/maps/road_overlap.gd
+new file mode 100644
+index 0000000..287700c
+--- /dev/null
++++ b/scripts/maps/road_overlap.gd
+@@ -0,0 +1,122 @@
++class_name RoadOverlap
++extends RefCounted
++## MAP-08: how deep a point of one road lies inside another road or junction turn of the map. The road mesh stores this
++## depth per vertex (UV2.x), and the road shaders draw plain asphalt wherever a line, kerb, wear lane or verge would run
++## across another road. The depth is a straight-line measure, so the cut is smooth to the pixel, not to the 2 m sample.
++
++const NONE := -12.0       # nowhere near another road
++const CELL := 20.0
++const SEG_M := 4.0
++
++var _hw := 7.0
++var _reach := 19.0
++var _a := PackedVector2Array()
++var _b := PackedVector2Array()
++var _owner := PackedInt32Array()
++var _end := PackedByteArray()      # 1 = first piece of its road, 2 = last piece, 3 = both: roads stop flat at their ends
++var _grid := {}                    # Vector2i -> PackedInt32Array of segments
++var _discs := PackedVector2Array() # the round patches where roads meet or end count as road too
++var _ids := {}                     # PathSamples -> owner number
++var _busy := {}                    # PathSamples -> PackedByteArray, see busy()
++var _rows := {}                    # Vector2i(owner, sample) -> PackedInt32Array of the segments near that sample (discs as -1 - index)
++
++
++func _init(paths: Array, half_width: float, discs := PackedVector2Array()) -> void:
++	_discs = discs
++	_hw = half_width
++	_reach = half_width * 2.0 + 5.0
++	for path: PathSamples in paths:
++		var id := _ids.size()
++		_ids[path] = id
++		var step := maxi(roundi(SEG_M / path.ds), 1)
++		var last := path.count if path.closed else path.count - 1
++		var i := 0
++		while i < last:
++			var j := mini(i + step, last)
++			var k := _a.size()
++			_a.append(path.points[i])
++			_b.append(path.points[path.wrap_i(j)])
++			_owner.append(id)
++			_end.append(0 if path.closed else (1 if i == 0 else 0) + (2 if j == last else 0))
++			var lo := _a[k].min(_b[k])
++			var hi := _a[k].max(_b[k])
++			for cx in range(floori(lo.x / CELL), floori(hi.x / CELL) + 1):
++				for cy in range(floori(lo.y / CELL), floori(hi.y / CELL) + 1):
++					var key := Vector2i(cx, cy)
++					var arr: PackedInt32Array = _grid.get(key, PackedInt32Array())
++					arr.append(k)
++					_grid[key] = arr
++			i = j
++
++
++## One byte per sample of `path`: 1 where other roads are near it. Most of a road has none, and needs no depth at all.
++func busy(path: PathSamples) -> PackedByteArray:
++	if not _busy.has(path):
++		var id: int = _ids.get(path, -1)
++		var out := PackedByteArray()
++		out.resize(path.count)
++		for i in path.count:
++			var row := _near(id, path.points[i])
++			_rows[Vector2i(id, i)] = row
++			out[i] = 0 if row.is_empty() else 1
++		_busy[path] = out
++	return _busy[path]
++
++
++## Depth (m) of p, a point beside sample i of `path`, inside the other roads: 0 on their edge, positive inside.
++func depth(path: PathSamples, i: int, p: Vector2) -> float:
++	var id: int = _ids.get(path, -1)
++	var key := Vector2i(id, i)
++	if id < 0 or not _rows.has(key):
++		_rows[key] = _near(id, path.points[i])
++	return depth_near(_rows[key], p)
++
++
++## The pieces of road around any point, for depth_near.
++func near(c: Vector2) -> PackedInt32Array:
++	return _near(-1, c)
++
++
++## The pieces of road around a disc, without the disc itself, for depth_near.
++func near_disc(n: int) -> PackedInt32Array:
++	var out := _near(-1, _discs[n])
++	out.remove_at(out.find(-1 - n))
++	return out
++
++
++func depth_near(segments: PackedInt32Array, p: Vector2) -> float:
++	var best := NONE
++	for k in segments:
++		best = maxf(best, _depth_in(k, p) if k >= 0 else _hw - p.distance_to(_discs[-1 - k]))
++	return best
++
++
++func _near(id: int, c: Vector2) -> PackedInt32Array:
++	var out := PackedInt32Array()
++	var seen := {}
++	for cx in range(floori((c.x - _reach) / CELL), floori((c.x + _reach) / CELL) + 1):
++		for cy in range(floori((c.y - _reach) / CELL), floori((c.y + _reach) / CELL) + 1):
++			for k: int in _grid.get(Vector2i(cx, cy), PackedInt32Array()):
++				if _owner[k] == id or seen.has(k):
++					continue
++				seen[k] = true
++				if Geometry2D.get_closest_point_to_segment(c, _a[k], _b[k]).distance_to(c) < _reach:
++					out.append(k)
++	for n in _discs.size():
++		if _discs[n].distance_squared_to(c) < _reach * _reach:
++			out.append(-1 - n)
++	return out
++
++
++func _depth_in(k: int, p: Vector2) -> float:
++	var ab := _b[k] - _a[k]
++	var length := ab.length()
++	if length < 0.01:
++		return NONE
++	var along := (p - _a[k]).dot(ab) / length
++	var d := _hw - p.distance_to(_a[k] + ab * (clampf(along, 0.0, length) / length))
++	if _end[k] & 1:
++		d = minf(d, along)
++	if _end[k] & 2:
++		d = minf(d, length - along)
++	return d
+diff --git a/scripts/maps/road_overlap.gd.uid b/scripts/maps/road_overlap.gd.uid
+new file mode 100644
+index 0000000..cdfa945
+--- /dev/null
++++ b/scripts/maps/road_overlap.gd.uid
+@@ -0,0 +1 @@
++uid://dnlyuf7ckmlgp
+diff --git a/scripts/track.gd b/scripts/track.gd
+index 5c713ca..5b35d10 100644
+--- a/scripts/track.gd
++++ b/scripts/track.gd
+@@ -7,7 +7,6 @@ extends Node3D
+ const ROAD_Y := 0.05
+ const LINE_Y := 0.08
+ const ROAD_LIFT := 0.14
+-const PAVE_Y := 0.085                 # junction paving: over the lines and wear lanes of the roads that meet there
+ const ROAD_DRAW_M := 420.0            # a road chunk is hidden beyond this (the camera sits 48 m up and 36 m back)
+ 
+ var track_id := ""
+@@ -23,8 +22,13 @@ var roads: Array[PathSamples] = []    # what the car simulation drives: main fir
+ var world_roads: Array[PathSamples] = []   # one per graph edge
+ var world_turns: Array[PathSamples] = []   # paved junction turns
+ var road_index := RoadIndex.new()          # every world road and turn
++var overlap: RoadOverlap                   # MAP-08: where the roads run across each other (set while meshes are built)
++var world_reused := false                  # MAP-08: this event took over the world an earlier event built
+ var ref_path: PathSamples                  # fixed path of the map for scenery placed "along the start" (its first route)
+ var world_root: Node3D                     # terrain, water, roads, scenery: depends only on the map, night and quality
++static var _kept := {}                     # MAP-08: the last built world and everything that came with it
++const WORLD_FIELDS := ["terrain", "bridges", "world_roads", "world_turns", "ref_path", "road_index", "edge_walls", "guardrail_offset",
++	"road_mat", "terrain_mat", "water_mat", "glow_mats", "window_mats", "lamps", "life", "tree_points", "build_stats", "world_root"]
+ var event_root: Node3D                     # start, finish, checkpoints, gates, corner boards, barriers
+ var tree_points := PackedVector2Array()    # where the builder put the trees
+ var closures: RoadClosures                 # MAP-06: barriers on the side roads of a circuit or sprint; null otherwise
+@@ -106,7 +110,11 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool =
+ 	player_slot = int(grid.get("player_slot", 0))
+ 	if map_id != "" and MapPack.exists(map_id):
+ 		map_def = MapPack.definition(map_id)
+-		if load_terrain:
++		if with_meshes:
++			world_reused = _take_world()
++			if not world_reused:
++				drop_world()   # one map in memory at a time
++		if load_terrain and not world_reused:
+ 			_load_world_roads()
+ 			terrain = TerrainMap.from_map(map_def)
+ 			bridges = BridgeSpan.load_map(map_id)
+@@ -122,23 +130,67 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool =
+ 	if world_roads.is_empty():
+ 		world_roads = roads.duplicate()
+ 		ref_path = main
+-	road_index = RoadIndex.new()
+-	road_index.add(world_roads + world_turns)
++	if not world_reused:
++		road_index = RoadIndex.new()
++		road_index.add(world_roads + world_turns)
+ 	closures = null
+ 	if not map_def.is_empty() and not data.has("network"):
+ 		closures = RoadClosures.build(map_def, str(data.get("route_id", "")), main, road_width)
+ 	if with_meshes:
+-		world_root = Node3D.new()
+-		world_root.name = "World"
++		if not world_reused:
++			world_root = Node3D.new()
++			world_root.name = "World"
+ 		add_child(world_root)
+ 		event_root = Node3D.new()
+ 		event_root.name = "Event"
+ 		add_child(event_root)
+ 		_build_meshes()
+ 		if terrain != null:
+-			build_stats = MapBuilder.build(self, map_def, terrain)
++			if not world_reused:
++				build_stats = MapBuilder.build(self, map_def, terrain)
++				_kept = {"key": _world_key()}
++				for f: String in WORLD_FIELDS:
++					_kept[f] = get(f)
++			MapBuilder.build_event(self, map_def, terrain)
+ 			build_stats["load_ms"] = Time.get_ticks_msec() - t0
+-			print("MAP %s built in %d ms: %s" % [track_id, build_stats.load_ms, str(build_stats)])
++			print("MAP %s %s in %d ms for event %s: %s" % [map_id, "reused" if world_reused else "built", build_stats.load_ms, track_id, str(build_stats)])
++
++
++## MAP-08: what a built world depends on besides the map itself. The event is not part of it.
++func _world_key() -> String:
++	# looked up by path: --script runs (soak tests) compile this before the autoloads exist
++	var config := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Config")
++	var physics: Dictionary = config.physics if config != null else {}
++	return str([map_id, night, road_width, EnvMaterials.detail_on(), physics.get("perf", {}), physics.get("camera", {}).get("far", 0.0)])
++
++
++## Takes over the kept world if it is the one this event needs. An event that is just closing may still hold it.
++func _take_world() -> bool:
++	if _kept.is_empty() or not is_instance_valid(_kept.world_root) or (_kept.world_root as Node).is_queued_for_deletion():
++		return false
++	if _kept.key != _world_key():
++		return false
++	var holder := (_kept.world_root as Node).get_parent()
++	if holder != null:
++		if not holder.is_queued_for_deletion():
++			return false   # another live track is showing it (tests, tools)
++		holder.remove_child(_kept.world_root)
++	for f: String in WORLD_FIELDS:
++		set(f, _kept[f])
++	return true
++
++
++## Call before freeing the track: lifts the world out, so the next event on this map starts on the same one.
++func keep_world() -> void:
++	if world_root != null and _kept.get("world_root") == world_root and world_root.get_parent() == self:
++		remove_child(world_root)
++
++
++## Frees a kept world that no track is showing (a different map is coming, or the game quits).
++static func drop_world() -> void:
++	if not _kept.is_empty() and is_instance_valid(_kept.world_root) and (_kept.world_root as Node).get_parent() == null:
++		(_kept.world_root as Node).queue_free()
++	_kept = {}
+ 
+ 
+ ## ENV-10: applies a blended preset (EnvPreset.blend) to the built world. Only shader parameters change.
+@@ -295,17 +347,53 @@ func _pt(path: PathSamples, i: int, off: float, y: float) -> Vector3:
+ 
+ ## Road mesh vertices also carry UV = (role, lateral) for the road shader: role 0 body, 1 paint, 2 wear lane, 3 curb, 4 run-off,
+ ## 5 neutral (rails); lateral is -1..1 across the road (lat_a for the a / c corners, lat_b for b / d). See road.gdshader.
+-func _quad(out: ChunkedSurface, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, lat_a: float = 0.0, lat_b: float = 0.0) -> void:
++func _quad(out: ChunkedSurface, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, lat_a: float = 0.0, lat_b: float = 0.0, cut := NO_CUT) -> void:
++	put_quad(out, _role, a, b, c, d, col, lat_a, lat_b, cut)
++
++
++const MIN_VERGE_M := 2.5   # two roads closer than this run together: no line, kerb or strip of grass between them
++const NO_CUT := Vector4(RoadOverlap.NONE, RoadOverlap.NONE, RoadOverlap.NONE, RoadOverlap.NONE)
++
++## cut: RoadOverlap depth at a, b, c, d (UV2.x). A flat quad always faces up: the renderer flips the normal of a back
++## face, and a road wound the wrong way gets no light at all.
++static func put_quad(out: ChunkedSurface, role: float, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, lat_a: float, lat_b: float, cut: Vector4) -> void:
+ 	var st := out.at(a)
+-	var verts: Array[Vector3] = [a, b, c, b, d, c]
+-	var lats: Array[float] = [lat_a, lat_b, lat_a, lat_b, lat_b, lat_a]
+-	for k in 6:
++	var verts: Array[Vector3] = [a, b, c, d]
++	var lats: Array[float] = [lat_a, lat_b, lat_a, lat_b]
++	var up := (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z)   # y of (b - a) x (c - a)
++	if absf(up) < 0.0001:
++		up = (d.z - b.z) * (c.x - b.x) - (d.x - b.x) * (c.z - b.z)
++	for k: int in ([0, 2, 1, 1, 2, 3] if up > 0.0 else [0, 1, 2, 1, 3, 2]):
+ 		st.set_color(col)
+-		st.set_uv(Vector2(_role, lats[k]))
++		st.set_uv(Vector2(role, lats[k]))
++		st.set_uv2(Vector2(cut[k], 0.0))
+ 		st.set_normal(Vector3.UP)
+ 		st.add_vertex(verts[k])
+ 
+ 
++## MAP-08: cut_at for the four corners of a strip piece from sample i to j.
++func cut_of(path: PathSamples, i: int, j: int, off_a: float, off_b: float) -> Vector4:
++	if overlap == null:
++		return NO_CUT
++	var busy := overlap.busy(path)
++	if busy[i] == 0 and busy[j] == 0:
++		return NO_CUT
++	return Vector4(cut_at(path, i, off_a), cut_at(path, i, off_b), cut_at(path, j, off_a), cut_at(path, j, off_b))
++
++
++## MAP-08: depth of the point `off` metres beside sample i inside the other roads of the map.
++func cut_at(path: PathSamples, i: int, off: float) -> float:
++	if overlap == null:
++		return RoadOverlap.NONE
++	var t := path.tangents[i]
++	var n := Vector2(-t.y, t.x)
++	var d := overlap.depth(path, i, path.points[i] + n * off)
++	var hw := road_width * 0.5
++	if d > RoadOverlap.NONE and absf(off) > hw - 1.0 and absf(off) <= hw:   # the road edge: is there room for a verge beyond it?
++		d = maxf(d, overlap.depth(path, i, path.points[i] + n * signf(off) * (hw + MIN_VERGE_M)) + hw - absf(off))
++	return d
++
++
+ ## shoulder = false keeps the lateral coordinate at 0 (junction paving has no edges of its own).
+ func _strip(out: ChunkedSurface, path: PathSamples, off_a: float, off_b: float, y: float, col: Color, dash: bool, shoulder: bool = true) -> void:
+ 	var edges := path.count if path.closed else path.count - 1
+@@ -314,7 +402,8 @@ func _strip(out: ChunkedSurface, path: PathSamples, off_a: float, off_b: float,
+ 		if dash and (i / 3) % 2 == 1:
+ 			continue
+ 		var j := path.wrap_i(i + 1)
+-		_quad(out, _pt(path, i, off_a, y), _pt(path, i, off_b, y), _pt(path, j, off_a, y), _pt(path, j, off_b, y), col, off_a * k, off_b * k)
++		var cut := cut_of(path, i, j, off_a, off_b) if shoulder else NO_CUT
++		_quad(out, _pt(path, i, off_a, y), _pt(path, i, off_b, y), _pt(path, j, off_a, y), _pt(path, j, off_b, y), col, off_a * k, off_b * k, cut)
+ 
+ 
+ ## Painted line straight across the road at s: `rows` = 1 is a plain white line, more rows make a chequered band. It is
+@@ -344,7 +433,6 @@ func _guardrails(out: ChunkedSurface) -> void:
+ 	var off := road_width * 0.5 + guardrail_offset
+ 	var rail := Color(0.20, 0.21, 0.25)
+ 	var top := Color(0.36, 0.37, 0.43)
+-	var step := 2
+ 	var degree := _node_degrees()
+ 	for k in world_roads.size() + world_turns.size():
+ 		var path: PathSamples = world_roads[k] if k < world_roads.size() else world_turns[k - world_roads.size()]
+@@ -354,7 +442,8 @@ func _guardrails(out: ChunkedSurface) -> void:
+ 			first = 8 if degree[k][0] == 1 else 0
+ 			last -= 8 if degree[k][1] == 1 else 0
+ 		var i := first
+-		while i + step <= last:
++		while i < last:
++			var step := 1 if last - i < 2 or overlap.busy(path)[i] == 1 else 2   # short pieces near a junction
+ 			var j := path.wrap_i(i + step)
+ 			for side in [-1.0, 1.0]:
+ 				var o: float = off * side
+@@ -362,6 +451,8 @@ func _guardrails(out: ChunkedSurface) -> void:
+ 				var b := _pt(path, j, o, 0.15)
+ 				if road_index.distance(Vector2((a.x + b.x) * 0.5, (a.z + b.z) * 0.5), off) < off - 0.8:
+ 					continue
++				if maxf(cut_at(path, i, o), cut_at(path, j, o)) > 0.3 - guardrail_offset:
++					continue   # past the rail of the other road
+ 				_quad(out, a, _pt(path, i, o, 0.95), b, _pt(path, j, o, 0.95), rail)
+ 				_quad(out, _pt(path, i, o - 0.14, 0.98), _pt(path, i, o + 0.14, 0.98), _pt(path, j, o - 0.14, 0.98), _pt(path, j, o + 0.14, 0.98), top)
+ 			i += step
+@@ -378,31 +469,38 @@ func _node_degrees() -> Array:
+ 	return (map_def.graph.edges as Array).map(func(e: Array) -> Array: return [count[int(e[0])], count[int(e[1])]])
+ 
+ 
+-## Unmarked asphalt: the turns events drive, and a round patch wherever three or more roads meet.
+-func _junction_paving(out: ChunkedSurface, col: Color) -> void:
+-	var hw := road_width * 0.5
+-	_role = ROLE_BODY
+-	for path in world_turns:
+-		for k in 6:
+-			_strip(out, path, -hw + hw * 2.0 * k / 6.0, -hw + hw * 2.0 * (k + 1) / 6.0, PAVE_Y, col, false, false)
++## MAP-08: where roads meet or end, in metres (not a point where one road simply runs on, and not on a bridge).
++func junction_points() -> PackedVector2Array:
++	var out := PackedVector2Array()
+ 	if not map_def.has("graph"):
+-		return
+-	var m := MapPack.mpp(map_def)
++		return out
+ 	var degree := {}
+ 	for e: Array in map_def.graph.edges:
+ 		for n in e:
+ 			degree[int(n)] = int(degree.get(int(n), 0)) + 1
+-	for n: int in degree:
+-		if degree[n] < 3:
+-			continue
+-		var c := Vector2(map_def.graph.nodes[n][0], map_def.graph.nodes[n][1]) * m
+-		var ring: Array[Vector3] = []
+-		for a in 16:
+-			var q := c + Vector2(cos(TAU * a / 16.0), sin(TAU * a / 16.0)) * hw
+-			ring.append(Vector3(q.x, PAVE_Y + height_at(q), q.y))
+-		var mid := Vector3(c.x, PAVE_Y + height_at(c), c.y)
+-		for a in 16:
+-			_quad(out, mid, ring[a], ring[(a + 1) % 16], ring[(a + 1) % 16], col)
++	for n: int in map_def.graph.nodes.size():
++		var c := Vector2(map_def.graph.nodes[n][0], map_def.graph.nodes[n][1]) * MapPack.mpp(map_def)
++		if degree.get(n, 0) in [1, 3, 4, 5] and not on_deck(c):
++			out.append(c)
++	return out
++
++
++## Unmarked asphalt: the turns events drive, and a round patch where roads meet. It lies level with the
++## roads, under their lines, so the edge line of the road that runs straight on is not broken (MAP-08). A dead end gets the
++## same patch, so it ends round.
++func _junction_paving(out: ChunkedSurface, col: Color) -> void:
++	var hw := road_width * 0.5
++	_role = ROLE_BODY
++	for path in world_turns:
++		for k in 6:
++			_strip(out, path, -hw + hw * 2.0 * k / 6.0, -hw + hw * 2.0 * (k + 1) / 6.0, ROAD_Y, col, false, false)
++	for c in junction_points():
++		var at := func(a: int, r: float) -> Vector3:
++			var q := c + Vector2.from_angle(TAU * a / 16.0) * r
++			return Vector3(q.x, ROAD_Y + height_at(q), q.y)
++		for ring in 3:   # rings follow the ground like the road does
++			for a in 16:
++				_quad(out, at.call(a, hw * ring / 3.0), at.call(a, hw * (ring + 1) / 3.0), at.call(a + 1, hw * ring / 3.0), at.call(a + 1, hw * (ring + 1) / 3.0), col)
+ 
+ 
+ func _material() -> StandardMaterial3D:
+@@ -420,15 +518,39 @@ func _road_material(asphalt: Color) -> ShaderMaterial:
+ 
+ 
+ func _build_meshes() -> void:
+-	var hw := road_width * 0.5
+ 	var dcfg := RoadDressing.load_settings(map_id)
+ 	var road_col := RoadDressing.road_color(dcfg, road_surface)
+ 	var line_col := Color.html(str(dcfg.line))
+ 	var centre_col := Color.html(str(dcfg.centre_line))
+-	var mat := _road_material(road_col)
++	var mat: ShaderMaterial = road_mat if world_reused else _road_material(road_col)
+ 	dressing = RoadDressing.new()
+ 	dressing.setup(self)
+-	# world: every road of the map
++	if not world_reused:
++		_build_world_roads(mat, dcfg, road_col, line_col, centre_col)
++	# event: what this race adds on top. Police Pursuit is a chase over the open map, so it has no line to cross.
++	if not is_open_map():
++		var event := ChunkedSurface.new()
++		_role = ROLE_PAINT
++		for s in checkpoints_s:
++			_line(event, main, s, 1, 0.5)
++		_line(event, main, 0.0, 3, 0.875)
++		if not closed:
++			_line(event, main, main.length - 6.0, 3, 0.875)
++		event.commit(event_root, mat, ROAD_LIFT, 0.0, "Marks")
++		dressing_stats = dressing.build_event()   # chevrons, gates, cones
++	if terrain == null:
++		_build_flat_ground()   # otherwise the map builder provides the ground, water and props
++
++
++## MAP-08: an event that uses every road of its map instead of one route (Police Pursuit).
++func is_open_map() -> bool:
++	return modes.has("pursuit") and map_id != ""
++
++
++## The road mesh of the whole map, the same for every event.
++func _build_world_roads(mat: ShaderMaterial, dcfg: Dictionary, road_col: Color, line_col: Color, centre_col: Color) -> void:
++	var hw := road_width * 0.5
++	overlap = RoadOverlap.new(world_roads + world_turns, hw, junction_points())
+ 	var world := ChunkedSurface.new()
+ 	_role = ROLE_BODY
+ 	for path in world_roads:
+@@ -444,19 +566,10 @@ func _build_meshes() -> void:
+ 		_guardrails(world)
+ 	dressing.build_world(world, LINE_Y)   # ENV-02: run-off, lanes, crossings, curbs, tyre walls
+ 	world.commit(world_root, mat, ROAD_LIFT, ROAD_DRAW_M if terrain != null else 0.0)   # the lift keeps the road clear of the terrain mesh
+-	# event: what this race adds on top
+-	var event := ChunkedSurface.new()
+-	_role = ROLE_PAINT
+-	for s in checkpoints_s:
+-		_line(event, main, s, 1, 0.5)
+-	_line(event, main, 0.0, 3, 0.875)
+-	if not closed:
+-		_line(event, main, main.length - 6.0, 3, 0.875)
+-	event.commit(event_root, mat, ROAD_LIFT, 0.0, "Marks")
+-	dressing_stats = dressing.build_event()   # chevrons, gates, cones
++	overlap = null   # only the mesh needs it
++
+ 
+-	if terrain != null:
+-		return   # the map builder provides the ground, water and props
++func _build_flat_ground() -> void:
+ 	var ground := SurfaceTool.new()
+ 	ground.begin(Mesh.PRIMITIVE_TRIANGLES)
+ 	var cell := 40.0
+diff --git a/scripts/ui/mini_map.gd b/scripts/ui/mini_map.gd
+index 13bc246..76c08d4 100644
+--- a/scripts/ui/mini_map.gd
++++ b/scripts/ui/mini_map.gd
+@@ -29,7 +29,7 @@ func bind(track: Track, p_player: CarController, p_rivals: Array[CarController])
+ 	var lo := Vector2(INF, INF)
+ 	var hi := Vector2(-INF, -INF)
+ 	_tex = null
+-	var fit_main_only := track.map_id != "" and not track.modes.has("pursuit")
++	_open_map = track.is_open_map()
+ 	for path in track.roads:
+ 		var pts := PackedVector2Array()
+ 		var step := maxi(1, int(8.0 / path.ds))
+@@ -38,27 +38,15 @@ func bind(track: Track, p_player: CarController, p_rivals: Array[CarController])
+ 		if path.closed:
+ 			pts.append(path.points[0])
+ 		_roads.append(pts)
+-		if fit_main_only and path != track.main:
+-			continue
+ 		lo = lo.min(path.bounds.position)
+ 		hi = hi.max(path.bounds.end)
+ 	var sz := custom_minimum_size
+-	if fit_main_only:   # MAP-06: the whole map, dimmed, with the event road bright on top
++	if track.map_id != "":   # MAP-08: always the whole map, dimmed, with the roads this event uses bright on top
+ 		_tex = MapPack.minimap_texture(track.map_def)
+ 		_whole = Rect2(Vector2.ZERO, Vector2(track.map_def.image_px[0], track.map_def.image_px[1]) * MapPack.mpp(track.map_def))
+ 		_region = Rect2(Vector2.ZERO, _tex.get_size())
+ 		lo = _whole.position
+ 		hi = _whole.end
+-	elif track.map_id != "":   # pursuit: the map pack's minimap image, zoomed on the roads (square window)
+-		lo -= Vector2(40, 40)
+-		hi += Vector2(40, 40)
+-		var side := maxf(hi.x - lo.x, hi.y - lo.y)
+-		var centre := (lo + hi) * 0.5
+-		lo = centre - Vector2(side, side) * 0.5
+-		hi = centre + Vector2(side, side) * 0.5
+-		_tex = MapPack.minimap_texture(track.map_def)
+-		var k := float(track.map_def.get("minimap_scale", 0.5)) / MapPack.mpp(track.map_def)
+-		_region = Rect2(lo * k, (hi - lo) * k)
+ 	var size_m := (hi - lo).max(Vector2.ONE)
+ 	_scale = minf((sz.x - 16.0) / size_m.x, (sz.y - 16.0) / size_m.y)
+ 	_origin = lo - ((sz - size_m * _scale) * 0.5) / _scale
+@@ -72,9 +60,10 @@ var _main_line := PackedVector2Array()
+ 
+ 
+ var _prepared := false
++var _open_map := false   # Police Pursuit: every road is the event
+ var _tex: Texture2D
+ var _region := Rect2()
+-var _whole := Rect2()   # world metres of the whole map; empty when the window is zoomed (pursuit, test track)
++var _whole := Rect2()   # world metres of the whole map; empty on the test track
+ 
+ 
+ func _prepare_lines() -> void:
+@@ -98,17 +87,14 @@ func _draw() -> void:
+ 	if _tex != null and _whole.has_area():
+ 		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.MAP_BG, true)
+ 		draw_texture_rect_region(_tex, Rect2(_to_local_pt(_whole.position), _whole.size * _scale), _region, UiTheme.MAP_DIM)
+-	elif _tex != null:
+-		draw_texture_rect_region(_tex, Rect2(Vector2.ZERO, size), _region)
+-		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.SHADE_SOFT, true)
+ 	else:
+ 		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.MAP_BG, true)
+ 	draw_rect(Rect2(Vector2.ZERO, size), UiTheme.CYAN.darkened(0.5), false, 2.0)
+ 	if not _prepared:
+ 		_prepare_lines()
+ 	if _side_lines.size() >= 2:
+-		draw_multiline(_side_lines, UiTheme.CYAN.darkened(0.45), 3.0)   # every other road in ONE draw call
+-	if _main_line.size() > 1:
++		draw_multiline(_side_lines, UiTheme.CYAN if _open_map else UiTheme.CYAN.darkened(0.45), 3.0)   # every other road in ONE draw call
++	if _main_line.size() > 1 and not _open_map:
+ 		draw_polyline(_main_line, UiTheme.CYAN, 4.0, true)
+ 	for r in rivals:
+ 		draw_circle(_to_local_pt(r.model.pos), 5.0, suspect_color)
+diff --git a/specs/ENV/ENV-11.md b/specs/ENV/ENV-11.md
+index f52bf78..15dcccd 100644
+--- a/specs/ENV/ENV-11.md
++++ b/specs/ENV/ENV-11.md
+@@ -8,15 +8,15 @@ depends_on: [ENV-03, ENV-10, MAP-07]
+ As a player, I see warm lamp light on the road at night, so the road ahead reads at a glance.
+ 
+ ## Rules
+-1. Layout per map:
++1. Layout per map, over the whole road network and the same for every event (MAP-08):
+    - City: alternate sides every 32 m, also across the bridges. This replaces the old street_lamp prop layer.
+    - Suburban: one side every 45 m. Garden lamps stay.
+    - Coastal: the sea side every 40 m.
+    - Mountain Pass: sharp corners and the tunnel mouth only.
+-   - Dirt Rally: the start area only.
++   - Dirt Rally: the start area of every event.
+    - Closed Circuit: no new poles; each light tower gets a pool.
+ 2. Poles stand off every road, never in a building, water or cliff. On maps with guardrails they stand behind the rail.
+-3. Pools are additive, unshaded meshes on the road mesh's own samples, so slopes and bridge humps do not cut them off. No real lights and no particle nodes.
++3. Pools are additive, unshaded meshes on a ground grid just above the road, in one piece across junctions. No real lights and no particle nodes.
+ 4. A spot takes the strongest lamp, never the sum, so overlapping pools cannot blow out.
+ 5. Lamps switch on one after another at dusk and off at dawn. By day the pools are not drawn.
+ 6. Low quality keeps the pools and draws every second pole.
+diff --git a/specs/MAP/MAP-06.md b/specs/MAP/MAP-06.md
+index 1eb0604..651b960 100644
+--- a/specs/MAP/MAP-06.md
++++ b/specs/MAP/MAP-06.md
+@@ -41,7 +41,7 @@ As a player, every circuit, sprint and duel is a path through the roads of its m
+ ### Side road barriers (built)
+ - `scripts/maps/road_closures.gd` (`Track.closures`) walks every side road from each junction of the route until a barrier fits: 13 m from the event road and every corner clear of it. A barrier is a 14 m wide, 3 m deep wall; `Track.wall_at` checks it, and `VehicleSim` treats the stub in front of it as road. It costs 1-8 ms per load and allocates nothing per tick.
+ - Barriers and the extra junction chevron boards are part of the Event layer (`RoadDressing`). Police Pursuit and the test track have no closures.
+-- The HUD mini-map shows the whole map image dimmed (`UiTheme.MAP_DIM`) with the event road bright; Pursuit keeps the zoomed window.
++- The HUD mini-map shows the whole map image dimmed (`UiTheme.MAP_DIM`) with the event road bright. Pursuit shows the same whole map with every road bright (MAP-08).
+ - Left open (inside the event road's width or a short dead end): Summit Run 2, Riverside Loop 2, Coastal Run 2.
+ - AI soak, 2 laps: lap times unchanged from stage 1, no wall hits, stuck or DNF.
+ 
+diff --git a/specs/MAP/MAP-08.md b/specs/MAP/MAP-08.md
+new file mode 100644
+index 0000000..a13c772
+--- /dev/null
++++ b/specs/MAP/MAP-08.md
+@@ -0,0 +1,37 @@
++---
++id: MAP-08
++title: One Shared World and Clean Junctions
++status: Built
++depends_on: [MAP-05, MAP-06, ENV-02, ENV-11]
++---
++## Story
++As a player, every event on a location is the same place: one map with its own start, checkpoints and barriers on top, and roads that join cleanly.
++
++## Rules
++1. A location is built once. The next event on it (retry, another route, Police Pursuit) takes over the built world and adds only its own event layer. Another location, day / night setting or quality preset builds a new one. One world is kept in memory at a time.
++2. Everything that is not the event's own belongs to the world: street lamps and bridges too.
++3. Police Pursuit uses the open map: no start line, flares, cones, corner boards or brake markers.
++4. The HUD mini-map always shows the whole location, with the roads the event uses bright.
++5. Where roads cross, join or run closer than 2.5 m there is only asphalt: no lines, wear lanes, kerbs, verge or shoulder of one road across another. The edge line of a road that runs straight on is not broken.
++6. Junctions and dead ends have a round outer edge with its own line and verge.
++7. Flat road pieces face up, so the road and both verges take the same light.
++8. Collision, routes, checkpoints, AI lines and rewards do not change.
++
++## Acceptance
++- GIVEN a finished event
++  WHEN another event on the same location starts
++  THEN it stands on the same world node
++- GIVEN Police Pursuit
++  THEN its event layer is empty
++- GIVEN any two events on a location
++  THEN the street lamps are the same
++- GIVEN a road that joins another
++  THEN the through road's far edge line stays and the near one opens
++
++## Open questions
++(none)
++
++## Implementation notes
++- `Track.keep_world()` lifts the world out before the race is freed (`main.gd _clear`), `Track.load_from` takes it over, `Track.drop_world()` frees it. Headless on the dev container: first event 3.9 s (was 3.4), later events about 0.1 s.
++- `RoadOverlap` gives the depth of a point inside the other roads. It is stored per vertex in UV2.x and `road.gdshader` / `road_lite.gdshader` cut lines, kerbs and verges there per pixel.
++- The road was dark because its quads were wound backwards: with `cull_disabled` the renderer flips a back face's normal, so the sun never reached it (`Track.put_quad`).
+diff --git a/tests/test_bridges.gd b/tests/test_bridges.gd
+index c8ce419..889ddfa 100644
+--- a/tests/test_bridges.gd
++++ b/tests/test_bridges.gd
+@@ -91,5 +91,5 @@ func test_each_bridge_mesh_is_small_and_nothing_hangs_over_the_road() -> void:
+ func test_bridge_run_has_a_mesh_per_bridge_and_no_river_arch() -> void:
+ 	var t := _track("city:bridge_run", true)
+ 	for id: String in ["creek", "north", "south"]:
+-		assert_not_null(t.get_node_or_null("Bridge_" + id), id)
++		assert_not_null(t.world_root.get_node_or_null("Bridge_" + id), id)
+ 	assert_null(t.get_node_or_null("Landmark_river_arch"))
+diff --git a/tests/test_shared_world.gd b/tests/test_shared_world.gd
+new file mode 100644
+index 0000000..f285e4b
+--- /dev/null
++++ b/tests/test_shared_world.gd
+@@ -0,0 +1,84 @@
++extends GutTest
++## MAP-08: every event of a map runs on one shared world, and roads that cross are drawn as one surface.
++
++const HW := 7.0
++
++
++func after_all() -> void:
++	Track.drop_world()
++
++
++func _track(spec: String) -> Track:
++	var t := Track.new()
++	add_child(t)
++	t.load_from(Config.track_data(spec), true, true)
++	return t
++
++
++func _line(points: Array) -> PathSamples:
++	var p := PathSamples.new()
++	p.build(points, 2.0, false)
++	return p
++
++
++func test_the_next_event_takes_over_the_same_world() -> void:
++	var a := _track("suburban:hilltop_loop")
++	var world := a.world_root
++	assert_false(a.world_reused)
++	a.keep_world()
++	a.queue_free()
++	var b := _track("suburban:pursuit")
++	assert_true(b.world_reused)
++	assert_same(b.world_root, world, "not a copy")
++	assert_same(world.get_parent(), b)
++	assert_not_null(b.terrain)
++	assert_not_null(b.lamps)
++	b.apply_time(EnvPreset.sample(EnvPreset.load_config(), "suburban", 22.0))
++	assert_gt(b.lamps.amount, 0.0, "the time of day still reaches it")
++	b.keep_world()
++	b.queue_free()
++	var c := _track("city:downtown_loop")
++	assert_false(c.world_reused, "another map builds its own")
++	assert_true(world.is_queued_for_deletion(), "and lets go of the old one")
++	c.free()
++	await wait_physics_frames(2)
++
++
++func test_two_live_tracks_never_share_nodes() -> void:
++	var a := _track("suburban:hilltop_loop")
++	var b := _track("suburban:pond_run")
++	assert_ne(a.world_root, b.world_root)
++	a.free()
++	b.free()
++
++
++func test_a_pursuit_has_no_start_line_flares_or_corner_boards() -> void:
++	var t := _track("suburban:pursuit")
++	assert_eq(t.event_root.get_child_count(), 0)
++	t.free()
++
++
++func test_depth_inside_a_crossing_road() -> void:
++	var main := _line([[0, 0], [50, 0], [100, 0]])
++	var side := _line([[50, 0], [50, 30], [50, 60]])
++	var o := RoadOverlap.new([main, side], HW)
++	assert_almost_eq(o.depth(side, 0, Vector2(50, 4)), 3.0, 0.05, "4 m from the main road's centre")
++	assert_almost_eq(o.depth(side, 5, Vector2(50, 10)), -3.0, 0.05, "3 m outside it")
++	var i := main.nearest_index(Vector2(50, 0), -1)
++	assert_lt(o.depth(main, i, Vector2(50, -6.3)), 0.0, "the far edge line of the main road stays")
++	assert_gt(o.depth(main, i, Vector2(50, 6.3)), 1.0, "the near one opens for the side road")
++	assert_eq(o.depth(main, 0, Vector2(0, 6.3)), RoadOverlap.NONE)
++	assert_eq(o.busy(main)[0], 0)
++
++
++func test_flat_road_quads_always_face_up() -> void:
++	var a := Vector3(0, 0, 0)
++	var b := Vector3(2, 0, 0)
++	var c := Vector3(0, 0, 2)
++	var d := Vector3(2, 0, 2)
++	for q: Array in [[a, b, c, d], [b, a, d, c]]:
++		var out := ChunkedSurface.new()
++		Track.put_quad(out, 0.0, q[0], q[1], q[2], q[3], Color.WHITE, 0.0, 0.0, Track.NO_CUT)
++		var v: PackedVector3Array = out.at(a).commit().surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
++		for k in [0, 3]:
++			assert_lt((v[k + 1] - v[k]).cross(v[k + 2] - v[k]).y, 0.0, "clockwise from above is the front in Godot")
+diff --git a/tests/test_shared_world.gd.uid b/tests/test_shared_world.gd.uid
+new file mode 100644
+index 0000000..065d32a
+--- /dev/null
++++ b/tests/test_shared_world.gd.uid
+@@ -0,0 +1 @@
++uid://deefcdkj135m1
+diff --git a/tests/test_street_lamps.gd b/tests/test_street_lamps.gd
+index 7745ab0..61e0de3 100644
+--- a/tests/test_street_lamps.gd
++++ b/tests/test_street_lamps.gd
+@@ -33,16 +33,16 @@ func _place(spec: String) -> Array[Dictionary]:
+ 	return _lamps[spec]
+ 
+ 
+-## Gaps (m along the main road) between neighbouring lamps of the main road.
++## Gaps (m along the road) between neighbouring lamps of the same road, over every road of the map.
+ func _gaps(spec: String) -> Array[float]:
+-	var ss: Array[float] = []
++	var by_road := {}
+ 	for l in _place(spec):
+-		if int(l.path) == 0:
+-			ss.append(float(l.s))
+-	ss.sort()
++		by_road.get_or_add(int(l.path), []).append(float(l.s))
+ 	var out: Array[float] = []
+-	for i in range(1, ss.size()):
+-		out.append(ss[i] - ss[i - 1])
++	for ss: Array in by_road.values():
++		ss.sort()
++		for i in range(1, ss.size()):
++			out.append(ss[i] - ss[i - 1])
+ 	return out
+ 
+ 
+@@ -72,21 +72,24 @@ func test_no_pole_stands_on_a_road_in_a_building_or_in_the_water() -> void:
+ 			assert_gte(index.road_distance(p, hw + 3.0), hw + 0.5, "%s pole off the road at %s" % [spec, p])
+ 			if not t.on_deck(p):
+ 				assert_false(t.terrain.is_building(p.x, p.y) or t.terrain.is_water(p.x, p.y) or t.terrain.is_cliff(p.x, p.y), "%s pole clear at %s" % [spec, p])
+-			if t.edge_walls and int(l.path) == 0:
+-				var lat := t.main.lateral_distance(p, t.main.nearest_index(p, -1))
++			if t.edge_walls:
++				var road := LampPlacer.paths_of(t)[int(l.path)]
++				var lat := road.lateral_distance(p, road.nearest_index(p, -1))
+ 				assert_gt(absf(lat - hw - t.guardrail_offset), 0.4, "%s pole not in the guardrail" % spec)
+ 
+ 
+ func test_city_lamps_alternate_every_32_m_and_cross_all_bridges() -> void:
+ 	_check_spacing("city:bridge_run", 32.0)
+-	var sides: Array[float] = []
+-	var by_s := _place("city:bridge_run").filter(func(l: Dictionary) -> bool: return int(l.path) == 0)
+-	by_s.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.s) < float(b.s))
++	var by_s := _place("city:bridge_run").duplicate()
++	by_s.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return [int(a.path), float(a.s)] < [int(b.path), float(b.s)])
++	var pairs := 0
+ 	var swaps := 0
+ 	for i in range(1, by_s.size()):
+-		if float(by_s[i].side) != float(by_s[i - 1].side):
+-			swaps += 1
+-	assert_gt(float(swaps) / (by_s.size() - 1), 0.8, "alternate sides")
++		if int(by_s[i].path) == int(by_s[i - 1].path):
++			pairs += 1
++			if float(by_s[i].side) != float(by_s[i - 1].side):
++				swaps += 1
++	assert_gt(float(swaps) / pairs, 0.8, "alternate sides")
+ 	var t := _track("city:pursuit")
+ 	for br: BridgeSpan in t.bridges:
+ 		var on := _place("city:pursuit").filter(func(l: Dictionary) -> bool: return br.in_deck(l.pos))
+@@ -119,23 +122,42 @@ func test_coastal_lamps_stand_on_the_sea_side_every_40_m() -> void:
+ 
+ func test_mountain_lamps_stand_only_at_sharp_corners_and_the_tunnel_mouth() -> void:
+ 	var t := _track("mountain_pass:summit_run")
+-	var spots: Array[Vector2] = []   # s ranges that may hold a lamp
+-	for c in CornerFinder.find(t.main, float(_cfg.maps.mountain_pass.radius_m)):
+-		spots.append(Vector2(t.main.s_of(int(c.start)), t.main.s_of(int(c.start)) + float(c.count) * t.main.ds))
++	var spots := {}   # road -> s ranges that may hold a lamp
++	var paths := LampPlacer.paths_of(t)
++	for pi in paths.size():
++		spots[pi] = []
++		for c in CornerFinder.find(paths[pi], float(_cfg.maps.mountain_pass.radius_m)):
++			var s0 := paths[pi].s_of(int(c.start))
++			spots[pi].append(Vector2(s0, s0 + float(c.count) * paths[pi].ds))
++	var mouths: Array[Vector2] = []
+ 	for m in Landmarks.find(t, JsonData.load_file("res://data/props.json"), JsonData.load_file("res://data/landmarks.json")):
+ 		if m.id == "tunnel_mouth":
+-			spots.append(Vector2(float(m.s) - 15.0, float(m.s) + 15.0))
++			mouths.append(m.pos)
+ 	for l in _place("mountain_pass:summit_run"):
+-		var ok := spots.any(func(r: Vector2) -> bool: return float(l.s) >= r.x - 3.0 and float(l.s) <= r.y + 3.0)
++		var ok: bool = spots[int(l.path)].any(func(r: Vector2) -> bool: return float(l.s) >= r.x - 3.0 and float(l.s) <= r.y + 3.0)
++		ok = ok or mouths.any(func(p: Vector2) -> bool: return p.distance_to(l.road) < 15.0)
+ 		assert_true(ok, "lamp at s %.0f" % float(l.s))
+ 
+ 
+-func test_dirt_rally_lamps_light_the_start_area_only() -> void:
++func test_dirt_rally_lamps_light_the_start_area_of_every_event_only() -> void:
+ 	var t := _track("dirt_rally:dirt_rally_loop")
+ 	var rule: Dictionary = _cfg.maps.dirt_rally
++	var starts: Array[Vector2] = []
++	for r: Dictionary in t.map_def.routes:
++		starts.append(Vector2(r.points_px[0][0], r.points_px[0][1]) * MapPack.mpp(t.map_def))
++	var used := {}
+ 	for l in _place("dirt_rally:dirt_rally_loop"):
+-		var s := float(l.s)
+-		assert_true(s <= float(rule.after_m) or s >= t.main.length - float(rule.before_m), "lamp at s %.0f" % s)
++		var near := starts.filter(func(p: Vector2) -> bool: return p.distance_to(l.road) <= maxf(float(rule.after_m), float(rule.before_m)) + 2.0)
++		assert_gt(near.size(), 0, "lamp at %s" % str(l.road))
++		for p in near:
++			used[p] = true
++	assert_eq(used.size(), starts.size(), "every start is lit")
++
++
++func test_every_event_has_the_same_lamps() -> void:
++	var a := _place("city:bridge_run").map(func(l: Dictionary) -> Vector2: return l.pos)
++	var b := _place("city:pursuit").map(func(l: Dictionary) -> Vector2: return l.pos)
++	assert_eq(a, b)
+ 
+ 
+ func test_closed_circuit_pools_come_from_the_light_towers() -> void:

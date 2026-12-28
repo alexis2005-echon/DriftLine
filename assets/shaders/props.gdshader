@@ -9,6 +9,10 @@ render_mode cull_disabled, specular_disabled;
 
 uniform sampler2D detail : repeat_enable, filter_linear_mipmap;
 uniform float glow : hint_range(0.0, 4.0) = 0.0;
+uniform float snow : hint_range(0.0, 1.0) = 0.0;                       // ENV-16: white on what faces up
+uniform vec3 green_tint : source_color = vec3(0.5, 0.6, 0.4);          // and the season's colour on green parts
+uniform float green_amount : hint_range(0.0, 1.0) = 0.0;
+varying float season_up;
 uniform int family : hint_range(0, 5) = 0;
 uniform float detail_strength : hint_range(0.0, 1.0) = 1.0;
 uniform float tint_amount : hint_range(0.0, 0.4) = 0.14;
@@ -32,6 +36,7 @@ float value_noise(vec2 p) {
 }
 
 void vertex() {
+	season_up = normalize(MODEL_NORMAL_MATRIX * NORMAL).y;
 	lpos = VERTEX;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	inst = MODEL_MATRIX[3].xyz;
@@ -39,6 +44,9 @@ void vertex() {
 
 void fragment() {
 	vec3 lin = pow(COLOR.rgb, vec3(2.2));   // vertex colours are authored as sRGB
+	float lf = clamp((lin.g - max(lin.r, lin.b)) * 14.0, 0.0, 1.0) * step(0.99, COLOR.a);
+	lin = mix(lin, green_tint * (0.45 + 1.4 * lin.g), lf * green_amount);
+	lin = mix(lin, vec3(0.84, 0.90, 0.96), snow * smoothstep(0.35, 0.75, season_up) * step(0.99, COLOR.a));
 	float solid = step(0.99, COLOR.a);      // emissive parts (alpha < 1) keep their colour
 	float d = detail_strength * solid;
 

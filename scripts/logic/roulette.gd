@@ -94,11 +94,26 @@ static func open_package(p: Profile, rc: Dictionary, parts: Dictionary, rng: Ran
 			if r < acc:
 				tier = str(k)
 				break
-		var slot: String = parts.slots[rng.randi() % (parts.slots as Array).size()]
-		var t := {"part": slot, "tier": tier}
-		p.part_tokens.append(t)
+		var t := _draw(p, parts, tier, rng)
 		tokens.append(t)
 	return {"ok": true, "reason": "", "tokens": tokens}
+
+
+## One random part or tyre set of this quality.
+static func _draw(p: Profile, parts: Dictionary, tier: String, rng: RandomNumberGenerator) -> Dictionary:
+	var pool: Array = parts.slots + ["tyres"]
+	var slot: String = pool[rng.randi() % pool.size()]
+	_give(p, slot, tier, rng)
+	return {"part": slot, "tier": tier}
+
+
+## A part goes into the inventory; "tyres" is a new set of a random type among the spare ones.
+static func _give(p: Profile, slot: String, tier: String, rng: RandomNumberGenerator) -> void:
+	if slot != "tyres":
+		p.part_tokens.append({"part": slot, "tier": tier})
+		return
+	var types: Array = Tyres.config().types
+	p.spare_tyres.append({"type": str(types[rng.randi() % types.size()]), "quality": tier, "wear": 0.0})
 
 
 static func _apply(p: Profile, id: String, rc: Dictionary, parts: Dictionary, tiers: Dictionary, rng: RandomNumberGenerator, active_tier: String) -> Dictionary:
@@ -123,13 +138,14 @@ static func _apply(p: Profile, id: String, rc: Dictionary, parts: Dictionary, ti
 			return {"booster_races": p.xp_boost_races}
 		_:
 			var tier := str(o.tier)
-			var slot: String = parts.slots[rng.randi() % (parts.slots as Array).size()]
+			var pool: Array = parts.slots + ["tyres"]
+			var slot: String = pool[rng.randi() % pool.size()]
 			# Duplicate of a slot that is already at this tier or better on the active car -> Gold.
 			var inst := PartsShop.installed_tier(p, p.active_car, slot)
 			if inst != "" and Parts.tier_index(inst, parts) >= Parts.tier_index(tier, parts):
 				var g := int(rc.duplicate_gold[tier])
 				p.wallet.add("gold", g, "roulette duplicate")
 				return {"part": slot, "tier": tier, "duplicate_gold": g}
-			p.part_tokens.append({"part": slot, "tier": tier})
+			_give(p, slot, tier, rng)
 			return {"part": slot, "tier": tier}
 

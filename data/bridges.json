@@ -40,6 +40,36 @@
    "hump_m": 1.3,
    "deck_margin_m": 4.0,
    "carve_half_m": 22.0
+  },
+  {
+   "map": "maple_switchbacks",
+   "id": "upper",
+   "from": [768.8, 266.9],
+   "to": [805.8, 260.0],
+   "style": "stone",
+   "hump_m": 0.3,
+   "deck_margin_m": 4.0,
+   "carve_half_m": 18.0
+  },
+  {
+   "map": "maple_switchbacks",
+   "id": "lower",
+   "from": [815.8, 1687.0],
+   "to": [780.4, 1695.7],
+   "style": "arch",
+   "hump_m": 0.3,
+   "deck_margin_m": 4.0,
+   "carve_half_m": 18.0
+  },
+  {
+   "map": "ironhook_port",
+   "id": "ferry",
+   "style": "ship",
+   "from": [300, 1390],
+   "to": [610, 1390],
+   "hump_m": 0.0,
+   "deck_margin_m": 6.0,
+   "carve_half_m": 18.0
   }
  ]
 }

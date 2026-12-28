@@ -1,5 +1,5 @@
 {
-  "_comment": "Garage paint (GDM-13): body colour swatches, badge texts and quest-reward liveries. A livery is a body colour that shows up as an extra swatch once the quest reward is owned (profile.liveries).",
+  "_comment": "Garage paint (GDM-13): body colour swatches, stripes, tyre smoke and quest-reward liveries. A livery is a body colour that shows up as an extra swatch once it is owned (profile.liveries); story_* come with every star of a story chapter (GDM-22). rank: the Driver Rank that opens the choice (GDM-17). badge_tags: the crew tag each old badge text (save v11 and before) turned into.",
   "swatches": [
     {
       "id": "stock",
@@ -52,14 +52,6 @@
       "color": "#1c1d22"
     }
   ],
-  "badges": [
-    "",
-    "DRIFT KING",
-    "NIGHT OWL",
-    "TOFU",
-    "SIDEWAYS",
-    "LAP 1"
-  ],
   "liveries": {
     "king_F": {
       "name": "Tier F King",
@@ -90,6 +82,30 @@
       "name": "Tier S King",
       "color": "#f0e08a",
       "stripe": "#15161a"
+    },
+    "story_F": {
+      "name": "Sunset orange",
+      "color": "#FF9A4D"
+    },
+    "story_D": {
+      "name": "Dust brown",
+      "color": "#C98A4B"
+    },
+    "story_C": {
+      "name": "Harbour teal",
+      "color": "#2E8F9E"
+    },
+    "story_B": {
+      "name": "Signal blue",
+      "color": "#3C4FD0"
+    },
+    "story_A": {
+      "name": "Summit silver",
+      "color": "#B9C7DA"
+    },
+    "story_S": {
+      "name": "Plate gold",
+      "color": "#C9A227"
     }
   },
   "stripes": [
@@ -122,6 +138,38 @@
       "id": "yellow",
       "name": "Yellow",
       "color": "#f6d02f"
+    },
+    {
+      "id": "gold",
+      "name": "Gold",
+      "color": "#d9a520",
+      "rank": 5
+    }
+  ],
+  "badge_tags": ["", "dking", "nowl", "tofu", "side", "lap1", "lbreak"],
+  "smokes": [
+    {
+      "id": "grey",
+      "name": "Grey",
+      "color": ""
+    },
+    {
+      "id": "white",
+      "name": "White",
+      "color": "#ffffff",
+      "rank": 3
+    },
+    {
+      "id": "blue",
+      "name": "Blue",
+      "color": "#7cc4ff",
+      "rank": 6
+    },
+    {
+      "id": "orange",
+      "name": "Orange",
+      "color": "#ffa65c",
+      "rank": 10
     }
   ]
 }

@@ -1,7 +1,7 @@
 class_name CarKit
 extends RefCounted
 ## CAR-03 placeholder model generator: a shared kit of parts (lofted body, greenhouse, wheels,
-## arches, lights, optional wing, badge label) driven by one parameter set per body base
+## arches, lights, optional wing) driven by one parameter set per body base
 ## (data/car_models.json). Flat shaded, vertex coloured, a few hundred triangles per car.
 ## Car forward is -Z, ground is y = 0.
 
@@ -15,9 +15,9 @@ var _st := SurfaceTool.new()
 
 
 ## Returns a Node3D with meta: tail_mat (brake-light material), length, width, tris, plus the rig (set_rig).
-static func build(base: Dictionary, body_color: Color, badge_text: String = "", vis_scale: float = 1.0, stripe: Color = Color(0, 0, 0, 0)) -> Node3D:
+static func build(base: Dictionary, body_color: Color, vis_scale: float = 1.0, stripe: Color = Color(0, 0, 0, 0)) -> Node3D:
 	var kit := CarKit.new()
-	return kit._build(base, body_color, badge_text, vis_scale, stripe)
+	return kit._build(base, body_color, vis_scale, stripe)
 
 
 ## ENV-12: the parts that move. `body` carries everything that rolls with it; wheel_r is in the root's own units.
@@ -96,7 +96,7 @@ func _hull_ring(z: float, hw: float, y_bot: float, y_top: float) -> PackedVector
 		Vector3(-hw * 0.84, y_top, z), Vector3(-hw, y_belt, z)])
 
 
-func _build(b: Dictionary, body: Color, badge_text: String, vis_scale: float, stripe: Color = Color(0, 0, 0, 0)) -> Node3D:
+func _build(b: Dictionary, body: Color, vis_scale: float, stripe: Color = Color(0, 0, 0, 0)) -> Node3D:
 	var L := float(b.length)
 	var hw := float(b.width) * 0.5
 	var y0 := float(b.clearance)
@@ -219,19 +219,6 @@ func _build(b: Dictionary, body: Color, badge_text: String, vis_scale: float, st
 	lmi.mesh = lights.commit()
 	lmi.material_override = tail_mat
 	mi.add_child(lmi)
-
-	# --- fictional badge: the car's own name, lying on the boot lid -----------------------
-	if badge_text != "":
-		var lab := Label3D.new()
-		lab.text = badge_text.to_upper()
-		lab.font_size = 48
-		lab.pixel_size = 0.006
-		lab.modulate = Color(0.95, 0.95, 0.95)
-		lab.shaded = false
-		lab.double_sided = true
-		lab.rotation_degrees = Vector3(-90, 0, 0)
-		lab.position = Vector3(0, deck_h + 0.03, 0.40 * L)
-		mi.add_child(lab)
 
 	root.scale = Vector3.ONE * vis_scale
 	root.set_meta("tail_mat", tail_mat)

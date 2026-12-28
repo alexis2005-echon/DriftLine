@@ -1,0 +1,82 @@
+{
+ "_comment": "GDM-27. types: what a rival's behaviour (data/ai.json personality.archetypes) is called and what the player is told. drivers: always the same type. look: driver_look.json choices, baked into assets/rivals/<id>.png by tools/gen_rival_portraits.gd. lineup_min_s: the line-up stays at least this long on a fresh start (a tap skips it). card_s: how long the nearest rival shows its card in the race.",
+ "lineup_min_s": 3.0,
+ "tag_range_m": 45.0,
+ "card_s": 3.0,
+ "types": {
+  "aggressive": {"name": "Blocker", "icon": "rival_block", "line": "Covers your side of the road", "beat": "Show it one side, then take the other."},
+  "late_braker": {"name": "Late braker", "icon": "rival_brake", "line": "Brakes last, runs wide", "beat": "Turn in tight and pass at the exit."},
+  "drifter": {"name": "Show-off", "icon": "rival_show", "line": "Biggest slides, slowest exits", "beat": "Drive tidy and be on the power first."},
+  "clean": {"name": "Cool head", "icon": "rival_cool", "line": "Almost no mistakes", "beat": "Use slipstream and nitro."},
+  "steady": {"name": "Nervous", "icon": "rival_nerve", "line": "Cracks when you stay close", "beat": "Stay on its bumper and wait."}
+ },
+ "grudge": {
+  "_comment": "Big Rework page 11: rivals who remember you. beats: how often you finished ahead of them (a finish ahead of you takes one off, never more than max counted). pr: how much faster their car is. paint: they come in their own colour (drivers.paint). bonus_share: of the tier's first prize, for beating a top grudge. lines: said about your last race with them; %s is the road, %s the gap in seconds.",
+  "max": 9, "bonus_share": 0.5,
+  "steps": [{"beats": 3, "pr": 10}, {"beats": 6, "pr": 20, "paint": true}, {"beats": 9, "pr": 25, "paint": true, "bonus": true}],
+  "won": ["%s. %s seconds. I counted. Not today.", "You got me at %s by %s seconds. Enjoy it while it lasts.", "I still see %s. %s seconds behind you. Never again."],
+  "lost": ["%s was mine by %s seconds. You remember.", "Back for more after %s? %s seconds is a long way."]
+ },
+ "drivers": [
+  {
+   "id": "rafi", "paint": "#D9442B",
+   "name": "Rafi Cruz",
+   "type": "aggressive",
+   "look": {"hair": 2, "hair_color": 0, "head": 0, "face": 2, "top": 2, "top_color": 2, "skin": 3}
+  },
+  {
+   "id": "bea", "paint": "#E86FA8",
+   "name": "Bea Santos",
+   "type": "aggressive",
+   "look": {"hair": 5, "hair_color": 1, "head": 0, "face": 0, "top": 1, "top_color": 1, "skin": 2}
+  },
+  {
+   "id": "theo", "paint": "#F2A93B",
+   "name": "Theo Lang",
+   "type": "late_braker",
+   "look": {"hair": 1, "hair_color": 5, "head": 0, "face": 1, "top": 3, "top_color": 0, "skin": 1}
+  },
+  {
+   "id": "marco", "paint": "#3BA55D",
+   "name": "Marco Bell",
+   "type": "late_braker",
+   "look": {"hair": 0, "hair_color": 2, "head": 1, "head_color": 3, "face": 0, "top": 1, "top_color": 5, "skin": 1}
+  },
+  {
+   "id": "lena", "paint": "#2E86DE",
+   "name": "Lena Voss",
+   "type": "drifter",
+   "look": {"hair": 4, "hair_color": 7, "head": 0, "face": 0, "top": 2, "top_color": 7, "skin": 0}
+  },
+  {
+   "id": "ollie", "paint": "#8E5BD9",
+   "name": "Ollie Tan",
+   "type": "drifter",
+   "look": {"hair": 3, "hair_color": 4, "head": 0, "face": 0, "top": 1, "top_color": 3, "skin": 0}
+  },
+  {
+   "id": "nadia", "paint": "#1FB6B0",
+   "name": "Nadia Frost",
+   "type": "clean",
+   "look": {"hair": 4, "hair_color": 0, "head": 0, "face": 2, "top": 2, "top_color": 1, "skin": 1}
+  },
+  {
+   "id": "sam", "paint": "#E8E4DA",
+   "name": "Sam Osei",
+   "type": "clean",
+   "look": {"hair": 0, "hair_color": 0, "head": 2, "head_color": 5, "face": 1, "top": 0, "top_color": 0, "skin": 5}
+  },
+  {
+   "id": "kip", "paint": "#D8C62F",
+   "name": "Kip Moreno",
+   "type": "steady",
+   "look": {"hair": 3, "hair_color": 0, "head": 0, "face": 0, "top": 0, "top_color": 4, "skin": 4}
+  },
+  {
+   "id": "june", "paint": "#7A2E3A",
+   "name": "June Park",
+   "type": "steady",
+   "look": {"hair": 5, "hair_color": 0, "head": 0, "face": 1, "top": 0, "top_color": 6, "skin": 0}
+  }
+ ]
+}

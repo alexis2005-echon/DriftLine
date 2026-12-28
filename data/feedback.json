@@ -8,9 +8,6 @@
       "vol_idle_db": -16.0,
       "vol_full_db": -7.0,
       "layers_db": 2.0,
-      "gears": 5,
-      "gear_hysteresis": 0.02,
-      "shift_rpm_frac": 0.45,
       "pop_cooldown_s": 2.5,
       "category_pitch": {
         "Import": 1.15,
@@ -28,7 +25,24 @@
       "pitch_min": 0.9,
       "pitch_max": 1.3
     },
+    "drive": {
+      "_note": "Controls and Parts page 4, the player's car only. shift: the clunk per Transmission tier (none ... Drift Wizard).",
+      "shift": ["shift_1", "shift_1", "shift_2", "shift_2", "shift_3"],
+      "turbo_min_db": -30.0, "turbo_max_db": -13.0, "turbo_pitch": [0.75, 1.35],
+      "nitro_db": -8.0
+    },
     "level_db": {
+      "gutter": -8.0,
+      "shift_1": -6.0,
+      "shift_2": -7.0,
+      "shift_3": -8.0,
+      "blowoff": -10.0,
+      "nitro_empty": -6.0,
+      "rustle": -10.0,
+      "knock": -7.0,
+      "wood_crack": -7.0,
+      "metal_clang": -6.0,
+      "water": -12.0,
       "ui_click": -8.0,
       "ui_confirm": -6.0,
       "ui_back": -8.0,
@@ -41,11 +55,19 @@
       "roulette_win": -4.0,
       "crowd_cheer": -5.0
     },
-    "music_db": -10.0,
+    "music_db": -4.5,
     "music_fade_s": 1.2,
     "music_tracks": {
-      "race": ["music/race_01_apex_overdrive", "music/race_02_midnight_redline"],
-      "menu": ["music/menu_01_garage_sunset", "music/menu_02_backroad_cruise"]
+      "race": ["music/race_03_arcade_drift", "music/race_04_turbo_minor", "music/race_05_coastal_drift", "music/race_06_game_loop"],
+      "pursuit": ["music/pursuit_01_midnight_pursuit"],
+      "results": ["music/results_01_checkered_groove"],
+      "menu": ["music/menu_03_pre_race_groove"]
+    },
+    "music_loop_from_s": {
+      "music/race_03_arcade_drift": 27.735,
+      "music/race_04_turbo_minor": 29.285,
+      "music/race_06_game_loop": 30.355,
+      "music/menu_03_pre_race_groove": 40.455
     },
     "screen_music": {
       "hub": "music_menu",
@@ -129,22 +151,58 @@
     "speed_lines": 14
   },
   "controls": {
-    "_note": "GDM-03 race buttons. Sizes are fractions of the safe area's width, steer_height of its height; *_icon is a share of the button; *_px are 1080-wide pixels. touch_slop is the extra room around a button that still counts.",
-    "margin": 0.03,
-    "gap": 0.02,
-    "touch_slop": 0.015,
-    "steer_width": 0.47,
-    "steer_height": 0.135,
-    "handbrake": 0.27,
-    "nitro": 0.195,
-    "lights": 0.148,
-    "arrow_icon": 0.55,
+    "_note": "GDM-03 race buttons, landscape. Sizes are fractions of the safe area's height (never more than 1080/2340 of its width); *_icon is a share of the button; *_px are canvas pixels. touch_slop is the extra room around a button that still counts.",
+    "ring_gap_rad": 0.14,
+    "wheel": 0.36,
+    "wheel_dead_deg": 1.5,
+    "steer_curve": 1.0,
+    "analog_steer_rate": 10.0,
+    "wheel_spring_s": 0.15,
+    "tilt_smooth_s": 0.04,
+    "map_w_px": 326,
+    "map_h_px": 280,
+    "map_right_px": 32,
+    "map_top_px": 24,
+    "margin": 0.04,
+    "gap": 0.022,
+    "touch_slop": 0.016,
+    "arrow_width": 0.235,
+    "arrow_height": 0.215,
+    "arrow_gap": 0.04,
+    "handbrake": 0.29,
+    "brake": 0.21,
+    "nitro": 0.2,
+    "lights": 0.13,
+    "gauge_width": 0.36,
+    "gauge_height": 0.2,
+    "arrow_icon": 0.6,
     "handbrake_icon": 0.42,
     "nitro_icon": 0.5,
     "lights_icon": 0.6,
-    "ring_px": 16,
+    "ring_px": 18,
     "edge_px": 5,
     "hint_s": 8.0
+  },
+  "speed_sense": {
+    "_note": "Sense of speed, by real speed. The view widens by up to fov_max_deg, and the chase camera drops drop_m and pulls back back_m, from fov_from_mps to fov_full_mps. A light camera tremble from shake_from_kmh, speed lines at the screen edges from lines_from_kmh, wind from wind_from_kmh. Reduced motion switches off the view, tremble and lines.",
+    "fov_from_mps": 20.0, "fov_full_mps": 90.0, "fov_max_deg": 14.0, "drop_m": 0.7, "back_m": 0.9,
+    "shake_from_kmh": 160.0, "shake_full_kmh": 320.0, "shake_m": 0.02,
+    "lines_from_kmh": 180.0, "lines_full_kmh": 300.0, "lines_alpha": 0.6,
+    "wind_from_kmh": 60.0, "wind_full_kmh": 320.0, "wind_min_db": -34.0, "wind_max_db": -12.0
+  },
+  "curve_arrow": {
+    "_note": "UI-22 rally arrow before a curve. A curve is a bend under max_radius_m that turns at least min_angle_deg. Hairpin from hairpin_deg of turn, else tight / medium / easy by its smallest radius. It shows show_s seconds ahead at the car's speed (never nearer than min_m or farther than max_m), blinks once per blink_s and twice as fast from near_m, and stays lit until done_share of the curve is driven.",
+    "max_radius_m": 75.0,
+    "min_angle_deg": 25.0,
+    "hairpin_deg": 130.0,
+    "tight_m": 25.0,
+    "medium_m": 45.0,
+    "show_s": 4.5,
+    "min_m": 60.0,
+    "max_m": 350.0,
+    "near_m": 90.0,
+    "blink_s": 1.0,
+    "done_share": 0.6
   },
   "body_motion": {
     "_note": "ENV-12, visual only. Roll leans out of the turn (full at lat_ref), pitch follows speed change (full at long_ref, boost_lift adds), a hit wobbles the body (full at kick_ref m/s lost). spin_max_rad is the most a wheel turns per physics tick.",
@@ -169,6 +227,8 @@
     "hitstop_s": 0.04,
     "zoom_s": 0.1,
     "zoom_fov": 4.0,
+    "sling_fov": 7.0,
+    "dark_fov": -4.0,
     "slowmo_s": 0.3,
     "slowmo_scale": 0.35,
     "slowmo_combo": 4,
@@ -190,8 +250,8 @@
     "snap_m": 8.0,
     "back_s": 5.0,
     "speeds": [0.25, 0.5, 1, 2],
-    "tv": { "spacing_m": 120.0, "out_m": 6.0, "up_m": 4.0, "hold_s": 2.5, "frame_m": 14.0, "fov_min": 10.0, "fov_max": 60.0, "near_route_m": 6.0 },
-    "low_chase": { "back_m": 7.0, "up_m": 2.5, "fov": 55.0, "lag_s": 0.12 }
+    "tv": { "spacing_m": 120.0, "out_m": 6.0, "up_m": 4.0, "hold_s": 2.5, "frame_m": 18.0, "fov_min": 10.0, "fov_max": 85.0, "near_route_m": 6.0 },
+    "low_chase": { "back_m": 7.0, "up_m": 2.5, "fov": 80.0, "lag_s": 0.12 }
   },
   "flash": {
     "paint_s": 0.25,
@@ -201,14 +261,24 @@
     "night_headlight_len_m": 18.0,
     "tail_glow_braking": 6.0,
     "tail_glow_idle": 0.8,
-    "dark_ring_radius_m": 2.5,
-    "dark_ring_width_m": 0.22
-  },
+    "_note": "ENV-13. fade_s: lamps, road light and view fade on and off. spot_*: the real light of the player's headlights. haze: visible beam of a car (haze_real where a real light does the work). edge_*: moonlight on the player's car with the lights on and off.",
+  "fade_s": 0.45, "spot_energy": 20.0, "spot_range_m": 80.0, "spot_range_low_m": 60.0, "spot_angle_deg": 27.0, "spot_edge": 0.9, "spot_falloff": 0.6,
+  "spot_height_m": 1.15, "spot_down_deg": 5.0, "spot_toe_deg": 6.0, "spot_color": "#FFE9C4", "haze": 0.4, "haze_real": 0.2, "edge_lit": 0.09, "edge_dark": 0.38, "high_rivals": 2 },
+  "streaks": { "_note": "ENV-14 red ribbons behind the tail lamps while braking. cars: how many cars leave them per quality.", "max_m": 6.5, "width_m": 0.2, "fade_s": 0.4, "day": 0.4, "cars": { "low": 0, "medium": 3, "high": 6 } },
   "headlights": { "tag_height_m": 2.8, "banner_s": 1.5 },
   "results": {
-    "count_up_s": 1.5,
+    "_comment": "UI-25 steps, seconds from the start: numbers at stat_first_s then every stat_gap_s, board_s, rewards_s, buttons_s; a tap jumps to the next step. photo: smoke_s of driving before the picture, camera spots [m in front, m to the side] tried in order, up_m high.",
+    "count_up_s": 0.9,
     "star_pop_s": 0.18,
     "star_gap_s": 0.22,
-    "xp_fill_s": 1.0
+    "xp_fill_s": 1.0,
+    "stat_first_s": 0.5,
+    "stat_gap_s": 0.4,
+    "board_s": 3.6,
+    "row_gap_s": 0.08,
+    "rewards_s": 4.4,
+    "buttons_s": 5.6,
+    "ease_s": 0.45,
+    "photo": { "smoke_s": 0.5, "scale": 0.67, "fov": 26.0, "up_m": 1.35, "aim_up_m": -0.3, "angles": [[9.4, -4.6], [9.4, 4.6], [11.0, 0.8]] }
   }
 }

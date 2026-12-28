@@ -15,9 +15,9 @@ static func last_event(saved: Dictionary) -> Dictionary:
 
 
 ## The next tier the player has not unlocked: {tier, level}. Empty when every tier is open.
-static func next_tier(level: int, tiers: Dictionary) -> Dictionary:
+static func next_tier(level: int, tiers: Dictionary, licences: Array = []) -> Dictionary:
 	for t: String in tiers.get("order", ["F"]):
-		if not Economy.tier_unlocked(level, t, tiers):
+		if not licences.has(t) and not Economy.tier_unlocked(level, t, tiers):
 			return {"tier": t, "level": int(tiers.get("unlock_level", {}).get(t, 1))}
 	return {}
 
@@ -31,6 +31,15 @@ static func next_tier_text(level: int, tiers: Dictionary) -> String:
 	if n.level > level + 1:
 		out += ". Next: level %d." % (level + 1)
 	return out
+
+
+## The next tier with the King who opens it: "Tier D: beat Dex Domingo, or reach level 5".
+static func next_tier_line(p: Profile, tiers: Dictionary) -> String:
+	var n := next_tier(p.level, tiers, p.licences)
+	if n.is_empty():
+		return "All tiers open"
+	var at: int = tiers.order.find(n.tier)
+	return "Tier %s: beat %s, or reach level %d" % [n.tier, Campaign.speaker_name(str(Campaign.config().chapters[at - 1].king)), n.level]
 
 
 ## Badge text: "" (hidden) at 0, "9+" above 9.
@@ -49,7 +58,7 @@ static func shop_badge(p: Profile) -> int:
 static func events_badge(p: Profile, quests_cfg: Dictionary) -> int:
 	var n := 0
 	for q: Dictionary in quests_cfg.get("quests", []):
-		if Quests.availability(p, q, quests_cfg).ok and Quests.vehicle_ok(p, q).ok:
+		if Quests.playable(p, q, quests_cfg):
 			n += 1
 	return n
 
@@ -63,7 +72,7 @@ static func slide_side(from: String, to: String) -> int:
 static func car_state(p: Profile, car: CarStats) -> String:
 	if p.is_owned(car.id):
 		return "owned"
-	return "locked" if p.level < car.unlock_level else "buy"
+	return "locked" if p.level < car.unlock_level and not p.licences.has(car.tier) else "buy"
 
 
 static func owned_count(cars: Array, p: Profile) -> int:

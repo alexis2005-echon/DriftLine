@@ -93,12 +93,6 @@ func test_no_wall_kiss_reward_text_exists() -> void:
 
 # --- UI-02 gauge ----------------------------------------------------------------------------------------
 
-func test_nitro_ring_only_fills_with_a_turbo() -> void:
-	assert_eq(TouchControls.ring_fraction(false, 0.9), 0.0, "no Turbo: nothing to draw")
-	assert_almost_eq(TouchControls.ring_fraction(true, 0.5), 0.5, 0.001)
-	assert_eq(TouchControls.ring_fraction(true, 4.0), 1.0)
-
-
 func test_gauge_ignores_input() -> void:
 	var g := SpeedGauge.new()
 	assert_eq(g.mouse_filter, Control.MOUSE_FILTER_IGNORE)

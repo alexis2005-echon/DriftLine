@@ -90,7 +90,7 @@ func update(car: CarController, dt: float) -> void:
 	var since := minf(float(_since.get(car, 0.0)) + dt, float(v.interval_s) + dt)
 	_since[car] = since
 	var fx := DriftScorer.fx_strength(car.model.slip_deg(), car.model.drifting, Config.feedback.vfx.drift_fx)
-	if fx <= 0.0 or car.model.speed() < float(v.min_speed_mps) or since < float(v.interval_s):
+	if car.sim.air.airborne or fx <= 0.0 or car.model.speed() < float(v.min_speed_mps) or since < float(v.interval_s):
 		return
 	var m := car.model
 	var dir := m.vel.normalized()

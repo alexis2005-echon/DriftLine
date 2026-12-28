@@ -12,19 +12,20 @@ var economy: Dictionary = {}
 var parts: Dictionary = {}
 var roulette: Dictionary = {}
 var style: Dictionary = {}
-var access: Dictionary = {}
 var settings: Dictionary = {}
 var tutorial: Dictionary = {}
 var feedback: Dictionary = {}
 signal reloaded
 var quests: Dictionary = {}
-var kits: Array = []              # data/kits.json kit dictionaries
+var kits: Array = []              # data/kits.json: three whole-car kits per roster car, in level order
 var kits_by_id := {}
 var specials: Array[CarStats] = []   # GDM-10 special vehicles (ids 101+), not in the roster
 var tiers: Dictionary = {}            # cars.json "tiers" (order, unlock_level, ...)
 var roster: Array[CarStats] = []      # 69 cars, sorted by id
 var car_models: Dictionary = {}       # data/car_models.json (body base + colour per car id)
 var overrides: Dictionary = {}        # {"physics": {...}, "surfaces": {...}} partial, nested like the files
+
+var ranked := false                   # SYS-08: a ranked race runs on the shipped physics; set before reload()
 
 var _by_id := {}
 
@@ -43,7 +44,6 @@ func reload() -> void:
 	parts = JsonData.load_file("res://data/parts.json")
 	roulette = JsonData.load_file("res://data/roulette.json")
 	style = JsonData.load_file("res://data/style.json")
-	access = JsonData.load_file("res://data/access.json")
 	settings = JsonData.load_file("res://data/settings.json")
 	tutorial = JsonData.load_file("res://data/tutorial.json")
 	feedback = JsonData.load_file("res://data/feedback.json")
@@ -67,9 +67,14 @@ func reload() -> void:
 		specials.append(sc)
 		_by_id[sc.id] = sc
 		car_models["cars"][str(sc.id)] = e.get("model", {})
-	_merge(physics, overrides.get("physics", {}))
-	_merge(surfaces, overrides.get("surfaces", {}))
+	if not ranked:
+		_merge(physics, overrides.get("physics", {}))
+		_merge(surfaces, overrides.get("surfaces", {}))
 	reloaded.emit()
+
+
+func has_car(id: int) -> bool:
+	return _by_id.has(id)
 
 
 func car(id: int) -> CarStats:
@@ -128,7 +133,7 @@ func tuning_path() -> String:
 
 
 func _read_tuning() -> Dictionary:
-	if not FileAccess.file_exists(TUNING_PATH):
+	if not OS.is_debug_build() or not FileAccess.file_exists(TUNING_PATH):   # SYS-09: a release ignores it
 		return {}
 	return JsonData.load_file(TUNING_PATH)
 

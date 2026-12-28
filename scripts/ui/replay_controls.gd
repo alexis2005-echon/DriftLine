@@ -8,6 +8,7 @@ signal back_pressed
 signal car_pressed(step: int)
 signal camera_pressed
 signal close_pressed
+signal photo_pressed
 signal again_pressed
 signal speed_picked(index: int)
 signal scrubbed(t: float)
@@ -93,7 +94,9 @@ func _ready() -> void:
 	body.add_child(UiWidgets.segmented(speeds.map(func(s: Variant) -> String: return "%sx" % str(s)), speed_index, func(i: int) -> void:
 		speed_index = i
 		speed_picked.emit(i)))
-	_camera = _add(body, "CAMERA: TV", func() -> void: camera_pressed.emit())
+	var low := _row(body)
+	_camera = _add(low, "CAMERA: TV", func() -> void: camera_pressed.emit())
+	_add(low, "PHOTO", func() -> void: photo_pressed.emit()).name = "Photo"
 	_root.theme = UiTheme.get_theme()
 
 

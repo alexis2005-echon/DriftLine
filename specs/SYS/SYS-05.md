@@ -8,12 +8,14 @@ depends_on: [SYS-02, GDM-05, GDM-06]
 As a player, every slide produces smoke, sound and a little buzz.
 
 ## Rules
-1. Audio buses: Master, Music, SFX, UI; volumes come from the settings. Every sound is a file in assets/audio/ looked up by name (ogg, then wav) so final audio can replace the generated placeholders without code changes. Sounds are generated placeholders only; no third-party audio.
-2. Engine loop with pitch tied to speed and load; tyre screech tied to slip angle; boost whoosh; UI click / confirm / back; coin and reward; lap / finish; roulette tick and win; one looped music track for menus and one for races.
+1. Audio buses: Master, Music, SFX, UI; volumes come from the settings. Every sound is a file in assets/audio/ looked up by name (ogg, then wav) so final audio can replace the generated placeholders without code changes. Sound effects are generated placeholders only; music is the user's own Suno songs.
+2. Engine loop with pitch tied to speed and load; tyre screech tied to slip angle; boost whoosh; UI click / confirm / back; coin and reward; lap / finish; roulette tick and win; looped music with its own track list for menus, races (songs rotate), Police Pursuit and the Results screen; a song may have an intro that plays once (music_loop_from_s).
 3. Haptics use short Input.vibrate_handheld patterns: drift start, boost, collision, reward, UI confirm. They respect the haptics settings and never fire on desktop.
 4. VFX: low-poly tyre smoke (capped), skid marks (pooled, capped), boost flame and speed lines, impact sparks on wall hits and car bumps, camera shake on impact and boost, screen flash on level-up. All pooled, no per-frame allocation; caps come from the quality preset; rivals (and pursuit suspects) leave skid marks too, in a second pool of the same size, so theirs never replace the player's (traffic leaves none); reduced motion disables shake, flash and speed lines.
 5. Engine sound family per category (V8 rumble, inline-6, rotary/4-cyl scream, EV whine): one placeholder loop with a per-category pitch offset until real families exist.
 Tunables: data/feedback.json, data/settings.json
+
+6. Drive sounds (tools/gen_audio.py), the player's car only: a shift clunk in three qualities (by Transmission), a turbo whistle loop that follows spool, a blow-off at each shift, a nitrous hiss and an empty click. Electric cars have no shift and no blow-off. Volumes: data/feedback.json -> audio.drive and level_db.
 
 ## Acceptance
 - GIVEN haptics off

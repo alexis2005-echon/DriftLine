@@ -9,41 +9,66 @@ var ai: AIDriver               # null for the player
 var is_player := false
 var frozen := false
 var car_id := 1
+var wheel_look: Dictionary = {}   # the player's rims and tyres (WheelStyle); {} = as built
+var tune: Dictionary = {}         # the player's own setup (CarSetup); {} = as built
 var stats_override: CarStats    # player car with installed parts applied (null = stock roster car)
-var kits: Dictionary = {}        # equipped body kits {slot: kit dict} (cosmetic)
+var kit: Dictionary = {}         # the whole-car kit worn, {} = Stock (cosmetic)
 var stripe_color := Color(0, 0, 0, 0)   # livery stripe (garage paint); alpha 0 = none
-var badge_text := ""            # Label3D text on the player car (garage badge); empty = car name
 var body_color: Variant = null  # Color override (suspect red, police white); null = roster colour
 var police := false
+var health_max := 100.0         # a hunted racer starts with less
+var vehicle := ""               # GDM-31: "police" or a traffic kind (VehicleModels) instead of the car's own model
+var decals: Array = []          # the set on the car (DecalSet): the player's own, a rival's
+var _blinkers: Array = []       # traffic only: the left and right indicator
+var _paint := Color(0.5, 0.5, 0.5)
 var smoke_max := 40
+var driver_name := ""            # GDM-22: a named rival; the tag shows it instead of the car
+var smoke_tint: Variant = null   # GDM-17: a smoke colour earned with the Driver Rank
 
 var _stats: CarStats
 var _tail_mat: StandardMaterial3D
 var _bar_a: StandardMaterial3D
 var _bar_b: StandardMaterial3D
 var _smoke: CPUParticles3D
+var _damage_level := 0
+var _bumper: MeshInstance3D
+var _hurt_smoke: CPUParticles3D
+var _spark_t := 0.0
+var gutter_side := 0.0          # ENV-18: +1 / -1 in a gutter on that side (live, or as recorded); 0 = out
+var _gutter_lean := 0.0
+var _scrape: CPUParticles3D     # sparks (dust on dirt) from the inside wheels
 var _light_t := 0.0
 var _length := 4.6
+var _roof := 1.4
 var _flash_left := 0.0           # ENV-07 paint flash on contact
 var _flash_mat: StandardMaterial3D
 var _body_meshes: Array[MeshInstance3D] = []
+var _extras: Array[MeshInstance3D] = []   # decals, badges, chrome name: no flash or damage overlay on their cut-outs
 var _tag: Label3D                # rival name tag (flashes on contact)
 var _tag_left := 0.0
+var tag_on_hud := false          # GDM-27: the HUD shows this driver instead
 var _tag_alpha := 1.0
 var _lamps_seen := true          # false while the camera is behind: the body hides the front headlamps
 const MAX_PITCH := 0.44          # rad (25 degrees) and 15: a bank or step beside the road does not tip the car over
 const MAX_ROLL := 0.26
 const TAG_MAX_M := 60.0          # name tags: hidden farther ahead than this and for cars behind the player
 const TAG_EDGE := 0.15           # fade over this share of the screen width at the edges
-const TAG_PIXEL := 0.0006        # Label3D pixel size at a 62 degree vertical field of view: about 38 px text on 1920
+const TAG_PIXEL := 0.00105       # Label3D pixel size at a 62 degree vertical field of view: about 38 px text on 1080
 const FADE_NEAR_M := 6.0         # other cars dither away between these distances from the camera
 const FADE_FAR_M := 11.0
 var _lit := false                        # ENV-10: lamps on (the clock decides)
 var light_nodes: Array[MeshInstance3D] = []   # headlamps and beams
-var ring: MeshInstance3D                 # GDM-15: marks the player's car while its lights are off
+var light_amount := 0.0                  # ENV-13: the lamps fading on (1) and off (0)
+var _night := 0.0                        # the same for "lamps are lit", for the edge light on the player's car
+var _snap_lights := true                 # the first look after setup() does not fade
+var _spots: Array[SpotLight3D] = []      # the light that falls on the road
+var _spots_on := false
+var _edge: ShaderMaterial
+var _edge_on: Array[BaseMaterial3D] = []
+var _tail_at: Array = [Vector3(-0.6, 0.6, 2.1), Vector3(0.6, 0.6, 2.1)]   # tail lamps, left and right (ENV-14)
 var _dark := false
 static var _light_cache := {}            # "width|length|reach" -> [lamp mesh, beam mesh]
-static var _lamp_mat: StandardMaterial3D
+static var _lamp_mat: ShaderMaterial
 static var _cone_mat: ShaderMaterial
 var _blob: BlobShadow          # ENV-01: soft blob shadow on Medium and Low (real shadows on High)
 
@@ -80,6 +105,7 @@ func apply_config() -> void:
 	sim.configure(_stats, Config.physics, Config.surfaces)
 	if is_player:
 		model.steer_strength = float(Prefs.get_s("steer_strength"))   # rivals keep the value of physics.json
+		CarSetup.apply(model, tune)
 	smoke_max = int(Config.physics.get("perf", {}).get("smoke_max", 40))
 	if _blob:
 		_apply_blob()
@@ -95,24 +121,108 @@ func place(pose: Dictionary) -> void:
 	reset_physics_interpolation()
 
 
-func tick_player(steer: float, handbrake: bool, fire_boost: bool, dt: float) -> void:
+func tick_player(steer: float, handbrake: bool, fire_boost: bool, dt: float, brake: bool = false) -> void:
 	if frozen:
 		return
-	sim.drive_player(steer, handbrake, fire_boost, dt)
+	sim.drive_player(steer, handbrake, fire_boost, dt, brake)
+	_tick_gutter(sim.gutter.side if sim.gutter.active >= 0 else 0.0, dt)
 	_apply_transform(dt)
+	_tick_damage(dt)
 
 
 func tick_ai(gap_m: float, dt: float) -> void:
 	if frozen:
 		return
 	sim.drive_ai(ai, gap_m, dt)
+	_tick_gutter(sim.gutter.side if sim.gutter.active >= 0 else 0.0, dt)
 	_apply_transform(dt)
+	_tick_damage(dt)
+
+
+## Big Rework page 3, what damage looks like: a loose bumper, then smoke, then heavy smoke with sparks. The paint stays
+## clean (no overlay pass). The bumper is only on the player's car (draw calls); any car smokes.
+func _tick_damage(dt: float) -> void:
+	if sim.health == null:
+		return
+	var hp := sim.health.health
+	var looks: Dictionary = CarHealth.config().looks
+	var level := 0
+	if hp < float(CarHealth.config().max):
+		level = 1
+		for key: String in ["dents", "smoke", "heavy"]:
+			if hp <= float(looks[key]):
+				level += 1
+	if level != _damage_level:
+		_damage_level = level
+		_show_damage(level)
+	if level >= 4:
+		_spark_t -= dt
+		if _spark_t <= 0.0:
+			_spark_t = 0.7
+			spark_burst()
+
+
+func _show_damage(level: int) -> void:
+	if is_player:
+		if level >= 2 and _bumper == null:
+			_bumper = MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(1.5, 0.14, 0.12)
+			_bumper.mesh = bm
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(0.08, 0.08, 0.09)
+			_bumper.material_override = mat
+			_bumper.position = Vector3(0.12, 0.32, _length * 0.5)
+			_bumper.rotation = Vector3(0.0, 0.0, 0.14)   # hanging off at one end
+			_sway.add_child(_bumper)
+		if _bumper != null:
+			_bumper.visible = level >= 2
+	if level >= 3 and _hurt_smoke == null:
+		_hurt_smoke = _make_burst_emitter(Color(0.2, 0.2, 0.22, 0.5), 0.9, 1.0, 2.5, Vector3(0, 1.4, 0), 0.4, 0.9, true)
+		_hurt_smoke.position = Vector3(0, 0.9, -_length * 0.33)   # from under the bonnet
+		_hurt_smoke.one_shot = false   # _make_burst_emitter() has put it on the car
+	if _hurt_smoke != null:
+		_hurt_smoke.emitting = level >= 3
+		_hurt_smoke.amount = 24 if level >= 4 else 10
+
+
+## ENV-18: the body leans into the gutter and the inside wheels throw sparks, or dust on a dirt road.
+func _tick_gutter(side: float, dt: float) -> void:
+	var fx: Dictionary = GutterFinder.config().fx
+	gutter_side = side
+	var full := 0.0 if UiTheme.reduced_motion else deg_to_rad(float(fx.lean_deg))
+	_gutter_lean = move_toward(_gutter_lean, -side * full, deg_to_rad(float(fx.lean_deg)) * dt / float(fx.lean_s))
+	if side != 0.0 and _scrape == null:
+		var dirt := sim.track != null and sim.track.road_surface != "asphalt"
+		_scrape = CPUParticles3D.new()
+		_scrape.local_coords = false
+		_scrape.amount = 14 if dirt else 10
+		_scrape.lifetime = 0.5 if dirt else 0.25
+		_scrape.direction = Vector3(0, 0.6, 1)
+		_scrape.spread = 35.0
+		_scrape.initial_velocity_min = 2.0
+		_scrape.initial_velocity_max = 5.0
+		_scrape.gravity = Vector3(0, -3.0 if dirt else -14.0, 0)
+		var bm := BoxMesh.new()
+		bm.size = Vector3.ONE * (0.28 if dirt else 0.08)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color.html(str(fx.dust if dirt else fx.spark))
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bm.material = mat
+		_scrape.mesh = bm
+		add_child(_scrape)
+	if _scrape != null:
+		_scrape.emitting = side != 0.0 and model.speed() > 1.0
+		_scrape.visible = _scrape.emitting   # an idle emitter would still cost a draw call
+		if side != 0.0:
+			_scrape.position = Vector3(side * 0.85, 0.12, _length * 0.3)
 
 
 ## GDM-21: poses the car from a recording, for the visuals only (nothing is simulated). `rate` is the playback speed of the
 ## particles (0 = paused); `cut` is a seek: old particles go and the car does not glide to the new spot.
 func show_pose(pos: Vector2, heading: float, vel: Vector2, steer: float, flags: int, rate: float, cut: bool) -> void:
 	var jumped := model.pos.distance_to(pos) > float(Config.feedback.get("replay", {}).get("snap_m", 8.0))   # a recorded respawn
+	visible = flags & RaceRecording.AWAY == 0
 	model.pos = pos
 	model.heading = heading
 	model.vel = vel
@@ -120,15 +230,24 @@ func show_pose(pos: Vector2, heading: float, vel: Vector2, steer: float, flags: 
 	model.beta = atan2(vel.dot(Vector2(cos(heading), sin(heading))), vel.dot(Vector2(sin(heading), -cos(heading)))) if vel.length() > model.min_slip_speed else 0.0
 	sim.steer = steer
 	sim.braking = flags & RaceRecording.BRAKE != 0
-	sim.boost.active_left = 1.0 if flags & RaceRecording.BOOST != 0 else 0.0
+	sim.nitrous.active_left = 1.0 if flags & RaceRecording.BOOST != 0 else 0.0
+	model.gearbox.follow(vel.length() / maxf(model.top_speed, 0.1))
 	sim.update_roads()   # which surface the dust belongs to
-	for e: CPUParticles3D in [_smoke, _flame, _dust, _gravel, _sparks]:
+	# recordings store no height: it is flown again from the positions
+	var step_dt := rate * get_physics_process_delta_time()
+	if cut or jumped:
+		sim.air.reset()
+	if sim.track.terrain != null and (cut or step_dt > 0.0):
+		sim.air.follow(sim.track.height_at, pos, step_dt, sim.track.raised)
+	for e: CPUParticles3D in [_smoke, _flame, _dust, _gravel, _sparks, _scrape]:
 		if e == null:
 			continue
 		if cut:
 			e.restart()
 			e.emitting = false
 		e.speed_scale = rate
+	var side := 1.0 if flags & RaceRecording.GUTTER_R != 0 else (-1.0 if flags & RaceRecording.GUTTER_L != 0 else 0.0)
+	_tick_gutter(side, 1.0 if cut else rate * get_physics_process_delta_time())
 	_apply_transform(0.0 if cut else rate * get_physics_process_delta_time())
 	if cut or jumped:
 		_reset_motion()
@@ -151,7 +270,7 @@ func _process(dt: float) -> void:
 			_tag.scale = Vector3.ONE
 	if not police and _flash_left <= 0.0 and _tag_left <= 0.0:
 		set_process(false)
-	if police:
+	if police and _bar_a != null:
 		_light_t += dt
 		var a := int(_light_t * 6.0) % 2 == 0
 		_bar_a.emission_energy_multiplier = 5.0 if a else 0.2
@@ -171,12 +290,31 @@ static func ground_pose(ground: Callable, pos: Vector2, heading: float, half_len
 
 
 ## `dt` > 0 also moves the body and wheels on.
+var _dip := 0.0   # seconds left of the short dip after a landing
+
+
 func _apply_transform(dt: float = 0.0) -> void:
 	var stand := ground_pose(sim.track.height_at, model.pos, model.heading, _length * 0.31, _length * 0.17)
 	# the road is drawn a little above the ground it follows
 	var on_road := clampf(sim.track.road_width * 0.5 + 1.0 - sim.road_lat, 0.0, 1.0)
-	position = Vector3(model.pos.x, stand.x + (Track.ROAD_Y + Track.ROAD_LIFT) * on_road, model.pos.y)
-	rotation = Vector3(stand.y, -model.heading, stand.z)
+	var y := stand.x
+	var pitch := stand.y
+	var roll := stand.z
+	var climb := clampf(atan2(sim.air.vz, maxf(model.speed(), 8.0)), -0.35, 0.35)
+	if sim.air.airborne:
+		y = sim.air.y
+		pitch = climb
+		roll = 0.0
+	elif sim.track.raised != null:   # the front wheels hang over a lip before the car falls
+		y = maxf(y, sim.air.y)
+		if absf(pitch) > 0.25:
+			pitch = climb
+	if sim.air.landed_s > 0.1:
+		_dip = 0.18
+		spark_burst(Color(0.62, 0.56, 0.46))
+	_dip = maxf(_dip - dt, 0.0)
+	position = Vector3(model.pos.x, y + (Track.ROAD_Y + Track.ROAD_LIFT) * on_road - sin(_dip / 0.18 * PI) * 0.12, model.pos.y)
+	rotation = Vector3(pitch, -model.heading, roll)
 	_move_body(dt)
 	_apply_tail()
 	var fx := DriftScorer.fx_strength(model.slip_deg(), model.drifting, Config.feedback.get("vfx", {}).get("drift_fx", {}))
@@ -186,9 +324,14 @@ func _apply_transform(dt: float = 0.0) -> void:
 			_smoke.scale_amount_min = 0.35 * fx
 			_smoke.scale_amount_max = 0.7 * fx
 	if _flame:
-		_flame.emitting = sim.boost.is_active() and _flame_cap > 0
+		_flame.emitting = sim.nitrous.is_active() and _flame_cap > 0
 	# MAP-03: dirt throws dust and gravel while the car is moving; both emitters are capped by the quality preset.
-	var on_dirt := sim.surface_name == "dirt" and model.speed() > 6.0
+	var road := RoadTypes.info(sim.road_type)
+	var dust := str(road.dust)
+	if _dust and sim.road_type != _dust_type and dust != "":
+		_dust_type = sim.road_type
+		((_dust.mesh as PrimitiveMesh).material as StandardMaterial3D).albedo_color = Color.html(dust)
+	var on_dirt := (sim.surface_name == "dirt" or dust != "") and model.speed() > 6.0
 	if _dust:
 		_dust.emitting = on_dirt and _dust_cap > 0
 	if _gravel:
@@ -201,24 +344,85 @@ func _apply_tail() -> void:
 	_tail_mat.emission_energy_multiplier = tail_energy()
 
 
-## Brake lights stay bright (and pass the glow threshold) while the handbrake is held, lights on or off.
+## Brake lights stay bright (and pass the glow threshold) while the handbrake or the brake is held, lights on or off.
 func tail_energy() -> float:
 	if not _lit:
 		return 4.0 if sim.braking else 0.4
 	var lt: Dictionary = Config.feedback.get("lights", {})
 	if sim.braking:
 		return float(lt.get("tail_glow_braking", 6.0))
-	return 0.0 if _dark else float(lt.get("tail_glow_idle", 0.8))
+	return float(lt.get("tail_glow_idle", 0.8)) * light_amount
 
 
-## ENV-10: headlamps, beams and the idle tail lights on or off.
+## ENV-10: headlamps, beams and the idle tail lights on or off. They fade there in tick_lights().
 func set_lights(on: bool) -> void:
 	_lit = on
+	if _snap_lights:
+		tick_lights(1000.0)
+
+
+## ENV-13: fades the lamps, the light on the road and the edge light toward where they should be. Called every tick.
+func tick_lights(dt: float) -> void:
+	var want := 1.0 if _lit and not _dark else 0.0
+	var want_night := 1.0 if _lit else 0.0
+	if light_amount == want and _night == want_night and not _snap_lights:
+		return
+	var step := dt / maxf(float(Config.feedback.get("lights", {}).get("fade_s", 0.45)), 0.01)
+	light_amount = move_toward(light_amount, want, step)
+	_night = move_toward(_night, want_night, step)
+	_snap_lights = false
+	_show_lights()
+
+
+func _show_lights() -> void:
+	var lt: Dictionary = Config.feedback.get("lights", {})
+	var a := smoothstep(0.0, 1.0, light_amount)
 	for n in light_nodes:
-		n.visible = on and not _dark
+		n.visible = light_amount > 0.0
+		n.set_instance_shader_parameter("amount", a)
 	if not _lamps_seen and not light_nodes.is_empty():
 		light_nodes[0].visible = false
+	for l in _spots:
+		l.visible = _spots_on and light_amount > 0.0
+		l.light_energy = float(lt.get("spot_energy", 20.0)) * a
+	if _edge != null:
+		_edge.set_shader_parameter("strength", smoothstep(0.0, 1.0, _night) * lerpf(float(lt.get("edge_dark", 0.6)), float(lt.get("edge_lit", 0.2)), a))
+		for m in _edge_on:
+			m.next_pass = _edge if _night > 0.0 else null
 	_apply_tail()
+
+
+## ENV-13: whether this car's headlights are a real light on the road (the player's always; the nearest rivals on High).
+func set_road_light(on: bool) -> void:
+	if on == _spots_on and (not on or not _spots.is_empty()):
+		return
+	_spots_on = on
+	var lt: Dictionary = Config.feedback.get("lights", {})
+	if on and _spots.is_empty():
+		var low := str(Prefs.get_s("quality")) == "low"
+		var xs: Array = [0.0] if low else [-0.55, 0.55]
+		for x: float in xs:
+			var l := SpotLight3D.new()
+			l.position = Vector3(x, float(lt.get("spot_height_m", 1.15)), -_length * 0.5 + 0.2)
+			l.rotation_degrees = Vector3(-float(lt.get("spot_down_deg", 5.0)), -x * float(lt.get("spot_toe_deg", 6.0)), 0.0)
+			l.light_color = Color.html(str(lt.get("spot_color", "#FFE9C4")))
+			l.spot_range = float(lt.get("spot_range_low_m" if low else "spot_range_m", 80.0))
+			l.spot_angle = float(lt.get("spot_angle_deg", 27.0))
+			l.spot_angle_attenuation = float(lt.get("spot_edge", 0.9))
+			l.spot_attenuation = float(lt.get("spot_falloff", 0.6))
+			l.light_specular = 0.3
+			l.shadow_enabled = false
+			add_child(l)
+			_spots.append(l)
+	for n in light_nodes:
+		n.set_instance_shader_parameter("haze", float(lt.get("haze_real" if on else "haze", 0.4)))
+		n.set_instance_shader_parameter("pool", 0.0 if on else 1.0)
+	_show_lights()
+
+
+## Where a tail lamp is in the world: 0 left, 1 right (ENV-14).
+func tail_lamp(k: int) -> Vector3:
+	return global_transform * ((_sway.transform if _sway != null else Transform3D.IDENTITY) * (_tail_at[k] as Vector3))
 
 
 ## The front headlamps are drawn only for a camera ahead of the car: from behind they are hidden anyway, and every car
@@ -228,44 +432,62 @@ func face_lamps(cam_pos: Vector3) -> void:
 	var seen := (Vector2(cam_pos.x, cam_pos.z) - model.pos).dot(fwd) > 0.0
 	if seen != _lamps_seen:
 		_lamps_seen = seen
-		set_lights(_lit)
+		_show_lights()
+
+
+## GDM-34: for a camera inside the car. The lamps, the light on the road and the shadow stay.
+func hide_body(on: bool) -> void:
+	for mi in _body_meshes + _extras:
+		if is_instance_valid(mi):
+			mi.visible = not on
+	for l in find_children("*", "Label3D", true, false):
+		(l as Label3D).visible = not on
+	if not light_nodes.is_empty() and on:
+		light_nodes[0].visible = false
+
+
+## -1 left, +1 right, 0 off.
+func show_blinker(side: int) -> void:
+	if _blinkers.is_empty():
+		return
+	var lit := int(Time.get_ticks_msec() / 330) % 2 == 0
+	(_blinkers[0] as Node3D).visible = side < 0 and lit
+	(_blinkers[1] as Node3D).visible = side > 0 and lit
+
+
+func length_m() -> float:
+	return _length
+
+
+func roof_m() -> float:
+	return _roof
+
+
+func paint_color() -> Color:
+	return _paint
+
+
+## The highest point of the car's middle from the nose back to `share` of its length ahead of the centre: over the bonnet.
+func top_ahead(share: float) -> float:
+	var top := 0.0
+	var inv := global_transform.affine_inverse()
+	for mi in _body_meshes:
+		var xf := inv * mi.global_transform
+		for s in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				var p := xf * v
+				if absf(p.x) < 0.75 and p.z < -_length * (share + 0.03):
+					top = maxf(top, p.y)
+	return clampf(top, 0.6, 1.5)
 
 
 func is_dark() -> bool:
 	return _dark
 
 
-## GDM-15: the driver's own lights off: no lamps, beams or idle tail lights, and a thin ring so the car stays findable.
+## GDM-15: the driver's own lights off: no lamps, beams or idle tail lights. The edge light keeps the car readable.
 func set_dark(dark: bool) -> void:
 	_dark = dark
-	if dark and ring == null:
-		ring = _make_ring()
-		add_child(ring)
-	if ring != null:
-		ring.visible = dark
-	set_lights(_lit)
-
-
-func _make_ring() -> MeshInstance3D:
-	var lt: Dictionary = Config.feedback.get("lights", {})
-	var outer := float(lt.get("dark_ring_radius_m", 2.5))
-	var inner := outer - float(lt.get("dark_ring_width_m", 0.22))
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 40:
-		var a := Vector3(cos(TAU * i / 40.0), 0.0, sin(TAU * i / 40.0))
-		var b := Vector3(cos(TAU * (i + 1) / 40.0), 0.0, sin(TAU * (i + 1) / 40.0))
-		for v: Vector3 in [a * outer, b * outer, a * inner, b * outer, b * inner, a * inner]:
-			st.add_vertex(v + Vector3(0.0, 0.4, 0.0))   # clear of the lifted road surface
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.albedo_color = UiTheme.CYAN_TEXT
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
 
 
 # --- ENV-12 body motion ----------------------------------------------------------
@@ -301,7 +523,7 @@ func _move_body(dt: float) -> void:
 	_hit_pending = false
 	_hits_seen = hits
 	motion.tick(model.vel.dot(fwd), wrapf(model.heading - _prev_heading, -PI, PI) / dt, (spd - _prev_speed) / dt,
-		sim.steer, sim.boost.is_active(), _wheel_r * _vis, dt, model.beta if model.drifting else 0.0)
+		sim.steer, sim.nitrous.is_active(), _wheel_r * _vis, dt, model.beta if model.drifting else 0.0)
 	_prev_heading = model.heading
 	_prev_speed = spd
 	_vel_lag = _vel_lag.lerp(model.vel, 1.0 - exp(-dt / 0.08))
@@ -311,12 +533,13 @@ func _move_body(dt: float) -> void:
 func _pose_body() -> void:
 	if _body == null:
 		return
-	var tilt := Basis.from_euler(Vector3(motion.pitch, 0.0, motion.roll))
+	var tilt := Basis.from_euler(Vector3(motion.pitch, 0.0, motion.roll + _gutter_lean))
 	_body.transform = _about_axle(tilt, _wheel_r)
 	_sway.transform = _about_axle(tilt, _wheel_r * _vis)
 	for w: Node3D in _front_wheels:
 		w.rotation = Vector3(-motion.spin, -motion.steer, 0.0)
-	_rear_wheels.rotation = Vector3(-motion.spin, 0.0, 0.0)
+	if _rear_wheels != null:
+		_rear_wheels.rotation = Vector3(-motion.spin, 0.0, 0.0)
 
 
 ## Turns about the point `h` above the ground (axle height), so the wheel arches do not slide off the wheels.
@@ -338,8 +561,10 @@ func _glow(col: Color) -> StandardMaterial3D:
 
 func _build_visual() -> void:
 	var override: Variant = Color.WHITE if police else body_color
-	var node := CarModels.instance_for(car_id, Config.car_models, badge_text if badge_text != "" else _stats.display_name, override, is_player, kits, stripe_color)
+	var node: Node3D = VehicleModels.instance(vehicle, body_color if body_color is Color else Color(0.8, 0.8, 0.8)) if vehicle != "" else CarModels.instance_for(car_id, Config.car_models, override, kit, stripe_color, decals)
 	add_child(node)
+	WheelStyle.apply(node, wheel_look)
+	_paint = node.get_meta("paint", override if override is Color else Color(0.5, 0.5, 0.5))
 	_body = node.get_meta("body", null)   # hand-made scenes have no rig and stay rigid
 	_front_wheels = node.get_meta("front_wheels", [])
 	_rear_wheels = node.get_meta("rear_wheels", null)
@@ -351,24 +576,32 @@ func _build_visual() -> void:
 	motion.configure(bm_cfg)
 	_kick_cooldown = float(bm_cfg.get("kick_cooldown_s", _kick_cooldown))
 	_tail_mat = node.get_meta("tail_mat", null)
+	_blinkers = node.get_meta("blinkers", [])
 	_length = float(node.get_meta("length", 4.6))
+	_roof = float(node.get_meta("roof_y", 1.4))
 	_blob = BlobShadow.new()
 	_blob.setup(_length)
 	add_child(_blob)
 	_apply_blob()
-	if police:
+	if police and node.has_meta("bar"):
+		_bar_a = node.get_meta("bar")[0]
+		_bar_b = node.get_meta("bar")[1]
+	elif police:
 		_bar_a = _glow(Color(1.0, 0.1, 0.1))
 		_bar_b = _glow(Color(0.1, 0.3, 1.0))
 		var y := float(node.get_meta("roof_y", 1.5)) + 0.12
 		_light_box(Vector3(-0.45, y, 0.0), _bar_a)
 		_light_box(Vector3(0.45, y, 0.0), _bar_b)
 	set_process(police)
-	# contact flash covers the whole car (kits and wheels too); rim light the car's own parts
+	# contact flash covers the whole car (kit and wheels too); rim light the car's own parts
 	for ch in node.find_children("*", "MeshInstance3D", true, false):
 		var mi := ch as MeshInstance3D
+		if mi.name in [&"Decals", &"Badges", &"TrunkName"]:
+			_extras.append(mi)
+			continue
 		_body_meshes.append(mi)
 		if mi.get_parent() != node and mi.get_parent() != _body:
-			continue   # kit meshes keep their own look
+			continue   # the kit shares the paint and keeps its own trim
 		var mats: Array = [mi.material_override]
 		for s in mi.mesh.get_surface_count():
 			mats.append(mi.get_surface_override_material(s))   # GLB cars: paint, tail lamps, rest
@@ -386,6 +619,10 @@ func _build_visual() -> void:
 		_build_name_tag(node)
 		set_camera_fade(true)
 	_build_night_lights(node)
+	_find_tail_lamps(node)
+	if is_player:
+		_build_edge()
+		set_road_light(true)
 	set_lights(sim.track != null and sim.track.night)
 
 
@@ -429,6 +666,8 @@ func _build_smoke() -> void:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_fade_near_camera(mat)
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if smoke_tint is Color:
+		mat.albedo_color = Color(smoke_tint as Color, 0.32)
 	if _stats != null and _stats.turbo_tier >= 4:   # Drift Wizard: glowing cyan to violet smoke (additive, same particle cap)
 		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		mat.vertex_color_use_as_albedo = true
@@ -449,6 +688,7 @@ var _sparks: CPUParticles3D
 var _flame_cap := 20
 var _spark_cap := 12
 var _dust: CPUParticles3D
+var _dust_type := ""     # the road type the dust is coloured for
 var _gravel: CPUParticles3D
 var _dust_cap := 0
 var _gravel_cap := 0
@@ -484,7 +724,7 @@ func _build_sparks() -> void:
 ## Rival name tag: a billboard above the car. It flashes when the car is hit.
 func _build_name_tag(node: Node3D) -> void:
 	_tag = Label3D.new()
-	_tag.text = _stats.display_name
+	_tag.text = driver_name if driver_name != "" else _stats.display_name
 	_tag.font_size = 40
 	_tag.pixel_size = TAG_PIXEL
 	_tag.fixed_size = true   # the same small size on screen at any distance
@@ -514,6 +754,8 @@ func set_camera_fade(on: bool) -> void:
 				mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER if on else BaseMaterial3D.DISTANCE_FADE_DISABLED
 				mat.distance_fade_min_distance = FADE_NEAR_M
 				mat.distance_fade_max_distance = FADE_FAR_M
+	for mi in _extras:   # their own shaders dither the same way
+		mi.set_instance_shader_parameter("fade", Vector2(FADE_NEAR_M, FADE_FAR_M) if on else Vector2.ZERO)
 
 
 ## 0..1: how visible a name tag is. ahead = metres in front of the player, dist = metres from the player, at = its place
@@ -540,13 +782,27 @@ func update_tag(cam: Camera3D, player_pos: Vector2, player_heading: float, alway
 	var view := cam.get_viewport().get_visible_rect().size
 	var at := _tag.global_position
 	_tag_alpha = 0.0 if cam.is_position_behind(at) else tag_alpha(ahead, rel.length(), cam.unproject_position(at), view)
-	_tag.visible = _tag_alpha > 0.01
+	_tag.visible = _tag_alpha > 0.01 and not tag_on_hud
 	_tag.modulate.a = _tag_alpha
 	_tag.outline_modulate.a = _tag_alpha
 	var vfov := cam.fov
 	if cam.keep_aspect == Camera3D.KEEP_WIDTH:
 		vfov = rad_to_deg(2.0 * atan(tan(deg_to_rad(cam.fov) * 0.5) * view.y / maxf(view.x, 1.0)))
 	_tag.pixel_size = tag_pixel_size(vfov)
+
+
+## On screen and in front of the player, whoever draws the name.
+func tag_shown() -> bool:
+	return _tag != null and _tag_alpha > 0.3
+
+
+func tag_point() -> Vector3:
+	return _tag.global_position
+
+
+func hide_tag() -> void:
+	if _tag != null:
+		_tag.visible = false
 
 
 ## Headlight beams of cars behind or beside the camera fade out (headlight.gdshader). A replay camera that sits close to
@@ -565,12 +821,8 @@ func _build_night_lights(node: Node3D) -> void:
 	if _cone_mat == null:
 		_cone_mat = ShaderMaterial.new()
 		_cone_mat.shader = load("res://assets/shaders/headlight.gdshader")
-		_lamp_mat = StandardMaterial3D.new()
-		_lamp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_lamp_mat.albedo_color = Color(1.0, 0.97, 0.85)
-		_lamp_mat.emission_enabled = true
-		_lamp_mat.emission = Color(1.0, 0.96, 0.80)
-		_lamp_mat.emission_energy_multiplier = 6.5
+		_lamp_mat = ShaderMaterial.new()
+		_lamp_mat.shader = load("res://assets/shaders/headlamp.gdshader")
 	var key := "%.2f|%.2f|%.1f" % [w, _length, reach]
 	if not _light_cache.has(key):
 		_light_cache[key] = [_pair_mesh(w, _length, 0.0), _pair_mesh(w, _length, reach)]
@@ -583,12 +835,47 @@ func _build_night_lights(node: Node3D) -> void:
 			_sway.add_child(mi)   # the lamps move with the body; the beams stay level on the road
 		else:
 			add_child(mi)
+		mi.set_instance_shader_parameter("haze", float(Config.feedback.get("lights", {}).get("haze", 0.4)))
 		light_nodes.append(mi)
+
+
+## The middle of the tail lamps on each side, from the car's own mesh.
+func _find_tail_lamps(node: Node3D) -> void:
+	if _tail_mat == null:
+		return
+	for ch in node.find_children("*", "MeshInstance3D", true, false):
+		var mi := ch as MeshInstance3D
+		for s in mi.mesh.get_surface_count():
+			if mi.get_active_material(s) != _tail_mat:
+				continue
+			var sum := [Vector3.ZERO, Vector3.ZERO]
+			var n := [0, 0]
+			for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				if absf(v.x) < 0.25:
+					continue
+				var k := 0 if v.x < 0.0 else 1
+				sum[k] += v
+				n[k] += 1
+			for k in 2:
+				if n[k] > 0:
+					_tail_at[k] = node.transform * (mi.transform * (sum[k] / n[k])) + Vector3(0, 0, 0.06)
+			return
+
+
+func _build_edge() -> void:
+	_edge = ShaderMaterial.new()
+	_edge.shader = load("res://assets/shaders/edge_light.gdshader")
+	for mi in _body_meshes:
+		for s in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(s) as BaseMaterial3D
+			if m != null and m != _tail_mat and not m in _edge_on and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+				_edge_on.append(m)
 
 
 ## Left and right headlamp (reach 0) or their beams, as one mesh.
 static func _pair_mesh(w: float, length: float, reach: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for sx in [-1.0, 1.0]:
 		var x: float = sx * w * 0.3
 		var z := -length * 0.5
@@ -630,7 +917,7 @@ static func _pair_mesh(w: float, length: float, reach: float) -> ArrayMesh:
 			[p1, Vector3.UP, 0.0], [p5, n_r, 1.0], [p4, Vector3.UP, 1.0],
 		]:
 			st.set_normal(tri[1])
-			st.set_uv(Vector2(0.5, tri[2]))
+			st.set_uv(Vector2(2.5, tri[2]))   # marks the glow on the road
 			st.add_vertex(tri[0])
 	return st.commit()
 
@@ -671,7 +958,7 @@ func _build_fx() -> void:
 	_flame.scale_amount_min = 0.2
 	_flame.scale_amount_max = 0.35
 	var g := Gradient.new()
-	var blue := _stats != null and _stats.turbo_tier >= 4   # Drift Wizard turbo: blue flame
+	var blue := _stats != null and _stats.nitrous_tier >= 4   # Drift Wizard nitrous: blue flame
 	g.set_color(0, Color(0.5, 0.8, 1.0, 1.0) if blue else Color(1.0, 0.85, 0.3, 1.0))
 	g.set_color(1, Color(0.2, 0.3, 1.0, 0.0) if blue else Color(1.0, 0.25, 0.05, 0.0))
 	_flame.color_ramp = g

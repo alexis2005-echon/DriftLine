@@ -1,29 +1,5 @@
 extends GutTest
-## GDM-09 bust meter, SYS-03 AI target speed, results payout. Pure logic only.
-
-
-func test_bust_fills_close_and_in_line_drains_when_far_escape_fills_beyond_ring() -> void:
-	var b := BustMeter.new()
-	for i in 60:   # 1 s at 6 m behind the suspect
-		b.update(6.0, true, 1.0 / 60.0)
-	assert_gt(b.bust, 0.2)
-	var filled := b.bust
-	for i in 60:   # 1 s at 20 m: outside the 12 m radius, drains
-		b.update(20.0, true, 1.0 / 60.0)
-	assert_lt(b.bust, filled)
-	for i in 60 * 3:   # close but NOT in line: no fill
-		b.update(6.0, false, 1.0 / 60.0)
-	assert_eq(b.bust, 0.0)
-	for i in 60 * 11:   # beyond 40 m for 11 s
-		b.update(60.0, false, 1.0 / 60.0)
-	assert_true(b.is_escaped())
-	var c := BustMeter.new()
-	for i in 60 * 6:
-		c.update(5.0, true, 1.0 / 60.0)
-	assert_true(c.is_busted())
-	# suspect heading north (-z): behind = +z side
-	assert_true(BustMeter.in_line_behind(Vector2(0, 10), Vector2.ZERO, 0.0, 40.0))
-	assert_false(BustMeter.in_line_behind(Vector2(10, 0), Vector2.ZERO, 0.0, 40.0))
+## SYS-03 AI target speed, results payout. Pure logic only.
 
 
 func test_ai_target_speed_from_curvature_skill_and_rubber_band() -> void:

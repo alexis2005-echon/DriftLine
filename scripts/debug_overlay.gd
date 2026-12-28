@@ -89,21 +89,22 @@ func _process(dt: float) -> void:
 		_rects[3] = _panel.get_global_rect() if _panel.visible else Rect2()
 		controls.blocked_rects = _rects
 	var sim := car.sim
-	_bar.visible = sim.boost.equipped()
-	_bar.value = sim.boost.meter
-	var flashing := sim.boost.flash_left > 0.0 and int(sim.boost.flash_left * 20.0) % 2 == 0
-	_bar.modulate = Color(1.0, 0.85, 0.2) if sim.boost.is_active() else (Color(1, 0.3, 0.3) if flashing else Color.WHITE)
+	var tank := sim.nitrous
+	_bar.visible = tank.equipped()
+	_bar.value = float(tank.left) / maxi(tank.shots, 1)
+	var flashing := tank.flash_left > 0.0 and int(tank.flash_left * 20.0) % 2 == 0
+	_bar.modulate = Color(1.0, 0.85, 0.2) if tank.is_active() else (Color(1, 0.3, 0.3) if flashing else Color.WHITE)
 	_acc += dt
 	if _acc < 0.1:
 		return
 	_acc = 0.0
 	var m := sim.model
 	var s := sim.scorer
-	_label.text = "FPS %d  calls %d\nSPEED %.1f m/s  %d km/h\nSLIP %+.1f deg  %s\nSTEER %+.2f  SURF %s  %s\nDRIFT x%d  pend %d  bank %d\nDD bonus %d\nBOOST %d%%  %s" % [
+	_label.text = "FPS %d  calls %d\nSPEED %.1f m/s  %d km/h\nSLIP %+.1f deg  %s\nSTEER %+.2f  SURF %s  %s\nDRIFT x%d  pend %d  bank %d\nDD bonus %d\nNITRO %d  %s  GEAR %d" % [
 		Engine.get_frames_per_second(), int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 		m.speed(), int(m.speed() * 3.6),
 		m.slip_deg(), "DRIFT" if m.drifting else "grip",
 		sim.steer, sim.surface_name, "HANDBRAKE" if sim.handbrake else "",
 		s.combo, int(s.pending), int(s.banked), int(s.dd_bonus()),
-		int(sim.boost.meter * 100.0), ("ACTIVE %.1fs" % sim.boost.active_left) if sim.boost.is_active() else "",
+		tank.left, ("ACTIVE %.1fs" % tank.active_left) if tank.is_active() else "", m.gearbox.gear + 1,
 	]

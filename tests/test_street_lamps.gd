@@ -167,7 +167,7 @@ func test_pools_are_off_at_noon_and_on_at_night() -> void:
 	assert_between(LampBuilder.amount_for(_cfg, 0.65), 0.1, 0.9, "part of the lamps are on while dusk comes")
 
 
-func test_pool_light_never_adds_up_past_one_lamp_and_low_has_half_the_poles() -> void:
+func test_pool_light_never_adds_up_past_one_lamp_and_low_keeps_the_posts_by_the_road() -> void:
 	var t := _track("city:bridge_run")
 	var high := LampBuilder.build(t, false)
 	var low := LampBuilder.build(t, true)
@@ -179,6 +179,6 @@ func test_pool_light_never_adds_up_past_one_lamp_and_low_has_half_the_poles() ->
 			top = maxf(top, c.r)
 	assert_between(top, 0.5, 1.0)
 	assert_lte(float(_cfg.pool_strength), 0.5)
-	assert_almost_eq(float(low.pole_count), high.pole_count * 0.5, 1.0)
+	assert_eq(low.pole_count, high.pole_count, "a post by the road can be hit, so every setting draws it")
 	assert_eq(low.pools.get_child_count(), high.pools.get_child_count(), "Low keeps the pools")
 	assert_lt(high.tris, 80000)

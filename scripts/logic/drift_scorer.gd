@@ -22,6 +22,11 @@ var banked := 0.0
 var drift_time := 0.0
 var gap_time := 0.0
 
+var best_chain := 0.0      # SYS-07: most points in one chain, highest combo, longest time held at the top combo
+var max_combo := 0
+var best_hold_s := 0.0
+
+var _hold_s := 0.0
 var _in_drift := false
 var _chain_active := false
 var _start_combo := 1
@@ -42,6 +47,10 @@ func reset() -> void:
 	combo = 0
 	pending = 0.0
 	banked = 0.0
+	best_chain = 0.0
+	max_combo = 0
+	best_hold_s = 0.0
+	_hold_s = 0.0
 	drift_time = 0.0
 	gap_time = 0.0
 	_in_drift = false
@@ -80,8 +89,12 @@ func tick(beta_deg: float, speed: float, drifting: bool, dt: float) -> float:
 		combo = mini(combo_max, _start_combo + int(floor((drift_time + EPS) / step_s)))
 		var pts := absf(beta_deg) * speed * dt * combo * factor
 		pending += pts
+		max_combo = maxi(max_combo, combo)
+		_hold_s = _hold_s + dt if combo >= combo_max else 0.0
+		best_hold_s = maxf(best_hold_s, _hold_s)
 		return pts
 	_in_drift = false
+	_hold_s = 0.0
 	if _chain_active:
 		gap_time += dt
 		if gap_time >= idle_break_s:
@@ -95,6 +108,8 @@ func on_wall_hit() -> void:
 
 func break_chain() -> void:
 	banked += pending
+	best_chain = maxf(best_chain, pending)
+	_hold_s = 0.0
 	pending = 0.0
 	combo = 0
 	drift_time = 0.0

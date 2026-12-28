@@ -25,13 +25,6 @@ func test_livery_only_after_the_quest_reward() -> void:
 	assert_eq(Paint.color_for(p, 1, _cfg), Color.html("#7ad06a"))
 
 
-func test_badge_cycles_and_defaults_to_the_car_name() -> void:
-	var p := Profile.new_game(1)
-	assert_eq(Paint.badge_for(p, 1, _cfg, "Tsubame"), "Tsubame")
-	Paint.cycle_badge(p, 1, _cfg)
-	assert_eq(Paint.badge_for(p, 1, _cfg, "Tsubame"), "DRIFT KING")
-
-
 func test_stripe_choice_and_livery_stripe() -> void:
 	var p := Profile.new_game(1)
 	assert_null(Paint.stripe_for(p, 1, _cfg), "no stripe by default")

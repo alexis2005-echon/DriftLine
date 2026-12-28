@@ -23,7 +23,7 @@ static func next_step(p: Profile, parts_cfg: Dictionary, roster: Array, eco: Dic
 	if p.owned.size() <= 1:
 		var cheapest := 1 << 60
 		for c in roster:
-			if not p.is_owned(c.id) and not c.special and c.unlock_level <= p.level:
+			if not p.is_owned(c.id) and not c.special and (c.unlock_level <= p.level or p.licences.has(c.tier)):
 				cheapest = mini(cheapest, c.price_dd)
 		return "buy_car" if p.wallet.dd >= cheapest else "earn"
 	return "done"
@@ -35,7 +35,7 @@ static func menu_target(step: String) -> Dictionary:
 	match step:
 		"tutorial": return {"room": "events", "button": "Tutorial"}
 		"upgrade": return {"room": "shop", "button": "Upgrades"}
-		"earn": return {"room": "race", "button": "Race"}
+		"earn": return {"room": "race", "button": "Story"}
 		"buy_car": return {"room": "garage", "button": "NextCar"}
 	return {}
 

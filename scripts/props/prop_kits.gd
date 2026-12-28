@@ -36,7 +36,16 @@ static func build(kit_id: String) -> Dictionary:
 	for p: Array in kit.parts:
 		match str(p[0]):
 			"box":
-				mb.box(Vector3(p[1], p[2], p[3]), Vector3(p[4], p[5], p[6]), Color.html(str(p[7])))
+				if p.size() > 8:   # turned about its own centre: rx, ry, rz in degrees, order YXZ
+					var turn := Basis.from_euler(Vector3(deg_to_rad(float(p[8])), deg_to_rad(float(p[9])), deg_to_rad(float(p[10]))), EULER_ORDER_YXZ)
+					mb.box_turned(Vector3(p[1], p[2], p[3]), Vector3(p[4], p[5], p[6]), Color.html(str(p[7])), turn)
+				else:
+					mb.box(Vector3(p[1], p[2], p[3]), Vector3(p[4], p[5], p[6]), Color.html(str(p[7])))
+			"ball":
+				var colours: Array[Color] = []
+				for hex: Variant in (p[8] if p[8] is Array else [p[8]]):
+					colours.append(Color.html(str(hex)))
+				mb.ball(Vector3(p[1], p[2], p[3]), float(p[4]), float(p[5]), int(p[6]), int(p[7]), colours)
 			"cyl":
 				mb.prism(float(p[1]), float(p[2]), float(p[3]), float(p[4]), float(p[5]), float(p[6]), int(p[7]), Color.html(str(p[8])))
 			"pyr":
@@ -135,6 +144,11 @@ static func proxy(kit_id: String) -> Dictionary:
 					if vol > best:
 						best = vol
 						col = Color.html(str(p[7]))
+				"ball":
+					vol = 4.0 * float(p[4]) * float(p[4]) * float(p[4]) * float(p[5])
+					if vol > best:
+						best = vol
+						col = Color.html(str((p[8] as Array)[0] if p[8] is Array else p[8]))
 				"cyl":
 					vol = PI * float(p[5]) * float(p[5]) * float(p[4])
 					if vol > best:

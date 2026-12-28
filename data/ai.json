@@ -13,7 +13,7 @@
   "driving": {
     "steer_gain": 1.3,
     "look_min_m": 10.0,
-    "look_max_m": 30.0,
+    "look_max_m": 50.0,
     "look_speed_s": 0.6,
     "brake_look_s": 1.5,
     "min_brake_look_m": 12.0,
@@ -27,34 +27,36 @@
   "line": { "edge_margin_m": 1.5, "line_margin_m": 2.5, "sweeps": 40 },
   "racer": { "speed_scale": { "F": 0.93, "D": 0.98, "C": 1.12, "B": 1.12, "A": 1.22, "S": 1.26 }, "allowance": 0.42, "handling_use": 1.0, "brake_look_s": 1.0, "steer_gain": 1.5, "look_speed_s": 0.5, "drift_need": 0.95, "mistake_speed_mult": 1.12, "slide_s": 0.4 },
   "personality": {
-    "_comment": "Per rival, seeded. lane_bias_m: how far it may prefer to sit beside the racing line. brake_look: share of the braking look-ahead (lower = brakes later). corner_speed: multiplier. aggression 0..1. consistency 0..1 (low = more mistakes). drift_need: share of the handbrake threshold (lower = drifts more). drift_lead_m: how far before a corner the handbrake may come on. jitter: random share applied to each trait.",
+    "_comment": "Per rival, seeded. lane_bias_m: how far it may prefer to sit beside the racing line. brake_look: share of the braking look-ahead (lower = brakes later). corner_speed: multiplier. aggression 0..1. consistency 0..1 (low = more mistakes). drift_need: share of the handbrake threshold (lower = drifts more). drift_lead_m: how far before a corner the handbrake may come on. jitter: random share applied to each trait. Optional: defend (true = covers its side at every tier, false = never; without it defend_tiers decides), defend_range_m, wide_exit_s (runs wide this long after a hard stop), exit_mult for exit_s (target speed after a slide), pressure (GDM-27, see below).",
+    "pressure": { "_comment": "A car with pressure and the player within near_m behind fills its meter in fill_s, then makes one mistake (runs wide and lifts to crack_mult of its speed for crack_s) and is calm for calm_s; out of range the meter empties in empty_s.", "near_m": 12.0, "fill_s": 3.0, "calm_s": 8.0, "empty_s": 2.0, "crack_s": 1.2, "crack_mult": 0.72 },
     "jitter": 0.1,
     "archetypes": {
-      "clean":       { "lane_bias_m": 0.6, "brake_look": 1.0,  "corner_speed": 1.01, "aggression": 0.35, "consistency": 0.9, "drift_need": 1.2,  "drift_lead_m": 14.0 },
-      "aggressive":  { "lane_bias_m": 1.8, "brake_look": 0.85, "corner_speed": 1.02, "aggression": 0.9,  "consistency": 0.5, "drift_need": 0.9,  "drift_lead_m": 14.0 },
-      "drifter":     { "lane_bias_m": 2.2, "brake_look": 0.95, "corner_speed": 0.99, "aggression": 0.6,  "consistency": 0.6, "drift_need": 0.75, "drift_lead_m": 18.0 },
-      "late_braker": { "lane_bias_m": 1.4, "brake_look": 0.7,  "corner_speed": 0.99, "aggression": 0.7,  "consistency": 0.55, "drift_need": 1.0, "drift_lead_m": 10.0 },
-      "steady":      { "lane_bias_m": 2.5, "brake_look": 1.15, "corner_speed": 0.98, "aggression": 0.15, "consistency": 1.0, "drift_need": 1.3,  "drift_lead_m": 14.0 }
+      "clean":       { "lane_bias_m": 0.6, "brake_look": 1.0,  "corner_speed": 1.01, "aggression": 0.35, "consistency": 1.0, "drift_need": 1.2,  "drift_lead_m": 14.0, "defend": false },
+      "aggressive":  { "lane_bias_m": 1.8, "brake_look": 0.85, "corner_speed": 1.02, "aggression": 0.9,  "consistency": 0.5, "drift_need": 0.9,  "drift_lead_m": 14.0, "defend": true, "defend_range_m": 18.0 },
+      "drifter":     { "lane_bias_m": 2.2, "brake_look": 0.95, "corner_speed": 1.04, "aggression": 0.6,  "consistency": 0.6, "drift_need": 0.5, "drift_lead_m": 18.0, "exit_mult": 0.94, "exit_s": 0.9 },
+      "late_braker": { "lane_bias_m": 1.4, "brake_look": 0.55, "corner_speed": 0.99, "aggression": 0.7,  "consistency": 0.55, "drift_need": 1.0, "drift_lead_m": 10.0, "wide_exit_s": 1.2 },
+      "steady":      { "lane_bias_m": 2.5, "brake_look": 1.1,  "corner_speed": 0.99, "aggression": 0.15, "consistency": 1.0, "drift_need": 1.3,  "drift_lead_m": 14.0, "pressure": true }
     }
   },
   "racecraft": {
     "_comment": "How rivals treat other cars (metres, seconds, m/s). lane_rate: how fast the target lane may move. defend_tiers: tiers whose aggressive rivals may defend. start_hold_m: how far the grid lane is held. reaction_s: longest launch delay. wide_m: how far a run-wide mistake drifts off line.",
-    "look_m": 14.0, "look_s": 1.2, "block_m": 2.6, "pass_sep_m": 3.2, "side_min_m": 2.8, "side_len_m": 5.5,
+    "look_m": 14.0, "look_s": 1.2, "block_m": 2.6, "pass_sep_m": 3.2, "side_min_m": 2.8, "oncoming_s": 2.2, "side_len_m": 5.5,
     "follow_gap_m": 7.0, "follow_gain": 0.8, "clear_m": 6.0, "room_lost_s": 0.5, "straight_kappa": 0.01,
     "defend_range_m": 14.0, "defend_tiers": ["A", "S"], "lane_rate": 4.0,
     "start_hold_m": [60.0, 80.0], "start_blend_m": 40.0, "reaction_s": 0.35, "wide_m": 2.0
   },
   "night": {
     "_comment": "GDM-15, only while the lamps are lit. A rival that sees lit headlights cover_min_m to cover_max_m behind moves cover_share of the way toward that car, at most cover_limit_m for its tier and no faster than cover_rate m/s. A car with its lights off for lose_s that is behind and not alongside is lost; when it appears alongside the rival lifts to hesitate_mult speed for hesitate_s, once per pass. tag_range_m: how far ahead the Sees you / Lost you tag is shown.",
-    "lose_s": 1.5, "cover_min_m": 4.0, "cover_max_m": 20.0, "cover_share": 0.6, "cover_rate": 1.5,
+    "lose_s": 1.0, "cover_min_m": 4.0, "cover_max_m": 20.0, "cover_share": 0.6, "cover_rate": 1.5,
     "cover_limit_m": { "F": 0.6, "D": 0.8, "C": 1.0, "B": 1.2, "A": 1.4, "S": 1.6 },
     "hesitate_s": 0.6, "hesitate_mult": 0.94, "tag_range_m": 20.0
   },
-  "rubber_band": { "enabled": true, "range_m": 80.0, "max_effect": 0.08 },
+  "rubber_band": { "enabled": true, "range_m": 120.0, "max_effect": 0.08 },
   "catch_up": {
     "_comment": "Rivals only (rubber_band.enabled also turns this off). Each rival holds its own gap to the player (+ = ahead), dealt from ahead_m to behind_m; inside dead_zone_m nothing changes; range_m past it gives the full effect on target speed.",
-    "ahead_m": 40.0, "behind_m": -50.0, "dead_zone_m": 12.0, "range_m": 60.0,
+    "ahead_m": 55.0, "behind_m": -70.0, "dead_zone_m": 18.0, "range_m": 90.0,
     "max_effect": { "F": 0.06, "D": 0.055, "C": 0.05, "B": 0.04, "A": 0.03, "S": 0.025 }
   },
-  "flee": { "shortcut_chance": 0.6, "boost_cooldown_s": 45.0, "boost_trigger_m": 35.0, "speed_bonus": 0.08 }
+  "flee": { "shortcut_chance": 0.6, "boost_cooldown_s": 45.0, "boost_trigger_m": 35.0, "speed_bonus": 0.08, "nitrous_tier": 3 },
+  "nitrous": { "_note": "Rivals spread their shots from `from` to `to` of the race, only with straight_m of straight ahead and never closer than gap_s; past `last` whatever is left may go.", "from": 0.12, "to": 0.8, "last": 0.8, "gap_s": 8.0, "straight_m": 150.0 }
 }

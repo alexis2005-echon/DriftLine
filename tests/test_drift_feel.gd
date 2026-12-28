@@ -13,6 +13,7 @@ func _at_top_speed(car: CarStats = _roster[0]) -> CarModel:
 	m.configure(car, _physics)
 	m.reset(Vector2.ZERO, 0.0)
 	m.vel = Vector2(0, -m.top_speed)
+	m.gearbox.follow(1.0)
 	return m
 
 
@@ -92,7 +93,7 @@ func test_the_handbrake_on_a_straight_only_slows() -> void:
 	for i in 60:
 		m.step(0.0, true, 0.0, 0.0, false, _surfaces.asphalt, DT)
 	assert_false(m.drifting)
-	assert_almost_eq(m.speed(), m.top_speed - 4.0, 0.1)
+	assert_between(m.speed(), m.top_speed - 7.0, m.top_speed - 4.0, "the handbrake, and the air once off the gas")
 
 
 func test_a_drift_turns_tighter_than_grip() -> void:

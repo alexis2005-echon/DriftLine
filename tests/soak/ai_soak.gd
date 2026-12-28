@@ -5,6 +5,7 @@ extends SceneTree
 ## a tier F rival with it: SYS-03 wants the rival 2 to 8% slower on average.
 ## Exit code 1 on any stuck event, DNF or NaN. Run:
 ##   godot --headless --path . --script res://tests/soak/ai_soak.gd -- laps=20 seed=20261220
+##   weather=rain drives it all on wet roads, season=winter on the winter's clean road (no patches).
 ## "pack" runs races instead (SYS-03): 6 cars on closed routes, 4 on sprints, real grid slots, collisions on, and prints
 ## the traffic metrics per tier. Optional: tiers=F,S routes=city:downtown_loop
 ##   godot --headless --path . --script res://tests/soak/ai_soak.gd -- pack
@@ -79,6 +80,7 @@ func _soak(track_id: String, flee: bool, physics: Dictionary, surfaces: Dictiona
 	var track := _track(track_id)
 	var sim := VehicleSim.new()
 	sim.configure(car, physics, surfaces)
+	_wet(sim)
 	sim.attach(track)
 	var ai := AIDriver.new()
 	ai.configure(ai_cfg, car.tier, base_seed, sim.model.top_speed)
@@ -178,6 +180,17 @@ func _track(id: String) -> Track:
 
 
 ## Returns false on NaN (abort run).
+## weather=rain | storm (GDM-25): every car on the wet grip.
+func _wet(sim: VehicleSim) -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("weather="):
+			sim.weather_cfg = Weather.load_config()
+			sim.weather = a.substr(8)
+		elif a.begins_with("season="):
+			sim.weather_cfg = Weather.load_config()
+			sim.season_road = Season.of(a.substr(7), "").road
+
+
 func _tick_checks(sim: VehicleSim, st: Dictionary, res: Dictionary, t: float, track_id: String, lap: int) -> bool:
 	var m := sim.model
 	if is_nan(m.pos.x) or is_nan(m.vel.x):
@@ -245,8 +258,6 @@ func _per_car(physics: Dictionary, surfaces: Dictionary, ai_cfg: Dictionary) -> 
 	var runs := 0
 	for car in roster:
 		for rc: Array in CHECK_ROUTES:
-			if rc[0].begins_with("dirt_rally") and not Access.can_enter(car, "dirt", JsonData.load_file("res://data/access.json")).ok:
-				continue
 			var r := _soak(rc[0], false, physics, surfaces, ai_cfg, car)
 			runs += 1
 			var t: float = r.tavg
@@ -344,6 +355,7 @@ func _pack_race(track_id: String, tier: String, physics: Dictionary, surfaces: D
 	for i in n:
 		var sim := VehicleSim.new()
 		sim.configure(proxy if i == 0 else roster[int(ids[(i - 1) % ids.size()]) - 1], physics, surfaces)
+		_wet(sim)
 		sim.attach(track)
 		sim.auto_respawn = true
 		if i > 0:

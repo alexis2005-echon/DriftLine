@@ -1,5 +1,5 @@
 {
-  "_comment": "Phase 4 economy (GDM-11/13/14). Purses are the plan chart (1st place). Everything else is tuned by tests/sim/economy_sim.gd to hit 12-20 races per new car. UI-06: clean_bonus_pct = extra Drift Dollars (of place + drift + first win) when a Circuit or Sprint race has no wall hit and no car bump; results.stars = best place for 3 stars and for 2 stars per tier (any finish is 1 star).",
+  "_comment": "Phase 4 economy (GDM-11/13/14). Purses are the plan chart (1st place), a tenth more since Big Rework to cover repairs and tyres (sim.damage_per_race is the damage of an average race there). Everything else is tuned by tests/sim/economy_sim.gd to hit 12-20 races per new car. UI-06: clean_bonus_pct = extra Drift Dollars (of place + drift + first win) when a Circuit or Sprint race has no wall hit and no car bump; results.stars = best place for 3 stars and for 2 stars per tier (any finish is 1 star).",
   "starter_car_id": 1,
   "gold_skips_level_gate": true,
   "xp": {
@@ -25,12 +25,12 @@
     "booster_mult": 2.0
   },
   "purse_dd": {
-    "F": 400,
-    "D": 900,
-    "C": 2000,
-    "B": 4500,
-    "A": 9000,
-    "S": 18000
+    "F": 440,
+    "D": 990,
+    "C": 2200,
+    "B": 4950,
+    "A": 9900,
+    "S": 19800
   },
   "place_fractions": [
     1.0,
@@ -38,6 +38,11 @@
     0.5,
     0.3
   ],
+  "drift_pay_map": {
+    "_comment": "MAP-10: roads that are nearly all corners give far more drift points per second. Money and XP count this share of them.",
+    "maple_switchbacks": 0.4,
+    "pinewood_ring": 0.4
+  },
   "drift_dd_divisor": {
     "F": 2000,
     "D": 18,
@@ -105,6 +110,7 @@
       "A": 34000,
       "S": 50000
     },
+    "damage_per_race": 20,
     "gold_car_every_races": 84,
     "target_races_per_car": [
       12,
@@ -136,4 +142,4 @@
       "escaped": 1
     }
   }
-}
+}

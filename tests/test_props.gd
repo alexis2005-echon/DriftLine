@@ -35,7 +35,8 @@ func test_every_kit_builds_under_the_cap_with_one_material_and_a_ground_pivot() 
 		var aabb := m.get_aabb()
 		if not PropKits.definitions().kits[id].has("pivot"):   # birds fly and ducks float: their pivot is the body / the waterline
 			assert_almost_eq(aabb.position.y, 0.0, 0.02, id + " pivot on the ground")
-			assert_gt(aabb.size.y, 0.2, id)
+			if id != "steel_plate":   # lies flat on the road
+				assert_gt(aabb.size.y, 0.2, id)
 
 
 func test_every_kit_is_baked_and_matches_its_definition() -> void:
@@ -68,17 +69,25 @@ func test_no_prop_is_closer_than_6_m_to_the_road_edge_or_on_a_corner_inside_line
 		var bad_road := 0
 		var bad_inside := 0
 		var bad_ground := 0
+		var stands := {}     # ENV-15 buildings and boats: their own rules, tools/place_roadside.gd and the map data
+		for e in PropPlacer.placed(t.map_def):
+			stands[e.pos] = true
 		var on_cliff := {}   # rocks and barriers may stand on a cliff slope (props.json on_cliff)
 		for layer: Dictionary in pl.layers():
 			if bool(layer.get("on_cliff", false)):
 				on_cliff[layer.kit] = true
 		for p: Dictionary in placed:
+			if p.has("shoulder") or p.has("works"):   # ENV-17 and road works: inside the rail on purpose (tests/test_smackables.gd)
+				continue
+			var verge := str(p.kit).begins_with("verge_")   # bushes stand behind the guardrail line
 			var nearest := 1.0e9
 			for path in t.world_roads + t.world_turns:   # brute force, independent of the placer's spatial index
 				for q in path.points:
 					nearest = minf(nearest, (p.pos as Vector2).distance_to(q))
-			if nearest < hw + 6.0:
+			if nearest < hw + (2.6 if verge else 6.0) and str(p.kit) != "station":   # the set places the station by the road
 				bad_road += 1
+			if stands.has(p.pos):
+				continue
 			if pl.in_inside_zone(p.pos):
 				bad_inside += 1
 			if t.terrain.is_water(p.pos.x, p.pos.y) or (t.terrain.is_cliff(p.pos.x, p.pos.y) and not on_cliff.has(p.kit)) or t.terrain.is_building(p.pos.x, p.pos.y):

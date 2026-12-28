@@ -4,11 +4,16 @@ extends Node
 ## saved or logged, and Engine.time_scale stays 1 (playback speed moves the replay's own clock).
 
 signal close_requested
+signal photo_closed
 
 const TV := 0
 const FOLLOW := 1
 const LOW := 2
-const NAMES: Array[String] = ["TV", "FOLLOW", "LOW CHASE"]
+const CLOSE := 3        # GDM-34: 3 to 6 are the player's own views, for any car
+const COCKPIT := 6
+const CHOPPER := 7      # GDM-33: only when the recording has one
+const NAMES: Array[String] = ["TV", "FOLLOW", "LOW CHASE", "CLOSE", "BONNET", "BUMPER", "COCKPIT", "CHOPPER"]
+const VIEWS := {FOLLOW: "chase", CLOSE: "close", 4: "hood", 5: "bumper", COCKPIT: "cockpit"}
 
 var rec: RaceRecording
 var track: Track
@@ -16,8 +21,15 @@ var cars: Array[CarController] = []   # in recording order: the player first
 var cam_rig: CameraRig
 var skid: SkidMarks
 var rival_skid: SkidMarks
+var streaks: LightStreaks
+var night := 0.0
 var rivals: Array[CarController] = []
 var pursuit := false
+var racers := 0                       # cars that can be followed: the first ones, and the police
+var police: Array[CarController] = []
+var chopper: Chopper                  # the race's own, null when there was none
+var hazards: SetHazards               # forklifts and crane loads follow the replay's clock
+var train: SetTrain
 
 var t := 0.0
 var playing := true
@@ -31,8 +43,15 @@ var _cam: Camera3D
 var _stations: Array[Dictionary] = []
 var _shot := -2            # TV station in use; -1 = low chase, -2 = none yet
 var _held := 0.0
+var _lift := 0.0
+var _up := false           # the last picture was from the chopper
+var _stage: Array[RoadHazard] = []   # the roadblocks and strips of the race, one per mark
+var _smack_fx: SmackFx     # ENV-17: the knocked things fall again when they fell
+var _view := "chase"       # the player's own, given back at the end
 var _cut := true           # the next camera update jumps instead of gliding
 var _juice: Juice
+var photo: PhotoMode        # UI-26
+var _photo_at := -1.0       # the smoke of the last half second is driven up to here, then the picture stands
 
 
 func _ready() -> void:
@@ -41,11 +60,21 @@ func _ready() -> void:
 	_stations = ReplayTv.build(track.main, track.road_width * 0.5, float(tv.get("out_m", 6.0)), float(tv.get("spacing_m", 120.0)),
 		func(p: Vector2, lat: float) -> bool: return track.wall_at(p, lat, false))   # false: the low guardrail hides nothing from 4 m up
 	_cam = Camera3D.new()
-	_cam.keep_aspect = Camera3D.KEEP_WIDTH   # portrait: the field of view is across the screen
+	_cam.keep_aspect = Camera3D.KEEP_WIDTH   # the field of view is across the screen
 	_cam.far = cam_rig.far
 	add_child(_cam)
 	_juice = cam_rig.juice
 	cam_rig.juice = null
+	_view = cam_rig.view
+	for m in rec.marks:
+		var h := RoadHazard.new()
+		add_child(h)
+		h.setup(track, m.path, m.kind, m.s, m.side)
+		h.visible = false
+		_stage.append(h)
+	_smack_fx = track.get_node_or_null("SmackFx") as SmackFx
+	if _smack_fx != null:
+		_smack_fx.drive(true)
 	controls = ReplayControls.new()
 	add_child(controls)
 	controls.set_range(rec.start_time(), rec.end_time())
@@ -56,6 +85,7 @@ func _ready() -> void:
 	controls.speed_picked.connect(func(i: int) -> void: speed = float(controls.speeds[i]))
 	controls.car_pressed.connect(func(step: int) -> void: set_follow(follow + step))
 	controls.camera_pressed.connect(func() -> void: set_camera(camera_mode + 1))
+	controls.photo_pressed.connect(open_photo)
 	controls.close_pressed.connect(func() -> void: close_requested.emit())
 	AudioManager.engine_start(cars[0].car_id)
 	set_follow(0)
@@ -82,26 +112,44 @@ func seek(to: float) -> void:
 		skid.clear()
 	if rival_skid != null:
 		rival_skid.clear()
+	if streaks != null:
+		streaks.clear()
 	_cut = true
 	_pose_cars(true)
+	if hazards != null:
+		hazards.tick(t, [])
+	if train != null:
+		train.show_at(t)
+	if _smack_fx != null:
+		_smack_fx.seek_log(rec.knocks, t)
 	cam_rig.apply_config(cam_rig.cfg)   # snaps the follow camera
 	controls.set_time(t)
 	controls.set_state(playing, false)
 
 
+## Traffic is not followed.
+func _can_follow(i: int) -> bool:
+	return racers <= 0 or i < racers or police.has(cars[i])
+
+
 func set_follow(i: int) -> void:
-	follow = posmod(i, cars.size())
+	var step := -1 if i < follow else 1
+	i = posmod(i, cars.size())
+	while not _can_follow(i):
+		i = posmod(i + step, cars.size())
+	follow = i
 	cam_rig.target = cars[follow]
 	cam_rig.apply_config(cam_rig.cfg)
 	_cut = true
 	_apply_fades()
-	controls.set_car_name("YOU" if follow == 0 else Config.car(cars[follow].car_id).display_name)
+	controls.set_car_name("YOU" if follow == 0 else "POLICE %d" % (police.find(cars[follow]) + 1) if police.has(cars[follow]) else Config.car(cars[follow].car_id).display_name)
 
 
 func set_camera(mode: int) -> void:
-	camera_mode = posmod(mode, NAMES.size())
+	camera_mode = posmod(mode, NAMES.size() if rec.has_air() else CHOPPER)
 	_cut = true
-	if camera_mode == FOLLOW:
+	cam_rig.set_view(str(VIEWS.get(camera_mode, "chase")))
+	if VIEWS.has(camera_mode):
 		cam_rig.make_current()
 	else:
 		_cam.make_current()
@@ -109,9 +157,50 @@ func set_camera(mode: int) -> void:
 	controls.set_camera_name(NAMES[camera_mode])
 
 
+## UI-26: the picture stands where the replay is now. at >= 0: another moment.
+func open_photo(at: float = -1.0) -> void:
+	if photo != null:
+		return
+	_photo_at = clampf(at if at >= 0.0 else t, rec.start_time(), rec.end_time())
+	controls.visible = false
+	seek(_photo_at - float(PhotoControls.config().preroll_s))
+	playing = true
+	for c in cars:
+		c.set_camera_fade(false)
+	CarController.set_beam_fade(false)
+	cam_rig.set_view("chase")   # no hidden body in the picture
+	photo = PhotoMode.new()
+	photo.track = track
+	photo.car = cars[follow]
+	photo.caption = "%s, %s" % [Config.car(cars[follow].car_id).display_name, track.display_name]
+	photo.closed.connect(close_photo)
+	add_child(photo)
+
+
+func close_photo() -> void:
+	if photo == null:
+		return
+	photo.queue_free()
+	photo = null
+	_photo_at = -1.0
+	controls.visible = true
+	set_playing(false)
+	set_camera(camera_mode)
+	photo_closed.emit()
+
+
+## Android back. False when there is nothing on top of the replay.
+func step_back() -> bool:
+	if photo == null:
+		return false
+	if not photo.controls.close_top():
+		close_photo()
+	return true
+
+
 ## The near fades suit the race camera only: the low chase and TV shots sit close to a car. The followed car never fades.
 func _apply_fades() -> void:
-	var chase := camera_mode == FOLLOW
+	var chase := camera_mode == FOLLOW or camera_mode == CLOSE
 	for i in cars.size():
 		cars[i].set_camera_fade(chase and i != follow)
 	CarController.set_beam_fade(chase)
@@ -119,32 +208,48 @@ func _apply_fades() -> void:
 
 ## Hands the race camera and the engine sound back.
 func stop() -> void:
+	close_photo()
 	seek(rec.end_time())
+	if _smack_fx != null:
+		_smack_fx.drive(false)
 	cam_rig.target = cars[0]
 	cam_rig.juice = _juice
-	cam_rig.apply_config(cam_rig.cfg)
+	cam_rig.set_view(_view)
 	cam_rig.make_current()
 	CarController.set_beam_fade(true)
 	for c in cars:
 		c.set_camera_fade(not c.is_player)
-		c.show_pose(c.model.pos, c.model.heading, c.model.vel, 0.0, 0, 1.0, true)
+		c.show_pose(c.model.pos, c.model.heading, c.model.vel, 0.0, 0 if c.visible else RaceRecording.AWAY, 1.0, true)
+	for h in _stage:
+		h.visible = false
 	AudioManager.engine_stop()
 
 
 func _physics_process(dt: float) -> void:
 	if playing:
 		var before := t
-		t = minf(t + dt * speed, rec.end_time())
+		t = minf(t + dt * (speed if photo == null else 1.0), rec.end_time() if photo == null else _photo_at)
 		_pose_cars(false)
+		if hazards != null:
+			hazards.tick(t, [])
+		if train != null:
+			train.show_at(t)
 		_play_events(before, t)
+		if _smack_fx != null:
+			_smack_fx.play_log(rec.knocks, t, t - before)
 		if skid != null:
 			skid.update(cars[0], dt * speed)
 		if rival_skid != null:
 			for c in rivals:
 				rival_skid.update(c, dt * speed)
+		if streaks != null:
+			streaks.tick(cars, night, dt * speed)
 		AudioManager.drive_update(cars[0])
 		controls.set_time(t)
-		if t >= rec.end_time():   # stop on the last frame
+		if photo != null and t >= _photo_at:
+			set_playing(false)
+			_pose_cars(false)
+		elif t >= rec.end_time():   # stop on the last frame
 			playing = false
 			AudioManager.set_race_paused(true)
 			_pose_cars(false)
@@ -154,10 +259,18 @@ func _physics_process(dt: float) -> void:
 
 
 func _update_car_view() -> void:
-	var cam: Camera3D = cam_rig if camera_mode == FOLLOW else _cam
+	if photo != null:
+		var eye := photo.camera().global_position
+		for c in cars:
+			c.hide_tag()
+			c.face_lamps(eye)
+			if not c.light_nodes.is_empty() and eye.distance_to(c.position) < 9.0:
+				c.light_nodes[0].visible = false   # the glow blocks float in front of the lamps up close
+		return
+	var cam: Camera3D = cam_rig if VIEWS.has(camera_mode) else _cam
 	var lead := cars[follow]
 	for c in cars:
-		c.update_tag(cam, lead.model.pos, lead.model.heading, camera_mode != FOLLOW)
+		c.update_tag(cam, lead.model.pos, lead.model.heading, not VIEWS.has(camera_mode))
 		c.face_lamps(cam.global_position)
 
 
@@ -165,6 +278,18 @@ func _pose_cars(cut: bool) -> void:
 	for i in cars.size():
 		rec.read(i, t)
 		cars[i].show_pose(rec.pos, rec.heading, rec.vel, rec.steer, rec.flags, speed if playing else 0.0, cut)
+	for i in _stage.size():
+		var m: Dictionary = rec.marks[i]
+		_stage[i].visible = t >= float(m.from) and t <= float(m.to)
+		if t < float(m.broken):
+			_stage[i].mend()
+		else:
+			_stage[i].break_barrier()
+	if chopper != null:
+		var air := rec.air_at(t)
+		chopper.visible = not air.is_empty() and (camera_mode != CHOPPER or photo != null)
+		if chopper.visible:
+			chopper.pose(air[0], air[1], air[2], 1.0 / 60.0 if playing and not cut else 0.0)
 
 
 func _play_events(from: float, to: float) -> void:
@@ -176,12 +301,19 @@ func _play_events(from: float, to: float) -> void:
 
 
 func _update_camera(dt: float) -> void:
-	if camera_mode == FOLLOW:
+	if VIEWS.has(camera_mode) or photo != null:
 		return
 	var car := cars[follow]
 	if camera_mode == LOW:
 		_low_chase(car, dt)
 		return
+	if camera_mode == CHOPPER:
+		var air := rec.air_at(t)
+		if not air.is_empty():
+			_from_air(air[0], car, dt)
+			return
+		_cut = _cut or _up   # it has left: TV until it is back
+	_up = false
 	var tv: Dictionary = _cfg.get("tv", {})
 	var want := ReplayTv.index_for(track.main.s_of(car.sim.main_idx), track.main.length, _stations.size())
 	if int(_stations[want].side) == 0 or (pursuit and car.sim.main_lat > track.road_width * 0.5 + float(tv.get("near_route_m", 6.0))):
@@ -207,6 +339,28 @@ func _update_camera(dt: float) -> void:
 	var zoom := rad_to_deg(2.0 * atan(float(tv.get("frame_m", 14.0)) * 0.5 / maxf(eye.distance_to(aim), 1.0)))
 	_cam.fov = clampf(zoom, float(tv.get("fov_min", 10.0)), float(tv.get("fov_max", 60.0)))
 	_cam.reset_physics_interpolation()
+
+
+## The look down from the chopper.
+func _from_air(at: Vector3, car: CarController, dt: float) -> void:
+	var a: Dictionary = PoliceRules.config().chopper
+	var eye := at + Vector3.DOWN * 1.4
+	var over := car.position + Vector3(0.0, 42.0, 0.0) + (eye - car.position) * Vector3(0.12, 0.0, 0.12)
+	var want := 1.0   # a building in the way: the look goes up and over it
+	for f: float in [0.0, 0.3, 0.6]:
+		if CameraRig.sees(eye.lerp(over, f), car.position, track.solid_top):
+			want = f
+			break
+	_lift = want if _cut or not _up else lerpf(_lift, want, 1.0 - exp(-dt / 0.25))
+	_cam.position = eye.lerp(over, _lift)
+	var aim := car.position + Vector3.UP * 0.6
+	if _cam.position.distance_squared_to(aim) > 0.01:
+		_cam.look_at(aim, Vector3.UP)
+	_cam.fov = clampf(rad_to_deg(2.0 * atan(float(a.frame_m) * 0.5 / maxf(_cam.position.distance_to(aim), 1.0))), 12.0, 60.0)
+	if _cut or not _up:
+		_cam.reset_physics_interpolation()
+	_cut = false
+	_up = true
 
 
 func _low_chase(car: CarController, dt: float) -> void:

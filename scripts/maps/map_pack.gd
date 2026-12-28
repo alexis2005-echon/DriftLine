@@ -4,7 +4,7 @@ extends RefCounted
 ## Coordinates in the JSON are image pixels; world metres = px * metres_per_pixel (x -> world x, y -> world z).
 
 const DIR := "res://data/maps/driftline_map_pack/"
-const MAP_IDS := ["mountain_pass", "city", "suburban", "closed_circuit", "coastal", "dirt_rally"]
+const MAP_IDS := ["mountain_pass", "city", "suburban", "closed_circuit", "coastal", "dirt_rally", "midnight_bayline", "maple_switchbacks", "pinewood_ring", "prairie_junction", "ironhook_port", "patchwork_ridge"]
 
 static var _cache := {}
 

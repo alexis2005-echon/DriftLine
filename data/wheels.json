@@ -1,0 +1,24 @@
+{
+  "_comment": "Big Rework page 8: rims (looks only) and how each tyre type looks. rims: index 0 is the car's own wheel. spokes: [count, width at the hub and at the rim as a share of the rim radius, twist in degrees from hub to rim, pairs side by side (degrees apart)]; holes: dark dots in a solid disc. tyre_looks: chunky blocks round the tread, or a coloured ring on the side wall.",
+  "rims": [
+    { "name": "Factory" },
+    { "name": "Five",      "spokes": [5, 0.2, 0.26, 0, 0] },
+    { "name": "Mesh",      "spokes": [10, 0.07, 0.07, 24, -48] },
+    { "name": "Split six", "spokes": [6, 0.08, 0.1, 0, 14] },
+    { "name": "Steelie",   "holes": 8 },
+    { "name": "Weave",     "spokes": [8, 0.08, 0.08, 40, -80] },
+    { "name": "Block",     "spokes": [4, 0.4, 0.55, 0, 0] }
+  ],
+  "colors": [
+    { "name": "Silver", "color": "#C9CDD4" },
+    { "name": "Black",  "color": "#1B1D22" },
+    { "name": "Gold",   "color": "#C99A36" },
+    { "name": "White",  "color": "#F2F2EE" },
+    { "name": "Red",    "color": "#B7262B" }
+  ],
+  "rim_radius": 0.66,
+  "tyre_looks": { "street": "", "sport": "slick", "offroad": "chunky", "drift": "wall" },
+  "wall_color": "#2FB7C9",
+  "tread_color": "#15161A",
+  "tread_blocks": 14
+}

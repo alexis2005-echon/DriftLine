@@ -236,6 +236,83 @@ def crowd_cheer():
     save("crowd_cheer", (roar + 0.5 * claps) * env(n, 0.02, 0.4), 0.7)
 
 
+# --- gearbox, turbo, nitrous (Controls and Parts page 4). Own seed: drive_sounds() alone writes the same files. ------
+
+def seamless(y, n):
+    """Cross-fade the tail of a longer take into its head so a loop of n samples has no click."""
+    fade = len(y) - n
+    out = y[:n].copy()
+    out[:fade] = out[:fade] * np.linspace(0, 1, fade) + y[n:] * np.linspace(1, 0, fade)
+    return out
+
+
+def clunk(name, thump, click_hz, dur):
+    x = t(dur)
+    body = np.sin(2 * np.pi * thump * x) * np.exp(-30 * x)
+    knock = bandpass_noise(len(x), click_hz * 0.6, click_hz * 1.6) * np.exp(-90 * x)
+    save(name, (body + knock * 0.35) * env(len(x), 0.001, 0.02), 0.75)
+
+
+def train_sounds():
+    """The freight train of the prairie: a two-note air horn and the bell of the level crossing."""
+    x = t(2.2)
+    horn = sum(np.sin(2 * np.pi * f * x) * 0.6 + (2 * ((f * x) % 1.0) - 1) * 0.25 for f in (233.0, 294.0, 370.0))
+    gap = 1.0 - 0.9 * ((x > 0.9) & (x < 1.1))
+    save("train_horn", horn * gap * env(len(x), 0.08, 0.25), 0.7)
+    y = t(0.5)
+    bell = sum(np.sin(2 * np.pi * f * y) * g for f, g in ((880.0, 1.0), (1760.0, 0.45), (2637.0, 0.25)))
+    save("crossing_bell", bell * np.exp(-7 * y) * env(len(y), 0.002, 0.03), 0.6)
+
+
+def drive_sounds():
+    global RNG
+    RNG = np.random.default_rng(20261226)
+    clunk("shift_1", 90.0, 900.0, 0.22)    # none and Budget: a heavy clunk
+    clunk("shift_2", 130.0, 1800.0, 0.16)  # Sport and Pro
+    clunk("shift_3", 190.0, 3400.0, 0.10)  # Drift Wizard: a short snap
+    n = SR
+    x = t(1.25)
+    whistle = np.sin(2 * np.pi * 1760.0 * x) * 0.6 + np.sin(2 * np.pi * 2640.0 * x) * 0.2
+    air = bandpass_noise(len(x), 3000, 7000)
+    save("turbo_loop", whistle[:n] + seamless(air / np.max(np.abs(air)) * 0.35, n), 0.4)
+    y = t(0.38)
+    save("blowoff", bandpass_noise(len(y), 1800, 7500) * np.exp(-9 * y) * env(len(y), 0.004, 0.05), 0.6)
+    hiss = bandpass_noise(n + SR // 4, 2500, 9000) + 0.6 * lowpass_noise(n + SR // 4, 500, 500)
+    save("nitro_loop", seamless(hiss, n), 0.55)
+    tick = tone(1500, 0.04, 90) + 0.4 * tone(420, 0.04, 60)
+    save("nitro_empty", np.concatenate([tick, np.zeros(int(SR * 0.05)), tick * 0.7]), 0.5)
+
+
+def smack_sounds():
+    """Smackables (ENV-17): what the roadside things sound like when a car hits them."""
+    global RNG
+    RNG = np.random.default_rng(20261227)
+    x = t(0.28)
+    swell = np.sin(np.pi * np.minimum(x / 0.28, 1.0))
+    save("rustle", bandpass_noise(len(x), 2500, 8000) * swell * (1.0 + 0.6 * np.sin(2 * np.pi * 31 * x)), 0.45)
+    y = t(0.18)
+    save("knock", tone(190, 0.18, 22) + 0.6 * tone(320, 0.18, 30) + lowpass_noise(len(y), 3000, 600) * np.exp(-40 * y), 0.6)
+    z = t(0.3)
+    cracks = np.zeros(len(z))
+    for at, amp in ((0.0, 1.0), (0.05, 0.6), (0.11, 0.45)):
+        i = int(at * SR)
+        cracks[i:] += amp * bandpass_noise(len(z) - i, 700, 5000) * np.exp(-45 * z[: len(z) - i])
+    save("wood_crack", cracks + 0.5 * tone(140, 0.3, 14), 0.75)
+    save("metal_clang", sum(tone(f, 0.55, d) * a for f, d, a in ((412, 7, 1.0), (1033, 9, 0.7), (1700, 12, 0.5), (2650, 18, 0.3))), 0.75)
+    w = t(0.9)
+    save("water", (bandpass_noise(len(w), 900, 6000) + 0.5 * lowpass_noise(len(w), 900, 900)) * env(len(w), 0.05, 0.3), 0.5)
+
+
+def gutter_sound():
+    """Gutter runs (ENV-18): the wheels dropping in and scraping along the channel."""
+    global RNG
+    RNG = np.random.default_rng(20261228)
+    x = t(0.5)
+    drop = tone(120, 0.5, 26)
+    scrape = bandpass_noise(len(x), 1800, 7000) * env(len(x), 0.03, 0.25) * (1.0 + 0.5 * np.sin(2 * np.pi * 47 * x))
+    save("gutter", 0.8 * drop + scrape, 0.6)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     engine_loop()
@@ -256,3 +333,7 @@ if __name__ == "__main__":
     music_shop()
     music_quests()
     music_race()
+    drive_sounds()
+    smack_sounds()
+    gutter_sound()
+    train_sounds()

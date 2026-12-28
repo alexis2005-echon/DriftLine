@@ -1,10 +1,11 @@
 class_name RoomGarage
 extends HubRoom
-## UI-14: the Garage room: the active car with its five part slots, the shortcuts into the shop, the filters and the
-## roster in two columns. Cards are created a few per frame. Nothing here keeps a 3D viewport updating.
+## UI-14: the Garage room: on the left the active car with its five part slots; beside it the shortcuts into the shop,
+## the filters and the roster in two columns. Cards are created a few per frame. Nothing here keeps a 3D viewport updating.
 
 const BATCH := 8
-const ACTIVE_H := 640
+const ACTIVE_H := 560
+const SIDE_W := 1040
 const CARD_H := 340
 const CATEGORY_ICONS := {"Import": "road", "Powerhouse": "muscle", "Touring": "crown", "Electric": "bolt"}
 const CATEGORY_FILLS := {"Import": UiTheme.WARN, "Powerhouse": UiTheme.CARD_AMBER, "Touring": UiTheme.KERB_LIGHT, "Electric": UiTheme.CYAN}
@@ -17,11 +18,22 @@ var _title: Label
 var _filters: HBoxContainer
 var _grid: GridContainer
 var _queue: Array = []
+var _condition: VBoxContainer   # damage with its repair button, and tyre warnings
 
 
 func setup(owner_hub: HubScreen) -> void:
 	super.setup(owner_hub)
-	var col := scroll_column()
+	var side := side_panel(SIDE_W)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 12)
+	side.add_child(stack)
+	var active := _active_card(GameState.profile)
+	active.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stack.add_child(active)
+	_condition = VBoxContainer.new()
+	stack.add_child(_condition)
+	_show_condition()
+	var col := scroll_column(SIDE_W)
 
 	var head := HBoxContainer.new()
 	col.add_child(head)
@@ -31,11 +43,10 @@ func setup(owner_hub: HubScreen) -> void:
 	var p := GameState.profile
 	head.add_child(UiWidgets.label("%d of %d cars" % [HubInfo.owned_count(Config.roster, p), Config.roster.size()], 32, &"Bold"))
 
-	col.add_child(_active_card(p))
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 24)
 	col.add_child(actions)
-	actions.add_child(_action("Fit parts", "engine", UiTheme.GOLD, "parts"))
+	actions.add_child(_action("Customize performance", "engine", UiTheme.GOLD, "parts"))
 	actions.add_child(_action("Kits and paint", "star", UiTheme.CYAN_TEXT, "kits"))
 
 	var strip := ScrollContainer.new()
@@ -74,6 +85,35 @@ func _process(_dt: float) -> void:
 ## The cards arrive over several frames, so the guided one pulses as it is added.
 func apply_guide() -> void:
 	pass
+
+
+## The active car's damage and tyres, under its picture. Nothing shows while it is whole and well shod.
+func _show_condition() -> void:
+	for ch in _condition.get_children():
+		_condition.remove_child(ch)
+		ch.queue_free()
+	var p := GameState.profile
+	var car := Config.car(p.active_car)
+	var worn := Tyres.warning(p, car.id, "")
+	if worn != "":
+		var line := UiWidgets.label(worn, 32, &"Bold", UiTheme.WARN_TEXT)
+		line.name = "TyreLine"
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_condition.add_child(line)
+	var cost := CarHealth.repair_price(p, car)
+	if cost <= 0:
+		return
+	var b := UiWidgets.button("Repair  ·  health %d  ·  %s" % [roundi(CarHealth.health_of(p, car.id)), GameDialog.money("dd", cost)], "primary", UiTheme.BTN_SECONDARY, 32)
+	b.name = "Repair"
+	b.pressed.connect(func() -> void:
+		var r := GameState.repair_car(car.id)
+		if r.ok:
+			AudioManager.sfx("coin")
+			_show_condition()
+		else:
+			GameDialog.funds("dd", int(r.need)))
+	_condition.add_child(b)
+	UiTheme.finalize(_condition)
 
 
 ## Rebuilds the filter chips and queues the matching cars.
@@ -130,7 +170,7 @@ func _action(text: String, icon_name: String, tint: Color, tab: String) -> Butto
 	return b
 
 
-## The active car: its real model (rendered once), name, PR, the Turbo warning and the five part slots.
+## The active car: its real model (rendered once), name, PR, the Nitrous warning and the six part slots.
 func _active_card(p: Profile) -> ArtCard:
 	var id := p.active_car
 	var car := Config.car(id)
@@ -138,16 +178,19 @@ func _active_card(p: Profile) -> ArtCard:
 	card.name = "ActiveCar"
 	card.pressed.connect(func() -> void: hub.open.emit("car", {"car": id}))
 
-	var view := SubViewportContainer.new()
-	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	view.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	view.offset_left = -360
-	view.offset_right = 360
-	view.offset_top = 8
-	view.offset_bottom = 408
-	view.stretch = true
-	view.add_child(ArtCard.car_viewport(CarTurntable.player_model(id), Vector2i(720, 400)))
+	var view := CarViewer.new()   # one still picture of the car in the chosen room (UI-23)
+	view.still = true
+	view.fov = 45.0
+	view.drop = 0.35
+	view.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	view.offset_bottom = 430
+	card.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW   # the card's round corners
 	card.add_child(view)
+	view.ready.connect(func() -> void:
+		view.show_room(GarageRooms.valid(p.garage_room))
+		view.show_car(id)
+		view.show_driver(DriverLook.checked(p.driver_look))
+		view.shoot())
 
 	var badge := UiWidgets.tier_badge(car.tier, 72)
 	badge.position = Vector2(20, 20)
@@ -165,11 +208,11 @@ func _active_card(p: Profile) -> ArtCard:
 	line.add_theme_constant_override("h_separation", 24)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	foot.add_child(line)
-	line.add_child(UiWidgets.label(car.display_name, 48, &"Heading"))
+	line.add_child(UiWidgets.car_name(car, 48))
 	var eff := GameState.effective_car(id)
-	line.add_child(UiWidgets.label("PR %d" % eff.performance_rating, 32, &"Bold"))
-	if eff.turbo_tier <= 0:
-		line.add_child(UiWidgets.label("Turbo slot empty", 32, &"Bold", UiTheme.WARN_TEXT))
+	line.add_child(UiWidgets.label("PR %d" % eff.total_rating(), 32, &"Bold"))
+	if eff.nitrous_tier <= 0:
+		line.add_child(UiWidgets.label("Nitrous slot empty", 32, &"Bold", UiTheme.WARN_TEXT))
 	var slots := HBoxContainer.new()
 	slots.add_theme_constant_override("separation", 12)
 	slots.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -180,16 +223,13 @@ func _active_card(p: Profile) -> ArtCard:
 
 
 func _slot(p: Profile, car_id: int, slot: String, eff: CarStats) -> Control:
-	const ICONS := {"engine": "engine", "drivetrain": "drivetrain", "suspension": "suspension", "tires": "tire", "turbo": "bolt"}
+	const ICONS := {"engine": "engine", "transmission": "drivetrain", "suspension": "suspension", "brakes": "disc", "turbo": "bolt", "nitrous": "nitro"}
 	var tier_id := PartsShop.installed_tier(p, car_id, slot)
 	var text := tier_id.capitalize() if tier_id != "" else "Stock"
 	var tint := UiTheme.TEXT if tier_id != "" else UiTheme.MUTED
-	if slot == "turbo" and tier_id == "":
-		if eff.turbo_tier > 0:   # fitted at the factory
-			text = str(Config.parts.tiers[clampi(eff.turbo_tier - 1, 0, Config.parts.tiers.size() - 1)]).capitalize()
-		else:
-			text = "Empty"
-			tint = UiTheme.WARN_TEXT
+	if slot == "nitrous" and tier_id == "" and eff.nitrous_tier <= 0:
+		text = "Empty"
+		tint = UiTheme.WARN_TEXT
 	var pc := PanelContainer.new()
 	pc.name = "Slot_%s" % slot
 	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -249,7 +289,7 @@ func _car_card(car: CarStats, p: Profile) -> ArtCard:
 		price.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		foot.add_child(price)
 	else:
-		var pr := UiWidgets.label("PR %d" % car.performance_rating, 32, &"Bold", UiTheme.MUTED)
+		var pr := UiWidgets.label("PR %d" % GameState.effective_car(car.id).total_rating(), 32, &"Bold", UiTheme.MUTED)
 		pr.custom_minimum_size = Vector2(0, 56)
 		pr.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		foot.add_child(pr)

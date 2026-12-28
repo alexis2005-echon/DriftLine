@@ -1,34 +1,36 @@
 class_name ShopScreen
 extends CanvasLayer
-## UI-21: the Shop, in the Hub's purple room and card style. Tabs: Parts, Kits, Paint and Roulette. The first three share a
-## car stage that stays put while the list under it scrolls. Kits are tried on before they are bought. Gold is only spent by
+## UI-21: the Shop, in the Hub's purple room and card style. Tabs: Parts, Tyres, Setup, Kits, Paint, Decals, Rims and Roulette. All but the last share a
+## car stage that stays put while the list beside it scrolls; on Roulette the wheel stands there. Kits are tried on before they are bought. Gold is only spent by
 ## a button that says Gold, after a "Spend Gold?" prompt. Reads Config.parts, roulette, kits and the profile.
 
 signal back
 
 const SLOT_ICONS := RoomShop.SLOT_ICONS   # the same part icons as in the Hub
-const SLOT_TINTS := {"engine": "gold", "drivetrain": "cyan", "suspension": "violet", "tires": "green", "turbo": "cyan"}
-const REAR_SLOTS := ["rear_bumper", "spoiler"]   # these are seen from behind, the others from the front
+const SLOT_TINTS := {"engine": "gold", "transmission": "cyan", "suspension": "violet", "brakes": "green", "turbo": "cyan", "nitrous": "gold"}
+const STOCK := "stock"         # the card without a kit
 const KIT_CARD_H := 380
 
-const TAB_IDS := ["parts", "kits", "paint", "roulette"]
-const TAB_NAMES := ["Parts", "Kits", "Paint", "Roulette"]
+const TAB_IDS := ["parts", "tyres", "setup", "kits", "paint", "decals", "rims", "roulette"]
+const TAB_NAMES := ["Parts", "Tyres", "Setup", "Kits", "Paint", "Decals", "Rims", "Roulette"]
 const TAB_ALIASES := {"upgrades": "parts", "customize": "kits"}   # the ids from before the rebuild
 
 var start_tab := ""     # optional: one of TAB_IDS (or an old id), set before add_child (UI-14)
 var _tab := "parts"
 var _car_id := 1
-var _slot := "front_bumper"   # the kit slot shown
-var _try := ""                # the kit tried on the car ("" = none)
+var _try := ""                # the kit tried on the car (or STOCK), "" = what it wears
+var _quality := "budget"      # the quality the Tyres tab is selling
 var _msg: Label
 var _stage: CarStage
 var _body: VBoxContainer
 var _footer: VBoxContainer    # the kit's button, under the list
 var _tabs: PanelContainer
-var _show_odds := false
-var _result: Array[String] = []
 var _wheel: RouletteWheel
+var _wheel_box: Control      # the wheel's place, where the other tabs have the car
+var _head: VBoxContainer     # above the list, does not scroll (Decals)
 var _paint_cfg: Dictionary
+var decals := DecalsTab.new(self)   # the Decals tab (try-on state lives here)
+var parts := PartsPicker.new(self)  # the part windows and the inventory
 
 
 func _ready() -> void:
@@ -49,8 +51,8 @@ func _ready() -> void:
 	_tabs = UiWidgets.segmented(TAB_NAMES, TAB_IDS.find(_tab), func(i: int) -> void:
 		_tab = TAB_IDS[i]
 		_try = ""
+		decals.reset()
 		_say("")
-		_result.clear()
 		_render()
 		_scroll_top())
 	col.add_child(_tabs)
@@ -58,22 +60,54 @@ func _ready() -> void:
 	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_msg.visible = false
 	col.add_child(_msg)
+	var split := HBoxContainer.new()   # the car, with the list beside it
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	split.add_theme_constant_override("separation", 24)
+	col.add_child(split)
 	_stage = CarStage.new()
 	_stage.step.connect(_cycle)
-	col.add_child(_stage)
+	split.add_child(_stage)
+	_wheel_box = Control.new()
+	_wheel_box.name = "WheelBox"
+	_wheel_box.custom_minimum_size = Vector2(CarStage.WIDTH, 0)
+	split.add_child(_wheel_box)
+	var side := VBoxContainer.new()
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.add_theme_constant_override("separation", 20)
+	split.add_child(side)
+	_head = VBoxContainer.new()
+	_head.add_theme_constant_override("separation", 20)
+	side.add_child(_head)
 	var scroll := ScrollContainer.new()
 	scroll.name = "List"
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	col.add_child(scroll)
+	side.add_child(scroll)
 	UiWidgets.prepare_scroll(scroll)
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 24)
 	scroll.add_child(_body)
 	_footer = VBoxContainer.new()
-	col.add_child(_footer)
+	side.add_child(_footer)
 	_render()
+
+
+## For the tabs kept in their own files.
+func render() -> void:
+	_render()
+
+
+func say(text: String) -> void:
+	_say(text)
+
+
+func stage() -> CarStage:
+	return _stage
+
+
+func car_id() -> int:
+	return _car_id
 
 
 func _say(text: String) -> void:
@@ -86,7 +120,7 @@ func _scroll_top() -> void:
 
 
 func _render() -> void:
-	for box: Control in [_body, _footer]:   # removed at once, so the new rows keep their names; the scroll stays put
+	for box: Control in [_head, _body, _footer, _wheel_box]:   # removed at once, so the new rows keep their names; the scroll stays put
 		for ch in box.get_children():
 			box.remove_child(ch)
 			ch.queue_free()
@@ -95,30 +129,39 @@ func _render() -> void:
 	var p := GameState.profile
 	var car := Config.car(_car_id)
 	_stage.visible = _tab != "roulette"
-	_footer.visible = _tab == "kits"
+	_wheel_box.visible = not _stage.visible
+	_head.visible = _tab == "decals"
+	_footer.visible = _tab in ["kits", "decals"]
 	if _stage.visible:
-		_stage.show_car(_car_id, _stage_kits(), _tab == "kits" and REAR_SLOTS.has(_slot))
+		_stage.show_car(_car_id, _stage_kit())
+		_stage.show_views(_tab != "decals")
 	match _tab:
 		"parts":
 			_render_parts(p, car)
+		"tyres":
+			_render_tyres(p, car)
 		"kits":
 			_render_kits(p, car)
 		"paint":
 			_render_paint(p, car)
+		"decals":
+			decals.build(_head, _body, _footer, car)
+		"rims":
+			_render_rims(p, car)
+		"setup":
+			_render_setup(p, car)
 		_:
 			_render_roulette(p)
 	(get_node("Shell") as Control).theme = UiTheme.get_theme()
-	for part: Control in [_stage, _body, _footer]:
+	for part: Control in [_stage, _head, _body, _footer]:
 		UiTheme.finalize(part)
 
 
-## The fitted kits, plus the one being tried on the Kits tab.
-func _stage_kits() -> Dictionary:
-	var out := GameState.equipped_kits(_car_id)
+## The kit worn, or the one being tried on the Kits tab.
+func _stage_kit() -> Dictionary:
 	if _tab == "kits" and _try != "":
-		var k: Dictionary = Config.kits_by_id[_try]
-		out[str(k.slot)] = k
-	return out
+		return Config.kits_by_id.get(_try, {})
+	return GameState.equipped_kit(_car_id)
 
 
 ## The wallet pills in the header follow purchases.
@@ -137,6 +180,7 @@ func _cycle(dir: int) -> void:
 	var i := p.owned.find(_car_id)
 	_car_id = p.owned[posmod(i + dir, p.owned.size())]
 	_try = ""
+	decals.reset()
 	_render()
 
 
@@ -164,7 +208,6 @@ func _price_button(node_name: String, price: int, gold: bool, cb: Callable) -> B
 		text += "\n%s more needed" % UiWidgets._num(missing)
 	var b := UiWidgets.button(text, "gold" if gold else "secondary", UiTheme.BTN_SECONDARY, 32)
 	b.name = node_name
-	b.disabled = missing > 0
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var coin := UiCoin.new(gold)
 	coin.set_anchors_preset(Control.PRESET_CENTER_LEFT)
@@ -185,34 +228,180 @@ func _price_pair(dd_name: String, gold_name: String, dd: int, gold: int, on_dd: 
 	return row
 
 
-func _spend_gold(what: String, gold: int, on_yes: Callable) -> void:
-	var n := UiWidgets._num(gold)
-	ConfirmPrompt.ask(self, "Spend Gold?", "%s for %s Gold." % [what, n], "Yes, spend %s Gold" % n, "Keep my Gold", on_yes)
+## Every purchase asks first; with too little money the window says how much is missing.
+func _ask_part(slot: String, tier: String, cur: String) -> void:
+	var car := Config.car(_car_id)
+	var cfg := Config.parts
+	var price := Parts.price_dd(car.tier, tier, cfg) if cur == "dd" else Parts.price_gold(car.tier, tier, cfg)
+	if GameState.profile.wallet.shortfall(cur, price) > 0:
+		_buy(slot, tier, cur)
+		return
+	var info: Dictionary = cfg.slot_info[slot]
+	var pv := Parts.preview(car, PartsShop.installed_on(GameState.profile, car.id), slot, tier, cfg)
+	var note := _stop_note(car, slot, tier) if slot == "brakes" else ""
+	var bar := Parts.is_stat_slot(slot, cfg)
+	if not bar:
+		var now := PartsShop.installed_tier(GameState.profile, car.id, slot)
+		note = "Now: %s.\nNew: %s." % [Parts.numbers(slot, 0 if now == "" else Parts.tier_index(now, cfg) + 1, Config.physics, car.is_electric()),
+			Parts.numbers(slot, Parts.tier_index(tier, cfg) + 1, Config.physics, car.is_electric())]
+	GameDialog.upgrade("Upgrade %s?" % str(info.name).to_lower(), car.id, "%s %s for %s" % [cfg.tier_info[tier].name, str(info.name).to_lower(), car.display_name],
+		str(info.label) if bar else "", float(pv.before), float(pv.after), int(pv.pr_before), int(pv.pr_after), "Upgrade %s" % GameDialog.money(cur, price),
+		func() -> bool: return _buy(slot, tier, cur), note)
+
+
+## What better brakes are worth: the distance from top speed to a stop, after and before.
+func _stop_note(car: CarStats, slot: String, tier: String) -> String:
+	var phys := Config.physics
+	var fitted := PartsShop.installed_on(GameState.profile, car.id)
+	var now := Parts.apply(car, fitted, Config.parts)
+	var with := fitted.duplicate()
+	with[slot] = tier
+	var top := float(Parts.apply(car, with, Config.parts).physics_values(phys).top_speed)
+	var old_a := now.brake_mps2 if now.brake_mps2 > 0.0 else float(phys.brake.decel_mps2)
+	return "Stops from %d km/h in %d m, was %d m." % [roundi(top * 3.6), roundi(top * top / (2.0 * float(Config.parts.tier_info[tier].brake_mps2))), roundi(top * top / (2.0 * old_a))]
+
+
+func _ask_kit(id: String, cur: String) -> void:
+	var kit: Dictionary = Config.kits_by_id[id]
+	var price := GameState.kit_price(kit, cur)
+	if GameState.profile.wallet.shortfall(cur, price) > 0:
+		_buy_kit(id, cur)
+		return
+	var car := Config.car(int(kit.car))
+	GameDialog.buy("Buy %s?" % kit.name, car.id, "%s kit for %s" % [Config.style.level_names[kit.level], car.display_name], cur, price,
+		func() -> void: _buy_kit(id, cur))
+
+
+func _ask_spin(title: String, gold: int, on_yes: Callable) -> void:
+	var missing := GameState.profile.wallet.shortfall("gold", gold)
+	if missing > 0:
+		GameDialog.funds("gold", missing)
+		return
+	GameDialog.buy(title, -1, "", "gold", gold, on_yes)
+
+
+func _ask_tyres(type: String, cur: String) -> void:
+	var car := Config.car(_car_id)
+	var quality := _quality
+	var price := Tyres.price_dd(car.tier, type, quality, Config.economy) if cur == "dd" else Tyres.price_gold(car.tier, type, quality, Config.economy, Config.parts)
+	if GameState.profile.wallet.shortfall(cur, price) > 0:
+		_buy_tyres(type, quality, cur)
+		return
+	GameDialog.buy("Buy tyres?", car.id, "%s for %s" % [Tyres.name_of({"type": type, "quality": quality}, Config.parts), car.display_name], cur, price,
+		func() -> void: _buy_tyres(type, quality, cur))
+
+
+func _buy_tyres(type: String, quality: String, cur: String) -> void:
+	var r := GameState.buy_tyres(_car_id, type, quality, cur)
+	if r.ok:
+		_say("%s bought and on the car." % Tyres.name_of({"type": type, "quality": quality}, Config.parts))
+	elif r.reason == "funds":
+		_say("Need %s more %s." % [UiWidgets._num(r.need), "Drift Dollars" if cur == "dd" else "Gold"])
+		GameDialog.funds(cur, int(r.need))
+	elif r.reason == "level":
+		_say("Reach level %d first." % r.need)
+	_render()
+
+
+# --- Tyres ---------------------------------------------------------------------------------------------------------
+
+## The car's own sets (free to swap), the spare ones, and a new set of each type in the chosen quality.
+func _render_tyres(p: Profile, car: CarStats) -> void:
+	var list := Tyres.sets(p, car.id)
+	var on := Tyres.on_index(p, car.id)
+	for i in list.size():
+		var at := i
+		var b := UiWidgets.button("On the car" if i == on else "Use", "secondary" if i == on else "primary", UiTheme.BTN_SECONDARY, 32)
+		b.name = "Use_%d" % i
+		b.disabled = i == on
+		b.pressed.connect(func() -> void:
+			GameState.swap_tyres(car.id, at)
+			_render())
+		_body.add_child(_tyre_card("Set_%d" % i, list[i], b, UiTheme.CYAN if i == on else null))
+	for i in p.spare_tyres.size():
+		var at := i
+		var b := UiWidgets.button("Put on this car", "primary", UiTheme.BTN_SECONDARY, 32)
+		b.name = "FitSpare_%d" % i
+		b.pressed.connect(func() -> void:
+			GameState.fit_spare_tyres(car.id, at)
+			_render())
+		_body.add_child(_tyre_card("Spare_%d" % i, p.spare_tyres[i], b, UiTheme.GOLD))
+	var shop: Array = Config.parts.tiers.filter(func(t: String) -> bool: return Config.parts.tier_info[t].shop)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	row.add_child(UiWidgets.label("New set", 48, &"Heading"))
+	for t: String in shop:
+		var tier := t
+		var chip := UiWidgets.chip_button(str(Config.parts.tier_info[t].name), t == _quality, func() -> void:
+			_quality = tier
+			_render())
+		chip.name = "Quality_%s" % t
+		row.add_child(chip)
+	_body.add_child(row)
+	var gate := PartsShop.shop_level(p, car.id, _quality, Config.parts)
+	for type: String in Tyres.config().types:
+		var info: Dictionary = Tyres.config().type_info[type]
+		var card := _card()
+		card.name = "Tyre_%s" % type
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 12)
+		card.add_child(col)
+		col.add_child(UiWidgets.label(str(info.name), 48, &"Heading"))
+		col.add_child(_wrapped("%s. Lasts about %d races." % [info.feel, roundi(Tyres.life({"type": type, "quality": _quality}))], 32, &"Bold"))
+		col.add_child(_wrapped(Tyres.grip_line(type), 28, &"Muted"))
+		if p.level < gate:
+			var lv := UiWidgets.button("Unlocks at Lv %d" % gate, "secondary", UiTheme.BTN_SECONDARY, 32)
+			lv.disabled = true
+			col.add_child(lv)
+		else:
+			var what := type
+			col.add_child(_price_pair("BuyTyre_%s_dd" % type, "BuyTyre_%s_gold" % type, Tyres.price_dd(car.tier, type, _quality, Config.economy),
+				Tyres.price_gold(car.tier, type, _quality, Config.economy, Config.parts),
+				func() -> void: _ask_tyres(what, "dd"),
+				func() -> void: _ask_tyres(what, "gold")))
+		_body.add_child(card)
+
+
+## One owned set: what it is, how worn, how it grips, and its button.
+func _tyre_card(node_name: String, s: Dictionary, action: Button, border: Variant) -> Control:
+	var card := _card(border)
+	card.name = node_name
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	card.add_child(col)
+	col.add_child(_wrapped(Tyres.name_of(s, Config.parts), 40, &"Heading"))
+	var wear := float(s.get("wear", 0.0))
+	col.add_child(_wrapped("New" if wear <= 0.0 else "%d%% worn" % roundi(wear * 100.0), 32, &"Bold"))
+	col.add_child(_wrapped(Tyres.grip_line(str(s.type)), 28, &"Muted"))
+	col.add_child(action)
+	return card
+
+
+static func _wrapped(text: String, size: int, variation: StringName) -> Label:
+	var l := UiWidgets.label(text, size, variation)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
 
 
 # --- Parts ---------------------------------------------------------------------------------------------------------
 
 func _render_parts(p: Profile, car: CarStats) -> void:
 	var cfg := Config.parts
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 16)
+	_body.add_child(top)
+	var inv := UiWidgets.button("Inventory  ·  %d" % (p.part_tokens.size() + p.spare_tyres.size()), "secondary", UiTheme.BTN_SECONDARY, 32, "cart")
+	inv.name = "Inventory"
+	inv.pressed.connect(parts.open_inventory)
+	var pack := UiWidgets.button("Open package  ·  %d" % p.parts_packages, "gold", UiTheme.BTN_SECONDARY, 32, "package")
+	pack.name = "OpenPackage"
+	pack.disabled = p.parts_packages <= 0
+	pack.pressed.connect(_open_package)
+	for b: Button in [inv, pack]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.add_child(b)
 	for slot: String in cfg.slots:
 		_body.add_child(_part_row(p, car, slot, cfg))
-	var card := _card(UiTheme.GOLD)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
-	card.add_child(row)
-	row.add_child(_icon("package", UiTheme.GOLD, 96))
-	var txt := VBoxContainer.new()
-	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	txt.alignment = BoxContainer.ALIGNMENT_CENTER
-	txt.add_child(UiWidgets.label("Parts Package", 48, &"Heading"))
-	txt.add_child(UiWidgets.label("%d owned · 3 random parts" % p.parts_packages, 32, &"Muted"))
-	row.add_child(txt)
-	var open := UiWidgets.button("OPEN", "gold", UiTheme.BTN_SECONDARY, 32)
-	open.disabled = p.parts_packages <= 0
-	open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	open.pressed.connect(_open_package)
-	row.add_child(open)
-	_body.add_child(card)
 
 
 static func _icon(icon_name: String, tint: Color, px: int) -> TextureRect:
@@ -244,106 +433,62 @@ func _tier_pill(tier_id: String, text: String) -> Control:
 	return pc
 
 
-## A stat bar with the gain: the new value in green under the value now.
-static func _gain_bar(before: float, after: float) -> ProgressBar:
-	var b := UiWidgets.bar(after / 100.0, UiTheme.GREEN_TEXT, 28)
-	var now := UiWidgets.bar(before / 100.0, UiTheme.CYAN, 28)
-	now.add_theme_stylebox_override("background", StyleBoxEmpty.new())
-	now.set_anchors_preset(Control.PRESET_FULL_RECT)
-	b.add_child(now)
-	return b
+static func slot_tint(slot: String) -> Color:
+	return {"gold": UiTheme.GOLD, "cyan": UiTheme.CYAN_TEXT, "violet": UiTheme.tier_color("B"), "green": UiTheme.GREEN_TEXT}[SLOT_TINTS[slot]]
 
 
-## One slot: what is fitted, the next tier and what it changes, both prices, and the owned parts for it.
+## One slot: what is fitted, its stat now, and Upgrade, which opens the spare parts or the tiers (PartsPicker).
 func _part_row(p: Profile, car: CarStats, slot: String, cfg: Dictionary) -> Control:
 	var info: Dictionary = cfg.slot_info[slot]
 	var inst := PartsShop.installed_tier(p, car.id, slot)
-	var nxt := PartsShop.next_shop_tier(p, car.id, slot, cfg)
-	var eff := GameState.effective_car(car.id)
-	var no_turbo := slot == "turbo" and inst == "" and eff.turbo_tier <= 0
-	var card := _card(UiTheme.CYAN if no_turbo else null)
+	var card := _card(UiTheme.CYAN if slot == "nitrous" and inst == "" else null)
 	card.name = "Part_%s" % slot
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	card.add_child(row)
+	row.add_child(_icon(str(SLOT_ICONS[slot]), slot_tint(slot), 80))
 	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 12)
-	card.add_child(col)
-
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 20)
-	col.add_child(head)
-	var tints := {"gold": UiTheme.GOLD, "cyan": UiTheme.CYAN_TEXT, "violet": UiTheme.tier_color("B"), "green": UiTheme.GREEN_TEXT}
-	head.add_child(_icon(str(SLOT_ICONS[slot]), tints[SLOT_TINTS[slot]], 88))
-	var title := VBoxContainer.new()
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_constant_override("separation", 4)
-	head.add_child(title)
-	title.add_child(UiWidgets.label(str(info.name), 48, &"Heading"))
-	var sub := HFlowContainer.new()
-	sub.add_theme_constant_override("h_separation", 12)
-	title.add_child(sub)
+	row.add_child(col)
+	var title := HBoxContainer.new()
+	title.add_theme_constant_override("separation", 16)
+	col.add_child(title)
+	title.add_child(UiWidgets.label(str(info.name), 40, &"Heading"))
+	var fitted: Control
 	if inst != "":
-		sub.add_child(_tier_pill(inst, str(cfg.tier_info[inst].name).to_upper()))
-	elif no_turbo:
-		sub.add_child(UiWidgets.label("None - no boost without a Turbo", 28, &"Bold", UiTheme.CYAN_TEXT))
+		fitted = _tier_pill(inst, str(cfg.tier_info[inst].name).to_upper())
 	else:
-		sub.add_child(UiWidgets.label("Factory turbo" if slot == "turbo" else "Stock", 28, &"Muted"))
-	sub.add_child(UiWidgets.label("→ %s" % cfg.tier_info[nxt].name if nxt != "" else "Max shop tier", 28, &"Muted"))
-	if inst != "":
-		var rm := UiWidgets.button("Remove", "secondary", UiTheme.BTN_SECONDARY, 28)
-		rm.name = "Remove_%s" % slot
-		rm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		rm.pressed.connect(func() -> void: _uninstall(slot))
-		head.add_child(rm)
-
-	var stat := str(info.stat)
-	var pv := Parts.preview(car, PartsShop.installed_on(p, car.id), slot, nxt, cfg) if nxt != "" else {}
-	var before: float = float(pv.before) if nxt != "" else float(eff.get(stat))
-	var after: float = float(pv.after) if nxt != "" else before
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 16)
-	col.add_child(line)
-	line.add_child(UiWidgets.label(str(info.label), 28, &"Muted"))
-	var gain := _gain_bar(before, after)
-	gain.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gain.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.add_child(gain)
-	line.add_child(UiWidgets.label("%d → %d" % [int(before), int(after)] if nxt != "" else str(int(before)), 32, &"Bold"))
-	var rating: String = "PR %d → %d" % [int(pv.pr_before), int(pv.pr_after)] if nxt != "" else "PR %d" % eff.total_rating()
-	col.add_child(UiWidgets.label(rating, 32, &"Bold", UiTheme.CYAN_TEXT))
-
-	if nxt != "":
-		var gate := Parts.shop_level(nxt, cfg)
-		if p.level < gate:
-			var lv := UiWidgets.button("Unlocks at Lv %d" % gate, "secondary", UiTheme.BTN_SECONDARY, 32)
-			lv.disabled = true
-			col.add_child(lv)
-		else:
-			var gold := Parts.price_gold(car.tier, nxt, cfg)
-			col.add_child(_price_pair("Buy_%s_dd" % slot, "Buy_%s_gold" % slot, Parts.price_dd(car.tier, nxt, cfg), gold,
-				func() -> void: _buy(slot, nxt, "dd"),
-				func() -> void: _spend_gold("%s %s" % [cfg.tier_info[nxt].name, info.name], gold, func() -> void: _buy(slot, nxt, "gold"))))
-
-	for i in p.part_tokens.size():
-		var tk: Dictionary = p.part_tokens[i]
-		if str(tk.part) != slot:
-			continue
-		var r := HBoxContainer.new()
-		r.add_theme_constant_override("separation", 16)
-		col.add_child(r)
-		var tl := UiWidgets.label("Owned: %s +%d" % [cfg.tier_info[tk.tier].name, Parts.bonus(tk.tier, cfg)], 32, &"Bold", UiTheme.GOLD)
-		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		r.add_child(tl)
-		var fit := UiWidgets.button("Fit", "primary", UiTheme.BTN_SECONDARY, 32)
-		fit.name = "Fit_%s_%d" % [slot, i]
-		fit.custom_minimum_size.x = 200
-		fit.disabled = inst != "" and Parts.tier_index(inst, cfg) >= Parts.tier_index(tk.tier, cfg)
-		var at := i
-		fit.pressed.connect(func() -> void: _install(at))
-		r.add_child(fit)
+		fitted = UiWidgets.label("None" if slot in ["turbo", "nitrous"] else "Stock", 28, &"Muted")
+	fitted.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title.add_child(fitted)
+	if Parts.is_stat_slot(slot, cfg):
+		var now := float(GameState.effective_car(car.id).get(str(info.stat)))
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 16)
+		col.add_child(line)
+		line.add_child(UiWidgets.label(str(info.label), 28, &"Muted"))
+		var b := UiWidgets.bar(now / 100.0, UiTheme.CYAN, 24)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(b)
+		line.add_child(UiWidgets.label(str(int(now)), 32, &"Bold"))
+	else:   # the real numbers of the part
+		var text := Parts.numbers(slot, 0 if inst == "" else Parts.tier_index(inst, cfg) + 1, Config.physics, car.is_electric())
+		col.add_child(_wrapped(text.left(1).to_upper() + text.substr(1), 28, &"Muted"))
+	var spare := PartsPicker.useful(p, car.id, slot, cfg)
+	var more := spare > 0 or PartsShop.next_shop_tier(p, car.id, slot, cfg) != ""
+	var up := UiWidgets.button(("Upgrade" if more else "Best part") + ("\n%d spare" % spare if spare > 0 else ""), "primary" if spare > 0 else "secondary", UiTheme.BTN_SECONDARY, 32)
+	up.name = "Upgrade_%s" % slot
+	up.custom_minimum_size.x = 260
+	up.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	up.pressed.connect(parts.open.bind(slot))
+	row.add_child(up)
 	return card
 
 
-func _buy(slot: String, tier: String, cur: String) -> void:
+func _buy(slot: String, tier: String, cur: String) -> bool:
 	var r := GameState.shop_buy(_car_id, slot, tier, cur)
 	if r.ok:
 		_say("Installed %s %s." % [Config.parts.tier_info[tier].name, Config.parts.slot_info[slot].name])
@@ -354,6 +499,9 @@ func _buy(slot: String, tier: String, cur: String) -> void:
 	else:
 		_say("Cannot buy that (%s)." % r.reason)
 	_render()
+	if not r.ok and r.reason == "funds":
+		GameDialog.funds(cur, int(r.need))
+	return r.ok
 
 
 func _install(i: int) -> void:
@@ -373,36 +521,36 @@ func _open_package() -> void:
 	if r.ok:
 		var lines: Array[String] = ["Package opened:"]
 		for t: Dictionary in r.tokens:
-			lines.append("%s %s +%d" % [str(Config.parts.slot_info[t.part].name), t.tier, Parts.bonus(t.tier, Config.parts)])
+			lines.append("%s %s" % [str(Config.parts.slot_info[t.part].name), Parts.reward_name(str(t.part), str(t.tier), Config.parts)])
 		_say("\n".join(lines))
+		GameDialog.reward("Parts package", (r.tokens as Array).map(func(t: Dictionary) -> Array: return [Parts.reward_name(str(t.part), str(t.tier), Config.parts), str(Config.parts.slot_info[t.part].name)]))
 	_render()
 
 
 # --- Roulette --------------------------------------------------------------------------------------------------------
 
+## The wheel at the left, everything about a spin beside it.
 func _render_roulette(p: Profile) -> void:
 	var rc := Config.roulette
-	if not _result.is_empty():
-		var cards := HFlowContainer.new()
-		cards.alignment = FlowContainer.ALIGNMENT_CENTER
-		cards.add_theme_constant_override("h_separation", 12)
-		cards.add_theme_constant_override("v_separation", 12)
-		for line in _result:
-			cards.add_child(UiWidgets.reward_card(line.get_slice(" -> ", 0), line.get_slice(" -> ", 1) if line.contains(" -> ") else "", UiTheme.GOLD))
-		_body.add_child(cards)
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(0, 780)
-	_body.add_child(holder)
 	_wheel = RouletteWheel.new()
 	_wheel.outcomes = rc.outcomes
-	_wheel.custom_minimum_size = Vector2(728, 728)
-	_wheel.set_anchors_preset(Control.PRESET_CENTER)
-	_wheel.offset_left = -364
-	_wheel.offset_right = 364
-	_wheel.offset_top = -364
-	_wheel.offset_bottom = 364
+	_wheel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_wheel.offset_top = 24   # the pointer stands above the wheel
 	_wheel.tick.connect(func() -> void: AudioManager.sfx("roulette_tick", 1.0 + randf() * 0.2))
-	holder.add_child(_wheel)
+	_wheel_box.add_child(_wheel)
+	var use_ticket := p.roulette_tickets > 0
+	var spin := UiWidgets.button("SPIN  ·  1 TICKET" if use_ticket else "SPIN  ·  %d GOLD" % int(rc.spin_cost_gold), "primary", UiTheme.BTN_PRIMARY, 48)
+	spin.name = "Spin"
+	spin.pressed.connect(func() -> void:
+		if use_ticket:
+			_spin()
+		else:
+			_ask_spin("One spin?", int(rc.spin_cost_gold), _spin))
+	_body.add_child(spin)
+	var ten := UiWidgets.button("10x SPIN  ·  %d GOLD" % int(rc.ten_spin_cost_gold), "secondary", UiTheme.BTN_SECONDARY, 32)
+	ten.name = "SpinTen"
+	ten.pressed.connect(func() -> void: _ask_spin("Ten spins?", int(rc.ten_spin_cost_gold), _spin_ten))
+	_body.add_child(ten)
 	var pity := _card()
 	var pcol := VBoxContainer.new()
 	pcol.add_theme_constant_override("separation", 16)
@@ -414,40 +562,40 @@ func _render_roulette(p: Profile) -> void:
 	prow.add_child(pl)
 	prow.add_child(UiWidgets.label("%d spins left" % maxi(int(rc.pity_spin) - p.pity, 0), 32, &"Bold", UiTheme.GOLD))
 	pcol.add_child(UiWidgets.bar(float(p.pity) / maxf(float(rc.pity_spin), 1.0), UiTheme.GOLD, 32))
-	pcol.add_child(UiWidgets.label("A Drift Wizard part is guaranteed when the bar fills.", 28, &"Muted"))
+	pcol.add_child(_wrapped("A Drift Wizard part is guaranteed when the bar fills.", 28, &"Muted"))
 	_body.add_child(pity)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
-	row.add_child(UiWidgets.chip("Tickets: %d" % p.roulette_tickets, UiTheme.GOLD, UiTheme.PANEL_LIGHT, 32, "star"))
+	var tickets := UiWidgets.chip("Tickets: %d" % p.roulette_tickets, UiTheme.GOLD, UiTheme.INK, 32, "star")
+	tickets.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(tickets)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sp)
-	row.add_child(UiWidgets.chip_button("Odds", _show_odds, func() -> void:
-		_show_odds = not _show_odds
-		_render()))
+	var odds := UiWidgets.button("See the odds", "secondary", UiTheme.BTN_SECONDARY, 32)
+	odds.name = "Odds"
+	odds.custom_minimum_size.x = 340
+	odds.pressed.connect(func() -> void: GameDialog.open({"kind": "odds", "title": "Odds per spin", "no": "Close", "build": _fill_odds}))
+	row.add_child(odds)
 	_body.add_child(row)
-	if _show_odds:
-		var odds := _card()
-		var t := "PUBLISHED ODDS (per spin)\n"
-		for o: Dictionary in rc.outcomes:
-			t += "%s   %.1f%%\n" % [o.label, float(o.odds) * 100.0]
-		t += "10 spins guarantee at least 1 Pro part. Drift Wizard is guaranteed by spin %d since the last one; the 2%% rate already includes this timer. Duplicates of a maxed slot convert to Gold. Spins use a seeded generator; the last %d are logged in your save." % [int(rc.pity_spin), int(rc.audit_log_max)]
-		var ol := UiWidgets.label(t, 28)
-		ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		odds.add_child(ol)
-		_body.add_child(odds)
-	var use_ticket := p.roulette_tickets > 0
-	var spin := UiWidgets.button("SPIN  ·  1 TICKET" if use_ticket else "SPIN  ·  %d GOLD" % int(rc.spin_cost_gold), "primary", UiTheme.BTN_PRIMARY, 48)
-	spin.name = "Spin"
-	spin.pressed.connect(func() -> void:
-		if use_ticket:
-			_spin()
-		else:
-			_spend_gold("One spin", int(rc.spin_cost_gold), _spin))
-	_body.add_child(spin)
-	var ten := UiWidgets.button("10x SPIN  ·  %d GOLD" % int(rc.ten_spin_cost_gold), "secondary", UiTheme.BTN_SECONDARY, 32)
-	ten.pressed.connect(func() -> void: _spend_gold("Ten spins", int(rc.ten_spin_cost_gold), _spin_ten))
-	_body.add_child(ten)
+
+
+func _fill_odds(col: VBoxContainer) -> void:
+	var rc := Config.roulette
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 64)
+	grid.add_theme_constant_override("v_separation", 16)
+	col.add_child(grid)
+	for o: Dictionary in rc.outcomes:
+		var row := HBoxContainer.new()
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var n := UiWidgets.label(str(o.label), 32)
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(n)
+		row.add_child(UiWidgets.label("%.1f%%" % (float(o.odds) * 100.0), 32, &"Bold", UiTheme.GOLD))
+		grid.add_child(row)
+	col.add_child(_wrapped("10 spins guarantee at least 1 Pro part. Drift Wizard is guaranteed by spin %d since the last one; the 2%% rate already includes this timer. Duplicates of a maxed slot convert to Gold. Spins use a seeded generator; the last %d are logged in your save." % [int(rc.pity_spin), int(rc.audit_log_max)], 28, &"Muted"))
 
 
 func _describe(res: Dictionary) -> String:
@@ -483,12 +631,17 @@ func _show_spin(r: Dictionary) -> void:
 		lines.append(_describe(x))
 	if _wheel != null and is_instance_valid(_wheel) and not (r.results as Array).is_empty():
 		_wheel.finished.connect(func() -> void:
-			_result = lines
-			_render(), CONNECT_ONE_SHOT)
+			_render()
+			_reward_spin(lines), CONNECT_ONE_SHOT)
 		_wheel.spin_to(str((r.results as Array)[-1].id))   # the wheel turns, ticks, and lands on the last outcome
 		return
-	_result = lines
 	_render()
+	_reward_spin(lines)
+
+
+## "Label -> what it paid" lines as one reward window.
+func _reward_spin(lines: Array[String]) -> void:
+	GameDialog.reward("You won", lines.map(func(l: String) -> Array: return [l.get_slice(" -> ", 0), l.get_slice(" -> ", 1) if l.contains(" -> ") else ""]))
 
 
 func _spin() -> void:
@@ -505,82 +658,31 @@ func _spin_ten() -> void:
 
 # --- Kits ------------------------------------------------------------------------------------------------------------
 
+## Four picture cards: Stock and the car's own three kits. A tap tries one on, the button under the list does the rest.
 func _render_kits(p: Profile, car: CarStats) -> void:
-	var st := Config.style
-	var eq := KitShop.equipped_on(p, car.id)
-	var slots := HFlowContainer.new()
-	slots.add_theme_constant_override("h_separation", 12)
-	slots.add_theme_constant_override("v_separation", 12)
-	_body.add_child(slots)
-	for slot: String in st.slots:
-		var chip := UiWidgets.chip_button(str(st.slot_names[slot]), slot == _slot, func() -> void:
-			_slot = slot
-			_try = str(KitShop.equipped_on(GameState.profile, _car_id).get(slot, ""))
-			_say("")
-			_render())
-		chip.name = "Slot_%s" % slot
-		slots.add_child(chip)
+	var worn := KitShop.equipped_on(p, car.id)
+	var shown := _try if _try != "" else (worn if worn != "" else STOCK)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 16)
 	_body.add_child(grid)
-	for family: String in st.families:
-		for k: Dictionary in Config.kits:
-			if k.slot == _slot and k.family == family:
-				grid.add_child(_kit_card(p, car, k, eq))
-
-	var info := _card()
-	var lines := VBoxContainer.new()
-	info.add_child(lines)
-	for text: String in [_set_line(), _style_line(car)]:
-		var l := UiWidgets.label(text, 32, &"Bold")
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lines.add_child(l)
-	_body.add_child(info)
-	var reset := UiWidgets.button("Reset to stock", "secondary", UiTheme.BTN_SECONDARY, 32)
-	reset.name = "ResetStock"
-	reset.disabled = eq.is_empty()
-	reset.pressed.connect(func() -> void:
-		ConfirmPrompt.ask(self, "Reset to stock?", "Every kit comes off %s. You keep them." % car.display_name, "Take the kits off", "Keep them on", _reset_stock))
-	_body.add_child(reset)
-	var tok := UiWidgets.button("OPEN KIT TOKEN  ·  %d" % p.kit_tokens, "primary", UiTheme.BTN_PRIMARY, 48)
+	grid.add_child(_kit_card(p, car, {}, shown))
+	for k: Dictionary in Config.kits:
+		if int(k.car) == car.id:
+			grid.add_child(_kit_card(p, car, k, shown))
+	var tok := UiWidgets.button("OPEN KIT TOKEN  ·  %d" % p.kit_tokens, "secondary", UiTheme.BTN_SECONDARY, 40)
+	tok.name = "OpenKitToken"
 	tok.disabled = p.kit_tokens <= 0
-	tok.pressed.connect(_open_kit_token)
+	tok.pressed.connect(_ask_kit_token)
 	_body.add_child(tok)
-	_build_kit_action(p, car, eq)
+	_build_kit_action(car, shown, worn if worn != "" else STOCK)
 
 
-## The matching-set bonus of what the car shows now, and how many pieces the next one needs.
-func _set_line() -> String:
-	var st := Config.style
-	var on := {}
-	var kits := _stage_kits()
-	for slot: String in kits:
-		on[slot] = kits[slot].id
-	var info := Style.set_info(on, Config.kits_by_id, st)
-	var next: Dictionary = {}
-	for e: Dictionary in st.set_bonus:   # listed highest first
-		if int(e.min_kits) > info.count:
-			next = e
-	if info.count == 0:
-		return "Set bonus: fit %d kits of one family for +%d%% Style." % [int(next.min_kits), roundi(float(next.bonus) * 100.0)]
-	var text := "%s set: %d fitted" % [st.family_names[info.family], info.count]
-	if info.bonus > 0.0:
-		text += ", +%d%% Style" % roundi(float(info.bonus) * 100.0)
-	if next.is_empty():
-		return text + ". Full bonus."
-	return text + ". %d more for +%d%%." % [int(next.min_kits) - info.count, roundi(float(next.bonus) * 100.0)]
-
-
-func _style_line(car: CarStats) -> String:
-	var mult := GameState.style_multiplier(car.id)
-	return "Style %d  ·  XP x%.2f%s" % [roundi(GameState.style_score(car.id)), mult, " (cap)" if mult >= float(Config.style.xp_cap) else ""]
-
-
-## A picture card: this car wearing the kit. A tap tries it on the stage.
-func _kit_card(p: Profile, car: CarStats, kit: Dictionary, eq: Dictionary) -> Button:
-	var id := str(kit.id)
+## A picture card: this car in the kit, its Style points and its state. {} = Stock.
+func _kit_card(p: Profile, car: CarStats, kit: Dictionary, shown: String) -> Button:
+	var id := str(kit.get("id", STOCK))
+	var worn := KitShop.equipped_on(p, car.id)
 	var b := Button.new()
 	b.name = "Kit_%s" % id
 	b.focus_mode = Control.FOCUS_NONE
@@ -588,8 +690,8 @@ func _kit_card(p: Profile, car: CarStats, kit: Dictionary, eq: Dictionary) -> Bu
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UiTheme.INK
-	sb.border_color = UiTheme.ORANGE if id == _try else UiTheme.LINE
-	sb.set_border_width_all(6 if id == _try else 2)
+	sb.border_color = UiTheme.ORANGE if id == shown else UiTheme.LINE
+	sb.set_border_width_all(6 if id == shown else 2)
 	sb.set_corner_radius_all(UiTheme.RADIUS_CARD)
 	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		b.add_theme_stylebox_override(s, sb)
@@ -601,15 +703,17 @@ func _kit_card(p: Profile, car: CarStats, kit: Dictionary, eq: Dictionary) -> Bu
 	view.stretch = true
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var model := CarTurntable.player_model(car.id, {str(kit.slot): kit})
-	var vp := ArtCard.car_viewport(model, Vector2i(440, 240))
-	if not REAR_SLOTS.has(str(kit.slot)):   # the card camera looks at the tail
-		model.rotation.y += PI
-	view.add_child(vp)
+	view.add_child(ArtCard.car_viewport(CarTurntable.player_model(car.id, kit), Vector2i(440, 240)))
 	col.add_child(view)
-	var state := "Equipped" if eq.get(kit.slot, "") == id else ("Owned" if p.owned_kits.has(id) else "%s DD · %d Gold" % [UiWidgets._num(_kit_dd(kit)), _kit_gold(kit)])
-	for line: Array in [[str(kit.name), &"Bold", UiTheme.TEXT], [str(Config.style.family_names[kit.family]), &"Muted", UiTheme.MUTED], [state, &"Bold", UiTheme.GREEN_TEXT if state == "Equipped" else UiTheme.TEXT]]:
-		var l := UiWidgets.label(line[0], 28, line[1], line[2])
+	var state := "%s DD" % UiWidgets._num(GameState.kit_price(kit, "dd")) if not kit.is_empty() else "Owned"
+	if (id if not kit.is_empty() else "") == worn:
+		state = "Equipped"
+	elif p.owned_kits.has(id):
+		state = "Owned"
+	var level := str(Config.style.level_names[kit.level]) if not kit.is_empty() else "Stock"
+	var sub := "%s · Style %d" % [kit.name, roundi(Style.score(kit, Config.style))] if not kit.is_empty() else "No kit · Style 0"
+	for line: Array in [[level, 40, &"Heading", UiTheme.TEXT], [sub, 28, &"Muted", UiTheme.MUTED], [state, 28, &"Bold", UiTheme.GREEN_TEXT if state == "Equipped" else UiTheme.TEXT]]:
+		var l := UiWidgets.label(line[0], line[1], line[2], line[3])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.clip_text = true
 		col.add_child(l)
@@ -620,66 +724,65 @@ func _kit_card(p: Profile, car: CarStats, kit: Dictionary, eq: Dictionary) -> Bu
 	return b
 
 
-## Kit prices follow the active car's tier, as the purchase does.
-func _kit_dd(kit: Dictionary) -> int:
-	return KitShop.price_dd(kit, GameState.active_car_tier_for_kits(), Config.style, Config.tiers)
-
-
-func _kit_gold(kit: Dictionary) -> int:
-	return KitShop.price_gold(kit, GameState.active_car_tier_for_kits(), Config.style, Config.tiers)
-
-
-## Under the list, for the kit tried on: buy it (either currency), put it on, or take it off.
-func _build_kit_action(p: Profile, car: CarStats, eq: Dictionary) -> void:
-	if _try == "":
-		var hint := UiWidgets.label("Tap a kit to try it on.", 32, &"Bold")
-		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_footer.add_child(hint)
-		return
-	var kit: Dictionary = Config.kits_by_id[_try]
-	var id := _try
-	if eq.get(kit.slot, "") == id:
-		var off := UiWidgets.button("Remove %s" % kit.name, "secondary", UiTheme.BTN_PRIMARY, 32)
-		off.name = "RemoveKit"
-		off.pressed.connect(func() -> void:
-			GameState.unequip_kit(car.id, str(kit.slot))
-			_try = ""
-			_render())
-		_footer.add_child(off)
-	elif p.owned_kits.has(id):
-		var on := UiWidgets.button("Equip %s" % kit.name, "primary", UiTheme.BTN_PRIMARY, 40)
+## Under the list, for the kit shown: what it does for XP, and one step: buy it (either currency), equip it, or nothing.
+func _build_kit_action(car: CarStats, shown: String, worn: String) -> void:
+	var kit: Dictionary = Config.kits_by_id.get(shown, {})
+	var points := Style.score(kit, Config.style)
+	var mult := Style.xp_multiplier(points, Config.style)
+	var info := UiWidgets.label("Style %d  ·  XP x%.2f%s" % [roundi(points), mult, " (cap)" if mult >= float(Config.style.xp_cap) else ""], 32, &"Bold")
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_footer.add_child(info)
+	if shown == worn:
+		var done := UiWidgets.button("EQUIPPED", "secondary", UiTheme.BTN_PRIMARY, 48)
+		done.name = "KitEquipped"
+		done.disabled = true
+		_footer.add_child(done)
+	elif shown == STOCK or GameState.profile.owned_kits.has(shown):
+		var on := UiWidgets.button("EQUIP", "primary", UiTheme.BTN_PRIMARY, 48)
 		on.name = "EquipKit"
 		on.pressed.connect(func() -> void:
-			GameState.equip_kit(car.id, id)
+			if shown == STOCK:
+				GameState.unequip_kit(car.id)
+			else:
+				GameState.equip_kit(car.id, shown)
 			_render())
 		_footer.add_child(on)
 	else:
-		var gold := _kit_gold(kit)
-		_footer.add_child(_price_pair("BuyKitDD", "BuyKitGold", _kit_dd(kit), gold,
-			func() -> void: _buy_kit(id, "dd"),
-			func() -> void: _spend_gold(str(kit.name), gold, func() -> void: _buy_kit(id, "gold"))))
+		var gold := GameState.kit_price(kit, "gold")
+		_footer.add_child(_price_pair("BuyKitDD", "BuyKitGold", GameState.kit_price(kit, "dd"), gold,
+			func() -> void: _ask_kit(shown, "dd"),
+			func() -> void: _ask_kit(shown, "gold")))
 
 
 func _buy_kit(id: String, cur: String) -> void:
 	var r := GameState.buy_kit(id, cur)
 	if r.ok:
-		_say("Kit bought.")
+		_say("%s bought and equipped." % Config.kits_by_id[id].name)
 	else:
 		_say("Need %s more %s." % [UiWidgets._num(int(r.get("need", 0))), "Drift Dollars" if cur == "dd" else "Gold"])
+		GameDialog.funds(cur, int(r.get("need", 0)))
 	_render()
 
 
-func _reset_stock() -> void:
-	for slot: String in KitShop.equipped_on(GameState.profile, _car_id).keys():
-		GameState.unequip_kit(_car_id, slot)
-	_try = ""
-	_render()
+## With no kit left to win the token would only pay Gold, so ask: it may be worth more with the next car.
+func _ask_kit_token() -> void:
+	if KitShop.winnable(GameState.profile, Config.kits).is_empty():
+		ConfirmPrompt.ask(self, "No kits left to win", "You own every kit for your cars. Keep the token for your next car, or take %d Gold now." % KitShop.TOKEN_GOLD,
+			"Take %d Gold" % KitShop.TOKEN_GOLD, "Keep the token", _open_kit_token)
+	else:
+		_open_kit_token()
 
 
 func _open_kit_token() -> void:
 	var r := GameState.open_kit_token()
-	if r.ok:
-		_say(("You got: %s" % r.kit.name) if r.has("kit") else "All kits owned: +20 Gold")
+	if not r.ok:
+		return
+	if r.has("kit"):   # show it on its car
+		_car_id = int(r.kit.car)
+		_try = str(r.kit.id)
+		_say("You got: %s %s, %s" % [Config.car(_car_id).display_name, Config.style.level_names[r.kit.level], r.kit.name])
+	else:
+		_say("+%d Gold" % int(r.gold))
 	_render()
 
 
@@ -703,18 +806,87 @@ func _render_paint(p: Profile, car: CarStats) -> void:
 			GameState.save()
 			_render())
 		c.name = "Stripe_%d" % i
+		_rank_lock(c, _paint_cfg.stripes[i].get("rank"))
 		stripes.add_child(c)
-	var badges := _choice_card("Badge")
-	var badge := int(p.paint.get(str(car.id), {}).get("badge", 0))
-	for i in (_paint_cfg.badges as Array).size():
+	var smokes := _choice_card("Tyre smoke")
+	var smoke := int(p.paint.get(str(car.id), {}).get("smoke", 0))
+	for i in (_paint_cfg.smokes as Array).size():
 		var at := i
-		var text := str(_paint_cfg.badges[i])
-		var c := UiWidgets.chip_button(car.display_name if text == "" else text, i == badge, func() -> void:
-			Paint.set_badge(GameState.profile, car.id, at, _paint_cfg)
+		var c := UiWidgets.chip_button(str(_paint_cfg.smokes[i].name), i == smoke, func() -> void:
+			Paint.set_smoke(GameState.profile, car.id, at, _paint_cfg)
 			GameState.save()
 			_render())
-		c.name = "Badge_%d" % i
-		badges.add_child(c)
+		c.name = "Smoke_%d" % i
+		_rank_lock(c, _paint_cfg.smokes[i].get("rank"))
+		smokes.add_child(c)
+
+
+## Big Rework page 8: six rim designs in five colours, free, looks only. The tyres' looks follow their type.
+func _render_rims(p: Profile, car: CarStats) -> void:
+	var look := Paint.wheels_of(p, car.id)
+	var cfg := WheelStyle.config()
+	for part: Array in [["Rim", cfg.rims, int(look.rim)], ["Rim colour", cfg.colors, int(look.color)]]:
+		var flow := _choice_card(str(part[0]))
+		var colour := str(part[0]) != "Rim"
+		for i in (part[1] as Array).size():
+			var at := i
+			var c := UiWidgets.chip_button(str(part[1][i].name), i == int(part[2]), func() -> void:
+				var now := Paint.wheels_of(GameState.profile, car.id)
+				Paint.set_rim(GameState.profile, car.id, int(now.rim) if colour else at, at if colour else int(now.color))
+				GameState.save()
+				_render())
+			c.name = "%s_%d" % ["RimColor" if colour else "Rim", i]
+			flow.add_child(c)
+	_body.add_child(_wrapped("Looks only. The tyres show their type: Sport slick, Off-road chunky, Drift with coloured side walls.", 28, &"Muted"))
+
+
+## Big Rework page 8: the four setup sliders of this car, with a Reset.
+func _render_setup(p: Profile, car: CarStats) -> void:
+	for def: Dictionary in CarSetup.config().sliders:
+		var key := str(def.key)
+		var card := _card()
+		var col := VBoxContainer.new()
+		card.add_child(col)
+		var head := HBoxContainer.new()
+		col.add_child(head)
+		var n := UiWidgets.label(str(def.name), 32, &"Bold")
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(n)
+		var now := CarSetup.value(p, car.id, key)
+		var shown := UiWidgets.label(CarSetup.text(key, now), 48, &"Heading")
+		head.add_child(shown)
+		var s := HSlider.new()
+		s.name = "Setup_%s" % key
+		s.min_value = float(def.min)
+		s.max_value = float(def.max)
+		s.step = float(def.step)
+		s.value = now
+		s.focus_mode = Control.FOCUS_NONE
+		s.mouse_filter = Control.MOUSE_FILTER_PASS
+		s.custom_minimum_size = Vector2(0, 112)
+		for icon_name in ["grabber", "grabber_highlight", "grabber_disabled"]:
+			s.add_theme_icon_override(icon_name, UiTheme.knob(84))
+		s.value_changed.connect(func(x: float) -> void:
+			CarSetup.put(GameState.profile, car.id, key, x)
+			shown.text = CarSetup.text(key, x))
+		s.drag_ended.connect(func(_changed: bool) -> void: GameState.save())
+		col.add_child(s)
+		_body.add_child(card)
+	var reset := UiWidgets.button("Reset", "secondary", UiTheme.BTN_SECONDARY, 40)
+	reset.name = "ResetSetup"
+	reset.pressed.connect(func() -> void:
+		CarSetup.reset(GameState.profile, car.id)
+		GameState.save()
+		_render())
+	_body.add_child(reset)
+	_body.add_child(_wrapped("Free and saved for each car. Off in time trials and the daily challenge.", 28, &"Muted"))
+
+
+## GDM-17: a look the Driver Rank has not opened yet says which rank does.
+func _rank_lock(b: Button, need: Variant) -> void:
+	if not Paint.rank_ok(GameState.profile, need):
+		b.disabled = true
+		b.text += "  (Rank %d)" % int(need)
 
 
 ## A titled card of choices that wrap onto as many lines as they need.

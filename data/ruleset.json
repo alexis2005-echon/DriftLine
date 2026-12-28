@@ -1,0 +1,7 @@
+{
+  "_comment": "SYS-08 the rules every ranked run shares (time trial and the weekly challenge). version: raise it to start a new season by hand. files: any change in them starts one by itself. parts: every slot of every car, on new Sport tyres of that quality. max_gap: a run whose real time is this share longer than its ticks was on a phone too slow to keep up, and does not count.",
+  "version": 1,
+  "files": ["physics", "surfaces", "walls", "parts", "cars", "stat_mapping", "tyres", "road_types"],
+  "parts": "sport",
+  "max_gap": 0.02
+}

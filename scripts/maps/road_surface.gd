@@ -7,7 +7,8 @@ extends RefCounted
 
 enum { BODY, SHOULDER, KERB_A, KERB_B, TRAP, EDGE, CENTRE, WHITE, LOT }
 
-const BARRIER_DEPTH_M := 3.0
+const BARRIER_FACE_M := 0.9    # the exit barrier's drawn blocks, from and to, past the exit point: the wall is just that
+const BARRIER_DEPTH_M := 1.5
 const RANGE_M := 16.0          # what the distance image covers each way
 const ROLES := [0.0, 4.0, 3.0, 3.0, 4.0, 1.0, 1.0, 1.0, 0.0]     # road.gdshader roles
 const Y := [0.05, 0.05, 0.07, 0.07, 0.05, 0.08, 0.08, 0.085, 0.05]   # metres over the ground, before Track.ROAD_LIFT
@@ -87,7 +88,7 @@ func exit_at(p: Vector2) -> int:
 	for i in exits.size():
 		var rel: Vector2 = p - exits[i].at
 		var along := rel.dot(exits[i].dir)
-		if along >= 0.0 and along <= BARRIER_DEPTH_M and absf(rel.cross(exits[i].dir)) <= float(exits[i].half):
+		if along >= BARRIER_FACE_M and along <= BARRIER_DEPTH_M and absf(rel.cross(exits[i].dir)) <= float(exits[i].half):
 			return i
 	return -1
 
@@ -120,7 +121,7 @@ func _corner_y(i: int, j: int) -> float:
 
 ## Height of the terrain MESH at (x, z) (two flat triangles per cell); the deck on a bridge.
 func ground_y(x: float, z: float) -> float:
-	if not _t.bridges.is_empty() and _t.on_deck(Vector2(x, z)):
+	if (_t.deck != null or not _t.bridges.is_empty()) and _t.on_deck(Vector2(x, z)):
 		return _t.height_at(Vector2(x, z))
 	var c := _t.terrain.cell_m
 	var fx := x / c
@@ -143,9 +144,14 @@ func build(track: Track, parent: Node3D, mat: Material, cfg: Dictionary, road: C
 	_t = track
 	var runoff := Color.html(str(cfg.runoff_colors.get(str(cfg.runoff.type), "#4E7A3A")))
 	var trap := Color.html(str(cfg.runoff_colors.get(str(cfg.get("corner_runoff", {}).get("type", "gravel")), "#8C877C")))
+	var look: Dictionary = Season.of(track.season, track.map_id).look   # ENV-16
+	runoff = Season.ground(runoff, look)
+	trap = Season.ground(trap, look) if look.has("snow") else trap
 	var line := Color.html(str(cfg.line))
 	var cols: Array[Color] = [road, runoff, Color.html(str(cfg.curb_a)), Color.html(str(cfg.curb_b)), trap, line, Color.html(str(cfg.centre_line)), line, road.lerp(Color(0.5, 0.5, 0.52), 0.10)]
 	var chunk := float(data.chunk_m)
+	var extra_quads := GutterMesh.quads(self, track, chunk, data.chunks)   # ENV-18: gutters and their marks, per chunk
+	var floor_y: float = Y[BODY] - float(GutterFinder.config().shape.floor_drop_m) - 0.02
 	for ch: Dictionary in data.chunks:
 		if LoadPacer.due():
 			await LoadPacer.frame()
@@ -171,9 +177,19 @@ func build(track: Track, parent: Node3D, mat: Material, cfg: Dictionary, road: C
 			var lat := raw[v * 6 + 5] / 255.0
 			var y: float = Y[k]
 			var col := cols[k]
+			if k == 0 or k == 8:   # the road itself wears its type: tarmac, worn, cobble, gravel
+				var type := track.road_type_at(Vector2(x, z), true)
+				if type == "dirt" and track.road_surface != "dirt":   # a dirt stretch on a sealed map is brown, not just tinted
+					col = Color.html(str(cfg.road_dirt))
+				col = RoadTypes.tinted(col, type)
 			if k == SHOULDER or k == TRAP:
 				y -= lat * SINK_M
 				col = col.lerp(ground, smoothstep(0.35, 1.0, lat) * 0.85)
+			# ENV-18: the gutter takes the inside kerb's place; what lay there drops under its floor
+			if track.gutters != null and (k == SHOULDER or k == KERB_A or k == KERB_B or k == TRAP) and track.gutters.near(Vector2(x, z), 0.75):
+				y = minf(y, floor_y)
+				if k == KERB_A or k == KERB_B:
+					col = cols[SHOULDER]
 			verts[v] = Vector3(x, ground_y(x, z) + y, z)
 			uvs[v] = Vector2(ROLES[k], lat)
 			colors[v] = col
@@ -182,6 +198,17 @@ func build(track: Track, parent: Node3D, mat: Material, cfg: Dictionary, road: C
 		idx.resize(ib.size() / 2)
 		for q in idx.size():
 			idx[q] = ib.decode_u16(q * 2)
+		for q: Array in extra_quads.get(Vector2i(int(ch.at[0]), int(ch.at[1])), []):   # same mesh, so no extra draw call
+			var base := verts.size()
+			for c in 4:
+				verts.append(q[c])
+				norms.append(Vector3.UP)
+				uvs.append(Vector2(q[5], 0.0))
+				colors.append(q[4])
+			# clockwise from above (see Track._quad): a b c d are two pairs across, one after the other
+			var turn: Vector3 = (q[1] - q[0]).cross(q[2] - q[0])
+			for c: int in ([0, 1, 2, 1, 3, 2] if turn.y < 0.0 else [0, 2, 1, 1, 2, 3]):
+				idx.append(base + c)
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = verts
@@ -241,7 +268,7 @@ func build_furniture(parent: Node3D, cfg: Dictionary) -> void:
 		var half: float = e.half
 		var blocks := roundi(half)
 		for k in blocks:
-			var q: Vector2 = e.at + d * 1.2 + across * (-half + half * 2.0 / blocks * (k + 0.5))
+			var q: Vector2 = e.at + d * (BARRIER_FACE_M + 0.3) + across * (-half + half * 2.0 / blocks * (k + 0.5))
 			(red if k % 2 == 0 else white).append(_on(q, basis))
 		for k in [-4.5, -1.5, 1.5, 4.5]:
 			cones.append(_on(e.at - d * (3.0 - absf(k) * 0.25) + across * k, basis))

@@ -73,16 +73,14 @@ func test_stat_mapping_makes_categories_drive_differently_and_keeps_the_phase1_b
 	var roster: Array[CarStats] = CarDb.load_file("res://data/cars.json").roster
 	var tsubame := roster[0]
 	var v := tsubame.physics_values(physics)
-	assert_almost_eq(float(v.top_speed), 27.45, 0.05, "starter keeps the Phase 1 top speed")
-	assert_almost_eq(float(v.accel), 12.15, 0.05)
+	assert_almost_eq(float(v.top_speed), 170.0 / 3.6, 0.05, "starter has its real top speed")
+	assert_almost_eq(float(v.accel), 12.15 * 0.6, 0.05)
 	assert_almost_eq(float(v.grip_drift), 4.5, 0.01)
-	# Same stats, different category: Powerhouse slides longer, Electric has instant torque.
+	# Same stats, different category: Powerhouse slides longer.
 	var a := CarStats.from_entry({"id": 900, "category": "Import", "tier": "C", "stats": {"acceleration": 50, "top_speed": 50, "handling": 50, "grip": 50, "boost": 50}})
 	var b := CarStats.from_entry({"id": 901, "category": "Powerhouse", "tier": "C", "stats": {"acceleration": 50, "top_speed": 50, "handling": 50, "grip": 50, "boost": 50}})
-	var e := CarStats.from_entry({"id": 902, "category": "Electric", "tier": "C", "stats": {"acceleration": 50, "top_speed": 50, "handling": 50, "grip": 50, "boost": 50}})
 	assert_lt(float(b.physics_values(physics).grip_drift), float(a.physics_values(physics).grip_drift))
-	assert_gt(float(e.physics_values(physics).accel_power), float(a.physics_values(physics).accel_power))
-	# More top-speed stat is always faster, even past the compression knee.
+	# More top-speed stat is always faster, all the way up.
 	var hi := CarStats.from_entry({"id": 903, "category": "Touring", "tier": "S", "stats": {"top_speed": 90}})
 	var lo := CarStats.from_entry({"id": 904, "category": "Touring", "tier": "S", "stats": {"top_speed": 80}})
 	assert_gt(float(hi.physics_values(physics).top_speed), float(lo.physics_values(physics).top_speed))

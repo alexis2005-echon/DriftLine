@@ -1,8 +1,8 @@
 class_name EventSelect
 extends CanvasLayer
-## Choose event (UI-19), two views over one map of the location: the location view (tall map, swipe for the next one,
-## "See events") and the event view (dimmed map with the selected route, scrolling event list, tier picker, best payout,
-## START). START emits chosen(mode_id, track_spec, tier). A car that cannot enter a location sees why (MAP-01).
+## Choose event (UI-19), two views with one map of the location on the left: the location view (swipe for the next one,
+## "See events" beside it) and the event view (dimmed map with the selected route and the conditions under it; beside it the
+## events in two columns, tier picker, best payout, START). START emits chosen(mode_id, track_spec, tier). A car on the wrong tyres for a loose road sees what they grip.
 
 signal back
 signal chosen(mode_id: String, track_spec: String, tier: String)
@@ -11,9 +11,11 @@ var start_map := ""     # optional start values, set before add_child (UI-13)
 var start_route := ""
 var start_tier := ""
 
+const SPECIAL := ["touge", "highway", "tandem"]
 const ROW_H := 128
 const ROW_GAP := 16
-const LIST_H := ROW_H * 3 + ROW_GAP * 2
+const LIST_H := ROW_H * 2 + ROW_GAP     # at least; the list takes what is left
+const SIDE_W := 1240
 
 var view := "location"   # "location" or "event"
 var map_id := ""
@@ -22,10 +24,11 @@ var _body: VBoxContainer
 var _title: Label
 var _count: Label
 var _map: LocationMap
-var _panel: VBoxContainer
-var _lock: Control
+var _panel: VBoxContainer   # beside the map
+var _info: VBoxContainer    # under the map: season, police, weather
 var _route := 0
 var _tier := "F"
+var _wx: Dictionary = {}   # GDM-25
 var _list_scroll := 0   # kept across rebuilds so a tap does not move the list
 
 
@@ -39,10 +42,23 @@ func _ready() -> void:
 	_map.name = "LocationMap"
 	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_map.swiped.connect(_on_swiped)
-	_body.add_child(_map)
+	var split := HBoxContainer.new()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	split.add_theme_constant_override("separation", 32)
+	_body.add_child(split)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 16)
+	split.add_child(left)
+	left.add_child(_map)
+	_info = VBoxContainer.new()
+	_info.add_theme_constant_override("separation", 8)
+	left.add_child(_info)
 	_panel = VBoxContainer.new()
+	_panel.custom_minimum_size = Vector2(SIDE_W, 0)
+	_panel.alignment = BoxContainer.ALIGNMENT_CENTER
 	_panel.add_theme_constant_override("separation", 24)
-	_body.add_child(_panel)
+	split.add_child(_panel)
 	_tier = start_tier if _allowed_tiers().has(start_tier) else default_tier()
 	var ids := _locations()
 	var first: String = start_map if ids.has(start_map) else ids[0]
@@ -64,6 +80,45 @@ func step_back() -> bool:
 	return true
 
 
+## GDM-25: the weather waiting on a route; "" for a Pursuit, a duel or a Highway Run, which have none. Rolled once and saved.
+func weather_of(r: Dictionary) -> String:
+	if str(r.mode) == "pursuit" or str(r.mode) in SPECIAL:
+		return ""
+	if _wx.is_empty():
+		_wx = Weather.load_config()
+	var spec := "%s:%s" % [map_id, r.id]
+	var had := GameState.profile.weather.has(spec)
+	var id := Weather.for_route(GameState.profile, spec, _wx, RandomNumberGenerator.new())
+	if not had:
+		GameState.save()
+	return Season.weather_kind(id, season_of(r), map_id)
+
+
+## ENV-16: the season waiting on a route, with the map's own note; "" where nothing changes with the year.
+func season_of(r: Dictionary) -> String:
+	if str(r.mode) == "highway":
+		return ""
+	var spec := track_of("%s:%s" % [map_id, r.id])
+	var had := GameState.profile.held_season.has(spec)
+	var id := Season.for_event(GameState.profile, spec)
+	if not had:
+		GameState.save()
+	return id
+
+
+## GDM-31: whether the police wait on a route, rolled once and kept like the weather.
+func police_on(r: Dictionary) -> bool:
+	if not str(r.mode) in ["circuit", "sprint"]:
+		return false
+	var spec := "%s:%s" % [map_id, r.id]
+	var had := GameState.profile.police.has(spec)
+	var night := EventVariants.night(_tier, Config.modes.get("tier_variants", {}))
+	var yes := PoliceRules.for_route(GameState.profile, spec, night, RandomNumberGenerator.new())
+	if not had and GameState.profile.police.has(spec):
+		GameState.save()
+	return yes
+
+
 func selected_route() -> Dictionary:
 	return routes_of(MapPack.definition(map_id))[_route]
 
@@ -75,11 +130,11 @@ static func default_tier() -> String:
 	return car_tier if allowed.has(car_tier) else allowed[allowed.size() - 1]
 
 
-## Tiers the player's level unlocks (GDM-12 level gates).
+## Tiers the player's level or licences open (GDM-12, GDM-22).
 static func _allowed_tiers() -> Array:
 	var out: Array = []
 	for t: String in Config.tiers.get("order", ["F"]):
-		if Economy.tier_unlocked(GameState.profile.level, t, Config.tiers):
+		if Campaign.tier_open(GameState.profile, t, Config.tiers):
 			out.append(t)
 	return out
 
@@ -97,7 +152,32 @@ static func routes_of(def: Dictionary) -> Array[Dictionary]:
 				break
 		out.append({"id": "pursuit", "name": "Police Pursuit", "mode": "pursuit", "closed": true, "points_px": first_closed.get("points_px", []),
 			"tiers": ["F", "S"], "length_m": 0.0, "network": true})
+	for mode: String in SPECIAL:   # GDM-30, GDM-29: one road of the map with its own rules
+		var m: Dictionary = Config.modes.get(mode, {})
+		if mode == "tandem":   # Big Rework page 11: four roads, one entry on each
+			for spec: String in m.get("routes", {}):
+				if spec.get_slice(":", 0) != str(def.get("id", "")):
+					continue
+				var lead_road := MapPack.route_def(def, spec.get_slice(":", 1))
+				out.append({"id": "tandem_" + str(lead_road.id), "name": "%s, %s" % [m.name, lead_road.name], "mode": mode, "closed": lead_road.closed, "points_px": lead_road.points_px,
+					"tiers": ["F", "S"], "length_m": lead_road.length_m, "road": lead_road.name, "lead": str(TandemRules.lead_of(spec, m).name)})
+			continue
+		if str(m.get("event", "")).get_slice(":", 0) != str(def.get("id", "")):
+			continue
+		var road := MapPack.route_def(def, str(m.track).get_slice(":", 1))
+		out.append({"id": str(m.event).get_slice(":", 1), "name": str(m.name), "mode": mode, "closed": road.closed, "points_px": road.points_px, "tiers": ["F", "S"],
+			"length_m": road.length_m, "road": road.name})
 	return out
+
+
+## The road an event is driven on: "maple_switchbacks:touge" -> "maple_switchbacks:upper_stacks".
+static func track_of(spec: String) -> String:
+	if spec.get_slice(":", 1).begins_with("tandem_"):
+		return "%s:%s" % [spec.get_slice(":", 0), spec.get_slice(":", 1).trim_prefix("tandem_")]
+	for mode: String in SPECIAL:
+		if str(Config.modes.get(mode, {}).get("event", "")) == spec:
+			return str(Config.modes[mode].track)
+	return spec
 
 
 ## Best payout of an event of this tier and mode (first place): Drift Dollars and XP from data/economy.json.
@@ -148,23 +228,19 @@ func _set_location(id: String) -> void:
 func _refresh() -> void:
 	var old := _panel.get_node_or_null("EventList") as ScrollContainer
 	_list_scroll = old.scroll_vertical if old != null else 0
-	for ch in _panel.get_children():
-		_panel.remove_child(ch)   # at once, so the new buttons can take the same names
-		ch.queue_free()
-	if _lock != null:
-		_lock.queue_free()
-		_lock = null
+	for box: Control in [_panel, _info]:
+		for ch in box.get_children():
+			box.remove_child(ch)   # at once, so the new buttons can take the same names
+			ch.queue_free()
 	var def := MapPack.definition(map_id)
-	var chk := Access.can_enter(GameState.active_car(), str(def.environment), Config.access)
 	_map.swipeable = view == "location"
 	if view == "location":
 		_map.show_route([], false)
-		if not chk.ok:
-			_lock = UiWidgets.lock_overlay(_map, chk.reason)
 		_build_location_panel(def)
 	else:
-		_build_event_panel(def, chk)
+		_build_event_panel(def)
 	UiTheme.finalize(_panel)
+	UiTheme.finalize(_info)
 
 
 # --- location view --------------------------------------------------------------------------------------------
@@ -195,7 +271,7 @@ func _build_location_panel(def: Dictionary) -> void:
 
 # --- event view: list, tier, start ----------------------------------------------------------------------------
 
-func _build_event_panel(def: Dictionary, chk: Dictionary) -> void:
+func _build_event_panel(def: Dictionary) -> void:
 	var routes := routes_of(def)
 	_route = clampi(_route, 0, routes.size() - 1)
 	var r: Dictionary = routes[_route]
@@ -206,17 +282,45 @@ func _build_event_panel(def: Dictionary, chk: Dictionary) -> void:
 	var list := ScrollContainer.new()
 	list.name = "EventList"
 	list.custom_minimum_size = Vector2(0, LIST_H)
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_panel.add_child(list)
 	UiWidgets.prepare_scroll(list)
-	var rows := VBoxContainer.new()
+	var rows := GridContainer.new()   # two columns
+	rows.columns = 2
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rows.add_theme_constant_override("separation", ROW_GAP)
+	rows.add_theme_constant_override("h_separation", ROW_GAP)
+	rows.add_theme_constant_override("v_separation", ROW_GAP)
 	list.add_child(rows)
 	for i in routes.size():
 		rows.add_child(_route_row(def, routes[i], i))
 	_show_row.call_deferred(list, rows.get_child(_route) as Control)
 	_panel.add_child(_tier_picker(r))
+	var sid := season_of(r)
+	if sid != "":
+		var s := Season.of(sid, map_id)
+		var line := UiWidgets.label("%s. %s." % [s.name, s.note], 32, &"Bold", UiTheme.CYAN_TEXT)
+		line.name = "SeasonLine"
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_info.add_child(line)
+	if police_on(r):
+		var line := UiWidgets.label("Police here: patrols, spikes, roadblocks.", 32, &"Bold", UiTheme.WARN_TEXT)
+		line.name = "PoliceLine"
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_info.add_child(line)
+	var wx := weather_of(r)
+	if wx != "" and (wx != "clear" or sid == ""):
+		var k := Weather.kind(_wx, wx)
+		var line := UiWidgets.label("%s. %s." % [k.name, k.note], 32, &"Bold", UiTheme.TEXT if wx == "clear" else UiTheme.CYAN_TEXT)
+		line.name = "WeatherLine"
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_info.add_child(line)
+		if wx != "clear":
+			line.text += "\n+%d%% Drift Dollars for a top-three finish." % roundi(Weather.bonus(_wx, wx) * 100.0)
+	_car_warning(def)
 	var tiers: Array = r.tiers
 	var order: Array = Config.tiers.get("order", ["F"])
 	var tier_ok: bool = order.find(_tier) >= order.find(tiers[0]) and order.find(_tier) <= order.find(tiers[1])
@@ -228,22 +332,47 @@ func _build_event_panel(def: Dictionary, chk: Dictionary) -> void:
 	prow.add_child(UiWidgets.pill(UiWidgets._num(pay.dd), "dd"))
 	prow.add_child(UiWidgets.pill("+%d XP" % pay.xp, ""))
 	_panel.add_child(prow)
-	if not chk.ok:
-		var why := UiWidgets.label(str(chk.reason), 32, &"Bold", UiTheme.WARN_TEXT)
-		why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_panel.add_child(why)
+	var need := PrRules.tier_need(_tier, Config.roster)   # GDM-23
+	var have := GameState.effective_car(GameState.profile.active_car).total_rating()
+	var pr_ok := have >= need
+	if tier_ok:
+		var pr := UiWidgets.label("Needs PR %d. Your %s has %d." % [need, GameState.active_car().display_name, have], 32, &"Bold", UiTheme.GREEN_TEXT if pr_ok else UiTheme.WARN_TEXT)
+		pr.name = "PrLine"
+		pr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_panel.add_child(pr)
 	var start := UiWidgets.button("START  ·  TIER %s" % _tier, "primary", UiTheme.BTN_PRIMARY, 48)
 	start.name = "Start"
-	start.disabled = not chk.ok or not tier_ok
-	if not chk.ok:
-		start.text = "NOT AVAILABLE"
-	elif not tier_ok:
+	start.disabled = not tier_ok or not pr_ok
+	if not tier_ok:
 		start.text = "TIER %s-%s ONLY" % [tiers[0], tiers[1]]
+	elif not pr_ok:
+		start.text = "NEEDS PR %d" % need
 	var spec := "%s:%s" % [map_id, r.id]
 	var mode_id := str(r.mode)
 	start.pressed.connect(func() -> void: chosen.emit(mode_id, spec, _tier))
 	_panel.add_child(start)
+
+
+## Health and tyres of the car that would start: damage, a set nearly gone or wrong for this road.
+func _car_warning(def: Dictionary) -> void:
+	var p := GameState.profile
+	var hp := CarHealth.health_of(p, p.active_car)
+	var spec := track_of("%s:%s" % [map_id, selected_route().id])
+	var road := RoadTypes.route_road(map_id, spec.get_slice(":", 1), str(def.get("surface", "asphalt")))
+	var loose := UiWidgets.loose_row(p.active_car, road, _refresh)
+	if loose != null:
+		_info.add_child(loose)
+	var text := Tyres.warning(p, p.active_car, "" if loose != null else road)   # the loose line says it better
+	if hp < float(CarHealth.config().max):
+		text = ("Car health %d. " % roundi(hp) + text).strip_edges()
+	if text == "":
+		return
+	var line := UiWidgets.label(text, 32, &"Bold", UiTheme.WARN_TEXT)
+	line.name = "CarLine"
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_info.add_child(line)
 
 
 ## Scrolls the list to the selected row once it has a size.
@@ -261,6 +390,7 @@ func _route_row(def: Dictionary, r: Dictionary, idx: int) -> Control:
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_filter = Control.MOUSE_FILTER_PASS   # a drag on a row scrolls the list
 	b.custom_minimum_size = Vector2(0, ROW_H)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	b.pressed.connect(func() -> void:
@@ -301,7 +431,10 @@ func _route_row(def: Dictionary, r: Dictionary, idx: int) -> Control:
 	row.add_child(col)
 	var main_col: Color = UiTheme.INK if selected else UiTheme.TEXT
 	var sub_col: Color = UiTheme.INK if selected else UiTheme.MUTED
-	col.add_child(UiWidgets.label(str(r.name), 32, &"Bold", main_col))
+	var title := UiWidgets.label(str(r.name), 32, &"Bold", main_col)
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	col.add_child(title)
 	var mode := str(r.mode)
 	var km := float(r.length_m) / 1000.0
 	var sub := "Pursuit, all roads"
@@ -309,15 +442,57 @@ func _route_row(def: Dictionary, r: Dictionary, idx: int) -> Control:
 	if mode == "circuit":
 		var tv: Dictionary = Config.modes.get("tier_variants", {})
 		sub = "Circuit, %.1f km%s" % [km, ", night" if EventVariants.night(_tier, tv) else ""]
-		right = "%d laps" % EventVariants.laps(int(r.get("laps", 3)), _tier, tv)
+		var n := EventVariants.laps(int(r.get("laps", 3)), _tier, tv)
+		right = "%d lap%s" % [n, "" if n == 1 else "s"]
 	elif mode == "sprint":
 		sub = "Sprint, %.1f km" % km
 		right = "A to B"
-	col.add_child(UiWidgets.label(sub, 28, &"", sub_col))
+	elif mode == "touge":
+		sub = "1 against 1, %s" % r.road
+		right = "2 runs"
+	elif mode == "tandem":
+		sub = "Follow %s, %.1f km" % [r.lead, km]
+		var top := int(GameState.profile.tandem.get("%s|%s" % [track_of("%s:%s" % [map_id, r.id]), _tier], 0))
+		right = UiWidgets._num(top) if top > 0 else "No best yet"
+	elif mode == "highway":
+		sub = "Traffic, %s" % r.road
+		var best := int(GameState.profile.highway.get("%s|%s" % [track_of("%s:%s" % [map_id, r.id]), _tier], 0))
+		right = UiWidgets._num(best) if best > 0 else "No best yet"
+	var wx := weather_of(r)
+	if wx != "" and wx != "clear":
+		sub += ", " + str(Weather.kind(_wx, wx).name).to_lower()
+	var jumped := float(GameState.profile.jumps.get(_tier, 0.0))
+	if jumped > 0.0 and JumpRecord.on_route(map_id, str(r.id)):
+		sub += ", longest jump " + JumpRecord.text(jumped)
+	var under := UiWidgets.label(sub, 28, &"", sub_col)
+	under.clip_text = true
+	under.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	col.add_child(under)
+	if wx != "" and wx != "clear":
+		row.add_child(_weather_mark(wx, sub_col))
+	if police_on(r):
+		var mark := UiWidgets.icon_rect("police", sub_col, 48)
+		mark.name = "Police"
+		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(mark)
 	var tail := UiWidgets.label(right, 32, &"Bold", main_col)
 	tail.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(tail)
 	return b
+
+
+## The weather's icon over what it adds to the pay.
+func _weather_mark(wx: String, tint: Color) -> Control:
+	var col := VBoxContainer.new()
+	col.name = "Weather"
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", 0)
+	col.add_child(UiWidgets.icon_rect("weather_" + str(Weather.kind(_wx, wx).get("icon", wx)), tint, 48))
+	var l := UiWidgets.label("+%d%%" % roundi(Weather.bonus(_wx, wx) * 100.0), 28, &"Bold", tint)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(l)
+	return col
 
 
 func _tier_picker(r: Dictionary) -> Control:

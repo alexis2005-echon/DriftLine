@@ -139,7 +139,7 @@ func test_reduced_motion_shows_final_values_at_once() -> void:
 	assert_true(r._stars.instant)
 
 
-func test_results_has_retry_and_continue_and_nothing_else_tappable() -> void:
+func test_results_has_restart_and_continue_and_nothing_else_tappable() -> void:
 	var r := ResultsScreen.new()
 	add_child_autofree(r)
 	r.show_race(_data(false))
@@ -153,4 +153,74 @@ func test_results_has_retry_and_continue_and_nothing_else_tappable() -> void:
 		if n is Button:
 			names.append((n as Button).text)
 	names.sort()
-	assert_eq(names, ["CONTINUE", "RETRY"])
+	assert_eq(names, ["CONTINUE", "RESTART"])
+
+
+func _board() -> Array[Dictionary]:
+	var rows := ResultsCalc.board([50.0, 48.0, INF, INF], [1500.0, 1500.0, 1400.0, 1300.0], 1500.0, 50.0)
+	for r in rows:
+		r["name"] = "Car %d" % r.car
+	return rows
+
+
+func test_the_leaderboard_estimates_cars_still_driving_and_keeps_the_order() -> void:
+	var rows := _board()
+	assert_eq(rows.map(func(r: Dictionary) -> int: return r.car), [1, 0, 2, 3])
+	assert_eq(rows.map(func(r: Dictionary) -> int: return r.place), [1, 2, 3, 4])
+	assert_false(rows[1].about)
+	assert_almost_eq(float(rows[1].gap), 2.0, 0.001)
+	assert_true(rows[2].about)
+	assert_almost_eq(float(rows[2].time), 50.0 + 100.0 / 28.0, 0.01, "distance left at its average speed")
+	assert_gt(float(rows[3].time), float(rows[2].time))
+
+
+func test_the_steps_come_in_order_and_each_tap_jumps_to_the_next() -> void:
+	var r := ResultsScreen.new()
+	add_child_autofree(r)
+	var d := _data(false)
+	d["board"] = _board()
+	r.show_race(d)
+	await wait_frames(2)
+	assert_eq(r.step(), 0)
+	assert_false(r._second.visible, "numbers first")
+	r.next_step()
+	assert_eq(r.step(), 1)
+	assert_eq(r._score_label.text, "4,200", "final numbers after one tap")
+	assert_false(r._second.visible)
+	r.next_step()
+	assert_eq(r.step(), 2)
+	assert_true(r._second.visible)
+	assert_eq(r._board.get_child_count(), 4)
+	assert_eq(r._acts.modulate.a, 0.0, "the buttons are not in yet")
+	r.next_step()
+	assert_eq(r.step(), 3)
+	assert_eq(r._acts.modulate.a, 1.0)
+
+
+func test_only_the_camera_button_opens_photo_mode() -> void:
+	var r := ResultsScreen.new()
+	add_child_autofree(r)
+	r.can_replay = true
+	r.show_race(_data(false))
+	r.set_photo(ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGB8)))
+	await wait_frames(2)
+	r._skip()
+	watch_signals(r)
+	var tap := InputEventMouseButton.new()
+	tap.pressed = true
+	r._on_tap(tap)
+	assert_signal_not_emitted(r, "photo", "a tap after the last step")
+	r._photo_btn.pressed.emit()
+	assert_signal_emitted(r, "photo")
+
+
+func test_the_picture_shows_the_best_second_of_drifting_or_the_top_speed() -> void:
+	var b := BestMoment.new()
+	for i in 1200:   # 20 s at 60 Hz: a small drift at 5 s, a big one at 12 s
+		var t := i / 60.0
+		b.tick(t, 5.0 if t > 5.0 and t < 6.0 else (20.0 if t > 12.0 and t < 14.0 else 0.0), 20.0 + (10.0 if t > 16.0 else 0.0))
+	assert_between(b.time, 12.0, 14.0)
+	var calm := BestMoment.new()
+	for i in 1200:
+		calm.tick(i / 60.0, 0.0, 20.0 + (10.0 if i > 960 else 0.0))
+	assert_between(calm.time, 16.0, 16.2, "no drift: the top speed")

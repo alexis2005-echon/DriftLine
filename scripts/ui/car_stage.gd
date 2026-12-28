@@ -1,61 +1,39 @@
 class_name CarStage
 extends Control
-## UI-21: the Shop's car. The garage's ring floor with the car filling it, in its real paint, stripe and badge and with the
-## kits it is given. A drag turns it, the arrows ask for the previous or next car.
+## UI-21: the Shop's car: the same view as the garage (UI-23) in the player's own room, with the car in its real paint,
+## stripe and badge and with the kit it is given. The arrows ask for the previous or next car.
 
 signal step(dir: int)
 
-const HEIGHT := 620        # about a third of the 1920 layout
-const CAM_PITCH := 18.0
-const CAM_FOV := 30.0      # across the width
-const CAM_BACK := 2.0      # camera distance in car lengths
-const REAR_YAW := 0.65     # three-quarter view from behind; half a turn more shows the nose
-
+const WIDTH := 1100         # the left part of the landscape Shop
 var car_id := 0
-var kits := {}             # {slot: kit} on the car now
-var _root: Node3D
-var _model: Node3D
-var _cam: Camera3D
+var kit := {}              # on the car now, {} = Stock
+var _viewer: CarViewer
 var _title: HBoxContainer
-var _yaw := REAR_YAW + PI
-var _rear := false
+var _views: Control        # Front, Side, Rear, Top, Wheel
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(0, HEIGHT)
+	custom_minimum_size = Vector2(WIDTH, 0)
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	clip_contents = true
 	set_meta(UiWidgets.KEEPS_DRAG, true)
 
 
 func _ready() -> void:
-	var cont := SubViewportContainer.new()
-	cont.stretch = true
-	cont.set_anchors_preset(Control.PRESET_FULL_RECT)
-	cont.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(cont)
-	var vp := SubViewport.new()
-	vp.own_world_3d = true
-	vp.msaa_3d = Viewport.MSAA_2X
-	cont.add_child(vp)
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = UiTheme.PREVIEW_BG
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = UiTheme.PREVIEW_AMBIENT
-	env.ambient_light_energy = 0.5
-	var we := WorldEnvironment.new()
-	we.environment = env
-	vp.add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, 30, 0)
-	sun.light_energy = 0.9
-	vp.add_child(sun)
-	_cam = Camera3D.new()
-	_cam.keep_aspect = Camera3D.KEEP_WIDTH
-	_cam.fov = CAM_FOV
-	vp.add_child(_cam)
-	_root = Showroom.add(vp)
-	_root.rotation.y = _yaw
+	_viewer = CarViewer.new()
+	_viewer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_viewer)
+	_viewer.show_room(GarageRooms.valid(GameState.profile.garage_room))
+	var bar := _viewer.view_bar()
+	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bar.offset_left = 16
+	bar.offset_right = -16
+	bar.offset_top = -8
+	bar.offset_bottom = -8
+	add_child(bar)
+	_views = bar
 	_title = HBoxContainer.new()
 	_title.add_theme_constant_override("separation", 16)
 	_title.position = Vector2(24, 20)
@@ -81,39 +59,36 @@ func _arrow(node_name: String, text: String, dir: int) -> void:
 	add_child(b)
 
 
-## `rear` turns the car round, for the kits at the back. A drag stays until the end shown changes.
-func show_car(id: int, equipped: Dictionary, rear := false) -> void:
-	if rear != _rear:
-		_rear = rear
-		_yaw = REAR_YAW + (0.0 if rear else PI)
-		_root.rotation.y = _yaw
+## Other decals on the car on stage.
+func dress(set_: Array) -> void:
+	_viewer.dress(set_)
+
+
+## The Decals tab turns the car itself, so it hides the view buttons.
+func show_views(on: bool) -> void:
+	_views.visible = on
+
+
+func look_from(spot: Array) -> void:
+	_viewer.look_from(spot)
+
+
+## Puts a car on the stage. The angle the player dragged it to stays.
+func show_car(id: int, worn: Dictionary) -> void:
 	car_id = id
-	kits = equipped
+	kit = worn
 	var c := Config.car(id)
-	if _model:
-		_root.remove_child(_model)
-		_model.queue_free()
-	_model = CarTurntable.player_model(id, equipped)
-	_root.add_child(_model)
-	var aim := Vector3(0, Showroom.DECK_Y + float(_model.get_meta("roof_y", 1.5)) * 0.4, 0)
-	var back := Vector3(0, sin(deg_to_rad(CAM_PITCH)), cos(deg_to_rad(CAM_PITCH)))
-	_cam.look_at_from_position(aim + back * float(_model.get_meta("length", 4.6)) * CAM_BACK, aim, Vector3.UP)
+	_viewer.show_car(id, worn)
 	for ch in _title.get_children():
 		_title.remove_child(ch)
 		ch.queue_free()
 	var badge := UiWidgets.tier_badge(c.tier, 72)
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER   # never stretched by a taller name
 	_title.add_child(badge)
-	var n := UiWidgets.label(c.display_name, 48, &"Heading")
+	var n := UiWidgets.car_name(c, 48)
 	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_title.add_child(n)
 	var pr := UiWidgets.label("PR %d" % GameState.effective_car(id).total_rating(), 32, &"Bold", UiTheme.CYAN_TEXT)
 	pr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_title.add_child(pr)
 
-
-func _gui_input(ev: InputEvent) -> void:   # touches arrive as mouse events too, so only those turn the car
-	if ev is InputEventMouseMotion and (ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT:
-		_yaw += (ev as InputEventMouseMotion).relative.x * 0.012
-		_root.rotation.y = _yaw
-		accept_event()

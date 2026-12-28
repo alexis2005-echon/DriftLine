@@ -11,7 +11,7 @@ Per map (<id>):
   <id>_height.png    16-bit heightmap, 296 x 599 cells. Stored as RGB so any loader reads it losslessly:
                      value16 = R * 256 + G; height_m = height_range_m[0] + value16 / 65535 * (range[1] - range[0]).
   <id>_water.png     8-bit mask, 296 x 599, 255 = water
-  <id>_minimap.png   444 x 899 colour minimap (half the image size, minimap_scale = 0.5), parchment style
+  <id>_minimap.png   444 x 899 colour minimap (half the image size, minimap_scale = 0.5), own colours per map, drawn by tools/make_map_previews.py
 
 JSON fields (all coordinates are IMAGE PIXELS, x right / y down; metres = px * metres_per_pixel):
   image_px           [888, 1797]

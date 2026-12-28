@@ -2,6 +2,7 @@ extends SceneTree
 ## Headless economy simulation (Phase 4 exit gate): average players race the placeholder events,
 ## buy the cheapest car of the highest unlocked tier as soon as they can afford it (Gold if it
 ## covers it), and we measure races per new car per tier against the plan target (12-20).
+## Every race also costs its upkeep (repairs and tyres, Big Rework pages 3 and 8).
 ## Uses the SAME Economy code as the game. Assumptions (win-rate mix, drift points per race)
 ## live in data/economy.json -> sim.
 ## Run: godot --headless --path . --script res://tests/sim/economy_sim.gd
@@ -14,6 +15,7 @@ func _init() -> void:
 	var sim: Dictionary = cfg.sim
 	var target: Array = sim.target_races_per_car
 	var order: Array = tiers.order
+	var wx := Weather.load_config()
 	var trace := OS.get_cmdline_user_args().has("trace=1")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261220
@@ -54,7 +56,11 @@ func _init() -> void:
 				ev["busted"] = rng.randf() < float(sim.pursuit_bust_rate)
 			else:
 				ev["place"] = 1 + _pick_idx(sim.place_weights, rng)
+				ev["weather_bonus"] = Weather.bonus(wx, Weather.pick(wx, "city", 12.0, rng.randf()), int(ev.place))   # GDM-25
 			var aw := Economy.race_award(p, ev, cfg)
+			# upkeep: the damage of an average race repaired, and its share of a Budget Sport tyre set
+			var upkeep := CarHealth.price(tier, float(sim.damage_per_race)) + roundi(Tyres.price_dd(tier, "sport", "budget", cfg) / Tyres.life({"type": "sport", "quality": "budget"}))
+			p.wallet.dd = maxi(p.wallet.dd - upkeep, 0)
 			if trace and pi == 0 and races < 40:
 				print("  race %2d %-7s %s place %s: +%d DD +%d XP  wallet %d DD %d Gold  Lv %d" % [races + 1, mode, tier, str(ev.get("place", "bust" if ev.get("busted", false) else "esc")), aw.dd, aw.xp, p.wallet.dd, p.wallet.gold, p.level])
 			races += 1

@@ -52,3 +52,29 @@ static func xp_segments(level_before: int, xp_before: int, xp_after: int, levels
 		from = 0.0
 	out.append({"from": from, "to": float(xp_after) / maxf(float(need_fn.call(lvl)), 1.0)})
 	return out
+
+
+## UI-25 leaderboard rows in finishing order: [{car, place, time, gap, about}]. finish = finish time per car (INF while
+## still driving), done = metres driven, total = metres of the race, now = race time. Car 0 is the player, who has finished.
+## A car still driving gets the time it needs for the rest at its average speed, never less than the player's.
+static func board(finish: Array, done: Array, total: float, now: float) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for i in finish.size():
+		var about: bool = finish[i] == INF
+		var t: float = finish[i]
+		if about:
+			var pace := maxf(float(done[i]), 1.0) / maxf(now, 0.1)
+			t = maxf(now + maxf(total - float(done[i]), 0.0) / pace, float(finish[0]) + 0.1)
+		rows.append({"car": i, "time": t, "about": about, "done": float(done[i])})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a.about != b.about:
+			return b.about
+		return a.done > b.done if a.about else a.time < b.time)
+	var last := 0.0
+	for k in rows.size():
+		var r := rows[k]
+		r.time = maxf(r.time, last)
+		last = r.time
+		r["place"] = k + 1
+		r["gap"] = r.time - rows[0].time
+	return rows

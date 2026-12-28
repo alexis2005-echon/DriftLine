@@ -3,6 +3,8 @@ extends GutTest
 ## once, and the notes and the speed do not cover each other or a race button.
 
 const Audit := preload("res://tests/test_ui_audit.gd")
+const SIZES := {"16:9": Vector2i(2340, 1316), "19.5:9": Vector2i(2340, 1080), "21:9": Vector2i(2520, 1080)}   # what the UI gets
+const VIEW := Vector2i(2340, 1080)
 
 
 func after_each() -> void:
@@ -30,7 +32,7 @@ func _fill(hud: RaceHud) -> void:
 	hud.set_pursuit(true)
 	hud.set_headlights(true, true)
 	hud._gauge.set_speed(240.0)
-	hud._controls.set_boost(true, 1.0, true, false, false)
+	hud._controls.set_boost(true, 3, 3, false, false)
 	hud.tag_slowed()
 	hud.set_slipstream(0.8)
 	hud.banner("CHECKPOINT  +0.45 s", 5.0)
@@ -40,24 +42,24 @@ func test_with_the_combo_showing_every_control_is_on_screen() -> void:
 	var bad: Array[String] = []
 	for text_scale: float in [1.0, 1.2]:
 		UiTheme.text_scale = text_scale
-		for ratio: String in Audit.SCREEN_SIZES:
+		for ratio: String in SIZES:
 			for left: bool in [false, true]:
-				var hud := await _hud(Audit.SCREEN_SIZES[ratio], left)
+				var hud := await _hud(SIZES[ratio], left)
 				_fill(hud)
 				await wait_frames(3)
 				assert_true(hud._combo.is_visible_in_tree())
-				for p in Audit.off_screen(hud, Vector2(Audit.SCREEN_SIZES[ratio])):
+				for p in Audit.off_screen(hud, Vector2(SIZES[ratio])):
 					bad.append("%s x%.1f left=%s: %s" % [ratio, text_scale, left, p])
 	assert_eq(bad.size(), 0, "\n".join(bad))
 
 
 func test_the_sight_tag_stays_on_screen_for_a_rival_at_the_edge() -> void:
-	var hud := await _hud(Vector2i(1080, 1920), false)
-	for at: Vector2 in [Vector2(-50, 40), Vector2(1100, 900), Vector2(540, 1900)]:
+	var hud := await _hud(VIEW, false)
+	for at: Vector2 in [Vector2(-50, 40), Vector2(2400, 500), Vector2(1170, 1060)]:
 		hud.set_sight(RaceHud.SIGHT_SEES, at)
 		await wait_frames(1)
 		hud.set_sight(RaceHud.SIGHT_SEES, at)
-		assert_true(Rect2(Vector2.ZERO, Vector2(1080, 1920)).encloses(hud._sight.get_global_rect()), "%s -> %s" % [at, hud._sight.get_global_rect()])
+		assert_true(Rect2(Vector2.ZERO, Vector2(VIEW)).encloses(hud._sight.get_global_rect()), "%s -> %s" % [at, hud._sight.get_global_rect()])
 
 
 func test_bump_shows_one_popup_however_often_it_happens() -> void:
@@ -75,47 +77,74 @@ func test_a_wall_hit_shows_slowed_as_the_tag_only() -> void:
 	assert_false(src.contains("hud.popup(\"SLOWED\""), "no SLOWED popup on top of the tag")
 
 
-func test_notes_and_speed_cover_neither_each_other_nor_a_button() -> void:
+## The bar, the slot, the map, the curve arrow, the score, the speed and the buttons each have their own place.
+func test_nothing_on_the_hud_covers_anything_else() -> void:
 	var bad: Array[String] = []
 	for text_scale: float in [1.0, 1.2]:
 		UiTheme.text_scale = text_scale
-		for ratio: String in Audit.SCREEN_SIZES:
-			for swapped: bool in [false, true]:
-				var size: Vector2i = Audit.SCREEN_SIZES[ratio]
-				var hud := await _hud(size, false)
-				hud.swap_controls(swapped)
+		for ratio: String in SIZES:
+			for left: bool in [false, true]:
+				var size: Vector2i = SIZES[ratio]
+				var hud := await _hud(size, left)
+				hud.set_process(false)   # SLOWED is short: hold it on screen
 				_fill(hud)
-				hud.set_process(false)   # the hint needs a car and SLOWED is short: hold them on screen
-				hud._steer_hint.visible = true
 				await wait_frames(3)
 				var l := hud._controls.layout
-				assert_true(hud._steer_hint.visible and hud._slowed.visible and hud._slip_chip.visible)
-				var boxes := {"hint": hud._steer_hint.get_global_rect(), "slipstream": hud._slip_chip.get_global_rect(), "SLOWED": hud._slowed.get_global_rect(),
-					"speed": hud._gauge.get_global_rect(), "arrows": l.steer, "handbrake": l.handbrake, "nitro": l.nitro, "lights": l.lights}
+				var boxes := {"bar": hud._bar.get_global_rect(), "slot": hud._slot.get_global_rect(), "map": hud._right.get_global_rect(),
+					"arrow": Rect2(hud._arrow.get_global_rect().get_center() - Vector2(116, 116), Vector2(232, 232)), "score": hud._combo.get_global_rect(),
+					"speed": hud._gauge.get_global_rect(), "left": l.left, "right": l.right, "handbrake": l.handbrake, "brake": l.brake,
+					"nitro": l.nitro, "lights": l.lights}
 				var keys := boxes.keys()
 				for i in keys.size():
 					var a: Rect2 = boxes[keys[i]]
 					if not Rect2(Vector2.ZERO, Vector2(size)).encloses(a):
-						bad.append("%s %s: %s off screen %s" % [ratio, swapped, keys[i], a])
+						bad.append("%s %s: %s off screen %s" % [ratio, left, keys[i], a])
 					for j in range(i + 1, keys.size()):
 						if a.grow(-0.5).intersects(boxes[keys[j]]):
-							bad.append("%s x%.1f swapped=%s: %s %s covers %s %s" % [ratio, text_scale, swapped, keys[i], a, keys[j], boxes[keys[j]]])
+							bad.append("%s x%.1f left=%s: %s %s covers %s %s" % [ratio, text_scale, left, keys[i], a, keys[j], boxes[keys[j]]])
 	assert_eq(bad.size(), 0, "\n".join(bad))
 
 
-func test_three_digits_of_speed_fit_between_the_buttons() -> void:
+func test_the_slot_shows_one_message_the_most_urgent_first() -> void:
+	var hud := await _hud(VIEW, false)
+	hud.set_process(false)
+	var shown := func() -> Array:
+		return hud._wanted.keys().filter(func(m: Control) -> bool: return m.visible)
+	hud.set_slipstream(0.5)
+	assert_eq(shown.call(), [hud._slip_chip])
+	hud.tag_slowed()
+	assert_eq(shown.call(), [hud._slowed])
+	hud.banner("CHECKPOINT 1/5")
+	assert_eq(shown.call(), [hud._banner])
+	hud._want(hud._banner, false)
+	hud._want(hud._slowed, false)
+	assert_eq(shown.call(), [hud._slip_chip], "what is still going on comes back")
+
+
+func test_the_bar_is_wide_and_shows_laps_or_distance() -> void:
+	var hud := await _hud(VIEW, false)
+	hud.update_race(2, 6, 2, 3, 65.0, INF, 0.0, 0.4, 0.0)
+	await wait_frames(2)
+	assert_almost_eq(hud._bar.size.x, float(RaceHud.BAR_W), 40.0)
+	assert_eq([hud._place.text, hud._place_sub.text, hud._mid.text, hud._mid_bar.parts], ["2", "nd", "Lap 2 of 3", 3])
+	assert_eq(hud._time.text, "1:05.0")
+	hud.update_race(1, 4, 1, 0, 5.0, INF, 3.0, 0.6, 634.0)
+	assert_eq([hud._mid.text, hud._mid_bar.parts, hud._penalty.text], ["640 m to go", 1, "+3 s"])
+
+
+func test_three_digits_of_speed_fit_between_the_thumbs() -> void:
 	for text_scale: float in [0.85, 1.0, 1.2]:
 		UiTheme.text_scale = text_scale
-		var hud := await _hud(Vector2i(1080, 1920), false)
+		var hud := await _hud(VIEW, false)
 		var w := hud._gauge.size.x
 		assert_lte(UiTheme.head_font().get_string_size("388", HORIZONTAL_ALIGNMENT_LEFT, -1, SpeedGauge.number_size(w)).x, w)
 
 
 func test_the_hud_and_the_fingers_share_one_layout() -> void:
-	var hud := await _hud(Vector2i(1080, 1920), false)
+	var hud := await _hud(VIEW, false)
 	var input := RaceInput.new()
 	add_child_autofree(input)
 	hud.use_input(input)
-	hud.swap_controls(true)
+	hud.apply_handedness(true)
 	assert_same(input.layout, hud._controls.layout)
-	assert_gt(input.layout.steer.get_center().x, 540.0)
+	assert_lt(input.layout.lights.get_center().x, VIEW.x * 0.5)

@@ -1,0 +1,22 @@
+{
+  "_comment": "GDM-18 time trial. factors: medal time = the board's reference x factor (line is hidden until gold). timed_laps: laps of a circuit run. hours: start hour of a map's boards (12 unless listed). purse: Drift Dollars for a first medal, in tier purses. pb_xp / again_xp: share of the tier's race XP. weekly: route and lent car of each week, in turn; odd ISO weeks count the best time, even ones the drift points of one lap. boards (time_trial_boards.json) come from tools/gen_medal_times.gd.",
+  "factors": { "bronze": 1.15, "silver": 1.07, "gold": 1.0, "line": 0.95 },
+  "timed_laps": 3,
+  "keep_runs": 10,
+  "hours": {
+    "prairie_junction": 17.0,
+    "ironhook_port": 22.0,
+    "patchwork_ridge": 8.0, "coastal": 17.0, "city": 20.0, "midnight_bayline": 22.0, "maple_switchbacks": 17.5, "pinewood_ring": 8.0, "dirt_rally": 9.0 },
+  "purse": { "bronze": 0.5, "silver": 1.0, "gold": 2.0 },
+  "pb_xp": 1.0,
+  "again_xp": 0.25,
+  "weekly_gold": 15,
+  "weekly_medal_gold": 10,
+  "weekly_drift": { "F": [4000, 10000, 20000], "D": [4000, 10000, 20000], "C": [3000, 7000, 14000], "B": [3000, 7000, 14000], "A": [3000, 7000, 14000], "S": [3000, 7000, 14000] },
+  "weekly": [
+    ["coastal:coastal_run", "Hayate"], ["suburban:hilltop_loop", "Kitsune"], ["city:riverside_loop", "Umbra"], ["mountain_pass:ridge_loop", "Touge"],
+    ["dirt_rally:quarry_loop", "Falke"], ["closed_circuit:closed_circuit_lap", "Brawler"], ["city:bridge_run", "Outlaw"], ["suburban:pond_loop", "Blackjack"],
+    ["mountain_pass:summit_run", "Oni"], ["coastal:bay_circuit", "Vespera"], ["closed_circuit:grand_circuit", "Nocturne"], ["city:old_quarter_loop", "Precinct"],
+    ["dirt_rally:dirt_rally_loop", "Senko"], ["mountain_pass:switchback_loop", "Tenjin"], ["coastal:headland_loop", "Tsurugi"], ["suburban:meadow_loop", "Wildhorse"]
+  ]
+}

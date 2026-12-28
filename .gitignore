@@ -29,3 +29,13 @@ Thumbs.db
 .env
 .env.*
 .idea/
+
+# APK signature files
+*.idsig
+
+# Old backup archives, kept on disk only
+Claude outputs/**/*.tar
+Claude outputs/**/*.tar.gz
+Claude outputs/**/*.tgz
+Claude outputs/**/*.zip
+Proposed-Cutscenes-NIS/*.tar.gz

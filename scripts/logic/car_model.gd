@@ -16,10 +16,10 @@ var drifting := false
 
 var top_speed := 27.0
 var accel := 12.0
-var accel_power := 1.0
 var handling := 1.0
 var steer_strength := 0.85     # the player's setting; everyone else keeps the value of physics.json
 var steer_rise := 3.4
+var steer_rate := 0.0         # > 0: wheel and tilt, already analog: the wheel follows the input this fast both ways
 var steer_return := 6.0
 var grip_lateral := 13.5
 var grip_yaw_max := 1.7
@@ -33,16 +33,33 @@ var drag_full_speed := 14.0    # below this the drag fades, to nothing at handbr
 var slip_in := 4.5
 var slip_out := 5.0
 var release_turn := 0.6
+var slip_in_start := 0.25     # share of slip_in when the handbrake comes on; all of it after slip_in_ramp
+var slip_in_ramp := 0.3
+var slip_out_start := 0.3     # the same for slip_out after it is let go
+var slip_out_ramp := 0.3
+var hill := 0.0               # + = uphill: top speed and thrust shrink by this share (set by VehicleSim)
+var damage := 0.0             # the same for a damaged car (CarHealth, set by VehicleSim)
+var _hb_on := false
+var _hb_t := 1.0e9            # seconds since the handbrake came on or was let go
 var handbrake_min := 6.0
 var straight_brake := 4.0
 var straight_rad := deg_to_rad(2.0)
 var overspeed_decay := 6.0
+var brake_power := 12.0     # the player's brake button
+var brake_turn := 0.0       # extra share of turn while braking (CarSetup brake balance)
+var reverse_speed := 5.0
+var reverse_accel := 4.0
 var min_slip_speed := 1.0
 var boost_top_mult := 1.12
 var boost_thrust := 6.0
-var slip_strength := 0.0   # GDM-19 tow, 0..1; only the player's is ever set
-var slip_top_mult := 1.08
-var slip_thrust := 3.0
+var boost_slow_mps := 11.111  # nitrous pushes only boost_slow_share as hard under this
+var boost_slow_share := 0.5
+var gearbox := Gearbox.new()
+var _nitrous_cfg: Dictionary = {}
+var _boost_stat := 1.0
+var slip_top := 0.0        # GDM-19 tow and slingshot: extra share of top speed and thrust; only the player's are ever set
+var slip_push := 0.0
+var grip_mult := 1.0       # weather and leaf piles, on top of the surface's mu
 var _last_side := 0.0
 
 
@@ -50,10 +67,12 @@ func configure(car: CarStats, physics: Dictionary) -> void:
 	var v := car.physics_values(physics)
 	var a: Dictionary = physics.get("accel", {})
 	var d: Dictionary = physics.get("drift", {})
-	var b: Dictionary = physics.get("boost", {})
+	var br: Dictionary = physics.get("brake", {})
+	brake_power = car.brake_mps2 if car.brake_mps2 > 0.0 else float(br.get("decel_mps2", brake_power))
+	reverse_speed = float(br.get("reverse_mps", reverse_speed))
+	reverse_accel = float(br.get("reverse_accel_mps2", reverse_accel))
 	top_speed = float(v.top_speed)
 	accel = float(v.accel)
-	accel_power = float(v.accel_power)
 	overspeed_decay = float(a.get("overspeed_decay_mps2", overspeed_decay))
 	handling = float(v.handling)
 	steer_strength = float(d.get("steer_strength", 0.85))
@@ -67,6 +86,10 @@ func configure(car: CarStats, physics: Dictionary) -> void:
 	drift_drag_ref = float(d.get("drift_drag_ref", 0.6))
 	drag_full_speed = float(d.get("drift_drag_full_mps", 14.0))
 	release_turn = float(d.get("release_turn", 0.6))
+	slip_in_start = float(d.get("slip_in_start", slip_in_start))
+	slip_in_ramp = float(d.get("slip_in_ramp_s", slip_in_ramp))
+	slip_out_start = float(d.get("slip_out_start", slip_out_start))
+	slip_out_ramp = float(d.get("slip_out_ramp_s", slip_out_ramp))
 	handbrake_min = float(d.get("handbrake_min_mps", 6.0))
 	straight_brake = float(d.get("handbrake_straight_mps2", 4.0))
 	straight_rad = deg_to_rad(float(d.get("handbrake_straight_deg", 2.0)))
@@ -80,11 +103,24 @@ func configure(car: CarStats, physics: Dictionary) -> void:
 	hold_rad = deg_to_rad(float(d.get("drift_hold_deg", 11.0)) * angle)
 	slip_in = float(d.get("slip_in_per_s", 4.5)) * feel
 	slip_out = float(d.get("slip_out_per_s", 5.0)) * feel
-	boost_top_mult = float(b.get("top_speed_mult", boost_top_mult))
-	boost_thrust = float(b.get("thrust_mps2", 6.0)) * float(v.boost_thrust)
-	var sl: Dictionary = physics.get("slipstream", {})
-	slip_top_mult = float(sl.get("top_speed_mult", slip_top_mult))
-	slip_thrust = float(sl.get("thrust_mps2", slip_thrust))
+	var tyre: Dictionary = physics.get("tyres", {}).get("type_info", {}).get(car.tyre_type, {})
+	drift_rad *= float(tyre.get("angle", 1.0))
+	hold_rad *= float(tyre.get("angle", 1.0))
+	slip_in *= float(tyre.get("slip_in", 1.0))
+	gearbox.configure(physics.get("gearbox", {}), physics.get("turbo", {}), car.gearbox_tier, car.turbo_tier, car.is_electric())
+	_nitrous_cfg = physics.get("nitrous", {})
+	_boost_stat = float(v.boost_thrust)
+	set_nitrous(car.nitrous_tier)
+
+
+## The push of a Nitrous part of this tier (0 = none); VehicleSim also calls it for a lent one.
+func set_nitrous(tier: int) -> void:
+	if _nitrous_cfg.is_empty():
+		return
+	boost_top_mult = float(_nitrous_cfg.top_mult[tier])
+	boost_thrust = float(_nitrous_cfg.thrust_mps2[tier]) * _boost_stat
+	boost_slow_mps = float(_nitrous_cfg.slow_mps)
+	boost_slow_share = float(_nitrous_cfg.slow_share)
 
 
 func reset(p: Vector2, h: float) -> void:
@@ -94,8 +130,19 @@ func reset(p: Vector2, h: float) -> void:
 	beta = 0.0
 	steer = 0.0
 	drifting = false
-	slip_strength = 0.0
+	slip_top = 0.0
+	slip_push = 0.0
 	_last_side = 0.0
+	hill = 0.0
+	damage = 0.0
+	_hb_on = false
+	_hb_t = 1.0e9
+	gearbox.reset()
+
+
+## The share of a slip rate that acts `t` seconds after the handbrake changed: from `start` up to 1 over `ramp` seconds.
+static func ramped(t: float, start: float, ramp: float) -> float:
+	return 1.0 if ramp <= 0.0 else lerpf(start, 1.0, clampf(t / ramp, 0.0, 1.0))
 
 
 func speed() -> float:
@@ -116,16 +163,20 @@ func drift_rate(mu: float) -> float:
 	return drift_turn * handling * mu
 
 
-## input: -1..1 (the arrows give -1, 0 or 1). throttle 0..1. brake_decel: m/s^2, never set for the player.
-func step(input: float, handbrake: bool, throttle: float, brake_decel: float, boosting: bool, surface: Dictionary, dt: float) -> void:
-	var mu := float(surface.get("mu", 1.0))
+## input: -1..1 (the arrows give -1, 0 or 1). throttle 0..1. brake_decel: m/s^2. reverse: the player's brake is held, so a
+## car that has stopped backs up.
+func step(input: float, handbrake: bool, throttle: float, brake_decel: float, boosting: bool, surface: Dictionary, dt: float, reverse: bool = false) -> void:
+	var mu := float(surface.get("mu", 1.0)) * grip_mult
 	var pressing := absf(input) > absf(steer) and input * steer >= 0.0
-	steer = move_toward(steer, input, (steer_rise * steer_strength if pressing else steer_return) * dt)
+	steer = move_toward(steer, input, (steer_rate if steer_rate > 0.0 else steer_rise * steer_strength if pressing else steer_return) * dt)
 	if input != 0.0:
 		_last_side = signf(input)
 
 	var v := vel.length()
 	var fwd := Vector2(sin(heading), -cos(heading))
+	if reverse and (v <= min_slip_speed or vel.dot(fwd) < 0.0):
+		_reverse(fwd, mu, dt)
+		return
 	if v > min_slip_speed and vel.dot(fwd) < 0.0:
 		_roll_back(fwd, throttle, brake_decel, dt)
 		return
@@ -134,17 +185,22 @@ func step(input: float, handbrake: bool, throttle: float, brake_decel: float, bo
 
 	# Slip and direction of travel.
 	var turn := drift_rate(mu)
-	if handbrake and v > handbrake_min:
+	var pulled := handbrake and v > handbrake_min
+	if pulled != _hb_on:
+		_hb_on = pulled
+		_hb_t = 0.0
+	_hb_t += dt
+	if pulled:
 		var want := steer * drift_rad if input != 0.0 else _last_side * hold_rad
-		b += (want - b) * (1.0 - exp(-slip_in * dt))
+		b += (want - b) * (1.0 - exp(-slip_in * ramped(_hb_t, slip_in_start, slip_in_ramp) * dt))
 		a += turn * sin(b) / sin(drift_rad) * dt
 		var fade := clampf((v - handbrake_min) / maxf(drag_full_speed - handbrake_min, 0.1), 0.0, 1.0)
 		v -= drift_drag * absf(sin(b)) / drift_drag_ref * fade * dt
 		if absf(b) > deg_to_rad(float(surface.get("drift_enter_deg", 5.5))):
 			drifting = true
 	else:
-		b -= b * (1.0 - exp(-slip_out * dt))
-		a += (steer * grip_rate(v, mu) + release_turn * turn * sin(b)) * dt
+		b -= b * (1.0 - exp(-slip_out * ramped(_hb_t, slip_out_start, slip_out_ramp) * dt))
+		a += (steer * grip_rate(v, mu) * (1.0 + (brake_turn if brake_decel > 0.0 else 0.0)) + release_turn * turn * sin(b)) * dt
 		if absf(b) < deg_to_rad(float(surface.get("drift_exit_deg", 3.5))):
 			drifting = false
 	if handbrake and absf(b) < straight_rad:
@@ -157,19 +213,52 @@ func step(input: float, handbrake: bool, throttle: float, brake_decel: float, bo
 	pos += vel * dt
 
 
-## Thrust tapering toward top speed (drag is folded into the taper), then the brake.
+## Engine thrust by gear and revs against drag that grows with speed squared and cancels it at top speed, then the brake.
 func _drive(v: float, throttle: float, brake_decel: float, boosting: bool, dt: float) -> float:
 	var top_mult := boost_top_mult if boosting else 1.0
-	var thrust := accel * throttle + (boost_thrust if boosting else 0.0)
-	if slip_strength > 0.0 and throttle > 0.0:   # GDM-19: the higher top speed (never the product), the thrusts add
-		top_mult = maxf(top_mult, 1.0 + (slip_top_mult - 1.0) * slip_strength)
-		thrust += slip_thrust * slip_strength * throttle
-	var top := top_speed * top_mult
-	var frac := clampf(v / top, 0.0, 1.0)
-	v += thrust * (1.0 - (frac if accel_power == 1.0 else pow(frac, accel_power))) * dt
-	if v > top:
-		v = maxf(top, v - overspeed_decay * dt)
+	var gear_mult := gearbox.tick(clampf(v / maxf(top_speed, 0.1), 0.0, 1.0), throttle, drifting, brake_decel > 0.0, dt)
+	var thrust := accel * throttle * gear_mult
+	if boosting:
+		thrust += boost_thrust * (boost_slow_share if v < boost_slow_mps else 1.0)
+	if throttle > 0.0:   # GDM-19: the higher top speed (never the product), the thrusts add
+		top_mult = maxf(top_mult, 1.0 + slip_top)
+		thrust += slip_push * throttle
+	var slope := (1.0 - hill) * (1.0 - damage)
+	var top := top_speed * top_mult * slope
+	thrust *= slope
+	var frac := v / top
+	thrust -= accel * gearbox.top_push() * slope * frac * frac
+	var was := v
+	v = maxf(v + thrust * dt, 0.0)
+	if v > top:   # nitrous and the tow push up to the top speed and no further; above it the car only slows
+		v = maxf(top, minf(v, was) - overspeed_decay * dt)
 	return maxf(v - brake_decel * dt, 0.0) if brake_decel > 0.0 else v
+
+
+## What the engine adds (m/s2) at speed v after drag, in the gear that speed calls for. For things that move the car themselves.
+func pull_at(v: float) -> float:
+	var frac := v / maxf(top_speed, 0.1)
+	var g := gearbox.gear_for(frac)
+	var start := gearbox.ends[g - 1] if g > 0 else 0.0
+	var t := clampf((frac - start) / (gearbox.ends[g] - start), 0.0, 1.0)
+	var revs := t if g == 0 else lerpf(gearbox.shift_rpm, 1.0, t)
+	return maxf(accel * (gearbox.thrust_mult * gearbox.factors[g] * gearbox.torque(revs) - gearbox.top_push() * frac * frac), 0.0)
+
+
+## Backing up on the brake: an arrow turns the car the way it would with a real wheel, so the nose swings the other way.
+func _reverse(fwd: Vector2, mu: float, dt: float) -> void:
+	drifting = false
+	gearbox.reset()
+	var right := Vector2(-fwd.y, fwd.x)
+	var v_l := vel.dot(right)
+	v_l -= v_l * minf(slip_out * dt, 1.0)
+	var v_f := vel.dot(fwd)
+	v_f = move_toward(v_f, -reverse_speed, (brake_power if v_f > 0.0 or v_f < -reverse_speed else reverse_accel) * dt)
+	heading -= steer * grip_rate(absf(v_f), mu) * dt * (1.0 if v_f < 0.0 else 0.0)
+	fwd = Vector2(sin(heading), -cos(heading))
+	vel = fwd * v_f + Vector2(-fwd.y, fwd.x) * v_l
+	beta = atan2(v_l, v_f) if vel.length() > min_slip_speed else 0.0
+	pos += vel * dt
 
 
 ## Thrown backwards by a hit: the nose stays where it is while the car stops and pulls away again.

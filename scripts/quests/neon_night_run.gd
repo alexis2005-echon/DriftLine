@@ -1,13 +1,13 @@
 class_name NeonNightRun
 extends QuestRule
-## Neon Night Run (Lumen): night-only lap lit by neon markers; the Style Score of the equipped kits
-## adds to the score (drift points + Style x style_weight).
+## Neon Night Run (Lumen): night-only lap lit by neon markers; the Style Score of the kit on
+## the player's active car adds to the score (drift points + Style x style_weight).
 
 var style := 0.0
 
 
 func on_setup() -> void:
-	style = GameState.style_score(GameState.profile.active_car, true)
+	style = GameState.style_score(GameState.profile.active_car)
 	var m := d.track.main
 	var n := int(m.length / 90.0)
 	for i in n:
@@ -33,3 +33,7 @@ func on_tick(_dt: float) -> void:
 
 func hud_text() -> String:
 	return "NEON NIGHT\nSCORE %d / %d\nSTYLE %d\nLAP %d%%\nTIME %s" % [int(_score()), int(params.goal_score), int(style), int(clampf(lap_fraction(), 0.0, 1.0) * 100.0), fmt(float(params.time_limit_s) - time)]
+
+
+func report() -> Dictionary:
+	return {"points": int(_score())}

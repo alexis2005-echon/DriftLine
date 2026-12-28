@@ -1,7 +1,7 @@
 extends GutTest
 ## ENV-01 environment presets: data completeness, variant choice, quality trimming, engine objects, water shader.
 
-const MAPS := ["city", "suburban", "coastal", "mountain_pass", "dirt_rally", "closed_circuit"]
+const MAPS := ["city", "suburban", "coastal", "mountain_pass", "dirt_rally", "closed_circuit", "midnight_bayline", "maple_switchbacks", "pinewood_ring", "prairie_junction", "ironhook_port", "patchwork_ridge"]
 
 var _cfg: Dictionary
 var _settings: Dictionary
@@ -51,7 +51,8 @@ func test_preset_fields_are_sane() -> void:
 			assert_gt(p.water.scroll, 0.0)
 		var day := EnvPreset.get_preset(_cfg, m, false)
 		var night_p := EnvPreset.get_preset(_cfg, m, true)
-		assert_gt(day.sun.energy, night_p.sun.energy * 2.0, m + " night is a dim moon")
+		if str(_cfg.maps[m].default_variant) != "night":   # the port is a night map: its plain preset is the night one
+			assert_gt(day.sun.energy, night_p.sun.energy * 2.0, m + " night is a dim moon")
 		assert_true(night_p.lamps, m + " night turns the street lamps on")
 
 

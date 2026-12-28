@@ -1,0 +1,143 @@
+# Reference for the eight traffic models and the cargo pickup of docs/DRIFTLINE_Big_Rework_Plan.pdf (page 4 and 10).
+# Working Godot 4.8 code: car(kind, colour) builds a mesh with MeshBuilder. -Z is forward, wheels touch y = 0, 500 to 730 triangles.
+# kinds: hatch sedan suv pickup van jeepney truck bus, and hauler (the pickup with six example boxes in its bed).
+# Still one mesh: for the game split off tail lights and wheels, and give the root the metas that vehicle_models.gd sets.
+
+extends Node3D
+const GLASS := Color("#1c2a3a")
+const DARK := Color("#20242b")
+const CH := Color("#c9ced6")
+var mb: MeshBuilder
+## st: [z, y0, y1, half width low, half width mid, half width top]; -Z is the front
+func hull(st: Array, side: Color, top: Color, ends: Color = side) -> void:
+	var R := func(s: Array, k: float) -> Array:
+		var m: float = lerpf(s[1], s[2], 0.55)
+		return [Vector3(s[3]*k, s[1], s[0]), Vector3(s[4]*k, m, s[0]), Vector3(s[5]*k, s[2], s[0])]
+	for i in st.size() - 1:
+		var a: Array = R.call(st[i], 1.0); var b: Array = R.call(st[i+1], 1.0)
+		var c: Array = R.call(st[i], -1.0); var e: Array = R.call(st[i+1], -1.0)
+		for k in 2:
+			mb.quad(a[k], b[k], b[k+1], a[k+1], side) if false else _q(a[k], b[k], b[k+1], a[k+1], side, Vector3.RIGHT)
+			_q(c[k], e[k], e[k+1], c[k+1], side, Vector3.LEFT)
+		_q(a[2], b[2], e[2], c[2], top, Vector3.UP + Vector3(0,0, signf(st[i+1][2]-st[i][2]) * -0.5))
+	for q in [[st[0], Vector3.FORWARD], [st[-1], Vector3.BACK]]:
+		var a: Array = R.call(q[0], 1.0); var c: Array = R.call(q[0], -1.0)
+		for k in 2: _q(a[k], a[k+1], c[k+1], c[k], ends, q[1])
+## a quad whichever way round, facing n
+func _q(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, n: Vector3) -> void:
+	# clockwise is the front in Godot
+	var nn := (b - a).cross(c - a) + (c - a).cross(d - a)
+	if nn.dot(n) > 0.0: mb.tri(a, c, b, col); mb.tri(a, d, c, col)
+	else: mb.tri(a, b, c, col); mb.tri(a, c, d, col)
+func bx(c: Vector3, s: Vector3, col: Color) -> void: 
+	var h := s * 0.5
+	var p := func(x,y,z): return c + Vector3(x*h.x, y*h.y, z*h.z)
+	_q(p.call(1,-1,-1),p.call(1,-1,1),p.call(1,1,1),p.call(1,1,-1),col,Vector3.RIGHT)
+	_q(p.call(-1,-1,-1),p.call(-1,-1,1),p.call(-1,1,1),p.call(-1,1,-1),col,Vector3.LEFT)
+	_q(p.call(-1,1,-1),p.call(1,1,-1),p.call(1,1,1),p.call(-1,1,1),col,Vector3.UP)
+	_q(p.call(-1,-1,-1),p.call(1,-1,-1),p.call(1,1,-1),p.call(-1,1,-1),col,Vector3.FORWARD)
+	_q(p.call(-1,-1,1),p.call(1,-1,1),p.call(1,1,1),p.call(-1,1,1),col,Vector3.BACK)
+func wheel(x: float, z: float, r: float, w: float, rim: Color = CH) -> void:
+	var N := 14; var s := signf(x)
+	var disc := func(xx: float, rr: float, col: Color) -> void:
+		for k in N:
+			var a := TAU*k/N; var b := TAU*(k+1)/N
+			var c := Vector3(xx, r, z)
+			var p := c+Vector3(0,sin(a)*rr,cos(a)*rr); var q := c+Vector3(0,sin(b)*rr,cos(b)*rr)
+			var nn := (p-c).cross(q-c)
+			if nn.x * s > 0: mb.tri(c, q, p, col)
+			else: mb.tri(c, p, q, col)
+	disc.call(x - s*0.05, r*1.17, Color("#0c0d10"))   # arch
+	disc.call(x + s*0.02, r, Color("#17181c")); disc.call(x + s*0.03, r*0.62, rim); disc.call(x + s*0.035, r*0.2, DARK)
+	for k in N:
+		var a := TAU*k/N; var b := TAU*(k+1)/N
+		var p := Vector3(0,sin(a)*r,cos(a)*r); var q := Vector3(0,sin(b)*r,cos(b)*r)
+		_q(Vector3(x+s*0.02,r,z)+p, Vector3(x+s*0.02,r,z)+q, Vector3(x-s*w,r,z)+q, Vector3(x-s*w,r,z)+p, Color("#17181c"), p+q)
+func lamps(w: float, y: float, zf: float, zr: float, h := 0.14) -> void:
+	for s in [-1.0, 1.0]:
+		bx(Vector3(s*(w-0.24), y, zf), Vector3(0.36, h, 0.06), Color("#fff6d8"))
+		bx(Vector3(s*(w-0.2), y+0.06, zr), Vector3(0.28, h+0.06, 0.06), Color("#d8201c"))
+	bx(Vector3(0, y-0.02, zf), Vector3((w-0.5)*2, h*0.9, 0.04), DARK)
+	bx(Vector3(0, y-0.28, zf-0.03), Vector3(w*1.9, 0.16, 0.1), Color("#33383f"))
+	bx(Vector3(0, y-0.28, zr+0.03), Vector3(w*1.9, 0.18, 0.1), Color("#33383f"))
+	bx(Vector3(0, y-0.05, zr+0.03), Vector3(0.44, 0.13, 0.03), Color("#f2f2ee"))
+## glass house: z0 cowl, z1 windscreen top, z2 roof end, z3 bottom of the rear glass
+func house(z: Array, y0: float, y1: float, w: float, wt: float, paint: Color, posts: Array = []) -> void:
+	var g := func(zb: float, zt: float, x: float, xt: float) -> Array: return [Vector3(x, y0, zb), Vector3(xt, y1, zt)]
+	var f: Array = g.call(z[0], z[1], w, wt); var r: Array = g.call(z[3], z[2], w, wt)
+	var fl := Vector3(-1,1,1)
+	for s in [Vector3.ONE, fl]:
+		_q(f[0]*s, r[0]*s, r[1]*s, f[1]*s, GLASS, Vector3(s.x,0,0))
+	_q(f[0], f[1], f[1]*fl, f[0]*fl, GLASS, Vector3(0,0.4,-1))
+	_q(r[0], r[1], r[1]*fl, r[0]*fl, GLASS, Vector3(0,0.4,1))
+	bx(Vector3(0, y1+0.02, (z[1]+z[2])*0.5), Vector3(wt*2+0.04, 0.07, z[2]-z[1]+0.06), paint)
+	for t: float in [0.0, 1.0] + posts:   # pillars as thin plates over the glass
+		for s in [1.0, -1.0]:
+			var b := lerpf(z[0], z[3], t); var u := lerpf(z[1], z[2], t); var d := 0.075
+			_q(Vector3((w+0.012)*s,y0,b-d), Vector3((w+0.012)*s,y0,b+d), Vector3((wt+0.012)*s,y1,u+d), Vector3((wt+0.012)*s,y1,u-d), paint, Vector3(s,0,0))
+			if t == 0.0 or t == 1.0:
+				var o := -0.012 if t == 0.0 else 0.012
+				_q(Vector3(w*s,y0,b+o), Vector3((w-0.1)*s,y0,b+o), Vector3((wt-0.1)*s,y1,u+o), Vector3(wt*s,y1,u+o), paint, Vector3(0,0.3,signf(o)))
+func car(kind: String, col: Color) -> Node3D:
+	mb = MeshBuilder.new()
+	var lo := col.darkened(0.12)
+	match kind:
+		"hatch":
+			hull([[-1.9,.3,.62,.72,.78,.66],[-1.72,.24,.8,.8,.84,.74],[-.85,.24,.93,.82,.86,.78],[1.6,.24,.98,.82,.86,.78],[1.88,.32,.9,.74,.8,.72]], lo, col)
+			house([-.95,-.35,1.25,1.72], .93, 1.46, .76, .62, col, [.45]); lamps(.8,.68,-1.88,1.87)
+			for z in [-1.2,1.2]: for x in [-.84,.84]: wheel(x,z,.31,.2)
+		"sedan":
+			hull([[-2.25,.3,.6,.74,.8,.68],[-2.05,.24,.76,.82,.87,.76],[-.95,.24,.92,.84,.88,.8],[1.35,.24,.96,.84,.88,.8],[2.05,.26,.94,.82,.86,.76],[2.25,.34,.84,.74,.8,.7]], lo, col)
+			house([-1.05,-.35,.75,1.5], .92, 1.42, .78, .62, col, [.5]); lamps(.82,.66,-2.23,2.24)
+			for z in [-1.4,1.36]: for x in [-.86,.86]: wheel(x,z,.32,.2)
+		"suv":
+			hull([[-2.25,.42,.86,.78,.84,.74],[-2.1,.34,1.0,.86,.92,.82],[-1.0,.34,1.12,.88,.93,.86],[2.05,.34,1.14,.88,.93,.86],[2.25,.44,1.05,.8,.86,.78]], lo, col)
+			house([-1.05,-.5,1.85,2.12], 1.11, 1.72, .84, .72, col, [.38,.7]); lamps(.88,.84,-2.24,2.24,.18)
+			for s in [-1.0,1.0]: bx(Vector3(.66*s,1.82,.65), Vector3(.05,.06,2.0), DARK)
+			for z in [-1.36,1.38]: for x in [-.92,.92]: wheel(x,z,.38,.24)
+		"pickup", "hauler":
+			hull([[-2.6,.46,.9,.8,.86,.76],[-2.42,.38,1.02,.88,.94,.84],[-1.35,.38,1.14,.9,.95,.88],[.35,.38,1.14,.9,.95,.88]], lo, col)
+			hull([[.35,.38,.72,.9,.95,.93],[2.6,.42,.72,.88,.93,.9]], lo, Color("#3a4048"))
+			for s in [-1.0,1.0]: bx(Vector3(.9*s,.93,1.5), Vector3(.1,.44,2.3), col)
+			bx(Vector3(0,.93,.42), Vector3(1.8,.44,.08), col); bx(Vector3(0,.9,2.6), Vector3(1.86,.38,.08), col)
+			house([-1.4,-.85,.15,.33], 1.13, 1.74, .86, .74, col, [.55]); lamps(.9,.86,-2.6,2.62,.18)
+			if kind == "hauler":
+				var W := Color("#c89a5a"); var T := Color("#8c6433")
+				for b in [[-.45,.72+.28,.95,0.],[.42,1.0,.98,.1],[-.42,1.0,1.62,-.05],[.45,1.0,1.68,0.],[-.4,1.55,1.3,.15],[.38,1.0,2.28,.0]]:
+					bx(Vector3(b[0],b[1],b[2]), Vector3(.62,.54,.56), W); bx(Vector3(b[0],b[1]+.275,b[2]), Vector3(.12,.012,.57), T); bx(Vector3(b[0],b[1],b[2]+.285), Vector3(.12,.54,.012), T)
+			for z in [-1.65,1.6]: for x in [-.94,.94]: wheel(x,z,.4,.26)
+		"van":
+			hull([[-2.4,.36,.9,.8,.88,.8],[-2.28,.3,1.05,.88,.93,.86],[2.4,.3,1.08,.88,.93,.88]], lo, col)
+			hull([[-.85,1.0,1.98,.9,.9,.76],[2.38,1.0,2.02,.9,.9,.78]], col, col.lightened(.08))
+			house([-2.05,-1.1,-.95,-.82], 1.04, 1.9, .86, .74, col); lamps(.88,.78,-2.4,2.42,.18)
+			for s in [-1.0,1.0]: bx(Vector3(.895*s,1.42,1.0), Vector3(.02,.03,2.6), DARK)
+			bx(Vector3(0,1.5,2.39), Vector3(1.3,.42,.02), GLASS)
+			for z in [-1.55,1.5]: for x in [-.92,.92]: wheel(x,z,.34,.22)
+		"jeepney":
+			hull([[-3.0,.5,1.12,.62,.66,.6],[-2.0,.44,1.22,.74,.8,.72],[-1.75,.4,1.25,.9,.95,.93],[3.0,.4,1.25,.9,.95,.93]], lo, col)
+			bx(Vector3(0,.82,-3.02), Vector3(.9,.5,.05), CH)
+			for s in [-1.0,1.0]:
+				bx(Vector3(.93*s,.98,.7), Vector3(.05,.1,4.5), Color("#f2c21a")); bx(Vector3(.93*s,.78,.7), Vector3(.05,.08,4.5), Color("#2f6fd0"))
+				for z in [-1.7,-.75,.2,1.15,2.1,2.95]: bx(Vector3(.9*s,1.62,z), Vector3(.07,.78,.09), CH)
+				bx(Vector3(.5*s,.98,-3.0), Vector3(.24,.24,.08), Color("#fff6d8")); bx(Vector3(.72*s,.8,3.02), Vector3(.2,.2,.05), Color("#d8201c"))
+			bx(Vector3(0,1.6,.65), Vector3(1.6,.68,4.5), GLASS.darkened(.3))
+			bx(Vector3(0,2.05,.5), Vector3(1.96,.12,5.1), col); bx(Vector3(0,2.18,-1.9), Vector3(1.5,.22,.1), Color("#f2c21a"))
+			bx(Vector3(0,.5,-3.1), Vector3(1.7,.16,.12), CH); bx(Vector3(0,.5,3.08), Vector3(1.7,.16,.12), CH)
+			for z in [-2.1,1.9]: for x in [-.93,.93]: wheel(x,z,.4,.24)
+		"truck":
+			hull([[-3.3,.5,1.3,.94,1.0,.96],[-1.65,.46,1.34,.98,1.04,1.0]], lo, col)
+			house([-3.25,-2.95,-1.75,-1.65], 1.3, 2.2, .98, .88, col); 
+			bx(Vector3(0,.62,.9), Vector3(1.5,.2,4.8), DARK); bx(Vector3(0,1.98,.95), Vector3(2.2,2.3,4.7), Color("#eceef0"))
+			for s in [-1.0,1.0]: bx(Vector3(1.105*s,1.98,.95), Vector3(.01,.36,4.7), col)
+			lamps(.98,.92,-3.3,3.3,.2)
+			for z in [-2.45,2.0]: for x in [-1.03,1.03]: wheel(x,z,.46,.3)
+		"bus":
+			hull([[-4.7,.5,1.35,1.08,1.16,1.14],[-4.55,.42,1.4,1.14,1.2,1.18],[4.7,.42,1.4,1.14,1.2,1.18]], lo, col)
+			house([-4.62,-4.45,4.55,4.66], 1.38, 2.5, 1.17, 1.1, col, [.12,.24,.36,.48,.6,.72,.84])
+			bx(Vector3(0,2.72,0), Vector3(2.24,.36,9.1), col); bx(Vector3(0,2.7,-4.58), Vector3(1.5,.26,.05), Color("#ffb020"))
+			lamps(1.14,.86,-4.72,4.72,.22)
+			for z in [-3.0,2.7]: for x in [-1.18,1.18]: wheel(x,z,.48,.3)
+	var root := Node3D.new(); var mi := MeshInstance3D.new()
+	mi.mesh = mb.commit(0.12, true) ; mi.material_override = MeshBuilder.material()
+	root.add_child(mi); root.set_meta("tris", mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() / 3)
+	return root

@@ -38,27 +38,3 @@ func test_link_keeps_combo_then_two_seconds_idle_banks_points() -> void:
 	assert_almost_eq(s.dd_bonus(), pending / 20.0, 0.001)
 
 
-func test_boost_needs_a_turbo_part() -> void:
-	var b := BoostMeter.new()
-	assert_false(b.equipped())
-	b.add_points(b.points_for_full * 2.0)
-	assert_eq(b.meter, 0.0, "no turbo: drifting never fills a boost meter")
-	b.meter = 1.0
-	assert_false(b.try_fire(), "no turbo: cannot fire even with a full meter")
-	assert_false(b.is_active())
-
-
-func test_boost_full_meter_fires_for_2_75s_with_turbo_tier_1_empty_does_nothing() -> void:
-	var b := BoostMeter.new()
-	b.turbo_tier = 1
-	assert_false(b.try_fire(), "empty meter: tap does nothing")
-	assert_false(b.is_active())
-	assert_gt(b.flash_left, 0.0, "bar flashes")
-	b.add_points(b.points_for_full)
-	assert_true(b.try_fire())
-	for i in 156:   # 2.6 s
-		b.tick(DT)
-	assert_true(b.is_active())
-	for i in 12:    # 2.8 s total (2.5 s + 0.25 s for turbo tier 1)
-		b.tick(DT)
-	assert_false(b.is_active())

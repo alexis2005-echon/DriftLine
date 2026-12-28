@@ -64,7 +64,7 @@ func test_the_first_frame_matches_the_icon_layout() -> void:
 
 
 func test_the_final_layout_keeps_the_wordmark_inside_the_screen() -> void:
-	for size in [Vector2i(1080, 1920), Vector2i(1080, 2400)]:
+	for size in [Vector2i(1080, 1920), Vector2i(2340, 1080), Vector2i(2520, 1080), Vector2i(2340, 1316)]:
 		var s := _open(size)
 		s.advance(1.7)
 		var r: Rect2 = s.word.get_global_transform() * s.word.get_rect()

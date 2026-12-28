@@ -58,6 +58,8 @@ static func mesh_for(track: Track, span: BridgeSpan) -> ArrayMesh:
 		"arch":
 			b._railings()
 			b._arch()
+		"ship":   # inside the ferry: the deck and its rails, the hull around it is a set piece
+			b._railings()
 		_:
 			b._railings()
 			b._cable()

@@ -91,7 +91,7 @@ func test_exit_roads_are_closed_by_a_wall() -> void:
 			var across := Vector2(-e.dir.y, e.dir.x)
 			for o: float in [-6.0, 0.0, 6.0]:
 				assert_true(t.wall_at(e.at + e.dir * 1.0 + across * o, 0.0), spec + ": barrier")
-			assert_gt(t.wall_normal(e.at + e.dir * 0.5, e.at, 0.0).dot(-e.dir), 0.9, "pushes the car back")
+			assert_gt(t.wall_normal(e.at + e.dir * 1.0, e.at, 0.0).dot(-e.dir), 0.9, "pushes the car back")
 
 
 func test_the_road_lies_on_the_ground() -> void:

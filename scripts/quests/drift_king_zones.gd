@@ -48,3 +48,7 @@ func fail(why: String) -> void:
 func hud_text() -> String:
 	var th: Dictionary = params.thresholds
 	return "DRIFT KING%s\nSCORE %d\nB %d  S %d  G %d\nTIME %s" % ["  [IN ZONE]" if _in_zone else "", int(score), int(th.bronze), int(th.silver), int(th.gold), fmt(float(params.time_limit_s) - time)]
+
+
+func report() -> Dictionary:
+	return {"points": int(score), "medal": medal}

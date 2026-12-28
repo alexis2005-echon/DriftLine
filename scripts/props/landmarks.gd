@@ -1,7 +1,8 @@
 class_name Landmarks
 extends RefCounted
 ## ENV-04 to ENV-06, MAP-05: finds where each map's landmarks go, from the whole road network (data/landmarks.json):
-##  kit landmarks (water tower, lighthouse, lookout, chapel, barn, windmill) stand at the legal spot nearest to their
+##  kit landmarks (water tower, lighthouse, lookout, chapel, barn, windmill) and free-standing "shape" ones (a
+##  LandmarkMeshes builder: signal tower, ruin) stand at the legal spot nearest to their
 ##  position in the map plan;
 ##  straddling landmarks (river arch, tunnel mouth, footbridge) stand ON a road, on the straight stretch nearest to
 ##  their position, visual only, whichever event runs.
@@ -13,7 +14,7 @@ var _t: Track
 var _cfg: Dictionary
 
 
-## Returns [{id, kit | builder, pos: Vector2, y, yaw}]; structures also give road (world road index), s and width.
+## Returns [{id, kit | shape | builder, pos: Vector2, y, yaw}]; structures also give road (world road index), s and width.
 static func find(track: Track, props_cfg: Dictionary, lm_cfg: Dictionary) -> Array[Dictionary]:
 	var lm := Landmarks.new()
 	return lm.run(track, props_cfg, lm_cfg)
@@ -83,7 +84,7 @@ func _kit(def: Dictionary) -> Dictionary:
 			if not _footprint_ok(p, foot):
 				continue
 			var toward := _toward_road(p)
-			return {"id": def.id, "kit": def.kit, "pos": p, "y": _t.terrain.height_at(p.x, p.y), "yaw": atan2(toward.x, toward.y)}
+			return {"id": def.id, "kit" if def.has("kit") else "shape": def.get("kit", def.get("shape", "")), "pos": p, "y": _t.terrain.height_at(p.x, p.y), "yaw": atan2(toward.x, toward.y)}
 		r += 3.0
 	return {}
 

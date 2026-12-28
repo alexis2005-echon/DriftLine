@@ -32,6 +32,11 @@ func configure(p_length: float, p_closed: bool, p_cps: PackedFloat32Array, p_lap
 	gate_half = p_gate_half
 
 
+## Checkpoint half width of a route: a few routes have a corner the cars swing wide on.
+static func gate_for(modes: Dictionary, route_id: String) -> float:
+	return float(modes.get("gate_half_by_route_m", {}).get(route_id, modes.get("gate_half_m", 14.0)))
+
+
 ## s_start: position on the path. Closed grid slots behind the line are near `length`.
 func reset(s_start: float) -> void:
 	laps_done = 0

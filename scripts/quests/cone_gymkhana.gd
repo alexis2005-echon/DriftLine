@@ -37,3 +37,7 @@ func on_tick(_dt: float) -> void:
 
 func hud_text() -> String:
 	return "GYMKHANA\nSCORE %d / %d\nTIME %s" % [int(score), int(params.goal_points), fmt(float(params.time_limit_s) - time)]
+
+
+func report() -> Dictionary:
+	return {"points": int(score)}

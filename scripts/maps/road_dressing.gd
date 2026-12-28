@@ -10,6 +10,7 @@ extends RefCounted
 const POST_COLOR := Color(0.16, 0.17, 0.2)
 const BLOCK_HALF_DEPTH := 0.3
 const ROAD_TOP := 0.19   # the drawn road surface above the ground (Track.ROAD_Y + ROAD_LIFT)
+const SMACK_KITS := {"Cones": "cone", "ChevronBoards": "chevron_board"}
 
 static var _mesh_cache := {}
 
@@ -322,6 +323,20 @@ func _mm(mesh: Mesh, items: Array, mm_name: String) -> void:
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_t.event_root.add_child(mmi)
 	stats.multimeshes += 1
+	if SMACK_KITS.has(mm_name):
+		_smackable(str(SMACK_KITS[mm_name]), mm, mmi.material_override, items)
+
+
+## Gate cones and corner arrow boards can be knocked over (data/smackables.json, light).
+func _smackable(kit: String, mm: MultiMesh, mat: Material, items: Array) -> void:
+	if _t.smacks == null:
+		return
+	var box := mm.mesh.get_aabb()
+	for i in items.size():
+		var xf: Transform3D = items[i]
+		var yaw := atan2(xf.basis.z.x, xf.basis.z.z)   # from +Z: a mirrored board keeps its heading
+		var id := _t.smacks.add_kit(kit, Vector2(xf.origin.x, xf.origin.z), xf.origin.y, yaw, xf.basis.y.length(), box)
+		_t.smacks.draws(id, mm, i, mat, xf)
 
 
 static func _cached(key: String, builder: Callable) -> Mesh:
@@ -497,7 +512,7 @@ func _gates() -> void:
 			for k in [-1.0, 1.0]:
 				for d in ([-3, 3] if bool(g.finish) else [-2, 2]):
 					var at := _pt(path, path.wrap_i(i + d), k * (_hw + 0.8), 0.0)
-					if _t.surface == null or (_t.surface.distance(Vector2(at.x, at.z)) > 0.3 and not _hidden(at, 0.3)):
+					if _t.surface == null or (_t.surface.distance(Vector2(at.x, at.z)) > 0.3 and not _hidden(at, 0.3) and not (_t.gutters != null and _t.gutters.blocks(Vector2(at.x, at.z)))):
 						cone_items.append(Transform3D(Basis(), at))
 	_mm(_cached("cone", cone_mesh), cone_items, "Cones")
 	stats.cones = cone_items.size()

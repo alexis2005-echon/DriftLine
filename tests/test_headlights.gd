@@ -54,10 +54,10 @@ func test_a_rival_loses_the_player_only_when_dark_behind_and_not_alongside() -> 
 	var side := float(_ai.racecraft.side_len_m)
 	var f := _field(10.0)
 	assert_true(f.sees(1, 0, side), "lights on")
-	_lights(f, false, 1.4)
+	_lights(f, false, 0.9)
 	assert_true(f.sees(1, 0, side), "not dark long enough")
 	_lights(f, false, 0.2)
-	assert_false(f.sees(1, 0, side), "dark, behind, 1.5 s")
+	assert_false(f.sees(1, 0, side), "dark and behind for a second")
 	f.s[0] = 97.0
 	assert_true(f.sees(1, 0, side), "alongside")
 	f.s[0] = 110.0
@@ -180,25 +180,25 @@ func _touch(sw: RaceInput, index: int, at: Vector2, pressed: bool) -> void:
 func test_a_touch_on_the_button_toggles_lights_while_steering() -> void:
 	var sw := RaceInput.new()
 	add_child_autofree(sw)
-	sw.layout.fit(Vector2(1080, 1920), Vector4.ZERO, Config.feedback.controls, false)
+	sw.layout.fit(Vector2(2340, 1080), Vector4.ZERO, Config.feedback.controls, false)
 	var at := sw.layout.lights.get_center()
 	_touch(sw, 0, at, true)
 	assert_false(sw.consume_lights(), "no button, no toggle")
 	_touch(sw, 0, at, false)
 	sw.layout.lights_shown = true
-	_touch(sw, 0, sw.layout.steer.position + Vector2(20, 60), true)
+	_touch(sw, 0, sw.layout.left.get_center(), true)
 	_touch(sw, 1, at, true)
 	assert_true(sw.consume_lights())
 	assert_false(sw.consume_boost(), "no boost from the button")
 	assert_eq(sw.poll(), -1.0, "the car keeps its line")
 	var drag := InputEventScreenDrag.new()
 	drag.index = 1
-	drag.position = sw.layout.steer.end - Vector2(20, 60)
+	drag.position = sw.layout.right.get_center()
 	sw._input(drag)
 	assert_eq(sw.poll(), -1.0, "the button finger never steers")
 
 
-func test_the_button_shows_only_with_lamps_lit_and_mirrors_with_the_controls() -> void:
+func test_the_button_shows_only_with_lamps_lit_and_changes_side_for_left_handed_players() -> void:
 	var hud := RaceHud.new()
 	add_child_autofree(hud)
 	await wait_process_frames(2)
@@ -207,10 +207,12 @@ func test_the_button_shows_only_with_lamps_lit_and_mirrors_with_the_controls() -
 	assert_eq(l.button_at(l.lights.get_center()), ControlLayout.NONE)
 	hud.set_headlights(true, true)
 	assert_eq(l.button_at(l.lights.get_center()), ControlLayout.LIGHTS)
-	assert_lt(l.lights.end.y, l.steer.position.y, "above the arrows")
-	hud.swap_controls(true)
-	assert_gt(l.lights.get_center().x, hud.get_viewport().get_visible_rect().size.x * 0.5)
-	assert_lt(l.lights.end.y, l.steer.position.y)
+	var half := hud.get_viewport().get_visible_rect().size.x * 0.5
+	assert_gt(l.lights.get_center().x, half, "beside the nitro")
+	assert_lt(l.lights.end.y, l.handbrake.position.y, "above the handbrake")
+	hud.apply_handedness(true)
+	assert_lt(l.lights.get_center().x, half)
+	assert_lt(l.lights.end.y, l.handbrake.position.y)
 
 
 func test_the_tag_and_the_banner_say_it_in_words() -> void:
@@ -235,13 +237,18 @@ func test_lights_off_hides_beams_and_idle_tail_lights_but_not_the_brake_lights()
 	add_child_autofree(c)
 	c.setup(t, 1, true)
 	c.set_lights(true)
+	c.tick_lights(1.0)
 	c.sim.braking = false
 	c.set_dark(true)
-	assert_false(c.light_nodes[0].visible)
-	assert_true(c.ring.visible, "a ring marks the dark car")
+	c.tick_lights(0.1)
+	assert_between(c.light_amount, 0.5, 0.95, "the light fades, it does not snap")
+	c.tick_lights(1.0)
+	assert_false(c.light_nodes[1].visible)
+	assert_false(c._spots[0].visible, "nothing lights the road")
 	assert_eq(c.tail_energy(), 0.0, "idle tail lights off")
 	c.sim.braking = true
 	assert_gt(c.tail_energy(), 1.0, "brake lights still work")
 	c.set_dark(false)
-	assert_true(c.light_nodes[0].visible)
-	assert_false(c.ring.visible)
+	c.tick_lights(1.0)
+	assert_true(c.light_nodes[1].visible)
+	assert_true(c._spots[0].visible)

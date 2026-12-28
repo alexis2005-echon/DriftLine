@@ -12,7 +12,11 @@ var steer := 0.0
 var handbrake := false
 var target_speed := 0.0
 var want_boost := false
-var free_boost := false               # suspects: boost is granted, not earned
+var free_boost := false               # suspects: they carry their own Nitrous part
+var lent_nitrous := 3                 # its tier (flee.nitrous_tier)
+var race_frac := -1.0                 # share of the race driven, set by the director; -1 = unknown
+var shots := 0                        # the car's Nitrous, set by VehicleSim before each drive()
+var shots_left := 0
 
 # skill (tier)
 var speed_scale := 0.85
@@ -62,6 +66,12 @@ var corner_speed := 1.0
 var aggression := 0.5
 var consistency := 0.75
 var drift_lead := 14.0           # how far before the corner the handbrake may come on
+# GDM-27, off unless the archetype has them
+var pressure := 0.0              # Nervous: 0..1, a mistake at 1
+var feels_pressure := false
+var wide_exit_s := 0.0           # Late braker: runs wide this long after a hard stop
+var exit_mult := 1.0             # Show-off: target speed for exit_s after a slide
+var exit_s := 0.0
 
 # awareness (racers in a race)
 var field: AiField               # null: drives as if alone
@@ -69,11 +79,27 @@ var me := 0                      # this car's place in the field
 var craft := AiRacecraft.new()
 var coast := false               # no throttle yet (launch reaction)
 var lane_rate := 4.0
+var forced_lat := NAN            # GDM-31: a place across the road that has to be taken (the gap of a roadblock, a ram)
+var speed_limit := INF           # and a speed that must not be passed
+
+# ENV-18: gutters. Chosen once per gutter, from their own random stream.
+var gutter_set: GutterSet           # null: takes none
+var gutter_share := 0.0             # share of the gutters it goes for (data/gutters.json ai_share)
+var gutter_lat := NAN               # where across the road it holds for the gutter it goes for; NAN = none
+var _gutter_cap := INF              # and the speed it must not come in above
+var _gutter_id := -1
+var _gutter_take := false
+var _gutter_rng := RandomNumberGenerator.new()
 
 var rng := RandomNumberGenerator.new()
 var laps := 0
 var _mistake_left := 0.0
 var _boost_cd := 0.0
+var shot_from := 0.12            # ai.json "nitrous": the shots are spread over this stretch of the race
+var shot_to := 0.8
+var shot_last := 0.8             # past this share whatever is left may go
+var shot_gap_s := 8.0            # never two shots closer than this
+var shot_look_m := 80.0          # and only with this much straight road ahead
 var _prev_idx := 0
 var _edge_margin := 1.5
 var _line_margin := 2.5        # the line itself keeps further in than a pass may go
@@ -93,12 +119,18 @@ var _wide_left := 0.0
 var _wide_m := 2.5
 var _slide_left := 0.0           # mistake: handbrake held although the corner does not need it
 var _drift_side := 0.0
+var _calm_left := 0.0
+var _crack_left := 0.0
+var _hard_stop := false
+var _exit_left := 0.0
 
 
 func configure(ai_cfg: Dictionary, tier: String, seed_value: int, p_top_speed: float) -> void:
 	var skill: Dictionary = ai_cfg.get("tiers", {}).get(tier, {})
 	var variance := float(ai_cfg.get("skill_variance", 0.0))
 	rng.seed = seed_value
+	_gutter_rng.seed = seed_value * 31 + 17
+	gutter_share = float(GutterFinder.config().ai_share.get(tier, 0.0))
 	speed_scale = float(skill.get("speed_scale", speed_scale)) + rng.randf_range(-variance, variance)
 	mistake_per_s = float(skill.get("mistake_per_s", mistake_per_s))
 	mistake_len_s = float(skill.get("mistake_len_s", mistake_len_s))
@@ -127,6 +159,13 @@ func configure(ai_cfg: Dictionary, tier: String, seed_value: int, p_top_speed: f
 	var f: Dictionary = ai_cfg.get("flee", {})
 	shortcut_chance = float(f.get("shortcut_chance", shortcut_chance))
 	boost_cooldown_s = float(f.get("boost_cooldown_s", boost_cooldown_s))
+	lent_nitrous = int(f.get("nitrous_tier", lent_nitrous))
+	var nc: Dictionary = ai_cfg.get("nitrous", {})
+	shot_from = float(nc.get("from", shot_from))
+	shot_to = float(nc.get("to", shot_to))
+	shot_last = float(nc.get("last", shot_last))
+	shot_gap_s = float(nc.get("gap_s", shot_gap_s))
+	shot_look_m = float(nc.get("straight_m", shot_look_m))
 	boost_trigger_m = float(f.get("boost_trigger_m", boost_trigger_m))
 	flee_speed_bonus = float(f.get("speed_bonus", flee_speed_bonus))
 	var ln: Dictionary = ai_cfg.get("line", {})
@@ -213,7 +252,12 @@ func set_personality(race_seed: int, slot: int) -> void:
 	drift_need *= float(a.drift_need) * vary.call()
 	drift_lead = float(a.drift_lead_m) * vary.call()
 	craft.aggression = aggression
-	craft.may_defend = _racecraft.get("defend_tiers", []).has(_tier) and aggression >= 0.5
+	craft.may_defend = bool(a.get("defend", _racecraft.get("defend_tiers", []).has(_tier) and aggression >= 0.5))
+	craft.defend_range_m = float(a.get("defend_range_m", craft.defend_range_m))
+	feels_pressure = bool(a.get("pressure", false))
+	wide_exit_s = float(a.get("wide_exit_s", 0.0))
+	exit_mult = float(a.get("exit_mult", 1.0))
+	exit_s = float(a.get("exit_s", 0.0))
 	var hold: Array = _racecraft.get("start_hold_m", [60.0, 80.0])
 	_start_hold = rng.randf_range(float(hold[0]), float(hold[1]))
 	_start_blend = float(_racecraft.get("start_blend_m", _start_blend))
@@ -242,25 +286,78 @@ static func rubber_mult(gap_m: float, range_m: float, effect: float) -> float:
 	return 1.0 - clampf(gap_m / maxf(range_m, 1.0), -1.0, 1.0) * effect
 
 
+## The next gutter of the route within reach: sets gutter_lat when this driver goes for it.
+func _aim_gutter(model: CarModel, mu: float) -> void:
+	gutter_lat = NAN
+	_gutter_cap = INF
+	if gutter_set == null or gutter_share <= 0.0 or not is_nan(forced_lat):
+		return
+	var best := GutterLine.next(route, gutter_set, idx * route.ds, float(GutterFinder.config().ai.aim_m))
+	if best.is_empty():
+		_gutter_id = -1
+		return
+	if int(best.id) != _gutter_id:
+		_gutter_id = int(best.id)
+		_gutter_take = _gutter_rng.randf() < gutter_share
+	if not _gutter_take:
+		return
+	gutter_lat = float(best.lat)
+	_gutter_cap = sqrt(model.grip_lateral * mu * model.steer_strength * model.handling / maxf(float(best.tight), 0.001))
+
+
 ## Where to sit across the road at sample ti: the racing line plus this car's preference, the start lane, the cars
 ## around it and a run-wide mistake, moved no faster than lane_rate and never past lat_limit.
 func _racer_lat(ti: int, spd: float, dt: float) -> float:
 	var line := route.line_offsets[ti]
-	var want := clampf(line + lane_bias, -lat_limit, lat_limit)
+	var wide := route.limit_at(ti, lat_limit)   # narrower between steel edges
+	var want := clampf(line + lane_bias, -wide, wide)
+	var wi := route.wrap_i(idx + ceili(spd * 0.35 / route.ds))   # road wear is read just ahead of the car, not at the goal
+	if not route.soft_lo.is_empty():   # round a pothole, unless the race around it says otherwise
+		want = clampf(want, route.soft_lo[wi], route.soft_hi[wi])
 	_travel += spd * dt
 	if _travel < _start_hold + _start_blend:
 		want = lerpf(_start_lat, want, clampf((_travel - _start_hold) / maxf(_start_blend, 1.0), 0.0, 1.0))
 	craft.speed_cap = INF
 	if field != null:
-		want = craft.plan(field, me, want, route.peak_curvature_ahead(idx, maxf(spd * brake_look_s, min_brake_look), 1, route.line_kappas), lat_limit, dt)
+		want = craft.plan(field, me, want, route.peak_curvature_ahead(idx, maxf(spd * brake_look_s, min_brake_look), 1, route.line_kappas), wide, dt)
 	if _travel < _start_hold:
 		want = _start_lat   # the grid lane: only the speed cap of the plan applies yet
-	if _wide_left > 0.0:
+	if not is_nan(forced_lat):
+		want = forced_lat
+	elif _wide_left > 0.0:
 		_wide_left -= dt
 		var bend := route.peak_curvature_ahead(idx, 30.0, 1, route.line_kappas)
 		want -= signf(bend) * _wide_m   # away from the apex
-	_extra = move_toward(_extra, clampf(want, -lat_limit, lat_limit) - line, lane_rate * dt)
-	return clampf(line + _extra, -lat_limit, lat_limit)
+	var limit := wide
+	var rate := lane_rate
+	if not is_nan(gutter_lat):   # ENV-18: as far over as the gutter needs
+		want = gutter_lat
+		limit = maxf(wide, absf(gutter_lat))
+		rate *= float(GutterFinder.config().ai.lane_rate_mult)
+	_extra = move_toward(_extra, clampf(want, -limit, limit) - line, rate * dt)
+	var lat := clampf(line + _extra, -limit, limit)
+	if not route.lo.is_empty():   # road works are not driven through, and a pass does not lead into a pothole
+		lat = clampf(clampf(lat, route.soft_lo[wi], route.soft_hi[wi]), route.lo[wi], route.hi[wi])
+	return lat
+
+
+## GDM-27: the player close behind makes a Nervous rival crack: true on the tick it does. gap_m: how far the player is behind.
+func tick_pressure(gap_m: float, dt: float) -> bool:
+	if not feels_pressure:
+		return false
+	var c: Dictionary = _personality.get("pressure", {})
+	if _calm_left > 0.0:
+		_calm_left -= dt
+		pressure = maxf(pressure - dt / float(c.empty_s), 0.0)
+		return false
+	if gap_m > 0.0 and gap_m <= float(c.near_m):
+		pressure = minf(pressure + dt / float(c.fill_s), 1.0)
+	else:
+		pressure = maxf(pressure - dt / float(c.empty_s), 0.0)
+	if pressure < 1.0:
+		return false
+	_calm_left = float(c.calm_s)
+	return true
 
 
 ## A mistake the player can see: run wide, brake late or slide too much.
@@ -279,6 +376,13 @@ func _mistake(bend: float, spd: float) -> void:
 
 
 ## Steering along the arc to the goal, and the handbrake where that arc turns tighter than the tyres can.
+## Shot number u (0 = first) waits for its share of the race; in the last part whatever is left may go.
+func _shot_due() -> bool:
+	if race_frac < 0.0 or race_frac >= shot_last:
+		return true
+	return race_frac >= shot_from + (shot_to - shot_from) * float(shots - shots_left) / maxi(shots, 1)
+
+
 ## err: angle from the direction of travel to the goal. near: the sharpest curvature just ahead.
 func _steer_to(model: CarModel, err: float, dist: float, near: float, mu: float, dt: float) -> void:
 	var spd := model.speed()
@@ -288,6 +392,10 @@ func _steer_to(model: CarModel, err: float, dist: float, near: float, mu: float,
 	if at_edge:
 		_wide_left = 0.0
 	_slide_left -= dt
+	if not is_nan(gutter_lat):   # ENV-18: the handbrake would take it out of the gutter
+		handbrake = false
+		steer = clampf(turn / grip * steer_gain, -1.0, 1.0)
+		return
 	if handbrake:
 		var ahead := route.heading_of(route.wrap_i(idx + ceili(spd * drift_release_s / route.ds)))
 		var left := wrapf(ahead - model.heading, -PI, PI) * _drift_side
@@ -324,6 +432,7 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 	var ks := PackedFloat32Array()   # empty = the centreline's curvature
 	var cap := INF
 	coast = false
+	_aim_gutter(model, mu)
 	if racer:
 		ks = route.line_kappas
 		goal += route.right_of(ti) * _racer_lat(ti, spd, dt)
@@ -331,15 +440,31 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 		if _react > 0.0:
 			_react -= dt
 			coast = true
+	elif not is_nan(forced_lat):
+		_extra = move_toward(_extra, forced_lat, lane_rate * 1.4 * dt)
+		goal += route.right_of(ti) * _extra
+	elif not is_nan(gutter_lat):
+		_extra = move_toward(_extra, gutter_lat, lane_rate * float(GutterFinder.config().ai.lane_rate_mult) * dt)
+		goal += route.right_of(ti) * _extra
+	elif _extra != 0.0:
+		_extra = move_toward(_extra, 0.0, lane_rate * dt)
+		goal += route.right_of(ti) * _extra
+	elif not route.lo.is_empty():   # suspects also drive round what is wrong with the road
+		var wi := route.wrap_i(idx + ceili(spd * 0.35 / route.ds))
+		goal += route.right_of(ti) * clampf(clampf(0.0, route.soft_lo[wi], route.soft_hi[wi]), route.lo[wi], route.hi[wi])
 	var to := goal - model.pos
 	var travel := atan2(model.vel.x, -model.vel.y) if spd > 2.0 else model.heading
 	var err := wrapf(atan2(to.x, -to.y) - travel, -PI, PI)
-	var look := maxf(spd * brake_look_s, min_brake_look)
+	var wet := minf(model.grip_mult, 1.0)   # GDM-25: 1 on a dry road, which changes nothing below
+	# far enough to stop in: at high speed that is well past brake_look_s of road
+	var look := maxf(maxf(spd * brake_look_s, spd * spd / (2.0 * model.brake_power)), min_brake_look) / wet / (1.0 + minf(model.hill, 0.0))   # downhill: look further
 	var peak := route.peak_curvature_ahead(idx, look, 1, ks)
 	var kappa := absf(peak)
-	if racer:   # off the line the radius changes: tighter on the inside of a corner, wider outside
+	if racer and is_nan(gutter_lat):   # off the line the radius changes: tighter on the inside of a corner, wider outside
 		var extra := clampf(route.line_offsets[idx] + _extra, -lat_limit, lat_limit) - route.line_offsets[idx]
 		kappa = absf(peak / clampf(1.0 - peak * extra, 0.7, 1.3))
+	if wet < 0.75:   # off its line on a wet road: slow enough to turn back to it
+		kappa = maxf(kappa, 2.0 * absf(sin(clampf(err, -PI * 0.5, PI * 0.5))) / maxf(to.length(), 1.0))
 	_steer_to(model, err, maxf(to.length(), 1.0), route.peak_curvature_ahead(idx, drift_lead, 1, ks), mu, dt)
 	var scale := speed_scale + (flee_speed_bonus if flee else 0.0)
 	var mult := 1.0
@@ -354,17 +479,36 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 			_mistake(peak, spd)
 		else:
 			_mistake_left = mistake_len_s
-	var free_speed := target_speed_for(kappa, mu * lerpf(1.0, model.handling, handling_use), allowance, top_speed, scale * mult * corner_speed, g, straight_kappa)
+	if racer and tick_pressure(other_gap_m, dt):
+		_crack_left = float(_personality.pressure.crack_s)
+		_wide_left = _crack_left
+	if _crack_left > 0.0:
+		_crack_left -= dt
+		mult *= float(_personality.pressure.crack_mult)
+	if exit_s > 0.0:
+		_exit_left = exit_s if handbrake else _exit_left - dt
+		if not handbrake and _exit_left > 0.0:
+			mult *= exit_mult
+	var free_speed := target_speed_for(kappa, mu * pow(wet, remap(clampf(wet, 0.65, 0.8), 0.65, 0.8, 0.5, 0.2)) * lerpf(1.0, model.handling, handling_use), allowance, top_speed * (1.0 - model.hill), scale * mult * corner_speed, g, straight_kappa)
+	if wet < 1.0:
+		free_speed = maxf(free_speed, 7.0)
 	craft.pace = free_speed   # for the next tick's "am I faster than the car ahead"
-	target_speed = minf(free_speed * craft.speed_mult, cap)
+	target_speed = minf(minf(free_speed * craft.speed_mult, cap), minf(speed_limit, _gutter_cap))
+	if wide_exit_s > 0.0 and cap == INF:
+		if spd - target_speed > 5.0:
+			_hard_stop = true
+		elif _hard_stop and spd <= target_speed + 1.0:   # off the brakes: carried too much in
+			_hard_stop = false
+			_wide_left = wide_exit_s
 
-	# Boost: rivals fire a full meter on a straight; suspects fire when the police close in.
+	# Nitrous: rivals keep their shots for long straights and the last part; suspects fire when the police close in.
 	want_boost = false
+	_boost_cd -= dt
 	if flee:
 		free_boost = true
-		_boost_cd -= dt
 		if _boost_cd <= 0.0 and other_gap_m < boost_trigger_m and kappa < 0.01:
 			want_boost = true
 			_boost_cd = boost_cooldown_s
-	elif kappa < 0.005 and cap == INF:
-		want_boost = true   # VehicleSim only fires if the meter is actually full (try_fire)
+	elif shots_left > 0 and _boost_cd <= 0.0 and kappa < 0.005 and cap == INF and _shot_due() and absf(route.peak_curvature_ahead(idx, shot_look_m, 1, ks)) < 0.005:
+		want_boost = true
+		_boost_cd = shot_gap_s

@@ -1,7 +1,25 @@
 class_name Paint
 extends RefCounted
-## GDM-13 garage paint: per-car body colour and badge text, plus quest-reward liveries (extra colours).
-## Pure. `cfg` = data/paint.json. The choice is stored in profile.paint[car id] = {color: swatch id, badge: int}.
+## GDM-13 garage paint: per-car body colour and stripe, plus quest-reward liveries (extra colours).
+## Pure. `cfg` = data/paint.json. The choice is stored in profile.paint[car id] = {color: swatch id, stripe: int}.
+
+## Is a stripe, smoke or decal open at this Driver Rank (GDM-17)?
+static func rank_ok(p: Profile, need: Variant) -> bool:
+	return need == null or Trophies.rank(p) >= int(need)
+
+
+## Tyre smoke colour of a car, or null for the normal grey.
+static func smoke_for(p: Profile, car_id: int, cfg: Dictionary) -> Variant:
+	var list: Array = cfg.get("smokes", [])
+	var i := int(p.paint.get(str(car_id), {}).get("smoke", 0))
+	if i <= 0 or i >= list.size() or not rank_ok(p, list[i].get("rank")):
+		return null
+	return Color.html(str(list[i].color))
+
+
+static func set_smoke(p: Profile, car_id: int, i: int, cfg: Dictionary) -> void:
+	p.paint.get_or_add(str(car_id), {})["smoke"] = clampi(i, 0, (cfg.smokes as Array).size() - 1)
+
 
 ## [{id, name, color}] the player can pick: the base swatches, then every livery they own.
 static func swatches(p: Profile, cfg: Dictionary) -> Array[Dictionary]:
@@ -21,14 +39,6 @@ static func set_color(p: Profile, car_id: int, swatch_id: String, cfg: Dictionar
 			p.paint.get_or_add(str(car_id), {})["color"] = swatch_id
 			return true
 	return false
-
-
-## Next badge text for a car (cycles through cfg.badges). Returns the new index.
-static func cycle_badge(p: Profile, car_id: int, cfg: Dictionary) -> int:
-	var d: Dictionary = p.paint.get_or_add(str(car_id), {})
-	var i := (int(d.get("badge", 0)) + 1) % (cfg.badges as Array).size()
-	d["badge"] = i
-	return i
 
 
 ## Colour override for a car, or null for the stock colour.
@@ -60,23 +70,27 @@ static func stripe_for(p: Profile, car_id: int, cfg: Dictionary) -> Variant:
 ## Next stripe choice for a car (cycles through cfg.stripes). Returns the new index.
 static func cycle_stripe(p: Profile, car_id: int, cfg: Dictionary) -> int:
 	var d: Dictionary = p.paint.get_or_add(str(car_id), {})
-	var i := (int(d.get("stripe", 0)) + 1) % (cfg.stripes as Array).size()
+	var n := (cfg.stripes as Array).size()
+	var i := (int(d.get("stripe", 0)) + 1) % n
+	while not rank_ok(p, cfg.stripes[i].get("rank")):
+		i = (i + 1) % n
 	d["stripe"] = i
 	return i
 
 
-## Picks a stripe or a badge text directly (the Shop shows them all as choices).
+## Picks a stripe directly (the Shop shows them all as choices).
 static func set_stripe(p: Profile, car_id: int, i: int, cfg: Dictionary) -> void:
 	p.paint.get_or_add(str(car_id), {})["stripe"] = clampi(i, 0, (cfg.stripes as Array).size() - 1)
 
 
-static func set_badge(p: Profile, car_id: int, i: int, cfg: Dictionary) -> void:
-	p.paint.get_or_add(str(car_id), {})["badge"] = clampi(i, 0, (cfg.badges as Array).size() - 1)
+## Big Rework page 8: the rim design and its colour, looks only. `design` 0 = the car's own wheel.
+static func set_rim(p: Profile, car_id: int, design: int, color: int) -> void:
+	var d: Dictionary = p.paint.get_or_add(str(car_id), {})
+	d["rim"] = maxi(design, 0)
+	d["rim_color"] = maxi(color, 0)
 
 
-## Badge text for a car: the chosen text, or the car's name when none is chosen.
-static func badge_for(p: Profile, car_id: int, cfg: Dictionary, car_name: String) -> String:
-	var i := int(p.paint.get(str(car_id), {}).get("badge", 0))
-	var badges: Array = cfg.badges
-	var t := str(badges[clampi(i, 0, badges.size() - 1)])
-	return car_name if t == "" else t
+## What a car's wheels look like: the rim picked for it and the type of the tyres it stands on.
+static func wheels_of(p: Profile, car_id: int) -> Dictionary:
+	var d: Dictionary = p.paint.get(str(car_id), {})
+	return {"rim": int(d.get("rim", 0)), "color": int(d.get("rim_color", 0)), "tyre": str(Tyres.on(p, car_id).type)}

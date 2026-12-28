@@ -10,6 +10,9 @@ var poles: Node3D
 var lamp_count := 0
 var pole_count := 0
 var tris := 0
+const DEAD_MAX := 16      # as in lamp_light.gdshaderinc: the newest fallen lamps stay dark
+var _dead_pools: Array[Vector4] = []
+var _dead_bulbs: Array[Vector4] = []
 
 var _t: Track
 var _cfg: Dictionary
@@ -39,6 +42,27 @@ static func build_paced(track: Track, low: bool) -> LampBuilder:
 ## Share of the lamps that are on at this lamp glow (EnvPreset.lamp_glow: 0 by day, 1 at dusk, 1.6 at night).
 static func amount_for(cfg: Dictionary, glow: float) -> float:
 	return clampf((glow - float(cfg.on_from_glow)) / (float(cfg.on_to_glow) - float(cfg.on_from_glow)), 0.0, 1.0)
+
+
+## A lamp that was knocked down: its pool of light and the glow at its head go out. Vector2.INF: all of them come back.
+func darken(at: Vector2) -> void:
+	if at == Vector2.INF:
+		_dead_pools.clear()
+		_dead_bulbs.clear()
+	else:
+		var hw := _t.road_width * 0.5
+		for lamp: Dictionary in _lamps:
+			if (lamp.pos as Vector2).distance_squared_to(at) < 0.25:
+				var t: Vector2 = lamp.tangent
+				var pool: Vector2 = lamp.road + Vector2(-t.y, t.x) * float(lamp.side) * hw * 0.45
+				_dead_pools.append(Vector4(pool.x, pool.y, float(_cfg.pool_across_m), 0.0))
+				_dead_bulbs.append(Vector4(lamp.head.x, lamp.head.z, float(_cfg.bulb_m) * 2.0, 0.0))
+				break
+	for pair: Array in [[_mat, _dead_pools], [_bulb_mat, _dead_bulbs]]:
+		var list: Array = (pair[1] as Array).slice(-DEAD_MAX)
+		(pair[0] as ShaderMaterial).set_shader_parameter("dead_count", list.size())
+		list.resize(DEAD_MAX)
+		(pair[0] as ShaderMaterial).set_shader_parameter("dead", list.map(func(v: Variant) -> Vector4: return Vector4.ZERO if v == null else v))
 
 
 func set_glow(glow: float) -> void:
@@ -237,16 +261,29 @@ func _commit(mat: ShaderMaterial) -> void:
 # --- poles ------------------------------------------------------------------
 
 ## The heads are dark here (glow 0): the bulb glow above switches them on one after another.
+func _near_road(p: Vector2) -> bool:
+	var m := float(SmackIndex.config().same_on_every_quality_within_m)
+	if _t.surface != null:
+		return _t.surface.distance(p) <= m
+	var hw := _t.road_width * 0.5
+	return _t.road_index.distance(p, hw + m + 1.0) <= hw + m
+
+
 func _build_poles(step: int) -> void:
 	var size := float(_cfg.pole_chunk_m)
 	var groups := {}
+	var ids := {}   # the same chunks: the lamp's id in the smack index
 	var k := 0
 	for l in _lamps:
 		if not bool(l.pole):
 			continue
-		if k % step == 0:
+		# what a car can hit is the same on every setting: a post by the road is always drawn
+		if k % step == 0 or _near_road(l.pos):
 			var xf := Transform3D(Basis(Vector3.UP, float(l.yaw)), Vector3(l.pos.x, l.y, l.pos.y))
 			groups.get_or_add(Vector2i(floori(l.pos.x / size), floori(l.pos.y / size)), []).append(xf)
+			if _t.smacks != null:   # the post only, not the arm over the road
+				var thing := _t.smacks.add_kit("street_lamp", l.pos, float(l.y), 0.0, 1.0, AABB(Vector3(-0.2, 0.0, -0.2), Vector3(0.4, 1.0, 0.4)))
+				ids.get_or_add(Vector2i(floori(l.pos.x / size), floori(l.pos.y / size)), []).append(thing)
 			pole_count += 1
 		k += 1
 	if pole_count == 0:
@@ -261,6 +298,8 @@ func _build_poles(step: int) -> void:
 		mm.instance_count = items.size()
 		for i in items.size():
 			mm.set_instance_transform(i, items[i])
+			if ids.has(key):
+				_t.smacks.draws(int(ids[key][i]), mm, i, mat, items[i])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = mat

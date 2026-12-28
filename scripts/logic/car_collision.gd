@@ -33,14 +33,17 @@ static func contact(a_pos: Vector2, a_heading: float, b_pos: Vector2, b_heading:
 
 
 ## Every pair of cars: pulls touching cars apart and bounces them. `bumped` receives the index pairs that bounced
-## (cleared first). Shared by the race and the AI pack soak.
-static func resolve_all(sims: Array[VehicleSim], cfg: Dictionary, bumped: Array[int]) -> void:
+## (cleared first). Shared by the race and the AI pack soak. The first sim is the player: its bumps take the
+## others' health no lower than `player_floor`. hard = false: only the light bump (Police Pursuit, tandem).
+static func resolve_all(sims: Array[VehicleSim], cfg: Dictionary, bumped: Array[int], player_floor: float = 0.0, hard: bool = true) -> void:
 	bumped.clear()
 	var n := sims.size()
 	for i in n:
 		for j in range(i + 1, n):
 			var a := sims[i]
 			var b := sims[j]
+			if absf(a.air.y - b.air.y) > 1.5:   # one of them is over the other
+				continue
 			var c := contact(a.model.pos, a.model.heading, b.model.pos, b.model.heading, cfg)
 			if not c.hit:
 				continue
@@ -49,8 +52,25 @@ static func resolve_all(sims: Array[VehicleSim], cfg: Dictionary, bumped: Array[
 			b.model.pos -= c.normal * c.depth * 0.5
 			if bo.is_empty():
 				continue
-			a.apply_bump(bo.impulse_a, float(cfg.speed_loss), float(cfg.cooldown_s))
-			b.apply_bump(bo.impulse_b, float(cfg.speed_loss), float(cfg.cooldown_s))
+			var a_into := -a.model.vel.dot(c.normal)   # how fast each drove into the other
+			var b_into := b.model.vel.dot(c.normal)
+			var light := float(cfg.speed_loss)
+			var h: Dictionary = cfg.get("hit", {}) if hard else {}
+			var power := 0.0 if h.is_empty() else clampf((float(bo.closing) - float(h.rub_mps)) / (float(h.hard_mps) - float(h.rub_mps)), 0.0, 1.0)
+			# how much of the hitter each car is: 1 = it drove in, 0 = it was run into, a half each when about equal
+			var share_a := 0.5
+			if absf(a_into - b_into) > float(h.get("equal_share", 0.1)) * maxf(absf(a_into), absf(b_into)):
+				share_a = 1.0 if a_into > b_into else 0.0
+			for side in 2:
+				var me := a if side == 0 else b
+				var other := b if side == 0 else a
+				var share := share_a if side == 0 else 1.0 - share_a
+				var away: Vector2 = c.normal if side == 0 else -c.normal
+				var loss := lerpf(light, float(h.get("hitter_loss", light)), power * share)
+				var push: Vector2 = (bo.impulse_a if side == 0 else bo.impulse_b) * (1.0 - power * share)   # the hitter does not bounce off faster
+				var floor_hp := player_floor if side == 1 and i == 0 else 0.0
+				if me.apply_bump(push, loss, float(cfg.cooldown_s), (a_into >= b_into) if side == 0 else (b_into >= a_into), bo.closing, floor_hp) and power * (1.0 - share) > 0.0:
+					me.lose_control(power * (1.0 - share), other.model.pos, away, h)
 			bumped.append(i)
 			bumped.append(j)
 

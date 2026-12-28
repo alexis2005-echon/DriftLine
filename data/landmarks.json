@@ -1,6 +1,36 @@
 {
  "_comment": "ENV-04 to ENV-06, MAP-05 landmarks per map. kit: a standing kit from data/prop_kits.json at the legal spot nearest its position; builder: a structure across a road (arch, portal, footbridge) built by scripts/props/landmark_meshes.gd, visual only, on the straight stretch nearest its position. The position is the map plan's landmark named by plan (tools/map_plan.json, carried into the map JSON); without one, s_frac of the map's first route. anchor bridge = the river crossing nearest the position. footprint_m: clear radius.",
  "maps": {
+  "prairie_junction": [],
+  "ironhook_port": [],
+  "patchwork_ridge": [],
+  "midnight_bayline": [
+   {
+    "id": "signal_tower",
+    "plan": "Signal Tower",
+    "shape": "signal_tower",
+    "anchor": "plan",
+    "footprint_m": 12.0
+   }
+  ],
+  "maple_switchbacks": [
+   {
+    "id": "tea_house",
+    "plan": "Tea House",
+    "kit": "summit_lookout",
+    "anchor": "plan",
+    "footprint_m": 6.0
+   }
+  ],
+  "pinewood_ring": [
+   {
+    "id": "ruin",
+    "plan": "Ruin",
+    "shape": "ruin",
+    "anchor": "plan",
+    "footprint_m": 9.0
+   }
+  ],
   "city": [],
   "suburban": [
    {
@@ -88,4 +118,4 @@
    }
   ]
  }
-}
+}

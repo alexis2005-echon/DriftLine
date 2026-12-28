@@ -1,0 +1,1353 @@
+{
+ "_comment": "DriftLine decals and badges: invented brands. Rects are [x, y, w, h] pixels in the 2048 atlas. one_colour is white with alpha, to tint. outline: badge shape, x right and y up, 1.0 = badge width.",
+ "atlas": "DRIFTLINE_Decals_Badges_Atlas.png",
+ "makers": [
+  {
+   "id": "hagane",
+   "name": "Hagane",
+   "rect": [
+    842,
+    8,
+    224,
+    224
+   ],
+   "rim": "#dfe4ea",
+   "outline": [
+    [
+     -0.407,
+     0.281
+    ],
+    [
+     -0.427,
+     0.239
+    ],
+    [
+     -0.433,
+     0.195
+    ],
+    [
+     -0.433,
+     -0.194
+    ],
+    [
+     -0.42,
+     -0.257
+    ],
+    [
+     -0.402,
+     -0.287
+    ],
+    [
+     -0.381,
+     -0.307
+    ],
+    [
+     -0.342,
+     -0.325
+    ],
+    [
+     -0.295,
+     -0.333
+    ],
+    [
+     0.294,
+     -0.333
+    ],
+    [
+     0.358,
+     -0.319
+    ],
+    [
+     0.387,
+     -0.302
+    ],
+    [
+     0.407,
+     -0.28
+    ],
+    [
+     0.425,
+     -0.241
+    ],
+    [
+     0.432,
+     -0.194
+    ],
+    [
+     0.432,
+     0.195
+    ],
+    [
+     0.419,
+     0.258
+    ],
+    [
+     0.382,
+     0.306
+    ],
+    [
+     0.338,
+     0.327
+    ],
+    [
+     0.294,
+     0.333
+    ],
+    [
+     -0.295,
+     0.333
+    ],
+    [
+     -0.358,
+     0.32
+    ],
+    [
+     -0.388,
+     0.302
+    ]
+   ]
+  },
+  {
+   "id": "asahina",
+   "name": "Asahina",
+   "rect": [
+    1074,
+    8,
+    224,
+    224
+   ],
+   "rim": "#dfe4ea",
+   "outline": [
+    [
+     -0.02,
+     0.453
+    ],
+    [
+     -0.104,
+     0.442
+    ],
+    [
+     -0.188,
+     0.413
+    ],
+    [
+     -0.262,
+     0.371
+    ],
+    [
+     -0.33,
+     0.312
+    ],
+    [
+     -0.388,
+     0.235
+    ],
+    [
+     -0.425,
+     0.159
+    ],
+    [
+     -0.448,
+     0.07
+    ],
+    [
+     -0.453,
+     -0.019
+    ],
+    [
+     -0.442,
+     -0.103
+    ],
+    [
+     -0.413,
+     -0.187
+    ],
+    [
+     -0.371,
+     -0.261
+    ],
+    [
+     -0.312,
+     -0.328
+    ],
+    [
+     -0.242,
+     -0.383
+    ],
+    [
+     -0.159,
+     -0.424
+    ],
+    [
+     -0.07,
+     -0.448
+    ],
+    [
+     0.018,
+     -0.453
+    ],
+    [
+     0.103,
+     -0.441
+    ],
+    [
+     0.188,
+     -0.412
+    ],
+    [
+     0.267,
+     -0.366
+    ],
+    [
+     0.329,
+     -0.311
+    ],
+    [
+     0.383,
+     -0.241
+    ],
+    [
+     0.424,
+     -0.158
+    ],
+    [
+     0.448,
+     -0.069
+    ],
+    [
+     0.453,
+     0.019
+    ],
+    [
+     0.441,
+     0.104
+    ],
+    [
+     0.412,
+     0.188
+    ],
+    [
+     0.37,
+     0.262
+    ],
+    [
+     0.311,
+     0.33
+    ],
+    [
+     0.238,
+     0.386
+    ],
+    [
+     0.158,
+     0.425
+    ],
+    [
+     0.069,
+     0.448
+    ]
+   ]
+  },
+  {
+   "id": "ironfield",
+   "name": "Ironfield",
+   "rect": [
+    1306,
+    8,
+    224,
+    224
+   ],
+   "rim": "#dfe4ea",
+   "outline": [
+    [
+     -0.367,
+     0.4
+    ],
+    [
+     -0.363,
+     -0.056
+    ],
+    [
+     -0.337,
+     -0.152
+    ],
+    [
+     -0.287,
+     -0.237
+    ],
+    [
+     -0.236,
+     -0.292
+    ],
+    [
+     -0.171,
+     -0.343
+    ],
+    [
+     -0.088,
+     -0.392
+    ],
+    [
+     -0.001,
+     -0.432
+    ],
+    [
+     0.111,
+     -0.38
+    ],
+    [
+     0.198,
+     -0.323
+    ],
+    [
+     0.262,
+     -0.264
+    ],
+    [
+     0.297,
+     -0.221
+    ],
+    [
+     0.333,
+     -0.16
+    ],
+    [
+     0.356,
+     -0.092
+    ],
+    [
+     0.366,
+     -0.018
+    ],
+    [
+     0.366,
+     0.4
+    ]
+   ]
+  },
+  {
+   "id": "halvorsen",
+   "name": "Halvorsen",
+   "rect": [
+    1538,
+    8,
+    224,
+    224
+   ],
+   "rim": "#dfe4ea",
+   "outline": [
+    [
+     -0.001,
+     0.467
+    ],
+    [
+     -0.467,
+     0.001
+    ],
+    [
+     0.0,
+     -0.466
+    ],
+    [
+     0.466,
+     0.001
+    ]
+   ]
+  },
+  {
+   "id": "valtieri",
+   "name": "Valtieri",
+   "rect": [
+    1770,
+    8,
+    224,
+    224
+   ],
+   "rim": "#e3b43c",
+   "outline": [
+    [
+     -0.453,
+     0.253
+    ],
+    [
+     -0.287,
+     0.001
+    ],
+    [
+     -0.453,
+     -0.252
+    ],
+    [
+     0.286,
+     -0.252
+    ],
+    [
+     0.453,
+     0.0
+    ],
+    [
+     0.286,
+     0.253
+    ]
+   ]
+  },
+  {
+   "id": "ashcombe",
+   "name": "Ashcombe",
+   "rect": [
+    8,
+    257,
+    224,
+    224
+   ],
+   "rim": "#dfe4ea",
+   "outline": [
+    [
+     -0.284,
+     0.393
+    ],
+    [
+     -0.312,
+     0.368
+    ],
+    [
+     -0.334,
+     0.333
+    ],
+    [
+     -0.347,
+     0.295
+    ],
+    [
+     -0.353,
+     0.243
+    ],
+    [
+     -0.353,
+     -0.243
+    ],
+    [
+     -0.344,
+     -0.304
+    ],
+    [
+     -0.32,
+     -0.357
+    ],
+    [
+     -0.295,
+     -0.384
+    ],
+    [
+     -0.259,
+     -0.407
+    ],
+    [
+     -0.222,
+     -0.419
+    ],
+    [
+     -0.17,
+     -0.426
+    ],
+    [
+     0.182,
+     -0.425
+    ],
+    [
+     0.239,
+     -0.414
+    ],
+    [
+     0.283,
+     -0.392
+    ],
+    [
+     0.311,
+     -0.368
+    ],
+    [
+     0.333,
+     -0.332
+    ],
+    [
+     0.346,
+     -0.294
+    ],
+    [
+     0.353,
+     -0.243
+    ],
+    [
+     0.353,
+     0.243
+    ],
+    [
+     0.343,
+     0.305
+    ],
+    [
+     0.319,
+     0.358
+    ],
+    [
+     0.294,
+     0.385
+    ],
+    [
+     0.257,
+     0.408
+    ],
+    [
+     0.169,
+     0.427
+    ],
+    [
+     -0.183,
+     0.426
+    ],
+    [
+     -0.232,
+     0.417
+    ]
+   ]
+  }
+ ],
+ "car_maker": {
+  "1": "asahina",
+  "2": "asahina",
+  "3": "ironfield",
+  "4": "ironfield",
+  "5": "halvorsen",
+  "6": "halvorsen",
+  "7": "hagane",
+  "8": "asahina",
+  "9": "hagane",
+  "10": "asahina",
+  "11": "ironfield",
+  "12": "ironfield",
+  "13": "ashcombe",
+  "14": "halvorsen",
+  "15": "asahina",
+  "16": "hagane",
+  "17": "asahina",
+  "18": "hagane",
+  "19": "asahina",
+  "20": "valtieri",
+  "21": "ashcombe",
+  "22": "ironfield",
+  "23": "ironfield",
+  "24": "ironfield",
+  "25": "halvorsen",
+  "26": "halvorsen",
+  "27": "halvorsen",
+  "28": "valtieri",
+  "29": "halvorsen",
+  "30": "hagane",
+  "31": "hagane",
+  "32": "hagane",
+  "33": "asahina",
+  "34": "asahina",
+  "35": "ashcombe",
+  "36": "ironfield",
+  "37": "ironfield",
+  "38": "halvorsen",
+  "39": "ashcombe",
+  "40": "ashcombe",
+  "41": "halvorsen",
+  "42": "halvorsen",
+  "43": "ashcombe",
+  "44": "hagane",
+  "45": "hagane",
+  "46": "hagane",
+  "47": "ironfield",
+  "48": "ironfield",
+  "49": "ashcombe",
+  "50": "halvorsen",
+  "51": "valtieri",
+  "52": "halvorsen",
+  "53": "hagane",
+  "54": "hagane",
+  "55": "asahina",
+  "56": "ironfield",
+  "57": "ironfield",
+  "58": "ironfield",
+  "59": "ironfield",
+  "60": "ironfield",
+  "61": "valtieri",
+  "62": "valtieri",
+  "63": "valtieri",
+  "64": "valtieri",
+  "65": "valtieri",
+  "66": "ashcombe",
+  "67": "ashcombe",
+  "68": "halvorsen",
+  "69": "asahina"
+ },
+ "special_maker": {
+  "Mochi": "asahina",
+  "Pipsqueak": "ashcombe",
+  "Fare": "ironfield",
+  "Ember": "ironfield",
+  "Hauler": "hagane",
+  "Lumen": "halvorsen"
+ },
+ "decals": [
+  {
+   "id": "vorno",
+   "name": "Vorno",
+   "group": "Exhausts",
+   "aspect": 3.692,
+   "colour": [
+    1344,
+    1825,
+    326,
+    88
+   ],
+   "one_colour": [
+    1678,
+    1825,
+    326,
+    88
+   ]
+  },
+  {
+   "id": "rasptone",
+   "name": "Rasptone",
+   "group": "Exhausts",
+   "aspect": 3.692,
+   "colour": [
+    8,
+    1922,
+    326,
+    88
+   ],
+   "one_colour": [
+    342,
+    1922,
+    326,
+    88
+   ]
+  },
+  {
+   "id": "hollerpipe",
+   "name": "Hollerpipe",
+   "group": "Exhausts",
+   "aspect": 2.333,
+   "colour": [
+    666,
+    845,
+    326,
+    139
+   ],
+   "one_colour": [
+    1000,
+    845,
+    326,
+    139
+   ]
+  },
+  {
+   "id": "kestrel",
+   "name": "Kestrel Forge",
+   "group": "Wheels",
+   "aspect": 3.0,
+   "colour": [
+    676,
+    1380,
+    326,
+    108
+   ],
+   "one_colour": [
+    1010,
+    1380,
+    326,
+    108
+   ]
+  },
+  {
+   "id": "hexalite",
+   "name": "Hexalite",
+   "group": "Wheels",
+   "aspect": 3.2,
+   "colour": [
+    8,
+    1613,
+    326,
+    101
+   ],
+   "one_colour": [
+    342,
+    1613,
+    326,
+    101
+   ]
+  },
+  {
+   "id": "spokeworks",
+   "name": "Spokeworks",
+   "group": "Wheels",
+   "aspect": 1.0,
+   "colour": [
+    240,
+    257,
+    215,
+    215
+   ],
+   "one_colour": [
+    463,
+    257,
+    215,
+    215
+   ]
+  },
+  {
+   "id": "stiltz",
+   "name": "Stiltz",
+   "group": "Suspension",
+   "aspect": 2.706,
+   "colour": [
+    1344,
+    997,
+    326,
+    120
+   ],
+   "one_colour": [
+    1678,
+    997,
+    326,
+    120
+   ]
+  },
+  {
+   "id": "grundhalt",
+   "name": "Grundhalt",
+   "group": "Suspension",
+   "aspect": 4.0,
+   "colour": [
+    1344,
+    1922,
+    326,
+    81
+   ],
+   "one_colour": [
+    1678,
+    1922,
+    326,
+    81
+   ]
+  },
+  {
+   "id": "lowbelly",
+   "name": "Lowbelly",
+   "group": "Suspension",
+   "aspect": 2.588,
+   "colour": [
+    8,
+    997,
+    326,
+    126
+   ],
+   "one_colour": [
+    342,
+    997,
+    326,
+    126
+   ]
+  },
+  {
+   "id": "slickwell",
+   "name": "Slickwell",
+   "group": "Oil and fluids",
+   "aspect": 2.706,
+   "colour": [
+    8,
+    1131,
+    326,
+    120
+   ],
+   "one_colour": [
+    342,
+    1131,
+    326,
+    120
+   ]
+  },
+  {
+   "id": "oleandro",
+   "name": "Oleandro",
+   "group": "Oil and fluids",
+   "aspect": 1.636,
+   "colour": [
+    268,
+    489,
+    276,
+    168
+   ],
+   "one_colour": [
+    552,
+    489,
+    276,
+    168
+   ]
+  },
+  {
+   "id": "tankard",
+   "name": "Tankard",
+   "group": "Oil and fluids",
+   "aspect": 1.9,
+   "colour": [
+    1434,
+    489,
+    297,
+    156
+   ],
+   "one_colour": [
+    1739,
+    489,
+    297,
+    156
+   ]
+  },
+  {
+   "id": "thumpaka",
+   "name": "Thumpaka",
+   "group": "Audio",
+   "aspect": 3.692,
+   "colour": [
+    676,
+    1922,
+    326,
+    88
+   ],
+   "one_colour": [
+    1010,
+    1922,
+    326,
+    88
+   ]
+  },
+  {
+   "id": "bassliner",
+   "name": "Bassliner",
+   "group": "Audio",
+   "aspect": 3.133,
+   "colour": [
+    676,
+    1499,
+    326,
+    104
+   ],
+   "one_colour": [
+    1010,
+    1499,
+    326,
+    104
+   ]
+  },
+  {
+   "id": "noctave",
+   "name": "Noctave",
+   "group": "Audio",
+   "aspect": 2.105,
+   "colour": [
+    618,
+    681,
+    313,
+    148
+   ],
+   "one_colour": [
+    939,
+    681,
+    313,
+    148
+   ]
+  },
+  {
+   "id": "treadwolf",
+   "name": "Treadwolf",
+   "group": "Tyres",
+   "aspect": 3.429,
+   "colour": [
+    8,
+    1722,
+    326,
+    95
+   ],
+   "one_colour": [
+    342,
+    1722,
+    326,
+    95
+   ]
+  },
+  {
+   "id": "kazeto",
+   "name": "Kazeto",
+   "group": "Tyres",
+   "aspect": 3.538,
+   "colour": [
+    676,
+    1722,
+    326,
+    92
+   ],
+   "one_colour": [
+    1010,
+    1722,
+    326,
+    92
+   ]
+  },
+  {
+   "id": "mudlark",
+   "name": "Mudlark",
+   "group": "Tyres",
+   "aspect": 2.222,
+   "colour": [
+    8,
+    845,
+    321,
+    144
+   ],
+   "one_colour": [
+    337,
+    845,
+    321,
+    144
+   ]
+  },
+  {
+   "id": "bite9",
+   "name": "Bite 9",
+   "group": "Brakes",
+   "aspect": 1.364,
+   "colour": [
+    1626,
+    257,
+    252,
+    184
+   ],
+   "one_colour": [
+    8,
+    489,
+    252,
+    184
+   ]
+  },
+  {
+   "id": "haltmark",
+   "name": "Haltmark",
+   "group": "Brakes",
+   "aspect": 1.0,
+   "colour": [
+    686,
+    257,
+    215,
+    215
+   ],
+   "one_colour": [
+    909,
+    257,
+    215,
+    215
+   ]
+  },
+  {
+   "id": "fermata",
+   "name": "Fermata",
+   "group": "Brakes",
+   "aspect": 3.067,
+   "colour": [
+    1344,
+    1380,
+    326,
+    106
+   ],
+   "one_colour": [
+    1678,
+    1380,
+    326,
+    106
+   ]
+  },
+  {
+   "id": "spoolhaus",
+   "name": "Spoolhaus",
+   "group": "Turbo and engine",
+   "aspect": 2.938,
+   "colour": [
+    676,
+    1259,
+    326,
+    111
+   ],
+   "one_colour": [
+    1010,
+    1259,
+    326,
+    111
+   ]
+  },
+  {
+   "id": "whistlepig",
+   "name": "Whistlepig",
+   "group": "Turbo and engine",
+   "aspect": 1.905,
+   "colour": [
+    8,
+    681,
+    297,
+    156
+   ],
+   "one_colour": [
+    313,
+    681,
+    297,
+    156
+   ]
+  },
+  {
+   "id": "camclub",
+   "name": "Camshaft Club",
+   "group": "Turbo and engine",
+   "aspect": 2.933,
+   "colour": [
+    1344,
+    1259,
+    326,
+    111
+   ],
+   "one_colour": [
+    1678,
+    1259,
+    326,
+    111
+   ]
+  },
+  {
+   "id": "sparrow",
+   "name": "Sparrow Plugs",
+   "group": "Electrics",
+   "aspect": 3.067,
+   "colour": [
+    8,
+    1499,
+    326,
+    106
+   ],
+   "one_colour": [
+    342,
+    1499,
+    326,
+    106
+   ]
+  },
+  {
+   "id": "voltago",
+   "name": "Voltago",
+   "group": "Electrics",
+   "aspect": 3.385,
+   "colour": [
+    1344,
+    1613,
+    326,
+    96
+   ],
+   "one_colour": [
+    1678,
+    1613,
+    326,
+    96
+   ]
+  },
+  {
+   "id": "maplab",
+   "name": "Maplab",
+   "group": "Electrics",
+   "aspect": 2.857,
+   "colour": [
+    1344,
+    1131,
+    326,
+    114
+   ],
+   "one_colour": [
+    1678,
+    1131,
+    326,
+    114
+   ]
+  },
+  {
+   "id": "frostbite",
+   "name": "Frostbite",
+   "group": "Nitrous",
+   "aspect": 2.706,
+   "colour": [
+    676,
+    1131,
+    326,
+    120
+   ],
+   "one_colour": [
+    1010,
+    1131,
+    326,
+    120
+   ]
+  },
+  {
+   "id": "bluebottle",
+   "name": "Blue Bottle",
+   "group": "Nitrous",
+   "aspect": 0.8,
+   "colour": [
+    8,
+    8,
+    193,
+    241
+   ],
+   "one_colour": [
+    209,
+    8,
+    193,
+    241
+   ]
+  },
+  {
+   "id": "n2go",
+   "name": "N2Go",
+   "group": "Nitrous",
+   "aspect": 2.667,
+   "colour": [
+    676,
+    997,
+    326,
+    122
+   ],
+   "one_colour": [
+    1010,
+    997,
+    326,
+    122
+   ]
+  },
+  {
+   "id": "lugnutt",
+   "name": "Lugnutt",
+   "group": "Tools and seats",
+   "aspect": 3.143,
+   "colour": [
+    1344,
+    1499,
+    326,
+    103
+   ],
+   "one_colour": [
+    1678,
+    1499,
+    326,
+    103
+   ]
+  },
+  {
+   "id": "holdfast",
+   "name": "Holdfast",
+   "group": "Tools and seats",
+   "aspect": 2.867,
+   "colour": [
+    8,
+    1259,
+    326,
+    113
+   ],
+   "one_colour": [
+    342,
+    1259,
+    326,
+    113
+   ]
+  },
+  {
+   "id": "wrenchsons",
+   "name": "Wrench and Sons",
+   "group": "Tools and seats",
+   "aspect": 1.231,
+   "colour": [
+    1132,
+    257,
+    239,
+    194
+   ],
+   "one_colour": [
+    1379,
+    257,
+    239,
+    194
+   ]
+  },
+  {
+   "id": "kalabaw",
+   "name": "Kalabaw",
+   "group": "Drinks and fuel",
+   "aspect": 1.826,
+   "colour": [
+    836,
+    489,
+    291,
+    159
+   ],
+   "one_colour": [
+    1135,
+    489,
+    291,
+    159
+   ]
+  },
+  {
+   "id": "joltana",
+   "name": "Joltana",
+   "group": "Drinks and fuel",
+   "aspect": 2.933,
+   "colour": [
+    8,
+    1380,
+    326,
+    111
+   ],
+   "one_colour": [
+    342,
+    1380,
+    326,
+    111
+   ]
+  },
+  {
+   "id": "km100",
+   "name": "KM 100",
+   "group": "Drinks and fuel",
+   "aspect": 0.929,
+   "colour": [
+    410,
+    8,
+    208,
+    224
+   ],
+   "one_colour": [
+    626,
+    8,
+    208,
+    224
+   ]
+  },
+  {
+   "id": "dking",
+   "name": "Drift King",
+   "group": "Crew tags",
+   "aspect": 3.667,
+   "colour": [
+    8,
+    1825,
+    326,
+    89
+   ],
+   "one_colour": [
+    342,
+    1825,
+    326,
+    89
+   ]
+  },
+  {
+   "id": "nowl",
+   "name": "Night Owl",
+   "group": "Crew tags",
+   "aspect": 3.333,
+   "colour": [
+    676,
+    1613,
+    326,
+    97
+   ],
+   "one_colour": [
+    1010,
+    1613,
+    326,
+    97
+   ]
+  },
+  {
+   "id": "tofu",
+   "name": "Tofu",
+   "group": "Crew tags",
+   "aspect": 2.167,
+   "colour": [
+    1260,
+    681,
+    317,
+    146
+   ],
+   "one_colour": [
+    1585,
+    681,
+    317,
+    146
+   ]
+  },
+  {
+   "id": "side",
+   "name": "Sideways",
+   "group": "Crew tags",
+   "aspect": 3.583,
+   "colour": [
+    1344,
+    1722,
+    326,
+    91
+   ],
+   "one_colour": [
+    1678,
+    1722,
+    326,
+    91
+   ]
+  },
+  {
+   "id": "lap1",
+   "name": "Lap 1",
+   "group": "Crew tags",
+   "aspect": 2.333,
+   "colour": [
+    1334,
+    845,
+    326,
+    139
+   ],
+   "one_colour": [
+    1668,
+    845,
+    326,
+    139
+   ]
+  },
+  {
+   "id": "lbreak",
+   "name": "Line Breaker",
+   "group": "Crew tags",
+   "aspect": 3.667,
+   "colour": [
+    676,
+    1825,
+    326,
+    89
+   ],
+   "one_colour": [
+    1010,
+    1825,
+    326,
+    89
+   ]
+  }
+ ]
+}

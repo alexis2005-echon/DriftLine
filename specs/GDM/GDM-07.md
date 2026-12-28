@@ -9,7 +9,7 @@ As a player, I race laps against rivals.
 
 ## Rules
 1. 2–4 laps by track length; 6-car grid (you + 5 AI), standing start, 3-2-1-GO countdown.
-2. 5 AI rivals at event PR ±15: rivals are the cars of the event tier closest to the player car's PR (including installed parts).
+2. 5 AI rivals at event PR ±15: rivals are the cars of the event tier closest to the player car's PR (including installed parts). No rival is more than `rival_pr_cap` (30) PR above the player; a short pool repeats cars.
 3. Laps count only if every checkpoint is passed in order.
 4. Last lap shows a "Final Lap" banner and a ghost line of your best lap.
 5. Payout: 1st 100%, 2nd 70%, 3rd 50%, others 30% of the event purse, plus the drift bonus (GDM-05).

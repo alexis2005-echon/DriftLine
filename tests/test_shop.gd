@@ -1,5 +1,5 @@
 extends GutTest
-## UI-21: the Shop. Four tabs, one car stage, kits tried on before buying, and Gold never spent without being asked.
+## UI-21: the Shop. Its tabs, one car stage, kits tried on before buying, and Gold never spent without being asked.
 
 const SAVE := "user://test_shop.json"
 
@@ -15,6 +15,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	GameDialog.clear()
 	if ConfirmPrompt.current != null:
 		ConfirmPrompt.current.close(false)
 	GameState.save_path = _path
@@ -44,6 +45,32 @@ func _press(s: ShopScreen, name_: String) -> void:
 	await get_tree().process_frame
 
 
+func _title() -> String:
+	return (GameDialog.current.find_child("Title", true, false) as Label).text
+
+
+## A button of the open window.
+func _win(name_: String) -> Button:
+	return GameDialog.current.find_child(name_, true, false) as Button
+
+
+func _tap(name_: String) -> void:
+	assert_not_null(_win(name_), name_)
+	if _win(name_) != null:
+		_win(name_).pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+## Answers the window a purchase opens.
+func _answer(yes: bool) -> void:
+	assert_not_null(GameDialog.current, "asks first")
+	if GameDialog.current != null:
+		(GameDialog.current.find_child("Yes" if yes else "No", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
 func _text(root: Node) -> String:
 	var out := ""
 	for n: Node in root.find_children("*", "Control", true, false):
@@ -52,18 +79,20 @@ func _text(root: Node) -> String:
 	return out
 
 
-func test_there_are_four_tabs_and_the_old_ids_still_open() -> void:
-	assert_eq(ShopScreen.TAB_IDS, ["parts", "kits", "paint", "roulette"])
+func test_there_are_eight_tabs_and_the_old_ids_still_open() -> void:
+	assert_eq(ShopScreen.TAB_IDS, ["parts", "tyres", "setup", "kits", "paint", "decals", "rims", "roulette"])
 	for pair: Array in [["upgrades", "parts"], ["customize", "kits"], ["paint", "paint"], ["", "parts"]]:
 		var s := await _shop(pair[0])
 		assert_eq(s._tab, pair[1], "start_tab '%s'" % pair[0])
 
 
-func test_the_car_stage_stands_above_the_list_except_on_roulette() -> void:
-	for tab: String in ["parts", "kits", "paint"]:
+func test_the_car_stage_stands_beside_the_list_except_on_roulette() -> void:
+	for tab: String in ["parts", "tyres", "setup", "kits", "paint", "rims"]:
 		var s := await _shop(tab)
 		assert_true(s._stage.is_visible_in_tree(), tab)
-		assert_between(s._stage.size.y / s.get_viewport().get_visible_rect().size.y, 0.25, 0.4, "about a third of the screen: " + tab)
+		var view := s.get_viewport().get_visible_rect().size
+		assert_between(s._stage.size.x / view.x, 0.35, 0.55, "about half the width: " + tab)
+		assert_lte(s._stage.get_global_rect().end.x, (s._body.get_parent() as Control).get_global_rect().position.x, "the list is beside it: " + tab)
 		var p := s._stage.get_parent()
 		while p != null:
 			assert_false(p is ScrollContainer, "the stage does not scroll away")
@@ -85,42 +114,44 @@ func test_the_stage_arrows_switch_between_owned_cars() -> void:
 func test_tapping_a_kit_tries_it_on_without_buying() -> void:
 	GameState.profile.wallet.dd = 100000
 	var s := await _shop("kits")
-	await _press(s, "Kit_track_spoiler" if s._slot == "spoiler" else "Slot_spoiler")
-	await _press(s, "Kit_track_spoiler")
-	assert_eq(str((s._stage.kits.get("spoiler", {}) as Dictionary).get("id", "")), "track_spoiler", "on the car")
+	assert_eq(s.find_children("Kit_*", "Button", true, false).size(), 4, "Stock and three kits")
+	assert_true(_btn(s, "KitEquipped").disabled, "Stock is on")
+	await _press(s, "Kit_1_sport")
+	assert_eq(str(s._stage.kit.get("id", "")), "1_sport", "on the car")
 	assert_eq(GameState.profile.owned_kits.size(), 0, "not bought")
 	assert_eq(GameState.profile.wallet.dd, 100000)
-	assert_not_null(_btn(s, "BuyKitDD"))
+	assert_string_contains(_text(s), "XP x1.32")
 	assert_not_null(_btn(s, "BuyKitGold"))
 	await _press(s, "BuyKitDD")
-	assert_has(GameState.profile.owned_kits, "track_spoiler")
+	await _answer(true)
+	assert_has(GameState.profile.owned_kits, "1_sport")
+	assert_eq(KitShop.equipped_on(GameState.profile, 1), "1_sport", "bought and put on in one step")
+	assert_true(_btn(s, "KitEquipped").disabled)
+	await _press(s, "Kit_stock")
+	assert_true(s._stage.kit.is_empty())
 	await _press(s, "EquipKit")
-	assert_eq(str(KitShop.equipped_on(GameState.profile, 1).get("spoiler", "")), "track_spoiler")
-	assert_eq(str((s._stage.kits.spoiler as Dictionary).id), "track_spoiler", "the fitted kit shows on the car")
-	await _press(s, "RemoveKit")
-	assert_false(KitShop.equipped_on(GameState.profile, 1).has("spoiler"))
+	assert_eq(KitShop.equipped_on(GameState.profile, 1), "")
+	assert_has(GameState.profile.owned_kits, "1_sport", "still owned")
 
 
 func test_a_kit_is_never_bought_with_gold_without_being_asked() -> void:
 	GameState.profile.wallet.dd = 0
 	GameState.profile.wallet.gold = 500
 	var s := await _shop("kits")
-	await _press(s, "Slot_spoiler")
-	await _press(s, "Kit_track_spoiler")
+	await _press(s, "Kit_1_sport")
 	var dd := _btn(s, "BuyKitDD")
-	assert_true(dd.disabled, "not enough Drift Dollars")
 	assert_string_contains(dd.text, "more")
 	assert_string_contains(_btn(s, "BuyKitGold").text, "Gold")
+	await _press(s, "BuyKitDD")
+	assert_eq(GameDialog.current.spec.kind, "funds", "says how much is missing")
+	await _answer(false)
 	await _press(s, "BuyKitGold")
-	assert_not_null(ConfirmPrompt.current, "asks first")
 	assert_eq(GameState.profile.wallet.gold, 500)
-	ConfirmPrompt.current.close(false)
-	await get_tree().process_frame
+	await _answer(false)
 	assert_eq(GameState.profile.owned_kits.size(), 0)
 	await _press(s, "BuyKitGold")
-	ConfirmPrompt.current.close(true)
-	await get_tree().process_frame
-	assert_has(GameState.profile.owned_kits, "track_spoiler")
+	await _answer(true)
+	assert_has(GameState.profile.owned_kits, "1_sport")
 	assert_lt(GameState.profile.wallet.gold, 500)
 
 
@@ -128,62 +159,106 @@ func test_a_part_offers_both_prices_and_says_what_is_missing() -> void:
 	GameState.profile.wallet.dd = 10
 	GameState.profile.wallet.gold = 500
 	var s := await _shop("parts")
-	var dd := _btn(s, "Buy_engine_dd")
-	assert_true(dd.disabled)
-	assert_string_contains(dd.text, "240 more", "250 to pay, 10 in the wallet")
-	await _press(s, "Buy_engine_gold")
-	assert_not_null(ConfirmPrompt.current)
+	await _press(s, "Upgrade_engine")
+	assert_string_contains(_title(), "Choose a tier", "no spare engine: the shop's tiers")
+	assert_string_contains(_win("Buy_engine_budget_dd").text, "240 more", "250 to pay, 10 in the wallet")
+	assert_null(_win("Buy_engine_sport_dd"), "Sport is locked at level 1")
+	assert_string_contains(_text(GameDialog.current), "Unlocks at Lv 8")
+	await _tap("Buy_engine_budget_gold")
 	assert_eq(PartsShop.installed_tier(GameState.profile, 1, "engine"), "")
-	ConfirmPrompt.current.close(true)
-	await get_tree().process_frame
+	await _answer(true)
+	assert_eq(_title(), "Fitted!")
 	assert_eq(PartsShop.installed_tier(GameState.profile, 1, "engine"), "budget")
 
 
-func test_a_part_row_shows_the_change_and_fits_an_owned_token() -> void:
-	GameState.profile.part_tokens.append({"part": "tires", "tier": "sport"})
+func test_a_level_18_player_can_skip_tiers() -> void:
+	GameState.profile.level = 18
+	GameState.profile.wallet.dd = 100000
+	var s := await _shop("parts")
+	await _press(s, "Upgrade_turbo")
+	await _tap("Buy_turbo_pro_dd")
+	await _answer(true)
+	assert_eq(PartsShop.installed_tier(GameState.profile, 1, "turbo"), "pro")
+	GameDialog.clear()
+	await _press(s, "Upgrade_turbo")
+	assert_string_contains(_text(GameDialog.current), "On the car")
+	assert_string_contains(_text(GameDialog.current), "Yours is better")
+
+
+func test_the_inventory_holds_every_spare_and_equal_ones_together() -> void:
+	var p := GameState.profile
+	p.part_tokens.assign([{"part": "nitrous", "tier": "sport"}, {"part": "engine", "tier": "budget"}, {"part": "engine", "tier": "budget"}, {"part": "engine", "tier": "pro"}])
+	p.spare_tyres.assign([{"type": "drift", "quality": "sport", "wear": 0.0}])
+	p.installed["1"] = {"engine": "sport"}
+	var list := PartsPicker.spares(p, Config.parts)
+	assert_eq(list.map(func(x: Dictionary) -> Array: return [x.part, x.tier, x.count]), [["engine", "pro", 1], ["engine", "budget", 2], ["nitrous", "sport", 1]])
+	assert_eq(PartsPicker.useful(p, 1, "engine", Config.parts), 1, "the two Budget ones are worse than what is fitted")
+	var s := await _shop("parts")
+	assert_string_contains(_btn(s, "Inventory").text, "5")
+	await _press(s, "Inventory")
+	assert_true(_win("Fit_engine_budget").disabled)
+	assert_not_null(_win("FitTyres_0"))
+	await _tap("Fit_engine_pro")
+	assert_eq(PartsShop.installed_tier(p, 1, "engine"), "pro")
+	assert_eq(PartsPicker.spares(p, Config.parts, "engine").map(func(x: Dictionary) -> Array: return [x.tier, x.count]), [["sport", 1], ["budget", 2]], "the old part went back")
+	assert_null(GameDialog.current)
+	p.part_tokens.assign([{"part": "engine", "tier": "budget"}])
+	s.render()
+	await _press(s, "Upgrade_engine")
+	assert_string_contains(_title(), "Choose a tier", "a spare that is no better does not get in the way")
+
+
+func test_the_roulette_wheel_stands_beside_the_buttons() -> void:
+	var s := await _shop("roulette")
+	var wheel := s._wheel.get_global_rect()
+	assert_gt(wheel.size.y, 400.0)
+	var spin := _btn(s, "Spin")
+	assert_gte(spin.get_global_rect().position.x, wheel.end.x)
+	assert_lte(_btn(s, "Odds").get_global_rect().end.y, s.get_viewport().get_visible_rect().end.y, "all of it without scrolling")
+	await _press(s, "Odds")
+	assert_string_contains(_text(GameDialog.current), "2.0%")
+
+
+func test_a_part_row_shows_the_stat_and_fits_a_spare() -> void:
+	GameState.profile.part_tokens.append({"part": "brakes", "tier": "sport"})
 	var s := await _shop("parts")
 	var row := s.find_child("Part_engine", true, false)
 	assert_not_null(row)
 	var text := _text(row)
 	assert_string_contains(text, "Acceleration")
-	assert_string_contains(text, "PR")
-	assert_string_contains(text, "→")
-	assert_null(s.find_child("Part_engine", true, false).find_child("Fit_*", true, false), "no engine token owned")
-	await _press(s, "Fit_tires_0")
-	assert_eq(PartsShop.installed_tier(GameState.profile, 1, "tires"), "sport")
-	await _press(s, "Remove_tires")
-	assert_eq(PartsShop.installed_tier(GameState.profile, 1, "tires"), "")
+	assert_string_contains(_btn(s, "Upgrade_brakes").text, "1 spare")
+	assert_false(_btn(s, "Upgrade_engine").text.contains("spare"), "no engine token owned")
+	await _press(s, "Upgrade_brakes")
+	assert_string_contains(_title(), "Your spare parts")
+	assert_string_contains(_text(GameDialog.current), "→")
+	assert_string_contains(_text(GameDialog.current), "PR")
+	await _tap("Fit_brakes_sport")
+	assert_eq(PartsShop.installed_tier(GameState.profile, 1, "brakes"), "sport")
+	await _press(s, "Upgrade_brakes")
+	await _tap("Remove_brakes")
+	assert_eq(PartsShop.installed_tier(GameState.profile, 1, "brakes"), "")
 	assert_eq(GameState.profile.part_tokens.size(), 1, "back in the inventory")
 
 
-func test_reset_to_stock_asks_first() -> void:
-	GameState.profile.owned_kits.append("track_spoiler")
-	GameState.equip_kit(1, "track_spoiler")
+func test_a_token_shows_what_it_gave_and_asks_before_paying_gold() -> void:
+	GameState.profile.kit_tokens = 2
+	GameState.profile.owned_kits.append_array(["1_minimal", "1_sport"])
 	var s := await _shop("kits")
-	await _press(s, "ResetStock")
-	assert_not_null(ConfirmPrompt.current)
-	assert_true(KitShop.equipped_on(GameState.profile, 1).has("spoiler"), "nothing removed yet")
-	ConfirmPrompt.current.close(true)
-	await get_tree().process_frame
-	assert_false(KitShop.equipped_on(GameState.profile, 1).has("spoiler"))
+	await _press(s, "OpenKitToken")
+	assert_has(GameState.profile.owned_kits, "1_widebody")
+	assert_eq(str(s._stage.kit.id), "1_widebody", "tried on at once")
+	await _press(s, "OpenKitToken")
+	assert_not_null(ConfirmPrompt.current, "every kit owned: asks before the token becomes Gold")
+	assert_eq(GameState.profile.kit_tokens, 1)
 
 
-func test_the_matching_set_line_counts_what_is_missing() -> void:
-	for id in ["street_spoiler", "street_neon"]:
-		GameState.profile.owned_kits.append(id)
-		GameState.equip_kit(1, id)
-	var s := await _shop("kits")
-	assert_string_contains(_text(s), "1 more")
-
-
-func test_paint_stripe_and_badge_are_choices_that_show_at_once() -> void:
+func test_paint_and_stripe_are_choices_that_show_at_once() -> void:
 	var s := await _shop("paint")
 	await _press(s, "Swatch_red")
 	assert_eq(str(GameState.profile.paint["1"].color), "red")
 	await _press(s, "Stripe_1")
 	assert_eq(int(GameState.profile.paint["1"].stripe), 1)
-	await _press(s, "Badge_2")
-	assert_eq(int(GameState.profile.paint["1"].badge), 2)
+	assert_null(_btn(s, "Badge_1"), "the badge row went to the Decals tab")
 
 
 func test_an_earned_livery_is_a_swatch() -> void:
@@ -197,14 +272,6 @@ func test_a_gold_spin_asks_first() -> void:
 	GameState.profile.roulette_tickets = 0
 	var s := await _shop("roulette")
 	await _press(s, "Spin")
-	assert_not_null(ConfirmPrompt.current)
+	assert_eq(GameDialog.current.spec.kind, "buy")
 	assert_eq(GameState.profile.wallet.gold, 500)
 	assert_eq(GameState.profile.spins, 0)
-
-
-func test_the_stage_turns_to_the_end_of_the_car_the_kit_slot_is_on() -> void:
-	var s := await _shop("kits")
-	var front: float = s._stage._root.rotation.y
-	assert_lt(cos(front), 0.0, "the nose (-Z) faces the camera for a front bumper")
-	await _press(s, "Slot_spoiler")
-	assert_almost_eq(absf(angle_difference(front, s._stage._root.rotation.y)), PI, 0.01, "a spoiler is seen from behind")

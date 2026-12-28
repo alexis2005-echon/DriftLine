@@ -48,6 +48,16 @@ func hud_text() -> String:
 	return ""
 
 
+## What this mode adds to the RaceResult (SYS-07): fares, spill_pct, points, medal, time_s.
+func report() -> Dictionary:
+	return {}
+
+
+## Rules that use the race HUD's bar instead of a text block override this and return true.
+func update_hud(_hud: RaceHud) -> void:
+	_hud.set_text(hud_text())
+
+
 func fail(why: String) -> void:
 	finished = true
 	success = false

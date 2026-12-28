@@ -15,10 +15,24 @@ func setup(owner_hub: HubScreen) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## A scrolling column between the top bar and the dock.
-func scroll_column() -> VBoxContainer:
+## The fixed panel on the left, between the top bar and the dock: the car beside the room's list.
+func side_panel(width: float) -> Control:
+	var box := MarginContainer.new()
+	box.name = "Side"
+	box.anchor_bottom = 1.0
+	box.offset_right = width
+	box.offset_top = hub.top_h() + 8.0
+	box.offset_bottom = -(hub.bottom_h() + 24.0)
+	box.add_theme_constant_override("margin_left", HubScreen.PAD)
+	add_child(box)
+	return box
+
+
+## A scrolling column between the top bar and the dock. left: room taken by a side panel.
+func scroll_column(left: float = 0.0) -> VBoxContainer:
 	scroll = ScrollContainer.new()
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.offset_left = left
 	scroll.offset_top = hub.top_h()
 	scroll.offset_bottom = -hub.bottom_h()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

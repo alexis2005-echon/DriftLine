@@ -40,12 +40,14 @@ func test_first_clear_rewards_are_granted_exactly_once_and_replays_pay_25_percen
 	Quests.complete(p, k, true, "", cfg, kits, _rng())
 	Quests.complete(p, k, true, "", cfg, kits, _rng())
 	assert_eq(p.liveries.size(), 1)
-	var t := Quests.by_id(cfg, "q_neon_1")           # a neon kit
-	var n := Quests.complete(p, t, true, "", cfg, kits, _rng())
-	assert_eq(p.owned_kits.size(), 1)
-	assert_true(str(p.owned_kits[0]).ends_with("_neon"), "Neon kit reward")
+	var t := Quests.by_id(cfg, "q_neon_1")           # a rare kit
+	Quests.complete(p, t, true, "", cfg, kits, _rng())
+	assert_eq(p.owned_kits, ["1_sport"] as Array[String], "the Rare kit of the only car owned")
 	assert_eq(Quests.complete(p, t, true, "", cfg, kits, _rng()).items.size(), 0)
 	assert_eq(p.owned_kits.size(), 1)
+	var again := Quests.complete(p, Quests.by_id(cfg, "q_taxi_1"), true, "", cfg, kits, _rng())
+	assert_eq(p.kit_tokens, 1, "no Rare kit left: a token instead")
+	assert_has(again.items, "1 Kit token")
 
 
 func test_failed_attempts_pay_nothing_and_medals_keep_the_best() -> void:

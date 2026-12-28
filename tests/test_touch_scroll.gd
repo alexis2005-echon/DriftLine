@@ -1,10 +1,10 @@
 extends GutTest
 ## Touch lists: a drag that starts on a button scrolls the list and presses nothing, a tap still works, the position stays
-## after a purchase, and the Choose event map follows the finger. Screens run in their own 1080 x 1920 viewport, so the
+## after a purchase, and the Choose event map follows the finger. Screens run in their own 2340 x 1080 viewport, so the
 ## test runner's own window never takes the events.
 
 const SAVE := "user://test_touch_scroll.json"
-const SIZE := Vector2i(1080, 1920)
+const SIZE := Vector2i(2340, 1080)
 
 var _path: String
 var _profile: Profile
@@ -157,7 +157,7 @@ func test_every_scroll_container_is_prepared() -> void:
 	assert_eq(bad.size(), 0, "\n".join(bad.slice(0, 30)))
 
 
-func test_a_drag_in_the_garage_strip_scrolls_it_and_selects_nothing() -> void:
+func test_a_drag_in_the_garage_list_scrolls_it_and_selects_nothing() -> void:
 	var g := _open(CarSelect.new()) as CarSelect
 	await wait_frames(4)
 	var card := _shown(g._strip.get_children())
@@ -165,9 +165,9 @@ func test_a_drag_in_the_garage_strip_scrolls_it_and_selects_nothing() -> void:
 	var sc := _scroll_of(card)
 	var n := _presses(card)
 	var at := card.get_global_rect().get_center()
-	_drag(at, Vector2(-400, 0))
+	_drag(at, Vector2(0, -400))
 	await wait_frames(2)
-	assert_gt(sc.scroll_horizontal, 100, "the strip scrolled")
+	assert_gt(sc.scroll_vertical, 100, "the list scrolled")
 	assert_eq(n[0], 0, "no press")
 
 
@@ -176,7 +176,7 @@ func test_a_short_drag_across_the_list_direction_presses_nothing() -> void:
 	await wait_frames(4)
 	var card := _shown(g._strip.get_children())
 	var n := _presses(card)
-	_drag(card.get_global_rect().get_center(), Vector2(0, -60))   # still inside the card at release
+	_drag(card.get_global_rect().get_center(), Vector2(-60, 0))   # still inside the card at release
 	await wait_frames(2)
 	assert_eq(n[0], 0)
 
@@ -210,8 +210,8 @@ func test_a_drag_in_a_shop_list_scrolls_it_and_buys_nothing() -> void:
 	s.start_tab = "upgrades"
 	_open(s)
 	await wait_frames(4)
-	var buy := _shown(s.find_children("Buy*", "Button", true, false))
-	assert_not_null(buy, "a buy button on screen")
+	var buy := _shown(s.find_children("Upgrade_*", "Button", true, false))
+	assert_not_null(buy, "an upgrade button on screen")
 	var sc := _scroll_of(buy)
 	var dd: int = GameState.profile.wallet.dd
 	var n := _presses(buy)
@@ -243,13 +243,13 @@ func test_the_shop_list_keeps_its_place_after_a_purchase() -> void:
 	s.start_tab = "upgrades"
 	_open(s)
 	await wait_frames(4)
-	var buy := _shown(s.find_children("Buy*", "Button", true, false))
+	var buy := _shown(s.find_children("Upgrade_*", "Button", true, false))
 	var sc := _scroll_of(buy)
 	sc.scroll_vertical = 120
 	await wait_frames(2)
 	var at := sc.scroll_vertical
 	assert_gt(at, 0)
-	buy.pressed.emit()
+	assert_true(s._buy("engine", "budget", "dd"))
 	await wait_frames(4)
 	assert_eq(sc.scroll_vertical, at)
 

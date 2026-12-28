@@ -49,8 +49,17 @@ func test_every_setting_has_a_control_in_exactly_one_tab() -> void:
 	for t in SettingsScreen.TABS:
 		s.show_tab(t)
 		keys.append_array(_keys_under(s))
+	var typed := {"wheel_angle": "wheel", "wheel_follow": "wheel", "tilt_angle": "tilt", "tilt_dead": "tilt", "tilt_reverse": "tilt"}
 	for k: String in Prefs.cfg().defaults:
-		assert_eq(keys.count(k), 1, k)
+		if not typed.has(k):
+			assert_eq(keys.count(k), 1, k)
+	for type: String in ["wheel", "tilt"]:   # a steering type's own rows show while it is chosen (tilt: only with a sensor)
+		if type == "tilt" and not Steering.tilt_available():
+			continue
+		Prefs.set_s("control_type", type)
+		var own := _keys_under(_open())
+		for k: String in typed:
+			assert_eq(own.count(k), 1 if typed[k] == type else 0, k)
 
 
 func test_a_slider_drag_saves_once_and_closing_mid_drag_saves() -> void:

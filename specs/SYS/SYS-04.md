@@ -16,6 +16,8 @@ As a new player, a short guided race teaches me to steer, drift and fire the nit
 6. (Plan, not built here) The scripted cold-open drift in a loaned S car, the Police Pursuit teaser and the Delivery Run quest unlock are later content steps.
 Tunables: data/tutorial.json
 
+7. Before the first guided race the game asks once how the player steers (arrows, wheel, tilt); the hints match the answer (data/tutorial.json text, text_wheel, text_tilt).
+
 ## Acceptance
 - GIVEN a new player
   THEN the tutorial finishes in under 3 minutes of scripted steps

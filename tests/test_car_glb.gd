@@ -5,7 +5,7 @@ var _models: Dictionary = JsonData.load_file("res://data/car_models.json")
 
 
 func _car(id: int, color: Variant = null) -> Node3D:
-	return autofree(CarModels.instance_for(id, _models, "x", color))
+	return autofree(CarModels.instance_for(id, _models, color))
 
 
 func _mat(node: Node3D, surface: int) -> StandardMaterial3D:
@@ -26,7 +26,14 @@ func test_all_roster_ids_use_a_glb_facing_minus_z() -> void:
 		assert_lt(float(CarGlb.fit_for(id).axle_front), 0.0, "car %d front axle" % id)
 		for meta: String in ["tail_mat", "length", "width", "roof_y", "tris"]:
 			assert_true(node.has_meta(meta), "car %d meta %s" % [id, meta])
-		assert_between(int(node.get_meta("tris")), 50, 2000, "car %d triangles" % id)
+		var extra := 0   # badges and chrome name have their own cap (CAR-03)
+		var body: Node = node.get_child(0)
+		for part: String in ["Badges", "TrunkName"]:
+			var mi := body.get_node_or_null(part) as MeshInstance3D
+			if mi != null:
+				extra += mi.mesh.get_faces().size() / 3
+		assert_between(int(node.get_meta("tris")) - extra, 50, 2000, "car %d triangles" % id)
+		assert_between(extra, 1, 1400, "car %d badge and name triangles" % id)
 
 
 func test_specials_stay_on_the_kit() -> void:
@@ -42,12 +49,12 @@ func test_painting_one_instance_leaves_the_other_alone() -> void:
 	assert_ne(a.get_meta("tail_mat"), b.get_meta("tail_mat"))
 
 
-func test_stripe_and_kits_fit_the_glb() -> void:
-	var kits := {"spoiler": {"family": "street"}}
-	var node: Node3D = autofree(CarModels.instance_for(1, _models, "x", null, true, kits, Color.WHITE))
+func test_stripe_badge_and_kit_ride_on_the_body() -> void:
+	var kit := {"id": "1_sport", "car": 1, "aero": null, "flares": null}
+	var node: Node3D = autofree(CarModels.instance_for(1, _models, null, kit, Color.WHITE))
 	assert_eq(node.get_child_count(), 4, "body, two front wheels, rear pair")
 	var body := node.get_child(0)
-	assert_eq(body.get_child_count(), 3, "stripe, badge and spoiler ride on the body")
+	assert_eq(body.get_child_count(), 3, "stripe, badge and kit ride on the body")
 	assert_gt((body.get_child(0) as MeshInstance3D).mesh.get_surface_count(), 0, "stripe has geometry")
 
 

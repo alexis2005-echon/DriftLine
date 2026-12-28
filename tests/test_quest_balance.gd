@@ -38,6 +38,9 @@ func _play(id: String, car: CarStats, each_tick: Callable) -> QuestRule:
 	pilot.set_route(stage.track.routes[0], pose.pos, stage.track.road_width, Config.ai)
 	var rule := QuestRules.create(str(quest.mode))
 	rule.setup(stage, quest)
+	pilot.take_gutters = not rule is DeliveryRun
+	pilot.use_brake = rule is DeliveryRun
+	pilot.grip_only = rule is DeliveryRun
 	while not rule.finished:
 		each_tick.call(rule, pilot)
 		pilot.drive(sim, DT)
@@ -53,7 +56,7 @@ func test_trucks_and_deliveries_can_be_driven_without_tipping_or_spilling() -> v
 
 
 func test_a_short_tap_of_the_handbrake_keeps_the_slip_under_the_quest_limits() -> void:
-	for id: String in ["q_truck_1", "q_truck_2", "q_delivery_1", "q_delivery_2"]:
+	for id: String in ["q_truck_1", "q_truck_2"]:   # cargo has no slide limit: its boxes are tested in test_cargo
 		var quest := Quests.by_id(Config.quests, id)
 		var m := CarModel.new()
 		m.configure(Config.special_by_key(str(quest.vehicle)), Config.physics)
@@ -63,7 +66,7 @@ func test_a_short_tap_of_the_handbrake_keeps_the_slip_under_the_quest_limits() -
 		for i in 60:   # already turning, then a quick tap of 0.15 s
 			m.step(1.0, i >= 24 and i < 33, 1.0, 0.0, false, Surface.lookup(Config.surfaces, "asphalt"), DT)
 			most = maxf(most, absf(m.slip_deg()))
-		var limit := float(quest.params.get("yaw_limit_deg", quest.params.get("spill_beta_deg")))
+		var limit := float(quest.params.yaw_limit_deg)
 		gut.p("%s: a tap reaches %.1f of %.0f deg" % [id, most, limit])
 		assert_between(most, 5.0, limit, id)
 

@@ -10,8 +10,8 @@ const PAVED_M := -0.1          # paved ground counts as an opening (the edge its
 const REACH_M := 1.2           # a line runs on until it is this far off the paving, so nothing is left at a kerb or guardrail
 const REACH_MAX_M := 6.0
 const BLOCK_M := 2.0
-const DEPTH_M := 3.0           # wall depth behind the face: more than a car moves in one tick
-const MIN_DEPTH_M := 0.6       # the drawn block; used where the event road passes close behind
+const DEPTH_M := 3.0           # room kept behind a face where the blocks are placed
+const MIN_DEPTH_M := 0.6       # the drawn block, and the depth of its wall
 const STEP_M := 0.25
 const START_CLEAR_M := 34.0    # sprint: open road behind the start (the grid and the race camera stand there)
 const FINISH_RUN_M := 30.0     # sprint: open road past the finish
@@ -275,13 +275,8 @@ func _cap(q: Vector2, d: Vector2) -> void:
 
 
 func _add(face: Vector2, dir: Vector2, half: float, keep_off: RoadIndex = _event) -> void:
-	var depth := DEPTH_M
+	var depth := MIN_DEPTH_M   # only as deep as the drawn block: nothing solid is ever unseen (the body sweep stops fast cars)
 	var across := dir.orthogonal() * half
-	while depth > MIN_DEPTH_M:
-		if keep_off.distance(face + dir * depth + across, CLEAR_M + 1.0) >= CLEAR_M and keep_off.distance(face + dir * depth - across, CLEAR_M + 1.0) >= CLEAR_M:
-			break
-		depth -= STEP_M
-	depth = maxf(depth, MIN_DEPTH_M)
 	var id := faces.size()
 	faces.append(face)
 	dirs.append(dir)
@@ -312,11 +307,11 @@ func barrier_at(p: Vector2) -> int:
 	return -1
 
 
-## Out of the block i by the shortest way: its front, its back, or an end that no other block stands against.
+## Out of the block i by the shortest way: its front (nobody drives behind it) or an end that no other block stands against.
 func normal(i: int, p: Vector2) -> Vector2:
 	var rel := p - faces[i]
 	var along := rel.dot(dirs[i])
-	var out := dirs[i] if along > depths[i] * 0.5 else -dirs[i]
+	var out := -dirs[i]
 	var across := dirs[i].orthogonal() * (1.0 if rel.dot(dirs[i].orthogonal()) >= 0.0 else -1.0)
 	var to_end := halves[i] + along * 0.1 - rel.dot(across)
 	if to_end < minf(along, depths[i] - along) and barrier_at(p + across * (to_end + 0.2)) < 0:

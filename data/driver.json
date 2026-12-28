@@ -1,0 +1,19 @@
+{
+ "_comment": "UI-24 driver character: the parts a player can choose, in editor order. options = shapes, color = the key its colour is saved under, palette = its colours. view = [height the editor camera looks at, distance] in m. default = the look of a new game. Looks never change driving and cost nothing.",
+ "palettes": {
+  "skin": ["#f6d3b8", "#e8b48f", "#cf9566", "#b07848", "#8a5a35", "#5f3b24"],
+  "hair": ["#17140f", "#4a2d1a", "#8a5a2b", "#d9b061", "#a8321f", "#9aa3ad", "#1FA7D6", "#ff7ab0"],
+  "cloth": ["#F4F7FB", "#14202E", "#D8453A", "#FF7A1A", "#FFD23F", "#2E9E5B", "#1FA7D6", "#7a5bd0"],
+  "legs": ["#2f4a6d", "#17212d", "#6b6250", "#8d8a84", "#D8453A", "#2f5b3f"]
+ },
+ "slots": [
+  { "id": "skin", "name": "Skin", "color": "skin", "palette": "skin", "view": [1.62, 1.6] },
+  { "id": "hair", "name": "Hair", "options": ["Short", "Buzz", "Spiky", "Curly", "Bob", "Bun"], "color": "hair_color", "palette": "hair", "view": [1.64, 1.6] },
+  { "id": "head", "name": "Headwear", "options": ["None", "Cap", "Beanie", "Helmet"], "color": "head_color", "palette": "cloth", "view": [1.65, 1.7] },
+  { "id": "face", "name": "Face", "options": ["None", "Glasses", "Shades", "Mask"], "view": [1.62, 1.4] },
+  { "id": "top", "name": "Top", "options": ["T-shirt", "Hoodie", "Jacket", "Race suit"], "color": "top_color", "palette": "cloth", "view": [1.25, 2.6] },
+  { "id": "legs", "name": "Bottoms", "options": ["Jeans", "Cargos", "Shorts"], "color": "legs_color", "palette": "legs", "view": [0.52, 2.7] },
+  { "id": "shoes", "name": "Shoes", "options": ["Trainers", "Boots"], "color": "shoes_color", "palette": "cloth", "view": [0.13, 1.7] }
+ ],
+ "default": { "skin": 2, "hair": 0, "hair_color": 0, "head": 0, "head_color": 3, "face": 0, "top": 2, "top_color": 3, "legs": 0, "legs_color": 1, "shoes": 0, "shoes_color": 0 }
+}

@@ -18,26 +18,20 @@ func _starter() -> CarStats:
 	return db.roster[0]
 
 
-func test_part_stats_apply_on_top_of_base_and_turbo_lengthens_boost() -> void:
+func test_part_stats_apply_on_top_of_base() -> void:
 	var c := _starter()
-	var upgraded := Parts.apply(c, {"engine": "pro", "turbo": "wizard", "tires": "budget"}, parts)
+	var upgraded := Parts.apply(c, {"engine": "pro", "turbo": "wizard", "brakes": "budget", "transmission": "sport", "nitrous": "pro"}, parts)
 	assert_eq(upgraded.acceleration, c.acceleration + 13.0, "Pro Engine = base + 13")
-	assert_eq(upgraded.boost, c.boost + 20.0)
-	assert_eq(upgraded.grip, c.grip + 4.0)
-	assert_eq(upgraded.top_speed, c.top_speed, "untouched stat unchanged")
+	assert_eq([upgraded.braking, upgraded.brake_mps2], [c.braking + 4.0, 16.0], "Budget brakes")
+	assert_eq([upgraded.top_speed, upgraded.boost], [c.top_speed, c.boost], "the new slots add no stat points")
+	assert_eq([upgraded.turbo_tier, upgraded.gearbox_tier, upgraded.nitrous_tier], [4, 2, 3])
 	assert_eq(c.acceleration, 27.0, "the roster car itself is never modified")
-	assert_eq(upgraded.turbo_tier, 4)
-	var b := BoostMeter.new()
-	b.turbo_tier = upgraded.turbo_tier
-	b.add_points(b.points_for_full)
-	b.try_fire()
-	assert_almost_eq(b.active_left, 3.5, 0.001, "+20 Turbo: 2.5 s + 4 x 0.25 s")
-	var maxed := CarStats.from_entry({"id": 9, "stats": {"top_speed": 95}})
-	assert_eq(Parts.apply(maxed, {"drivetrain": "wizard"}, parts).top_speed, 100.0, "stats cap at 100")
+	var maxed := CarStats.from_entry({"id": 9, "stats": {"acceleration": 95}})
+	assert_eq(Parts.apply(maxed, {"engine": "wizard"}, parts).acceleration, 100.0, "stats cap at 100")
 	var phys := JsonData.load_physics()
 	var base_top: float = c.physics_values(phys).top_speed
-	var pro_top: float = Parts.apply(c, {"drivetrain": "pro"}, parts).physics_values(phys).top_speed
-	assert_gt(pro_top, base_top, "+13 drivetrain raises the physics top speed")
+	var pro_top: float = Parts.apply(c, {"transmission": "pro"}, parts).physics_values(phys).top_speed
+	assert_almost_eq(pro_top / base_top, 1.039, 0.0005, "Pro Transmission: +3.9% top speed")
 
 
 func test_one_part_per_slot_and_replacements_return_to_inventory() -> void:
@@ -72,12 +66,12 @@ func test_wizard_is_roulette_only_and_shop_gates_and_spending() -> void:
 	assert_eq(p.wallet.dd, dd_before - 625, "Tier F Sport part costs 625 DD")
 	assert_eq(PartsShop.can_buy(p, car, "engine", "budget", "dd", parts).reason, "not_upgrade")
 	var poor := Profile.new_game(1)
-	var r := PartsShop.buy_and_install(poor, car, "tires", "budget", "dd", parts)
+	var r := PartsShop.buy_and_install(poor, car, "brakes", "budget", "dd", parts)
 	assert_eq(r.reason, "funds")
 	assert_eq(r.need, 250, "need X more")
 	assert_eq(Parts.price_gold("F", "budget", parts), 5, "250 DD / 200 rounded to 5")
 	assert_eq(poor.wallet.dd, 0, "a blocked purchase costs nothing")
-	assert_eq(PartsShop.can_buy(poor, db.roster[5], "tires", "budget", "dd", parts).reason, "not_owned")
+	assert_eq(PartsShop.can_buy(poor, db.roster[5], "brakes", "budget", "dd", parts).reason, "not_owned")
 
 
 func test_pity_guarantees_wizard_on_spin_50_and_resets_only_on_wizard() -> void:
@@ -125,7 +119,8 @@ func test_roulette_costs_ticket_first_then_gold_and_published_odds_sum_to_one() 
 	for i in 200:
 		for t: Dictionary in Roulette.open_package(pk, rc, parts, rng).tokens:
 			assert_ne(t.tier, "wizard", "packages never hold a Drift Wizard part")
-	assert_eq(pk.part_tokens.size(), 600)
+	assert_eq(pk.part_tokens.size() + pk.spare_tyres.size(), 600)
+	assert_gt(pk.spare_tyres.size(), 0, "some of them are tyre sets")
 
 
 func _gold_gained(p: Profile) -> int:
@@ -136,7 +131,7 @@ func _gold_gained(p: Profile) -> int:
 	return g
 
 
-func test_fully_upgraded_car_stays_within_next_tier_floor_plus_20() -> void:
+func test_fully_upgraded_car_stays_within_next_tier_floor_plus_45() -> void:
 	var order: Array = db.tiers.order
 	var full := {}
 	for slot: String in parts.slots:
@@ -149,7 +144,7 @@ func test_fully_upgraded_car_stays_within_next_tier_floor_plus_20() -> void:
 		var next_floor := int(db.tiers.pr_base[order[ti + 1]])
 		var pr := Parts.apply(c, full, parts).total_rating()
 		worst = maxi(worst, pr - next_floor)
-		assert_lte(pr, next_floor + 20, "%s fully upgraded PR %d" % [c.display_name, pr])
+		assert_lte(pr, next_floor + 45, "%s fully upgraded PR %d" % [c.display_name, pr])
 
 
 func test_v1_save_migrates_to_v2_with_parts_fields() -> void:

@@ -93,23 +93,33 @@ func test_a_last_event_opens_the_event_view_on_it() -> void:
 	assert_eq(chosen, ["sprint", "city:bridge_run", "F"])
 
 
-func test_the_selected_route_is_visible_above_the_list() -> void:
+func test_the_selected_route_is_visible_beside_the_list() -> void:
 	var s := _screen("coastal", "bay_circuit")
 	await wait_frames(4)
 	var m := _map(s)
 	var list := s.find_child("EventList", true, false) as Control
-	assert_lte(m.get_global_rect().end.y, list.get_global_rect().position.y)
-	assert_gt(m.size.y, 400.0, "the map keeps room above the list")
+	assert_lte(m.get_global_rect().end.x, list.get_global_rect().position.x)
+	assert_gt(m.size.y, 400.0, "the map keeps its room")
 	for p in s.selected_route().points_px:
 		assert_true(Rect2(Vector2.ZERO, m.size).has_point(m.to_view(Vector2(float(p[0]), float(p[1])))))
 
 
 func test_picking_a_row_keeps_the_list_where_it_was() -> void:
-	var s := _screen("city", "crosstown_run")
+	var vp := SubViewport.new()
+	vp.size = Vector2i(2340, 800)   # short enough that two columns still scroll
+	add_child_autofree(vp)
+	var s := EventSelect.new()
+	s.start_map = "city"
+	s.start_route = "crosstown_run"
+	s.start_tier = "F"
+	vp.add_child(s)
 	await wait_frames(4)
 	await wait_process_frames(2)   # the list scrolls one process frame after it is laid out
 	var before := (s.find_child("EventList", true, false) as ScrollContainer).scroll_vertical
 	assert_gt(before, 0, "the list scrolled to the last event")
-	(s.find_child("Route_%d" % (s.routes_of(MapPack.definition("city")).size() - 3), true, false) as Button).pressed.emit()
+	var shown := (s.find_child("EventList", true, false) as Control).get_global_rect().grow(1.0)
+	var picked := _rows(s).filter(func(b: Button) -> bool: return shown.encloses(b.get_global_rect()) and b.name != "Route_%d" % s._route)
+	assert_gt(picked.size(), 0, "another row is in view")
+	(picked[0] as Button).pressed.emit()
 	await wait_frames(4)
 	assert_eq((s.find_child("EventList", true, false) as ScrollContainer).scroll_vertical, before)

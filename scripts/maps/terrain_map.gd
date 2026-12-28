@@ -99,6 +99,33 @@ func stamp_buildings(rects: Array, yaws: Array = []) -> void:
 				building_top[row * cols + col] = maxf(building_top[row * cols + col], top)
 
 
+const SOLID_GRID_M := 8.0
+const SOLID_EDGE_M := 0.15
+var _solids := {}   # grid cell -> Array of [centre, angle (rad), half]: the drawn footprints, what a car hits
+
+
+## The footprints as they are drawn. The cell stamp above is coarser (3 m) and serves placement and the camera only.
+func set_solids(list: Array) -> void:
+	_solids.clear()
+	for s: Array in list:
+		var at: Vector2 = s[0]
+		var reach: float = (s[2] as Vector2).length() + SOLID_EDGE_M
+		for x in range(floori((at.x - reach) / SOLID_GRID_M), floori((at.x + reach) / SOLID_GRID_M) + 1):
+			for y in range(floori((at.y - reach) / SOLID_GRID_M), floori((at.y + reach) / SOLID_GRID_M) + 1):
+				(_solids.get_or_add(Vector2i(x, y), []) as Array).append(s)
+
+
+## True inside a building, cabin or stack as drawn.
+func wall_building(x: float, z: float) -> bool:
+	var here: Array = _solids.get(Vector2i(floori(x / SOLID_GRID_M), floori(z / SOLID_GRID_M)), [])
+	for s: Array in here:
+		var rel: Vector2 = (Vector2(x, z) - (s[0] as Vector2)).rotated(-float(s[1]))
+		var half: Vector2 = s[2]
+		if absf(rel.x) <= half.x + SOLID_EDGE_M and absf(rel.y) <= half.y + SOLID_EDGE_M:
+			return true
+	return false
+
+
 ## The top of what stands at (x, z): the roof on a building, else the ground.
 func solid_top(x: float, z: float) -> float:
 	var h := height_at(x, z)

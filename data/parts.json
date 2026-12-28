@@ -1,19 +1,21 @@
 {
-  "_comment": "PCU-01/03. Flat stat bonuses added to the car's base stat (capped at 100). Prices are the plan table (DD per part by CAR tier: budget, sport, pro). Wizard is roulette-only.",
-  "slots": ["engine", "drivetrain", "suspension", "tires", "turbo"],
+  "_comment": "pr_share: Turbo and Nitrous took the old Turbo's place and count half each, so a full set rates as before. PCU-01/03. Flat stat bonuses added to the car's base stat (capped at 100). Prices are the plan table (DD per part by CAR tier: budget, sport, pro). Wizard is roulette-only.",
+  "slots": ["engine", "transmission", "suspension", "brakes", "turbo", "nitrous"],
   "slot_info": {
     "engine":     { "name": "Engine",     "stat": "acceleration", "label": "Acceleration" },
-    "drivetrain": { "name": "Drivetrain", "stat": "top_speed",    "label": "Top speed" },
+    "transmission": { "name": "Transmission", "stat": "gearbox",  "label": "Top speed" },
     "suspension": { "name": "Suspension", "stat": "handling",     "label": "Handling" },
-    "tires":      { "name": "Tires",      "stat": "grip",         "label": "Drift / grip" },
-    "turbo":      { "name": "Turbo",      "stat": "boost",        "label": "Boost" }
+    "brakes":     { "name": "Brakes",     "stat": "braking",      "label": "Braking" },
+    "turbo":      { "name": "Turbo",      "stat": "turbo",        "label": "Extra acceleration", "pr_share": 0.5 },
+    "nitrous":    { "name": "Nitrous",    "stat": "nitrous",      "label": "Shots per race", "pr_share": 0.5 },
+    "tyres":      { "name": "Tyres",      "stat": "handling",     "label": "Grip" }
   },
   "tiers": ["budget", "sport", "pro", "wizard"],
   "tier_info": {
-    "budget": { "name": "Budget Meal",  "bonus": 4,  "shop_level": 1,  "shop": true },
-    "sport":  { "name": "Sport",        "bonus": 8,  "shop_level": 8,  "shop": true },
-    "pro":    { "name": "Pro",          "bonus": 13, "shop_level": 18, "shop": true },
-    "wizard": { "name": "Drift Wizard", "bonus": 20, "shop_level": 0,  "shop": false }
+    "budget": { "name": "Budget Meal",  "bonus": 4,  "brake_mps2": 16.0, "shop_level": 1,  "shop": true },
+    "sport":  { "name": "Sport",        "bonus": 8,  "brake_mps2": 17.5, "shop_level": 8,  "shop": true },
+    "pro":    { "name": "Pro",          "bonus": 13, "brake_mps2": 20.0, "shop_level": 18, "shop": true },
+    "wizard": { "name": "Drift Wizard", "bonus": 20, "brake_mps2": 22.5, "shop_level": 0,  "shop": false }
   },
   "price_dd": {
     "F": [250, 625, 1250],
@@ -24,5 +26,5 @@
     "S": [55000, 137500, 275000]
   },
   "gold_divisor": 200,
-  "pr_per_point": 0.2
+  "pr_per_point": 0.6
 }

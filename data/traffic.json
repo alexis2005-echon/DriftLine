@@ -1,0 +1,51 @@
+{
+  "_comment": "Big Rework page 4: one traffic system for sprints and pursuits. Everyone keeps right, lane_m from the centre line. kinds: half_w is the body's half width for contact, speed_mps its cruising speed (45 km/h; the big ones are slower, so there is something to overtake). sprint: maps that have traffic, the vehicles of each (buses only on City and Bayline, the jeepney only on City and Suburban), about every_m apart, none in the first clear_m. pursuit: how many drive the streets and what they are. overtake: a vehicle stuck behind a slower one rolls `chance` every every_s, only with clear_m of free road. brake_check: rolls `chance` when the player has followed within near_m for after_s. pull_over: rolls `chance` when a siren comes within near_m.",
+  "lane_m": 3.6,
+  "accel_mps2": 2.5,
+  "decel_mps2": 6.0,
+  "lat_mps": 2.6,
+  "stop_gap_m": 3.0,
+  "follow_m": 9.0,
+  "slow": 0.35,
+  "kinds": {
+    "hatch":   { "half_w": 0.86, "speed_mps": 12.5 },
+    "sedan":   { "half_w": 0.88, "speed_mps": 12.5 },
+    "suv":     { "half_w": 0.95, "speed_mps": 12.5 },
+    "pickup":  { "half_w": 0.97, "speed_mps": 12.0 },
+    "van":     { "half_w": 0.93, "speed_mps": 11.5 },
+    "jeepney": { "half_w": 0.97, "speed_mps": 9.5 },
+    "forklift": { "half_w": 0.75, "speed_mps": 5.0, "weight": "light" },
+    "container_truck": { "half_w": 1.3, "speed_mps": 8.5 },
+    "truck":   { "half_w": 1.11, "speed_mps": 10.0 },
+    "bus":     { "half_w": 1.20, "speed_mps": 9.5 }
+  },
+  "train": { "speed_mps": 18.0, "wagons": 12, "loco_m": 17.0, "wagon_m": 13.0, "gap_m": 1.0, "half_w": 1.5, "far_m": 600.0, "warn_s": 6.0, "finish_route": "county_road_run", "lead_s": 10.0, "plan_mps": 14.0, "first_s": 40.0, "every_s": 95.0 },
+  "crane_load": { "period_s": 14.0, "warn_s": 3.0, "down_s": 6.0, "swing_s": 1.5, "offset_s": 5.0, "half_len": 3.0, "half_w": 1.25 },
+  "tip": { "speed_loss": 0.2, "health": 4 },
+  "crossing": { "period_s": 16.0, "cross_s": 7.0, "warn_s": 2.0, "offset_s": 3.7, "span_m": 11.0 },
+  "sprint": {
+    "every_m_maps": { "ironhook_port": 95.0, "patchwork_ridge": 260.0 },
+    "only_edges": { "patchwork_ridge": [2, 3] },
+    "every_m": 120.0, "clear_m": 150.0, "gone_m": 90.0, "ahead_m": 330.0, "block_clear_m": 80.0,
+    "maps": {
+      "patchwork_ridge": ["hatch", "pickup", "van", "hatch", "pickup", "van"],
+      "ironhook_port": ["forklift", "truck", "pickup", "forklift", "container_truck", "pickup"],
+      "city": ["sedan", "jeepney", "hatch", "bus", "van", "suv"],
+      "suburban": ["sedan", "jeepney", "hatch", "pickup", "van", "truck"],
+      "coastal": ["sedan", "pickup", "hatch", "truck", "van", "suv"],
+      "midnight_bayline": ["sedan", "bus", "hatch", "truck", "van", "suv"]
+    }
+  },
+  "pursuit": {
+    "walk_m": 3500.0,
+    "fleet": {
+      "city": ["sedan", "jeepney", "hatch", "bus", "van"],
+      "suburban": ["sedan", "jeepney", "hatch", "pickup", "van"],
+      "midnight_bayline": ["sedan", "bus", "hatch", "truck", "van"],
+      "default": ["sedan", "pickup", "hatch", "truck", "van"]
+    }
+  },
+  "overtake": { "chance": 0.06, "every_s": 10.0, "clear_m": 90.0, "signal_s": 1.0, "pass_mps": 16.0, "max_s": 9.0 },
+  "brake_check": { "chance": 0.02, "near_m": 10.0, "after_s": 3.0, "flash_s": 0.15, "brake_s": 1.0 },
+  "pull_over": { "chance": 0.5, "near_m": 40.0, "speed_mps": 3.0, "kerb_m": 0.3 }
+}

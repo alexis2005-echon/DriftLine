@@ -951,7 +951,7 @@ def plan_events(name, net, junctions):
             continue
         junctions.add(turns, reach)
         r = dict(id=ev["id"], name=ev["name"], mode=ev["mode"], closed=closed, points=pts,
-                 tiers=["F", "C"] if name == "dirt_rally" else ["F", "S"],
+                 tiers=["F", "S"],
                  edges=[[k, 1 if net.edges[k]["a"] == frm else -1] for k, frm in seq])
         if closed:
             r["laps"] = 2 if total > 1600.0 else 3
@@ -1870,7 +1870,7 @@ def make_maps():
     net = Net("dirt_rally", MPP)
     cyc = pick_cycle(net, 1500.0, 0.6, 1.6)
     junctions = Junctions()
-    dr = route_spec("dirt_rally_loop", "Dirt Rally Loop", "circuit", cyc[2], True, 3, ("F", "C"))
+    dr = route_spec("dirt_rally_loop", "Dirt Rally Loop", "circuit", cyc[2], True, 3, ("F", "S"))
     finish_routes(net, junctions, [dr])
     clean_roads(net, [dr], junctions)
     pave_events("dirt_rally", net, junctions)
@@ -2769,7 +2769,7 @@ Per map (<id>):
   <id>_height.png    16-bit heightmap, 296 x 599 cells. Stored as RGB so any loader reads it losslessly:
                      value16 = R * 256 + G; height_m = height_range_m[0] + value16 / 65535 * (range[1] - range[0]).
   <id>_water.png     8-bit mask, 296 x 599, 255 = water
-  <id>_minimap.png   444 x 899 colour minimap (half the image size, minimap_scale = 0.5), parchment style
+  <id>_minimap.png   444 x 899 colour minimap (half the image size, minimap_scale = 0.5), own colours per map, drawn by tools/make_map_previews.py
 
 JSON fields (all coordinates are IMAGE PIXELS, x right / y down; metres = px * metres_per_pixel):
   image_px           [888, 1797]

@@ -68,9 +68,9 @@ func test_the_road_on_a_deck_has_no_wall_and_the_railings_push_inward() -> void:
 				assert_true(t.on_deck(p))
 			for p in road:
 				for side: float in [-1.0, 1.0]:
-					var q := p + b.n * side * (hw + 1.4)
-					assert_true(t.wall_at(q, hw + 1.4), "%s %s railing at %s" % [spec, b.id, str(q)])
-					assert_gt(t.wall_normal(q, p, hw + 1.4).dot((p - q).normalized()), 0.99, "%s %s normal points to the road" % [spec, b.id])
+					var q := p + b.n * side * (hw + 1.8)
+					assert_true(t.wall_at(q, hw + 1.8), "%s %s railing at %s" % [spec, b.id, str(q)])
+					assert_gt(t.wall_normal(q, p, hw + 1.8).dot((p - q).normalized()), 0.99, "%s %s normal points to the road" % [spec, b.id])
 		assert_gte(seen, 2, spec + " crosses bridges")
 
 

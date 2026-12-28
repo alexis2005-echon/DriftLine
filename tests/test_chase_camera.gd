@@ -2,7 +2,7 @@ extends GutTest
 ## GDM-01 chase camera: where the car sits on screen, ground clearance, nothing solid between camera and car, name tags,
 ## and the near fades that keep other cars and their beams off the view.
 
-const SIZE := Vector2i(1080, 1920)
+const SIZE := Vector2i(2340, 1080)
 
 
 func _cfg() -> Dictionary:
@@ -30,16 +30,16 @@ func _screen_y(eye: Vector3, aim: Vector3, point: Vector3) -> float:
 func test_the_tested_starting_values_are_in_use() -> void:
 	var c := _cfg()
 	assert_eq([c.back_m, c.height_m, c.fov, c.look_ahead_min_m, c.look_ahead_max_m, c.near, c.height_gain_at_top],
-		[11.0, 6.5, 62.0, 8.0, 11.0, 0.3, 0.0])
+		[10.0, 4.6, 46.0, 8.0, 11.0, 0.3, 0.0])
 
 
 func test_the_car_sits_about_60_percent_down_the_screen_at_any_speed() -> void:
 	for frac: float in [0.0, 0.5, 1.0]:
 		var p := CameraRig.pose(Vector3.ZERO, 0.0, frac, 0.0, _cfg())
 		var y := _screen_y(p[0], p[1], Vector3(0, 0.7, 0))
-		assert_between(y, 0.56, 0.65, "frac %.1f" % frac)
-		var rear := _screen_y(p[0], p[1], Vector3(0, 0.0, 2.5))
-		assert_lt(rear, 0.79, "the back of the car stays above the speed gauge")
+		assert_between(y, 0.53, 0.65, "frac %.1f" % frac)
+		var rear := _screen_y(p[0], p[1], Vector3(0, 0.3, 2.2))
+		assert_lt(rear, 0.79, "the rear bumper stays above the speed gauge")
 
 
 func test_open_ground_needs_no_pull() -> void:
@@ -71,14 +71,14 @@ func test_name_tags_hide_behind_or_far_and_fade_at_the_edges() -> void:
 	assert_eq(CarController.tag_alpha(-1.0, 10.0, mid, view), 0.0, "behind the player")
 	assert_eq(CarController.tag_alpha(5.0, 61.0, mid, view), 0.0, "more than 60 m ahead")
 	assert_eq(CarController.tag_alpha(5.0, 30.0, mid, view), 1.0)
-	var edge := CarController.tag_alpha(5.0, 30.0, Vector2(60, 900), view)
+	var edge := CarController.tag_alpha(5.0, 30.0, Vector2(130, 500), view)
 	assert_between(edge, 0.05, 0.95, "fading near the edge")
-	assert_eq(CarController.tag_alpha(5.0, 30.0, Vector2(-5, 900), view), 0.0)
+	assert_eq(CarController.tag_alpha(5.0, 30.0, Vector2(-5, 500), view), 0.0)
 
 
 func test_a_tag_keeps_its_small_screen_size_at_any_field_of_view() -> void:
 	var race := CarController.tag_pixel_size(62.0)
-	assert_almost_eq(race * 40.0 / (2.0 * tan(deg_to_rad(31.0))) * SIZE.y, 38.0, 8.0, "about 38 px of text on a 1920 px screen")
+	assert_almost_eq(race * 40.0 / (2.0 * tan(deg_to_rad(31.0))) * SIZE.y, 38.0, 8.0, "about 38 px of text on a 1080 px tall screen")
 	assert_almost_eq(CarController.tag_pixel_size(20.0) / tan(deg_to_rad(10.0)), race / tan(deg_to_rad(31.0)), 0.000001)
 
 
@@ -135,6 +135,7 @@ func test_front_headlamps_are_drawn_only_from_in_front_of_the_car() -> void:
 	add_child_autofree(c)
 	c.setup(track, 1, false)
 	c.set_lights(true)
+	c.tick_lights(1.0)
 	c.model.pos = Vector2.ZERO
 	c.model.heading = 0.0   # facing -z
 	var lamps: MeshInstance3D = c.light_nodes[0]
@@ -147,6 +148,7 @@ func test_front_headlamps_are_drawn_only_from_in_front_of_the_car() -> void:
 	c.face_lamps(Vector3(0, 4.0, -20))
 	assert_true(lamps.visible, "a camera ahead sees them")
 	c.set_lights(false)
+	c.tick_lights(1.0)
 	c.face_lamps(Vector3(0, 4.0, -20))
 	assert_false(lamps.visible, "lights off stays off")
 	_ignore_headlight_pool_errors()

@@ -44,8 +44,8 @@ func _ready() -> void:
 	sun.directional_shadow_max_distance = 40.0
 	vp.add_child(sun)
 	var cam := Camera3D.new()
-	cam.keep_aspect = Camera3D.KEEP_WIDTH   # the framing holds however tall the hero is
-	cam.fov = 40.0
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT   # the framing holds however wide the hero is
+	cam.fov = 30.0
 	cam.position = Vector3(0, 4.4, 13.2)
 	vp.add_child(cam)
 	cam.look_at(Vector3(0, 0.6, 0), Vector3.UP)

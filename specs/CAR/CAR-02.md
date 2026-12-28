@@ -12,6 +12,7 @@ As a player, Imports are cheap, Powerhouse a bit more, Touring premium.
 2. Gold = DD ÷ 200 (rounded to 5).
 3. Every car has both a DD and a Gold price; paying Gold also skips the tier's level gate.
 4. Tsubame is free and pre-owned.
+5. First-prize money was raised 10% to pay for repairs and tyres (data/economy.json); tests/sim/economy_sim.gd keeps 12 to 20 races per new car.
 Tunables: data/cars.json (tiers, category_price_multiplier, per-car prices).
 
 ## Acceptance

@@ -1,0 +1,33 @@
+{
+  "_comment": "Gutter runs (docs/DRIFTLINE_Smackables_Plan.pdf, ENV-18). finder.probe_m: how far beyond the road edge the free-edge test looks, paved_m: more than this from paved ground is free, same_m: two routes' gutters this close are one, clear_m: nothing that can be hit this close to a gutter or its entry marks. shape.floor_drop_m: how deep the channel is drawn (the ground under the road allows no more). looks: lips, floor and every other piece of floor (grates, sand, moss).",
+  "finder": {"corner_max_radius_m": 60, "merge_gap_m": 8, "min_corner_m": 10, "min_free_edge_m": 12, "free_edge": "inner edge + 0.8 m is not paved ground (RoadSurface.distance > 0.3) and not on a bridge; allowed on the Bayline deck", "rule": "longest free stretch of each corner", "probe_m": 0.8, "paved_m": 0.3, "same_m": 1.2, "clear_m": 2.0},
+  "shape": {"from_edge_m": 0, "width_m": 0.6, "depth_m": 0.24, "taper_m": 3, "replaces": "the inside kerb there; the outside kerb stays", "entry_marks": "4 yellow strips over the last 15 m before it", "lead_m": 15.0, "floor_drop_m": 0.16},
+  "enter": {"min_kmh": 40, "max_angle_deg": 12, "wheel_window_m": 0.35, "wheel_half_m": 0.85, "away_steer": 0.3, "settle_per_s": 12.0, "throw_deg": 10.0, "forget_m": 15.0},
+  "speed_gain": 0.15,
+  "speed_gain_s": 0.5,
+  "top_speed_cap": 1.15,
+  "grip_mult": 1.3225,
+  "one_boost_per_gutter": true,
+  "leave_on": ["steer away", "handbrake", "end of gutter", "over the grip limit"],
+  "miss_loss": 0.03,
+  "ai_share": {"F": 0.2, "D": 0.35, "C": 0.5, "B": 0.65, "A": 0.8, "S": 0.95, "king": 0.98},
+  "ai": {"aim_m": 45.0, "on_route_m": 9.0, "lane_rate_mult": 1.6},
+  "fx": {"lean_deg": 5.0, "lean_s": 0.15, "spark": "#FFC24A", "dust": "#B08A5A", "sound": {"enter": "gutter", "miss": "knock", "thrown": "metal_clang"}},
+  "never": ["traffic"],
+  "off_in": ["tutorial"],
+  "marks": {"count": 4, "over_m": 15, "long_m": 0.9, "across_m": [1.8, 0.3], "colour": "#FFD21A"},
+  "looks": {
+    "prairie_junction": {"text": "dry irrigation ditch", "lip": "#8A7442", "floor": "#5C4A2C", "every_other": "#47391F"},
+    "ironhook_port": {"text": "steel dock drain", "lip": "#6B7280", "floor": "#2C313B", "every_other": "#0F1116"},
+    "patchwork_ridge": {"text": "mossy stone ditch", "lip": "#8D8E84", "floor": "#4C5440", "every_other": "#2E3426"},
+    "city": {"text": "stone storm drain with metal grates", "lip": "#8D8A84", "floor": "#3A3C42", "every_other": "#15161A"},
+    "suburban": {"text": "stone street gutter with grates", "lip": "#94908A", "floor": "#45474C", "every_other": "#1B1C20"},
+    "dirt_rally": {"text": "deep wheel rut, dust instead of sparks", "lip": "#7A5A3A", "floor": "#4A3423", "every_other": "#3A281A"},
+    "coastal": {"text": "pale concrete with sand", "lip": "#CFC8B8", "floor": "#A9A294", "every_other": "#D9BE86"},
+    "mountain_pass": {"text": "concrete channel", "lip": "#A3A29C", "floor": "#6D6D69", "every_other": "#575753"},
+    "closed_circuit": {"text": "drain channel", "lip": "#B8B9BD", "floor": "#4C4E55", "every_other": "#25262B"},
+    "midnight_bayline": {"text": "steel drain along the wall", "lip": "#6B7280", "floor": "#2C313B", "every_other": "#0F1116"},
+    "maple_switchbacks": {"text": "old concrete channel, mossy", "lip": "#8E8C82", "floor": "#55584A", "every_other": "#4F6B35"},
+    "pinewood_ring": {"text": "drain channel", "lip": "#ABACA8", "floor": "#50524E", "every_other": "#272925"}
+  }
+}

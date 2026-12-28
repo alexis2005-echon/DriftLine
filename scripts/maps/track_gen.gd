@@ -39,7 +39,7 @@ static func track_data(spec: String) -> Dictionary:
 	}
 	var closed := bool(rdef.closed)
 	if pursuit:
-		data["grid"] = {"slots": [[-12.0, 0.0], [28.0, 0.0]], "player_slot": 0}
+		data["grid"] = {"slots": [[-12.0, 0.0], [28.0, 0.0], [44.0, 2.5]], "player_slot": 0}
 		data["checkpoints"] = []
 		data["network"] = {"roads": network_roads(def)}
 		data["suspect_walk"] = suspect_walk(def, int(def.pursuit.get("seed", 7)))
@@ -138,7 +138,8 @@ static func network_roads(def: Dictionary) -> Array:
 
 ## Random walk over the map's road graph (seeded), starting on the first edge of the first closed route and heading
 ## the way the route heads. Returns control points in metres with the junction corners eased.
-static func suspect_walk(def: Dictionary, seed_value: int, target_m: float = 6500.0) -> Array:
+## start: [road, direction] to begin with another road than the first ring.
+static func suspect_walk(def: Dictionary, seed_value: int, target_m: float = 6500.0, start: Array = []) -> Array:
 	var m := MapPack.mpp(def)
 	var lines: Array[PackedVector2Array] = []
 	for road: Array in def.roads_px:
@@ -161,6 +162,9 @@ static func suspect_walk(def: Dictionary, seed_value: int, target_m: float = 650
 			k = int(r.edges[0][0])
 			dir = int(r.edges[0][1])
 			break
+	if not start.is_empty():
+		k = int(start[0])
+		dir = int(start[1])
 	var pts := PackedVector2Array()
 	var total := 0.0
 	while total < target_m:

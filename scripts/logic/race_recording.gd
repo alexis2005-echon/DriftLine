@@ -6,12 +6,18 @@ extends RefCounted
 const DRIFT := 1
 const BRAKE := 2
 const BOOST := 4
+const AWAY := 8     # GDM-31: a police or traffic car that is not on the road
+const GUTTER_R := 16   # ENV-18: in a gutter, on the car's right or left
+const GUTTER_L := 32
 const WALL := 0     # event kinds
 const BUMP := 1
 const EVENTS := 4096
 
 var cars := 0
 var count := 0              # samples held
+var marks: Array[Dictionary] = []   # GDM-31: roadblocks and strips: {kind, s, side, path, from, to, broken}
+var air := PackedFloat32Array()     # GDM-33: the chopper: t, x, y, z, target x, y, z, light
+var knocks := PackedFloat32Array()  # ENV-17: t, thing id (-1 = all back in place), velocity x, y of the car
 var hz := 20.0
 var snap_m := 8.0
 
@@ -58,6 +64,7 @@ func setup(n_cars: int, p_hz: float = 20.0, minutes: float = 10.0, p_snap_m: flo
 	_start = 0
 	_next_t = 0.0
 	_ev_n = 0
+	knocks.clear()
 
 
 ## Opens a sample at time `t` when one is due (or when `force`): fill it with set_car() for every car. A forced sample at
@@ -77,6 +84,42 @@ func begin(t: float, force: bool = false) -> bool:
 	_t[_row] = t
 	_next_t = maxf(_next_t + 1.0 / hz, t + 0.5 / hz)
 	return true
+
+
+func add_air(t: float, at: Vector3, to: Vector3, light: float) -> void:
+	air.append_array(PackedFloat32Array([t, at.x, at.y, at.z, to.x, to.y, to.z, light]))
+
+
+func add_knock(t: float, id: int, vel: Vector2) -> void:
+	knocks.append_array(PackedFloat32Array([t, id, vel.x, vel.y]))
+
+
+func has_air() -> bool:
+	return not air.is_empty()
+
+
+## [position, target, light] of the chopper at time t; [] when it was not there.
+func air_at(t: float) -> Array:
+	var lo := 0
+	var hi := air.size() / 8 - 1
+	if hi < 0 or t < air[0] - 0.1 or t > air[hi * 8] + 0.1:
+		return []
+	while lo < hi:
+		var mid := (lo + hi + 1) >> 1
+		if air[mid * 8] <= t:
+			lo = mid
+		else:
+			hi = mid - 1
+	var a := lo * 8
+	var b := mini(lo + 1, air.size() / 8 - 1) * 8
+	var span := air[b] - air[a]
+	if span > 0.5:   # it had left in between
+		if t - air[a] > 0.1:
+			return []
+		b = a
+		span = 0.0
+	var f := clampf((t - air[a]) / span, 0.0, 1.0) if span > 0.0 else 0.0
+	return [Vector3(air[a + 1], air[a + 2], air[a + 3]).lerp(Vector3(air[b + 1], air[b + 2], air[b + 3]), f), Vector3(air[a + 4], air[a + 5], air[a + 6]).lerp(Vector3(air[b + 4], air[b + 5], air[b + 6]), f), lerpf(air[a + 7], air[b + 7], f)]
 
 
 func set_car(i: int, p: Vector2, h: float, s: float, f: int) -> void:

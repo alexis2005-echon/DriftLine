@@ -1,0 +1,14 @@
+{
+ "_comment": "UI-26 photo mode. Angles in degrees, distances in metres. min_up_m: how far the camera stays over the ground. looks: assets/shaders/photo_look.gdshader; lift, gain and tint are colours (dark end, bright end, multiply), sat 1 = as it is, grain 0..1. shapes: width : height. blur_lod: how soft the background gets.",
+ "near_m": 3.0, "far_m": 14.0, "pitch_min": 2.0, "pitch_max": 64.0, "tilt_max": 15.0, "min_up_m": 0.4, "aim_up_m": 0.55, "fov": 75.0, "start": [0.65, 9.0, 7.0],
+ "drag_deg_per_px": 0.22, "preroll_s": 0.5, "blur_lod": 3.2,
+ "looks": [
+  { "name": "Natural", "tint": "#FFFFFF", "lift": "#000000", "sat": 1.0, "contrast": 1.0, "grain": 0.0 },
+  { "name": "Sunset",  "tint": "#FFD9B0", "lift": "#2A0F1E", "sat": 1.25, "contrast": 1.05, "grain": 0.0 },
+  { "name": "Night",   "tint": "#8FB4E8", "lift": "#04101F", "sat": 0.8, "contrast": 1.2, "grain": 0.0 },
+  { "name": "Mono",    "tint": "#FFFFFF", "lift": "#000000", "sat": 0.0, "contrast": 1.25, "grain": 0.03 },
+  { "name": "Film",    "tint": "#FFF1DC", "lift": "#1E1A16", "sat": 0.82, "contrast": 0.95, "grain": 0.06 },
+  { "name": "Neon",    "tint": "#F0D0FF", "lift": "#1A0633", "sat": 1.7, "contrast": 1.15, "grain": 0.0 }
+ ],
+ "shapes": [ ["9:16", 9, 16], ["4:5", 4, 5], ["1:1", 1, 1], ["16:9", 16, 9] ]
+}

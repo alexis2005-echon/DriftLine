@@ -51,6 +51,17 @@ func _widest_opening(t: Track) -> Array:
 	return [worst, where]
 
 
+const GRID_M := 0.5   # finer than a barrier is deep (0.6 m), or the flood steps over one
+
+
+## A car is 1.8 m wide at least: a slit between two blocks narrower than that lets nothing through.
+func _car_meets_block(c: RoadClosures, p: Vector2) -> bool:
+	for off: Vector2 in [Vector2.ZERO, Vector2(0.9, 0), Vector2(-0.9, 0), Vector2(0, 0.9), Vector2(0, -0.9)]:
+		if c.barrier_at(p + off) >= 0:
+			return true
+	return false
+
+
 ## Paved ground a car can reach from the event road without passing a wall or a lot, farther out than the barrier line.
 func _way_out(t: Track) -> Vector2:
 	var c := t.closures
@@ -59,7 +70,7 @@ func _way_out(t: Track) -> Vector2:
 	var seen := {}
 	var queue: Array[Vector2i] = []
 	for p in c.event_path.points:
-		var q := Vector2i(p.round())
+		var q := Vector2i((p / GRID_M).round())
 		if not seen.has(q):
 			seen[q] = true
 			queue.append(q)
@@ -70,8 +81,8 @@ func _way_out(t: Track) -> Vector2:
 			if seen.has(q):
 				continue
 			seen[q] = true
-			var p := Vector2(q)
-			if t.surface.distance(p) > -0.7 or c.barrier_at(p) >= 0 or t.surface.exit_at(p) >= 0 or RoadClosures.in_lot(t.surface, p):
+			var p := Vector2(q) * GRID_M
+			if t.surface.distance(p) > -0.7 or _car_meets_block(c, p) or t.surface.exit_at(p) >= 0 or RoadClosures.in_lot(t.surface, p):
 				continue
 			if index.distance(p, 14.0) > 13.0:
 				return p
@@ -130,7 +141,7 @@ func test_a_barrier_is_a_wall_and_the_road_up_to_it_is_road() -> void:
 			continue
 		tried += 1
 		var d := c.dirs[b]
-		sim.place(c.faces[b] - d * 1.5, atan2(d.x, -d.y))
+		sim.place(c.faces[b] - d * 4.0, atan2(d.x, -d.y))   # the nose is 2.5 m ahead of the middle
 		assert_eq(sim.surface_name, t.road_surface, "the ground before the barrier is not dirt")
 		var hits := sim.wall_hits
 		sim.model.vel = d * 15.0
