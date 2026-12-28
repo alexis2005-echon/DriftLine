@@ -6,7 +6,7 @@
     "street":  { "name": "Street",   "feel": "Does everything, best at nothing", "races": 25, "price_pct": 0.5, "angle": 1.0,  "slip_in": 1.0,  "grip_bonus": [0.0, 0.02, 0.04, 0.06, 0.09] },
     "sport":   { "name": "Sport",    "feel": "Most grip on tarmac",              "races": 18, "price_pct": 0.8, "angle": 1.0,  "slip_in": 1.0,  "grip_bonus": [0.0, 0.0, 0.02, 0.04, 0.07] },
     "offroad": { "name": "Off-road", "feel": "For dirt and gravel",              "races": 24, "price_pct": 0.8, "angle": 1.0,  "slip_in": 1.0,  "grip_bonus": [0.0, 0.0, 0.02, 0.04, 0.07] },
-    "drift":   { "name": "Drift",    "feel": "Low grip, slides wider and sooner", "races": 12, "price_pct": 0.7, "angle": 1.15, "slip_in": 1.25, "grip_bonus": [0.0, 0.0, 0.0, 0.0, 0.0], "life": [12, 12, 16, 21, 28] }
+    "drift":   { "name": "Drift",    "feel": "Low grip, slides wider and sooner", "races": 12, "price_pct": 0.7, "angle": 1.15, "slip_in": 1.25, "grip_bonus": [0.0, 0.0, 0.0, 0.0, 0.0], "life": [12, 14, 16, 21, 28] }
   },
   "price_mult": { "budget": 1.0, "sport": 2.5, "pro": 5.0 },
   "life_step": 0.2,
