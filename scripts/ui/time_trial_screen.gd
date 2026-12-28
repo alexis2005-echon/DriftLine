@@ -17,6 +17,7 @@ static var ghost := 0
 var _tiers: Array = []
 var _list: VBoxContainer
 var _foot: VBoxContainer
+var _note: VBoxContainer   # the loose-road tyre line, under the list: the list gives up its height, DRIVE stays on screen
 var _tier_row: Control
 var _body: VBoxContainer
 var _car := 0
@@ -50,6 +51,8 @@ func _ready() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 12)
 	scroll.add_child(_list)
+	_note = VBoxContainer.new()
+	cols[0].add_child(_note)
 	_foot = VBoxContainer.new()
 	_foot.add_theme_constant_override("separation", 16)
 	_foot.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -123,7 +126,7 @@ static func reference_car(t: String) -> CarStats:
 
 
 func _render() -> void:
-	for box: Control in [_list, _foot]:
+	for box: Control in [_list, _note, _foot]:
 		for ch in box.get_children():
 			box.remove_child(ch)
 			ch.queue_free()
@@ -227,7 +230,7 @@ func _fill_foot(p: Profile) -> void:
 		row.add_child(ch)
 	var loose := UiWidgets.loose_row(c.car, road, _render)
 	if loose != null:
-		_foot.add_child(loose)
+		_note.add_child(loose)
 	var grow := HBoxContainer.new()
 	grow.add_theme_constant_override("separation", 20)
 	_foot.add_child(grow)

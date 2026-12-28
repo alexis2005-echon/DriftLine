@@ -388,3 +388,34 @@ func test_garage_warns_when_the_car_has_no_turbo() -> void:
 	assert_true(g._turbo_label.text.contains("No Nitrous - no nitro"), g._turbo_label.text)
 	var chips := g._chips.get_child_count()
 	assert_eq(chips, 2, "tier badge and category chips")
+
+
+## The trials screen with a gravel or dirt route picked: its extra tyre line must not push the screen off the display.
+func test_the_trials_screen_fits_with_every_route_picked() -> void:
+	UiTheme.reduced_motion = true
+	var kept := [TimeTrialScreen.route, TimeTrialScreen.tier]
+	var problems: Array[String] = []
+	var loose := 0
+	UiTheme.text_scale = 1.2
+	var vp := SubViewport.new()
+	vp.size = SCREEN_SIZES["21:9"]
+	add_child_autofree(vp)
+	var level := GameState.profile.level
+	GameState.profile.level = 50   # every tier open: the loose routes are not all in tier F
+	for b: Dictionary in Boards.all(Config.tiers.order):
+		TimeTrialScreen.tier = str(b.tier)
+		TimeTrialScreen.route = str(b.route)
+		var s := TimeTrialScreen.new()
+		vp.add_child(s)
+		await wait_frames(4)
+		if s.find_child("LooseLine", true, false) != null:
+			loose += 1
+		for p in off_screen(s, Vector2(vp.size)):
+			problems.append("%s: %s" % [b.route, p])
+		vp.remove_child(s)
+		s.free()
+	GameState.profile.level = level
+	TimeTrialScreen.route = kept[0]
+	TimeTrialScreen.tier = kept[1]
+	assert_gt(loose, 0, "at least one route shows the tyre line")
+	assert_eq(problems.size(), 0, "\n".join(problems))
