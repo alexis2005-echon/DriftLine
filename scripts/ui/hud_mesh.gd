@@ -16,7 +16,8 @@ func line(pts: PackedVector2Array, color: Color, width: float) -> void:
 		return
 	var base := _v.size()
 	var half := maxf(width * 0.5 - FEATHER * 0.5, 0.0)
-	var edge := Color(color.r, color.g, color.b, 0.0)
+	var edge := color
+	edge.a = 0.0
 	for k in n:
 		var before := pts[maxi(k - 1, 0)]
 		var after := pts[mini(k + 1, n - 1)]

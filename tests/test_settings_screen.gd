@@ -51,7 +51,7 @@ func test_every_setting_has_a_control_in_exactly_one_tab() -> void:
 		keys.append_array(_keys_under(s))
 	var typed := {"wheel_angle": "wheel", "wheel_follow": "wheel", "tilt_angle": "tilt", "tilt_dead": "tilt", "tilt_reverse": "tilt"}
 	for k: String in Prefs.cfg().defaults:
-		if not typed.has(k):
+		if not typed.has(k) and k != "steer_defaults":   # a one-time migration mark, not a setting
 			assert_eq(keys.count(k), 1, k)
 	for type: String in ["wheel", "tilt"]:   # a steering type's own rows show while it is chosen (tilt: only with a sensor)
 		if type == "tilt" and not Steering.tilt_available():
