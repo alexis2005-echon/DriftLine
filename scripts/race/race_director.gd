@@ -336,6 +336,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 			ai.set_personality(_seed, i)
 			ai.gap_target = gaps[i]
 			ai.rubber_enabled = not chase   # a hunted racer does not wait for the police
+		ai.think_at(float(Config.ai.think.hz), i)
 		c.ai = ai
 		if health_on and _pursuit:
 			var p: Dictionary = PoliceRules.config().pursuit
@@ -1116,6 +1117,7 @@ func follow_suspect_route(i: int) -> void:
 	var ai := rivals[i].ai
 	var r := suspect_routes[i].path
 	ai.set_route(r, rivals[i].model.pos)
+	ai.gutter_ready = false   # its lines are worked out on a later tick, not on the one that built the road
 	ai.idx = r.nearest_index(rivals[i].model.pos, mini(int((SuspectRoute.KEEP_BACK_M + 8.0) / r.ds), r.count - 1), 40)
 
 
@@ -1836,6 +1838,7 @@ func _tick_pursuit(dt: float) -> void:
 		if bot_enabled and player.ai.route != rivals[w].ai.route or bot_enabled and race_time < 0.1:   # the walk passes many places twice
 			player.ai.set_route(rivals[w].ai.route, player.model.pos)
 			player.ai.idx = player.ai.route.nearest_index(player.model.pos, rivals[w].ai.idx)
+	_ready_gutters()
 	if road_traffic != null:
 		_tick_traffic(dt)
 	if chase:
@@ -1875,6 +1878,16 @@ func _tick_pursuit(dt: float) -> void:
 		_finish_pursuit(true)
 	elif away >= float(p.escape_s) or time_left <= 0.0:
 		_finish_pursuit(false)
+
+
+## One suspect's new road a tick gets its gutter lines.
+func _ready_gutters() -> void:
+	for c in rivals:
+		if not c.ai.gutter_ready:
+			if track.gutters_on and track.gutters != null and c.ai.gutter_share > 0.0:
+				GutterLine.of(c.ai.route, track.gutters)
+			c.ai.gutter_ready = true
+			return
 
 
 func _warn_own(h: RoadHazard) -> void:

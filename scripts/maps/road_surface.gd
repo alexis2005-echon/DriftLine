@@ -16,6 +16,7 @@ const SINK_M := 0.2            # the outer edge of the shoulder dips into the gr
 const RAIL := Color(0.20, 0.21, 0.25)
 const RAIL_TOP := Color(0.36, 0.37, 0.43)
 const CAR_HALF := Vector2(1.25, 2.5)
+const CAR_CELL_M := 4.0
 
 var data: Dictionary
 var stats: Dictionary
@@ -23,6 +24,7 @@ var extra := PackedVector2Array()       # paved ground away from every centre li
 var exits: Array[Dictionary] = []       # {at, dir (out of the map), half}
 var lots: Array[Dictionary] = []        # {c (on the road centre), u (away from the road), w, d}
 var cars: Array[Vector3] = []           # parked: x, z, yaw (rad)
+var _car_cells := {}                    # Vector2i -> PackedInt32Array of the parked cars that reach that cell
 var _sd := PackedByteArray()
 var _w := 0
 var _h := 0
@@ -93,19 +95,45 @@ func exit_at(p: Vector2) -> int:
 	return -1
 
 
+## Files the parked cars by ground cell, so that a lookup does not walk every car of the map. Done once.
+func index_solids() -> void:
+	if not _car_cells.is_empty():
+		return
+	var r := CAR_HALF.length()
+	for i in cars.size():
+		for x in range(floori((cars[i].x - r) / CAR_CELL_M), floori((cars[i].x + r) / CAR_CELL_M) + 1):
+			for y in range(floori((cars[i].y - r) / CAR_CELL_M), floori((cars[i].y + r) / CAR_CELL_M) + 1):
+				_car_cells.get_or_add(Vector2i(x, y), PackedInt32Array()).append(i)
+
+
+## True when an exit barrier or a parked car may be within r of p.
+func solid_near(p: Vector2, r: float) -> bool:
+	for e in exits:
+		if p.distance_to(e.at) <= BARRIER_DEPTH_M + float(e.half) + r:
+			return true
+	index_solids()
+	for x in range(floori((p.x - r) / CAR_CELL_M), floori((p.x + r) / CAR_CELL_M) + 1):
+		for y in range(floori((p.y - r) / CAR_CELL_M), floori((p.y + r) / CAR_CELL_M) + 1):
+			if _car_cells.has(Vector2i(x, y)):
+				return true
+	return false
+
+
 ## The parked car that p touches, or -1.
 func car_at(p: Vector2) -> int:
+	index_solids()
+	var here: PackedInt32Array = _car_cells.get(Vector2i(floori(p.x / CAR_CELL_M), floori(p.y / CAR_CELL_M)), PackedInt32Array())
+	if here.is_empty():
+		return -1
 	for l in lots:
 		var rel: Vector2 = p - l.c
 		if rel.dot(l.u) < 7.0 or rel.length_squared() > 2500.0:
 			continue
-		for i in cars.size():
-			var c := Vector2(cars[i].x, cars[i].y)
-			if absf(p.x - c.x) > 4.0 or absf(p.y - c.y) > 4.0:
-				continue
-			var q := (p - c).rotated(-cars[i].z)
+		for i in here:
+			var q := (p - Vector2(cars[i].x, cars[i].y)).rotated(-cars[i].z)
 			if absf(q.x) <= CAR_HALF.x and absf(q.y) <= CAR_HALF.y:
 				return i
+		break
 	return -1
 
 

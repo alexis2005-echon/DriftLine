@@ -47,6 +47,7 @@ var racing := true           # false during the countdown / after the finish: no
 
 var road_lat := 0.0          # distance to the nearest road (m)
 var _walls: Dictionary = {}
+var _centre_lat := 0.0        # distance to the nearest road centre, paved ground not counted
 var _free_pos := Vector2.ZERO
 var _half_w := 1.0              # the body, for the walls
 var _half_l := 2.3
@@ -158,6 +159,8 @@ func attach(p_track: Track) -> void:
 	smacks = track.smacks
 	wear = RoadWear.of(track.map_id)
 	_hints.resize(track.roads.size())
+	if track.surface != null:
+		track.surface.index_solids()   # now, not in the middle of a race
 
 
 ## The same car starts the same event again (restart in place).
@@ -220,6 +223,7 @@ func update_roads() -> void:
 			best_lat = lat
 			road_i = r
 			road_idx = idx
+	_centre_lat = best_lat   # to the nearest road centre, before paved ground is counted in
 	if best_lat > hw:   # MAP-09: junction corners, side roads up to their barrier, parking lots and exit roads are road too
 		best_lat = track.paved_lat(p, best_lat)
 	road_lat = best_lat
@@ -280,8 +284,10 @@ func drive_ai(ai: AIDriver, other_gap_m: float, dt: float) -> void:
 	if is_out():
 		_roll_out(dt)
 		return
-	ai.gutter_set = track.gutters if track.gutters_on else null
-	ai.drive(model, float(surface.get("mu", 1.0)) * model.grip_mult, _g, other_gap_m, dt)
+	var think := ai.due(dt)   # a decision is kept until the next one
+	if think > 0.0:
+		ai.gutter_set = track.gutters if track.gutters_on else null
+		ai.drive(model, float(surface.get("mu", 1.0)) * model.grip_mult, _g, other_gap_m, think)
 	var spd := model.speed()
 	if gutter.active >= 0:   # ENV-18: the gutter steers, and carries it faster than the road would
 		ai.steer = 0.0
@@ -289,7 +295,7 @@ func drive_ai(ai: AIDriver, other_gap_m: float, dt: float) -> void:
 		ai.want_boost = false
 		ai.coast = false
 		ai.target_speed = model.top_speed * 2.0
-	elif _wall_ahead(spd):
+	elif think > 0.0 and _wall_ahead(spd):
 		ai.target_speed = minf(ai.target_speed, spd * float(_walls.ai_lookahead.speed_mult))   # brake before a cliff / guardrail
 	v_safe = ai.target_speed
 	brake_decel = CornerSpeed.brake_decel(spd, ai.target_speed, _k_b, model.brake_power, false)
@@ -432,8 +438,21 @@ func consume_wall_event() -> String:
 ## tail. A long move is tested in steps, so a thin barrier is never jumped. The car is pushed out along the wall normal.
 ## Every contact is a slowdown penalty: a graze slides along the wall and loses graze.speed_loss once per
 ## graze.cooldown_s, a head-on hit bounces and loses speed_loss. Both break the drift chain and cut the throttle.
+## True when nothing the body sweep looks for is within reach of the car on its way from `from` to model.pos: well
+## inside the road's own width, and no raised road edge, closure, exit barrier or parked car near it.
+func clear_of_walls(from: Vector2) -> bool:
+	var reach := Vector2(_half_l, _half_w).length() + float(_walls.body.clear_margin_m) + from.distance_to(model.pos)
+	if _centre_lat + reach >= track.road_width * 0.5:
+		return false
+	if track.raised != null and track.raised.edge_near(model.pos, reach):
+		return false
+	if track.closures != null and track.closures.near(model.pos, reach):
+		return false
+	return track.surface == null or not track.surface.solid_near(model.pos, reach)
+
+
 func _wall_pass(from: Vector2) -> void:
-	if _walls.is_empty() or track.terrain == null:
+	if _walls.is_empty() or track.terrain == null or clear_of_walls(from):
 		_free_pos = model.pos
 		return
 	var body: Dictionary = _walls.body

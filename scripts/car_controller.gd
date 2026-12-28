@@ -49,6 +49,7 @@ var _tag_left := 0.0
 var tag_on_hud := false          # GDM-27: the HUD shows this driver instead
 var _tag_alpha := 1.0
 var _lamps_seen := true          # false while the camera is behind: the body hides the front headlamps
+var _seen := true                # false while no camera sees this car: no body motion, sparks or light updates
 const MAX_PITCH := 0.44          # rad (25 degrees) and 15: a bank or step beside the road does not tip the car over
 const MAX_ROLL := 0.26
 const TAG_MAX_M := 60.0          # name tags: hidden farther ahead than this and for cars behind the player
@@ -192,7 +193,7 @@ func _tick_gutter(side: float, dt: float) -> void:
 	gutter_side = side
 	var full := 0.0 if UiTheme.reduced_motion else deg_to_rad(float(fx.lean_deg))
 	_gutter_lean = move_toward(_gutter_lean, -side * full, deg_to_rad(float(fx.lean_deg)) * dt / float(fx.lean_s))
-	if side != 0.0 and _scrape == null:
+	if side != 0.0 and _scrape == null and _seen:
 		var dirt := sim.track != null and sim.track.road_surface != "asphalt"
 		_scrape = CPUParticles3D.new()
 		_scrape.local_coords = false
@@ -212,7 +213,7 @@ func _tick_gutter(side: float, dt: float) -> void:
 		_scrape.mesh = bm
 		add_child(_scrape)
 	if _scrape != null:
-		_scrape.emitting = side != 0.0 and model.speed() > 1.0
+		_scrape.emitting = _seen and side != 0.0 and model.speed() > 1.0
 		_scrape.visible = _scrape.emitting   # an idle emitter would still cost a draw call
 		if side != 0.0:
 			_scrape.position = Vector3(side * 0.85, 0.12, _length * 0.3)
@@ -315,7 +316,8 @@ func _apply_transform(dt: float = 0.0) -> void:
 	_dip = maxf(_dip - dt, 0.0)
 	position = Vector3(model.pos.x, y + (Track.ROAD_Y + Track.ROAD_LIFT) * on_road - sin(_dip / 0.18 * PI) * 0.12, model.pos.y)
 	rotation = Vector3(pitch, -model.heading, roll)
-	_move_body(dt)
+	if _seen:
+		_move_body(dt)
 	_apply_tail()
 	var fx := DriftScorer.fx_strength(model.slip_deg(), model.drifting, Config.feedback.get("vfx", {}).get("drift_fx", {}))
 	if _smoke:
@@ -361,8 +363,27 @@ func set_lights(on: bool) -> void:
 		tick_lights(1000.0)
 
 
+func set_seen(seen: bool) -> void:
+	if seen == _seen:
+		return
+	_seen = seen
+	for e: CPUParticles3D in [_hurt_smoke, _scrape]:
+		if e != null:
+			e.visible = seen
+			e.emitting = false
+	if not seen:
+		return
+	if _hurt_smoke != null:
+		_hurt_smoke.emitting = _damage_level >= 3
+	_reset_motion()
+	_snap_lights = true   # the lamps come back as they should be now, without a fade
+	tick_lights(0.0)
+
+
 ## ENV-13: fades the lamps, the light on the road and the edge light toward where they should be. Called every tick.
 func tick_lights(dt: float) -> void:
+	if not _seen:
+		return
 	var want := 1.0 if _lit and not _dark else 0.0
 	var want_night := 1.0 if _lit else 0.0
 	if light_amount == want and _night == want_night and not _snap_lights:
@@ -428,6 +449,8 @@ func tail_lamp(k: int) -> Vector3:
 ## The front headlamps are drawn only for a camera ahead of the car: from behind they are hidden anyway, and every car
 ## would still cost a draw call for them.
 func face_lamps(cam_pos: Vector3) -> void:
+	if not _seen:
+		return
 	var fwd := Vector2(sin(model.heading), -cos(model.heading))
 	var seen := (Vector2(cam_pos.x, cam_pos.z) - model.pos).dot(fwd) > 0.0
 	if seen != _lamps_seen:
@@ -618,6 +641,13 @@ func _build_visual() -> void:
 	else:
 		_build_name_tag(node)
 		set_camera_fade(true)
+	if not is_player:   # far off it is one mesh, and off screen it does next to nothing
+		_body_meshes.append(CarFar.fit(node, float(Config.physics.get("perf", {}).get("opponent_detail_m", 60.0))))
+		var watch := VisibleOnScreenNotifier3D.new()
+		watch.aabb = AABB(Vector3(-3.0, -0.5, -3.0), Vector3(6.0, 3.0, 6.0))
+		watch.screen_entered.connect(set_seen.bind(true))
+		watch.screen_exited.connect(set_seen.bind(false))
+		add_child(watch)
 	_build_night_lights(node)
 	_find_tail_lamps(node)
 	if is_player:
@@ -1041,7 +1071,7 @@ func _apply_fx_caps() -> void:
 
 ## Impact sparks (wall hit, car bump). Does nothing when the preset has no sparks (Low).
 func spark_burst(col: Color = Color(1.0, 0.48, 0.1)) -> void:
-	if _sparks and _spark_cap > 0:
+	if _sparks and _spark_cap > 0 and _seen:
 		(_sparks.mesh.material as StandardMaterial3D).albedo_color = col
 		_sparks.restart()
 		_sparks.emitting = true

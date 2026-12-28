@@ -10,7 +10,8 @@ var d: RaceDirector
 var cars: Array[CarController] = []
 var heat := 0
 var most := 3
-var hazard: RoadHazard
+var hazard: RoadHazard            # the one on the road, null = none
+var _pool := {}                   # kind -> RoadHazard, built at load and kept hidden
 var chopper := Chopper.new()
 var spots := PackedFloat32Array()
 var _since := 0.0
@@ -60,8 +61,10 @@ func setup(p_d: RaceDirector, tier: String, best: CarStats, p_most: int, seed_va
 		ai.catch_dead = 0.0
 		ai.catch_range = float(_c.patrol.range_m)
 		ai.catch_effect = float(_c.patrol.effect)
+		ai.think_at(float(Config.ai.think.hz), d.rivals.size() + i)
 		c.ai = ai
 		c.sim.auto_respawn = true
+		d.track.main.build_line(ai._line_limit, ai.line_sweeps)   # so a first spawn never solves a line mid-race
 		cars.append(c)
 		_on.append(false)
 		_target.append(0)
@@ -81,6 +84,14 @@ func setup(p_d: RaceDirector, tier: String, best: CarStats, p_most: int, seed_va
 		_sirens.append(p)
 	chopper.solid = d.track.solid_top
 	add_child(chopper)
+	if most >= 2:
+		var at := spots[0] if not spots.is_empty() else 0.0
+		for kind: String in [RoadHazard.SPIKES, RoadHazard.BLOCK]:
+			var h := RoadHazard.new()
+			add_child(h)
+			h.setup(d.track, main, kind, at, 1)
+			h.stow()
+			_pool[kind] = h
 
 
 func _near_bridge(p: Vector2) -> bool:
@@ -257,7 +268,7 @@ func _tick_hazard(dt: float) -> void:
 		waiting = waiting or (d.finish_time[i] == INF and g > -12.0 and (g < 300.0 or d.race_time - hazard.born < float(_c.give_up_s)))
 	if not waiting or (_to_hazard(d.player) < -40.0 and d.race_time - hazard.born > float(_c.give_up_s)):
 		d.mark_gone(hazard)
-		hazard.queue_free()
+		hazard.stow()
 		hazard = null
 		_dodges.clear()
 		_pause = float(_c.pause_s)
@@ -292,10 +303,9 @@ func _lay() -> void:
 
 
 func lay(path: PathSamples, kind: String, s: float) -> void:
-	hazard = RoadHazard.new()
+	hazard = _pool[kind]
 	hazard.born = d.race_time
-	add_child(hazard)
-	hazard.setup(d.track, path, kind, s, PoliceRules.free_side(path, s))
+	hazard.lay(d.track, path, s, PoliceRules.free_side(path, s))
 	d.mark(hazard)
 	if d.road_traffic != null:
 		d.road_traffic.clear_at(s, _s(d.player))

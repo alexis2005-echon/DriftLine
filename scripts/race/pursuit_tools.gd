@@ -14,7 +14,8 @@ const NAMES := ["Spike strip", "Roadblock", "Chopper"]
 var d: RaceDirector
 var left := [0, 0, 0]
 var wait := 0.0
-var hazard: RoadHazard
+var hazard: RoadHazard             # the one on the road, null = none
+var _pool: Array[RoadHazard] = []  # spikes, roadblock: built at load and kept hidden
 var chopper := Chopper.new()
 var used := 0                      # calls made
 var _air := 0.0
@@ -42,6 +43,12 @@ func setup(p_d: RaceDirector, seed_value: int) -> void:
 		_slam.append(0.0)
 	chopper.solid = d.track.solid_top
 	add_child(chopper)
+	for i in [SPIKES, BLOCK]:
+		var h := RoadHazard.new()
+		add_child(h)
+		h.setup(d.track, d.track.main, KEYS[i], 0.0, 1)
+		h.stow()
+		_pool.append(h)
 
 
 ## Open road, off bridges and clear of junctions.
@@ -119,10 +126,9 @@ func _s(i: int) -> float:
 
 func _lay(who: int, i: int, s: float) -> void:
 	_who = who
-	hazard = RoadHazard.new()
+	hazard = _pool[i]
 	hazard.born = d.race_time
-	add_child(hazard)
-	hazard.setup(d.track, d.rivals[who].ai.route, KEYS[i], s, 1 if _rng.randf() < 0.5 else -1)
+	hazard.lay(d.track, d.rivals[who].ai.route, s, 1 if _rng.randf() < 0.5 else -1)
 	d.mark(hazard)
 	if i == SPIKES:
 		_plan = "gap" if _rng.randf() < float(_c.suspect_dodges) else "blind"
@@ -163,7 +169,7 @@ func _tick_hazard() -> void:
 	var passed := _plan == "off" or d.rivals[_who].model.pos.distance_to(at) > 60.0
 	if d.suspect_out(_who) or (age > 6.0 and d.player.model.pos.distance_to(at) > 45.0 and (passed or age > float(PoliceRules.config().give_up_s) + 5.0)):
 		d.mark_gone(hazard)
-		hazard.queue_free()
+		hazard.stow()
 		hazard = null
 
 

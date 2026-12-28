@@ -1,4 +1,5 @@
 {
+  "think": { "_comment": "How often a rival, a suspect or a patrol car decides (steering, speed, handbrake), per second. Staggered between cars.", "hz": 20 },
   "_comment": "SYS-03 AI tuning. drift_need: the handbrake comes on when a corner needs more than this share of the turn rate the tyres give; it lets go when the nose is within drift_release_deg of the road direction drift_release_s ahead. speed_scale multiplies the curvature-based target speed. mistake_*: chance per second of carrying extra speed for a short time. rubber_band.enabled=false turns catch-up off. seed fixes the rival random streams.",
   "seed": 20261220,
   "skill_variance": 0.03,

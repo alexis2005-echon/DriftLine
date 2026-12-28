@@ -28,12 +28,53 @@ var _clock := 0.0
 var _burst: CPUParticles3D
 
 
+## Builds its parts once and puts them on the road. After that stow() and lay() only hide, move and show them, so
+## nothing is built in the middle of a race.
 func setup(track: Track, p_path: PathSamples, p_kind: String, p_s: float, p_side: int) -> void:
 	kind = p_kind
+	_half = track.road_width * 0.5
+	_build()
+	lay(track, p_path, p_s, p_side)
+
+
+## The meshes do not depend on which side is free, only where they stand does.
+func _build() -> void:
+	var b := PoliceRules.blocked(1, _half)
+	if kind == SPIKES:
+		for k in 2:
+			_put(VehicleModels.strip_mesh((b.y - b.x) * 0.5 - 0.1))
+		_car()
+		return
+	_car()
+	_car()
+	_barrier_node = _put(VehicleModels.barrier_mesh(_half - 4.9 + _half - float(PoliceRules.config().gap_m)))
+	_burst = CPUParticles3D.new()
+	_burst.emitting = false
+	_burst.one_shot = true
+	_burst.explosiveness = 1.0
+	_burst.amount = 14
+	_burst.lifetime = 1.0
+	_burst.spread = 40.0
+	_burst.initial_velocity_min = 5.0
+	_burst.initial_velocity_max = 11.0
+	_burst.gravity = Vector3(0, -12, 0)
+	_burst.angular_velocity_max = 400.0
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.5, 0.12, 0.05)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.95, 0.35, 0.3)
+	bm.material = m
+	_burst.mesh = bm
+	add_child(_burst)
+
+
+func lay(track: Track, p_path: PathSamples, p_s: float, p_side: int) -> void:
 	path = p_path
 	s = p_s
 	side = p_side
-	_half = track.road_width * 0.5
+	broken = false
+	hit.clear()
+	_clock = 0.0
 	_at = path.pos_at_s(s)
 	var h := path.heading_at_s(s)
 	_t = Vector2(sin(h), -cos(h))
@@ -42,57 +83,52 @@ func setup(track: Track, p_path: PathSamples, p_kind: String, p_s: float, p_side
 	if kind == SPIKES:
 		var w := (b.y - b.x) * 0.5
 		for k in 2:
-			_put(track, VehicleModels.strip_mesh(w - 0.1), 0.0, b.x + w * (k + 0.5), 0.0)
-		_car(track, 6.0, -side * (_half + 2.4), 0.25)
+			_place(track, get_child(k), 0.0, b.x + w * (k + 0.5), 0.0)
+		_place(track, get_child(2), 6.0, -side * (_half + 2.4), 0.25)
 	else:
 		_solid = [[0.0, -side * (_half - 2.4), 1.0, 2.4], [9.0, -side * (_half - 4.9), 1.3, 1.9]]
-		_car(track, 0.0, _solid[0][1], PI * 0.5 - 0.1)
-		_car(track, 9.0, _solid[1][1], -PI * 0.5 + 0.5)
+		_place(track, get_child(0), 0.0, _solid[0][1], PI * 0.5 - 0.1)
+		_place(track, get_child(1), 9.0, _solid[1][1], -PI * 0.5 + 0.5)
 		var from := -side * (_half - 4.9)
 		var to := side * (_half - float(PoliceRules.config().gap_m))
 		_barrier = Vector2(minf(from, to), maxf(from, to))
-		_barrier_node = _put(track, VehicleModels.barrier_mesh(_barrier.y - _barrier.x), -3.0, (_barrier.x + _barrier.y) * 0.5, 0.0)
-		_burst = CPUParticles3D.new()
+		_place(track, _barrier_node, -3.0, (_barrier.x + _barrier.y) * 0.5, 0.0)
+		_barrier_node.visible = true
 		_burst.emitting = false
-		_burst.one_shot = true
-		_burst.explosiveness = 1.0
-		_burst.amount = 14
-		_burst.lifetime = 1.0
 		_burst.direction = Vector3(_t.x, 0.8, _t.y)
-		_burst.spread = 40.0
-		_burst.initial_velocity_min = 5.0
-		_burst.initial_velocity_max = 11.0
-		_burst.gravity = Vector3(0, -12, 0)
-		_burst.angular_velocity_max = 400.0
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.5, 0.12, 0.05)
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.95, 0.35, 0.3)
-		bm.material = m
-		_burst.mesh = bm
 		_burst.position = _barrier_node.position + Vector3.UP * 0.6
-		add_child(_burst)
+	visible = true
+	set_process(true)
+	if is_inside_tree():
+		reset_physics_interpolation()   # it has jumped across the map, not driven there
+
+
+## Off the road until the next lay().
+func stow() -> void:
+	visible = false
+	set_process(false)
+	if _burst != null:
+		_burst.emitting = false
 
 
 func _place(track: Track, n: Node3D, along: float, across: float, turn: float) -> void:
 	var p := _at + _t * along + _r * across
 	n.position = Vector3(p.x, track.height_at(p) + Track.ROAD_Y + Track.ROAD_LIFT, p.y)
 	n.rotation.y = -path.heading_at_s(s) + turn
-	add_child(n)
 
 
-func _put(track: Track, mesh: Mesh, along: float, across: float, turn: float) -> MeshInstance3D:
+func _put(mesh: Mesh) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = MeshBuilder.material()
-	_place(track, mi, along, across, turn)
+	add_child(mi)
 	return mi
 
 
-func _car(track: Track, along: float, across: float, turn: float) -> void:
+func _car() -> void:
 	var c := VehicleModels.instance("police")
 	_bars.append(c.get_meta("bar"))
-	_place(track, c, along, across, turn)
+	add_child(c)
 
 
 func _process(dt: float) -> void:

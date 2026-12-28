@@ -295,6 +295,14 @@ static func _cell(x: int, y: int) -> int:
 
 
 ## The block whose wall holds p, or -1.
+func near(p: Vector2, r: float) -> bool:
+	for x in range(floori((p.x - r) / CELL_M), floori((p.x + r) / CELL_M) + 1):
+		for y in range(floori((p.y - r) / CELL_M), floori((p.y + r) / CELL_M) + 1):
+			if _grid.has(_cell(x, y)):
+				return true
+	return false
+
+
 func barrier_at(p: Vector2) -> int:
 	var key := _cell(floori(p.x / CELL_M), floori(p.y / CELL_M))
 	if not _grid.has(key):

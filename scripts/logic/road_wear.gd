@@ -6,6 +6,7 @@ extends RefCounted
 const CELL := 8.0
 
 static var _cache := {}
+static var _config := {}
 
 var holes: Array[Vector3] = []      # x, z, radius
 var works: Array[Dictionary] = []   # {at, along, side (towards the closed half), inner, half_len}
@@ -14,7 +15,9 @@ var _grid := {}                     # Vector2i -> PackedInt32Array
 
 
 static func config() -> Dictionary:
-	return JsonData.load_file("res://data/hazards.json").potholes
+	if _config.is_empty():
+		_config = JsonData.load_file("res://data/hazards.json").potholes
+	return _config
 
 
 ## Null when the map has none of these.

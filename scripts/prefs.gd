@@ -72,6 +72,8 @@ func apply_config() -> void:
 		perf[k] = float(q[k]) if k == "tree_density" else int(q[k])
 	perf["speed_lines"] = bool(q.speed_lines) and not bool(s.reduced_motion)
 	perf["shadows"] = bool(q.shadows)
+	perf["opponent_detail_m"] = float(q.get("opponent_detail_m", 60.0))
+	Engine.max_physics_steps_per_frame = int(cfg().get("max_physics_steps", 8))   # one late frame must not cause the next
 	perf["glow_mult"] = float(q.get("glow_mult", 1.0))   # ENV-01 / ENV-03 / ENV-02 quality flags
 	perf["prop_density"] = float(q.get("prop_density", 1.0))
 	perf["skid_persist_max"] = int(q.get("skid_persist_max", 0))

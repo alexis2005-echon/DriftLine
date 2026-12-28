@@ -5,7 +5,8 @@
  "throttle_ramp_s": 0.4,
  "guardrail_offset_m": 2.5,
  "body": {
-  "_comment": "The car's body against walls: four corners, nose and tail. rail_half_m = half the thickness of the drawn rail (the stop is its face). substep_m = longest move tested in one go. yaw_nudge_deg = turn away from the wall on a nose or tail hit at yaw_full_mps into it.",
+  "_comment": "The car's body against walls: four corners, nose and tail. rail_half_m = half the thickness of the drawn rail (the stop is its face). substep_m = longest move tested in one go. clear_margin_m = a car this much further inside the road than its own reach skips the test. yaw_nudge_deg = turn away from the wall on a nose or tail hit at yaw_full_mps into it.",
+  "clear_margin_m": 0.5,
   "rail_half_m": 0.14,
   "substep_m": 0.5,
   "yaw_nudge_deg": 5.0,

@@ -71,6 +71,17 @@ static func on_line(road: Dictionary, p: Vector2) -> Array:
 	return [s, sqrt(best), near, dir]
 
 
+## True when a steel edge may be within r of p (never false while edge_normal() would answer anywhere that close).
+func edge_near(p: Vector2, r: float) -> bool:
+	for road in roads:
+		if not (road.rect as Rect2).grow(r).has_point(p):
+			continue
+		var d: float = on_line(road, p)[1]
+		if d >= float(road.half_w) - EDGE_IN_M - r and d <= float(road.half_w) + EDGE_OUT_M + r:
+			return true
+	return false
+
+
 ## Height added to the ground at p. `beside` widens the raised roads (the camera must not sink into the stacks).
 func lift(p: Vector2, beside: float = 0.0) -> float:
 	var out := 0.0

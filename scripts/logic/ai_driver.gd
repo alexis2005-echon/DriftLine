@@ -93,6 +93,11 @@ var _gutter_rng := RandomNumberGenerator.new()
 
 var rng := RandomNumberGenerator.new()
 var laps := 0
+var think_every := 1             # physics ticks between two decisions (1 = every tick: the bot)
+var think_phase := 0             # which of those ticks, so that the cars do not all decide at once
+var gutter_ready := true         # false for the tick or so before the lines of a new route are worked out
+var _think_tick := -1
+var _think_dt := 0.0
 var _mistake_left := 0.0
 var _boost_cd := 0.0
 var shot_from := 0.12            # ai.json "nitrous": the shots are spread over this stretch of the race
@@ -185,6 +190,23 @@ func configure(ai_cfg: Dictionary, tier: String, seed_value: int, p_top_speed: f
 	top_speed = p_top_speed
 
 
+## Decide `hz` times a second instead of on every tick; slot staggers the cars.
+func think_at(hz: float, slot: int) -> void:
+	think_every = maxi(roundi(Engine.physics_ticks_per_second / maxf(hz, 1.0)), 1)
+	think_phase = slot % think_every
+
+
+## The seconds to hand drive() on this tick, 0 = keep the last decision. The first tick after a route is set decides.
+func due(dt: float) -> float:
+	_think_dt += dt
+	_think_tick += 1
+	if _think_tick > 0 and _think_tick % think_every != think_phase:
+		return 0.0
+	var out := _think_dt
+	_think_dt = 0.0
+	return out
+
+
 ## Turns this driver into a racing rival on a road of this width: it follows the racing line. Call before set_route.
 func race_on(road_width: float) -> void:
 	racer = true
@@ -266,6 +288,8 @@ func set_personality(race_seed: int, slot: int) -> void:
 
 func set_route(r: PathSamples, pos: Vector2) -> void:
 	route = r
+	_think_tick = -1
+	_think_dt = 0.0
 	if racer:
 		route.build_line(_line_limit, line_sweeps)
 	idx = route.nearest_index(pos, -1)
@@ -290,7 +314,7 @@ static func rubber_mult(gap_m: float, range_m: float, effect: float) -> float:
 func _aim_gutter(model: CarModel, mu: float) -> void:
 	gutter_lat = NAN
 	_gutter_cap = INF
-	if gutter_set == null or gutter_share <= 0.0 or not is_nan(forced_lat):
+	if gutter_set == null or gutter_share <= 0.0 or not gutter_ready or not is_nan(forced_lat):
 		return
 	var best := GutterLine.next(route, gutter_set, idx * route.ds, float(GutterFinder.config().ai.aim_m))
 	if best.is_empty():
