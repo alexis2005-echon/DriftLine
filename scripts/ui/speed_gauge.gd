@@ -81,18 +81,19 @@ func _draw() -> void:
 	var num := str(speed_kmh)
 	var base := revs.end.y + 8.0 + head.get_ascent(fsz) * 0.92
 	var at := Vector2((size.x - head.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x) * 0.5, base)
-	draw_string_outline(head, at, num, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, UiTheme.OUTLINE * 4, UiTheme.INK)
-	draw_string(head, at, num, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, UiTheme.TEXT)
+	var words: Array[Callable] = []   # drawn after the last rectangle
+	words.append(draw_string_outline.bind(head, at, num, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, UiTheme.OUTLINE * 4, UiTheme.INK))
+	words.append(draw_string.bind(head, at, num, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, UiTheme.TEXT))
 	var box := Rect2(size.x * 0.02, base - side * 0.8, side * 0.82, side * 0.82)
 	draw_rect(box.grow(4.0), UiTheme.INK)
 	draw_rect(box, UiTheme.GOLD if shifting else UiTheme.HUD_GLASS)
 	var gsz := UiTheme.fs(48)
 	var g := str(gear)
 	var g_at := Vector2(box.get_center().x - head.get_string_size(g, HORIZONTAL_ALIGNMENT_LEFT, -1, gsz).x * 0.5, box.get_center().y + head.get_ascent(gsz) * 0.36)
-	draw_string(head, g_at, g, HORIZONTAL_ALIGNMENT_LEFT, -1, gsz, UiTheme.INK if shifting else UiTheme.TEXT)
+	words.append(draw_string.bind(head, g_at, g, HORIZONTAL_ALIGNMENT_LEFT, -1, gsz, UiTheme.INK if shifting else UiTheme.TEXT))
 	var unit_at := Vector2(size.x - bold.get_string_size("KM/H", HORIZONTAL_ALIGNMENT_LEFT, -1, usz).x - 4.0, base)
-	draw_string_outline(bold, unit_at, "KM/H", HORIZONTAL_ALIGNMENT_LEFT, -1, usz, UiTheme.OUTLINE * 4, UiTheme.INK)
-	draw_string(bold, unit_at, "KM/H", HORIZONTAL_ALIGNMENT_LEFT, -1, usz, UiTheme.TEXT)
+	words.append(draw_string_outline.bind(bold, unit_at, "KM/H", HORIZONTAL_ALIGNMENT_LEFT, -1, usz, UiTheme.OUTLINE * 4, UiTheme.INK))
+	words.append(draw_string.bind(bold, unit_at, "KM/H", HORIZONTAL_ALIGNMENT_LEFT, -1, usz, UiTheme.TEXT))
 
 	var y := base + 12.0
 	if turbo >= 0.0:
@@ -101,17 +102,19 @@ func _draw() -> void:
 		draw_rect(Rect2(t_bar.position, Vector2(t_bar.size.x * turbo, t_bar.size.y)), UiTheme.CYAN)
 		y = t_bar.end.y + 10.0
 	if health >= 0.0:
-		_readout(size.x * 0.04, y, size.x * 0.44, "CAR %d%%" % ceili(clampf(health, 0.0, 1.0) * 100.0), health)
+		_readout(size.x * 0.04, y, size.x * 0.44, "CAR %d%%" % ceili(clampf(health, 0.0, 1.0) * 100.0), health, words)
 	if tyres >= 0:
-		_readout(size.x * 0.52, y, size.x * 0.44, "TYRES %d%%" % tyres, tyres / 100.0)
+		_readout(size.x * 0.52, y, size.x * 0.44, "TYRES %d%%" % tyres, tyres / 100.0, words)
+	for w in words:
+		w.call()
 
 
-func _readout(x: float, y: float, width: float, text: String, share: float) -> void:
+func _readout(x: float, y: float, width: float, text: String, share: float, words: Array[Callable]) -> void:
 	var bold := UiTheme.bold_font()
 	var sz := UiTheme.fs(24)
 	var at := Vector2(x + (width - bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x) * 0.5, y + bold.get_ascent(sz) * 0.8)
-	draw_string_outline(bold, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, UiTheme.OUTLINE * 4, UiTheme.INK)
-	draw_string(bold, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, UiTheme.TEXT)
+	words.append(draw_string_outline.bind(bold, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, UiTheme.OUTLINE * 4, UiTheme.INK))
+	words.append(draw_string.bind(bold, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, UiTheme.TEXT))
 	var bar := Rect2(x, y + sz + 4.0, width, 14.0)
 	draw_rect(bar.grow(4.0), UiTheme.INK)
 	var tint := UiTheme.GREEN_TEXT if share > 0.5 else (UiTheme.GOLD if share > 0.3 else UiTheme.WARN)

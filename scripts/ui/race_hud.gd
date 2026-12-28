@@ -25,6 +25,7 @@ var left_handed := false         # pause, map and headlight side
 var _root: Control
 var _col: VBoxContainer
 var _bar: PanelContainer
+var _dividers: Array[ColorRect] = []
 var _bar_row: HBoxContainer
 var _cells: HBoxContainer       # everything in the bar but the pause button
 var _place: Label               # place, or the time left in Pursuit
@@ -278,6 +279,9 @@ func _make_bar() -> void:
 	pl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pl.add_theme_constant_override("separation", 4)
 	_cells.add_child(pl)
+	_bar.draw.connect(_draw_dividers)
+	_cells.sort_children.connect(_bar.queue_redraw, CONNECT_DEFERRED)
+	_cells.visibility_changed.connect(_bar.queue_redraw)
 	var pad := Control.new()
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.custom_minimum_size = Vector2(12, 0)
@@ -344,7 +348,16 @@ func _divider() -> ColorRect:
 	c.custom_minimum_size = Vector2(4, 72)
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.self_modulate.a = 0.0   # keeps its place; _draw_dividers paints it
+	_dividers.append(c)
 	return c
+
+
+func _draw_dividers() -> void:
+	var back := _bar.get_global_transform().affine_inverse()
+	for d in _dividers:
+		if d.is_visible_in_tree():
+			_bar.draw_rect(back * d.get_global_rect(), d.color)
 
 
 ## Tutorial hint strip with SKIP, under the bar. It pushes the slot and the map down.

@@ -92,6 +92,9 @@ func _process(_dt: float) -> void:
 
 
 ## Discs first, then icons, then words: the same picture drawn in a row costs one draw call.
+var _ring_mesh := HudMesh.new()
+
+
 func _draw() -> void:
 	if layout.handbrake.size.x <= 0.0:
 		return   # not fitted to a screen yet
@@ -213,13 +216,14 @@ func _nitro_ring() -> void:
 	var r := layout.nitro.size.x * 0.5 - ring * 0.5 - _edge()
 	if _firing:
 		_disc(layout.nitro, ring, UiTheme.faded(UiTheme.GOLD, 0.35))
-	draw_arc(n, r, 0.0, TAU, 64, _faint(UiTheme.faded(UiTheme.INK, 0.55)), ring + _edge() * 2.0, true)
+	_ring_mesh.arc(n, r, 0.0, TAU, 64, _faint(UiTheme.faded(UiTheme.INK, 0.55)), ring + _edge() * 2.0)
 	var piece := TAU / maxi(_shots, 1)
 	var gap := 0.0 if _shots < 2 else float(_cfg.get("ring_gap_rad", 0.14))
 	for i in _shots:
 		var from := -PI * 0.5 + piece * i + gap * 0.5
 		var color := UiTheme.WARN if _empty_flash else (UiTheme.CYAN if i < _left else UiTheme.HUD_TRACK)
-		draw_arc(n, r, from, from + piece - gap, 24, _faint(color), ring, true)
+		_ring_mesh.arc(n, r, from, from + piece - gap, 24, _faint(color), ring)
+	_ring_mesh.flush(self)   # the whole ring in one draw call
 
 
 func _icon(icon_name: String, box: Rect2, share: float, color: Color) -> void:

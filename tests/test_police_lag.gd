@@ -35,3 +35,18 @@ func test_warm_up_runs_the_emitters_and_puts_them_away() -> void:
 	assert_true(c._hurt_smoke.emitting and c._hurt_smoke.visible and c._bumper.visible)
 	c.warm_up(false)
 	assert_false(c._hurt_smoke.emitting or c._hurt_smoke.visible or c._bumper.visible or c._scrape.visible)
+
+
+func test_small_parts_stop_drawing_far_off() -> void:
+	var c := _car(false)
+	for m: MeshInstance3D in c._extras:
+		assert_eq(m.visibility_range_end, CarController.SMALL_PARTS_M)
+	assert_gt(c._extras.size(), 0)
+
+
+func test_hud_mesh_batches_lines_and_rects() -> void:
+	var m := HudMesh.new()
+	m.line(PackedVector2Array([Vector2.ZERO, Vector2(10, 0), Vector2(10, 10)]), Color.WHITE, 4.0)
+	m.rect(Rect2(0, 0, 4, 4), Color.RED)
+	assert_eq(m._v.size(), 3 * 4 + 4)
+	assert_eq(m._i.size(), 2 * 3 * 6 + 6)

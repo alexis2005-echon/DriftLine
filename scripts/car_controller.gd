@@ -691,6 +691,7 @@ func _build_visual() -> void:
 		watch.screen_entered.connect(set_seen.bind(true))
 		watch.screen_exited.connect(set_seen.bind(false))
 		add_child(watch)
+	_trim_parts(node)
 	_build_night_lights(node)
 	_find_tail_lamps(node)
 	if is_player:
@@ -708,6 +709,20 @@ func _light_box(pos: Vector3, mat: Material) -> void:
 	mi.position = pos
 	mi.material_override = mat
 	_sway.add_child(mi)
+
+
+const SMALL_PARTS_M := 35.0   # badges and decals are a few pixels beyond this
+
+
+## Badges, decals and the boot name stop drawing on far cars; the wheels sit under the body and add nothing to its shadow.
+func _trim_parts(node: Node3D) -> void:
+	for n in node.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		if g.name in [&"Decals", &"Badges", &"TrunkName"]:
+			g.visibility_range_end = SMALL_PARTS_M
+			g.visibility_range_end_margin = 3.0
+		elif str(g.name).begins_with("Wheel"):
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## One capped low-poly smoke emitter at the rear axle (GDM-05 smoke). Amount is the hard cap.

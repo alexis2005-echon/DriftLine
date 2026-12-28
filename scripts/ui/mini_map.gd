@@ -19,6 +19,7 @@ var hazard: RoadHazard              # the roadblock or strip that stands now
 var names := false                  # car names beside the dots (pause)
 var pin_color := UiTheme.GOLD       # the player's pin: the map's accent colour (ENV-01 rule 6), set by bind()
 
+var _mesh := HudMesh.new()
 var _roads: Array[PackedVector2Array] = []
 var _scale := 1.0
 var _origin := Vector2.ZERO
@@ -134,9 +135,9 @@ func _draw_bare() -> void:
 			draw_polyline(_main_line, UiTheme.faded(UiTheme.LIP, 0.8), 15.0 * k, true)
 			draw_multiline(_side_lines, UiTheme.TEXT, 6.0 * k)
 		draw_polyline(_main_line, UiTheme.TEXT, 6.0 * k, true)
-	else:
-		draw_polyline(_main_line, UiTheme.faded(UiTheme.LIP, 0.85), 25.0 * k, true)
-		draw_polyline(_main_line, UiTheme.TEXT, 12.0 * k, true)
+	else:   # the race: road, road ahead and flag as one draw call
+		_mesh.line(_main_line, UiTheme.faded(UiTheme.LIP, 0.85), 25.0 * k)
+		_mesh.line(_main_line, UiTheme.TEXT, 12.0 * k)
 		if player:
 			var ahead := PackedVector2Array()   # the road coming up
 			var step := maxi(1, int(12.0 / _path.ds))
@@ -146,10 +147,11 @@ func _draw_bare() -> void:
 					break
 				ahead.append(_to_local_pt(_path.points[_path.wrap_i(at)]))
 			if ahead.size() > 1:
-				draw_polyline(ahead, UiTheme.GOLD, 15.0 * k, true)
+				_mesh.line(ahead, UiTheme.GOLD, 15.0 * k)
 		var flag := _to_local_pt(_path.points[0 if _path.closed else _path.count - 1])
-		draw_rect(Rect2(flag - Vector2(14, 14) * k, Vector2(28, 28) * k), UiTheme.TEXT, true)
-		draw_rect(Rect2(flag - Vector2(8, 8) * k, Vector2(16, 16) * k), UiTheme.INK, true)
+		_mesh.rect(Rect2(flag - Vector2(14, 14) * k, Vector2(28, 28) * k), UiTheme.TEXT)
+		_mesh.rect(Rect2(flag - Vector2(8, 8) * k, Vector2(16, 16) * k), UiTheme.INK)
+		_mesh.flush(self)
 	var dots: Array[CarController] = []
 	for r in rivals:
 		var c := _to_local_pt(_rival_at(r))
