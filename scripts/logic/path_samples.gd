@@ -21,6 +21,8 @@ var soft_lo := PackedFloat32Array()   # and where it would rather be, to miss th
 var soft_hi := PackedFloat32Array()
 var cap := PackedFloat32Array()   # per sample: how far from the centre a racer may run (raised roads); empty = no cap
 var line_kappas := PackedFloat32Array()
+const STRIDES: Array[int] = [8, 4, 2, 1]   # long wavelengths first
+const SWEEPS_A_PIECE := 10
 static var _lines := {}   # computed lines, so a retry on the same route costs nothing
 
 
@@ -197,39 +199,65 @@ func right_of(i: int) -> Vector2:
 
 ## Minimum-curvature racing line within max_off of the centre (out-in-out). Computed once per route and limit.
 func build_line(max_off: float, sweeps: int) -> void:
-	var key := "%d/%d/%.2f/%d/%d" % [count, hash(points), max_off, sweeps, hash(cap)]
+	var key := _line_key(max_off, sweeps)
 	if not _lines.has(key):
 		var off := PackedFloat32Array()
 		off.resize(count)
-		for stride: int in [8, 4, 2, 1]:   # long wavelengths first
+		for stride: int in STRIDES:
 			_relax_line(off, stride, max_off, sweeps * stride)
-		for pass_i in 3:
-			var prev := off.duplicate()
-			for i in count:
-				var sum := 0.0
-				for k in range(-2, 3):
-					sum += prev[wrap_i(i + k)]
-				off[i] = sum / 5.0
-		for i in cap.size():
-			off[i] = clampf(off[i], -cap[i], cap[i])
-		var pts := PackedVector2Array()
-		pts.resize(count)
-		for i in count:
-			pts[i] = points[i] + right_of(i) * off[i]
-		var tan := PackedVector2Array()
-		tan.resize(count)
-		for i in count:
-			tan[i] = (pts[wrap_i(i + 1)] - pts[wrap_i(i - 1)]).normalized()
-		var ks := PackedFloat32Array()
-		ks.resize(count)
-		for i in count:
-			var arc := 0.0
-			for k in range(-2, 2):
-				arc += pts[wrap_i(i + k)].distance_to(pts[wrap_i(i + k + 1)])
-			ks[i] = tan[wrap_i(i - 2)].angle_to(tan[wrap_i(i + 2)]) / maxf(arc, 0.1)
-		_lines[key] = [off, ks]
+		_store_line(key, off)
 	line_offsets = _lines[key][0]
 	line_kappas = _lines[key][1]
+
+
+## SYS-10: the same solve with a frame for the loading screen between pieces; build_line then finds it ready.
+## Relaxing in pieces gives the same line as relaxing in one go.
+func prepare_line(max_off: float, sweeps: int) -> void:
+	var key := _line_key(max_off, sweeps)
+	if _lines.has(key):
+		return
+	var off := PackedFloat32Array()
+	off.resize(count)
+	for stride: int in STRIDES:
+		var left := sweeps * stride
+		while left > 0:
+			_relax_line(off, stride, max_off, mini(left, SWEEPS_A_PIECE))
+			left -= SWEEPS_A_PIECE
+			if LoadPacer.due():
+				await LoadPacer.frame()
+	_store_line(key, off)
+
+
+func _line_key(max_off: float, sweeps: int) -> String:
+	return "%d/%d/%.2f/%d/%d" % [count, hash(points), max_off, sweeps, hash(cap)]
+
+
+func _store_line(key: String, off: PackedFloat32Array) -> void:
+	for pass_i in 3:
+		var prev := off.duplicate()
+		for i in count:
+			var sum := 0.0
+			for k in range(-2, 3):
+				sum += prev[wrap_i(i + k)]
+			off[i] = sum / 5.0
+	for i in cap.size():
+		off[i] = clampf(off[i], -cap[i], cap[i])
+	var pts := PackedVector2Array()
+	pts.resize(count)
+	for i in count:
+		pts[i] = points[i] + right_of(i) * off[i]
+	var tan := PackedVector2Array()
+	tan.resize(count)
+	for i in count:
+		tan[i] = (pts[wrap_i(i + 1)] - pts[wrap_i(i - 1)]).normalized()
+	var ks := PackedFloat32Array()
+	ks.resize(count)
+	for i in count:
+		var arc := 0.0
+		for k in range(-2, 2):
+			arc += pts[wrap_i(i + k)].distance_to(pts[wrap_i(i + k + 1)])
+		ks[i] = tan[wrap_i(i - 2)].angle_to(tan[wrap_i(i + 2)]) / maxf(arc, 0.1)
+	_lines[key] = [off, ks]
 
 
 ## `lim`, or less where this sample has a cap.

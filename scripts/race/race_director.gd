@@ -439,6 +439,9 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		player.ai = bot
 	for c in rivals:
 		c.sim.auto_respawn = true
+	for c in rivals:   # PERF-04: the racing lines are the longest single step of a load, so they are solved a piece at a time
+		if c.ai.racer:
+			await track.routes[0].prepare_line(c.ai._line_limit, c.ai.line_sweeps)
 	_place_all()
 	if tools != null:
 		tools.setup(self, _seed)

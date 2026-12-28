@@ -178,20 +178,28 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 			for stack: Array in PortBuilder.walls(map_def):
 				rects.append(stack[0])
 				yaws.append(stack[1])
+			if LoadPacer.due():
+				await LoadPacer.frame()
 			terrain.stamp_buildings(rects, yaws)
 			terrain.set_solids(_footprints(rects, yaws))
 	if world_roads.is_empty():
 		world_roads = roads.duplicate()
 		ref_path = main
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	gutters = null
 	if surface != null:   # ENV-18: before anything is put beside the road
 		gutters = GutterSet.new()
 		for g in GutterFinder.for_map(map_def, road_width * 0.5, surface, on_bridge):
 			gutters.add(g)
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	road_index = RoadIndex.new()
 	road_index.add(world_roads + world_turns + world_exits)
 	if surface != null:
 		road_index.add_points(surface.extra)
+	if LoadPacer.due():
+		await LoadPacer.frame()
 	closures = null
 	if not map_def.is_empty() and not data.has("network"):
 		closures = RoadClosures.build(main, surface, world_roads + world_exits)
