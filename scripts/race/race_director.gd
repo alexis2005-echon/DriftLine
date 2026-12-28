@@ -10,6 +10,7 @@ signal lineup_ready(rows: Array)   # GDM-27: early in setup(), for the loading s
 
 enum State { COUNTDOWN, RACING, FINISHED }
 
+var _roads: RaceTraffic = RaceTraffic.new(self)   # CODE-01
 var mode_id := "circuit"
 var cfg: Dictionary = {}
 var track: Track
@@ -353,7 +354,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 			c.sim.health = CarHealth.new()
 		rivals.append(c)
 
-	if hunt and cfg.has("traffic") and _traffic_wanted():
+	if hunt and cfg.has("traffic") and _roads._traffic_wanted():
 		if LoadPacer.due():
 			await LoadPacer.frame()
 		road_traffic = RoadTraffic.new()
@@ -364,10 +365,10 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		tools = PursuitTools.new()
 		add_child(tools)
 
-	await _bring_traffic()
-	_bring_hazards()
-	_bring_train()
-	var chased := _police_heat(p_event)
+	await _roads._bring_traffic()
+	_roads._bring_hazards()
+	_roads._bring_train()
+	var chased := _roads._police_heat(p_event)
 	if not _free and not _scripted:
 		_rec_cars = [player]
 		_rec_cars.append_array(rivals)
@@ -378,8 +379,8 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		_rec = RaceRecording.new()
 		_rec.setup(_rec_cars.size(), float(rc.get("hz", 20.0)), float(rc.get("minutes", 10.0)), float(rc.get("snap_m", 8.0)))
 		if track.smacks != null:   # ENV-17: what gets knocked down goes into the footage
-			track.smacks.knocked.connect(_on_knocked)
-			track.smacks.restored.connect(_on_smacks_restored)
+			track.smacks.knocked.connect(_roads._on_knocked)
+			track.smacks.restored.connect(_roads._on_smacks_restored)
 
 	if LoadPacer.due():
 		await LoadPacer.frame()
@@ -453,7 +454,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 			if bot_enabled:
 				print("POLICE %.1f %s" % [race_time, text]))
 	if chased > 0:
-		await _call_police(chased)
+		await _roads._call_police(chased)
 	if mode_id == "touge":
 		_touge = TougeRules.new()
 		_touge.setup(self, cfg)
@@ -478,219 +479,6 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 
 
 # --- GDM-31 police and GDM-33 traffic in races ---------------------------------------------------------------------------
-
-## The highest heat of this race, 0 = no police: the story's own choice, or the roll kept for the route.
-func _police_heat(event: Dictionary) -> int:
-	for a in OS.get_cmdline_user_args():   # dev: police=3
-		if a.begins_with("police="):
-			return int(a.substr(7)) if mode_id in ["circuit", "sprint"] else 0
-	if not mode_id in ["circuit", "sprint"] or _duel or rivals.is_empty():
-		return 0
-	if not ctx.is_empty():
-		return int(ctx.get("police", 0))
-	if event.is_empty() or bot_enabled:
-		return 0
-	var had := GameState.profile.police.has(str(event.track))
-	var yes := PoliceRules.for_route(GameState.profile, str(event.track), _night_race, RandomNumberGenerator.new())
-	if not had:
-		GameState.save()
-	return 3 if yes else 0
-
-
-func _call_police(most: int) -> void:
-	var best: CarStats = Config.car(rivals[0].car_id)
-	for r in rivals:   # as quick as the best rival
-		if Config.car(r.car_id).total_rating() > best.total_rating():
-			best = Config.car(r.car_id)
-	police = PoliceChase.new()
-	add_child(police)
-	await police.setup(self, _tier, best, most, _seed)
-	for c in police.cars:
-		_give_grip(c)
-	_rec_cars.append_array(police.cars)
-	if _rec != null:
-		_rec.setup(_rec_cars.size(), _rec.hz, float(Config.feedback.get("replay", {}).get("minutes", 10.0)), _rec.snap_m)
-	hud.set_police(police.cars)
-	police.heat_changed.connect(func(h: int) -> void:
-		hud.set_heat(h)
-		hud.alert(["", "Patrol car behind you", "Heat 2: spikes and chopper", "Heat 3: roadblocks"][h], "blue", 2.6)
-		Haptics.pulse("boost"))
-	police.cut.connect(func(i: int, what: String) -> void:
-		if i == 0 and what == "flat":
-			hud.alert("Flat tyres: slow for %d s" % int(PoliceRules.config().spikes.flat_s), "red", 2.0)
-			_impact_fx("hit", false)
-		elif i > 0 and what != "wall" and _car(i).driver_name != "":
-			hud.alert("%s hit the %s" % [_car(i).driver_name, "spikes" if what == "flat" else "roadblock"], "gold", 2.0))
-	if bot_enabled:
-		police.heat_changed.connect(func(h: int) -> void: print("POLICE %.1f heat %d" % [race_time, h]))
-		police.cut.connect(func(i: int, what: String) -> void: print("POLICE %.1f racer %d %s %s" % [race_time, i, police.hazard.kind, what]))
-	if _field.count > 0:
-		_size_field()
-
-
-func _traffic_wanted() -> bool:
-	for a in OS.get_cmdline_user_args():   # dev: traffic=0
-		if a == "traffic=0":
-			return false
-	return not _scripted
-
-
-func _bring_traffic() -> void:
-	var on: bool = (mode_id == "sprint" or chase and not track.closed) and RoadTraffic.config().sprint.maps.has(track.map_id) and _traffic_wanted() \
-			and not bool(ctx.get("ranked", false)) and not ctx.get("king", false) and not _duel
-	if not on:
-		return
-	road_traffic = RoadTraffic.new()
-	add_child(road_traffic)
-	await road_traffic.setup_road(track, traffic_ids(3), _seed)
-	extra_cars = road_traffic.cars
-
-
-func _bring_hazards() -> void:
-	var set_data := MapSet.of(track.map_id)
-	if set_data.get("traffic", {}).get("forklift_crossings", []).is_empty() and set_data.get("crane_loads", []).is_empty() or not _traffic_wanted() \
-			or bool(ctx.get("ranked", false)) or ctx.get("king", false) or _duel \
-			or str(_quest.get("mode", "")) == "time_trial" or str(_quest.get("id", "")) == "tutorial":
-		return
-	hazards = SetHazards.new()
-	add_child(hazards)
-	hazards.setup(track)
-	for c in _all_cars():
-		_hazard_sims.append(c.sim)
-	hazards.tick(0.0, [])
-
-
-func _bring_train() -> void:
-	jump = JumpRecord.make(track, float(GameState.profile.jumps.get(_tier, 0.0)))
-	if not SetTrain.on(track.map_id):
-		return
-	train = SetTrain.new()
-	add_child(train)
-	train.setup(track, track.track_id.get_slice(":", 1))
-
-
-func _tick_train() -> void:
-	var left := INF if track.closed else track.main.length - track.main.s_of(player.sim.main_idx)
-	var sims: Array = []
-	for c in _all_cars():
-		sims.append(c.sim)
-	train.tick(race_time, left, player.model.speed(), sims)
-
-
-## Moves the traffic, after telling it what else is on the road, and hits whoever runs into it.
-func _tick_traffic(dt: float) -> void:
-	var flow := road_traffic.flow
-	flow.clear_others()
-	flow.player_pos = player.model.pos
-	flow.player_vel = player.model.vel
-	for i in rivals.size() + 1:
-		var c := _car(i)
-		flow.add_other(c.model.pos, c.model.vel, 0.9, 2.1)
-	if _pursuit:
-		flow.add_siren(player.model.pos)   # the player is the police here
-	if police != null:
-		for i in police.cars.size():
-			if police.active(i):
-				flow.add_other(police.cars[i].model.pos, police.cars[i].model.vel, 0.9, 2.1)
-				flow.add_siren(police.cars[i].model.pos)
-	var block: RoadHazard = police.hazard if police != null else (tools.hazard if tools != null else null)
-	if hazards != null:
-		for l: Dictionary in hazards.loads:   # traffic stops behind a hanging load
-			if l.over:
-				flow.add_other(l.pos, Vector2.ZERO, 1.25, 3.0)
-	if block != null and block.visible and block.kind == RoadHazard.BLOCK:
-		flow.add_other(block.path.pos_at_s(block.s), Vector2.ZERO, track.road_width * 0.5, 0.8)
-	var back := INF
-	var at := 0.0
-	if not _pursuit:
-		for i in progress.size():
-			if finish_time[i] == INF:
-				back = minf(back, progress[i].unwrapped)
-		at = progress[0].unwrapped
-		back = maxf(back, at - 250.0)
-	elif chase:
-		at = track.main.s_of(player.sim.main_idx)
-		back = at
-	road_traffic.tick(dt, back, at)
-	for i in rivals.size() + 1:
-		if road_traffic.touch(_car(i).sim) and i == 0:
-			_impact_fx("bump", false)
-			player.sim.consume_wall_event()
-
-
-## What the rivals see: the racers, then the traffic, then the police.
-func _size_field() -> void:
-	var n := rivals.size() + 1
-	_field.setup(n + (road_traffic.cars.size() if road_traffic != null else 0) + (police.cars.size() if police != null else 0), track.main.length, track.closed)
-	if police != null:
-		for i in police.cars.size():
-			police.cars[i].ai.field = _field
-			police.cars[i].ai.me = _field.count - police.cars.size() + i
-
-
-func _tick_guests(dt: float) -> void:
-	lit_up = false
-	var k := rivals.size() + 1
-	if road_traffic != null:
-		_tick_traffic(dt)
-		for c in road_traffic.flow.cars:   # one coming the other way has a speed below 0
-			_field.s[k] = c.s if c.live else NAN
-			_field.lat[k] = c.lat * c.dir
-			_field.speed[k] = c.speed * c.dir
-			k += 1
-	if police != null:
-		for i in police.cars.size():
-			var c := police.cars[i]
-			if police.active(i):
-				_field.set_car(k + i, track.main, c.model.pos, c.sim.main_idx, c.model.speed())
-			else:
-				_field.s[k + i] = NAN
-		police.tick(dt)
-		_warn(police.hazard, track.main.s_of(player.sim.main_idx), track.main)
-
-
-## GDM-31: the message about what stands ahead, with the side to take, and its place on the map.
-func _warn(h: RoadHazard, s: float, path: PathSamples) -> void:
-	hud.set_hazard(h)
-	if h == null:
-		return
-	if h.broken and _rec != null:
-		for m in _rec.marks:
-			if m.get("node") == h and m.broken == INF:
-				m.broken = race_time
-	var g := h.s - s
-	if path.closed:
-		g = wrapf(g, -path.length * 0.5, path.length * 0.5)
-	var c: Dictionary = PoliceRules.config().block if h.kind == RoadHazard.BLOCK else PoliceRules.config().spikes
-	if g > 3.0 and g <= float(c.warn_m):
-		hud.alert("%s %d m, keep %s" % ["Roadblock" if h.kind == RoadHazard.BLOCK else "Spikes", maxi(roundi(g / 10.0) * 10, 10), "right" if h.side > 0 else "left"], "red", 0.3)
-
-
-func _on_knocked(id: int, vel: Vector2) -> void:
-	if _rec != null:
-		_rec.add_knock(race_time, id, vel)
-
-
-func _on_smacks_restored() -> void:
-	if _rec != null:
-		_rec.add_knock(race_time, -1, Vector2.ZERO)
-
-
-## Remembers a roadblock or strip for the replay.
-func mark(h: RoadHazard) -> void:
-	if bot_enabled:
-		print("POLICE %.1f %s at %d, free side %d" % [race_time, h.kind, int(h.s), h.side])
-	if _rec != null:
-		_rec.marks.append({"kind": h.kind, "s": h.s, "side": h.side, "path": h.path, "from": race_time, "to": INF, "broken": INF, "node": h})
-
-
-func mark_gone(h: RoadHazard) -> void:
-	if _rec != null:
-		for m in _rec.marks:
-			if m.get("node") == h:
-				m.to = race_time
-				m.erase("node")
-
 
 ## GDM-25: only an event picked in Choose event has weather. It waits in the profile, so a restart meets the same one.
 func _pick_weather(event: Dictionary) -> String:
@@ -1054,7 +842,7 @@ func _place_all() -> void:
 		rivals[k].ai.set_route(track.routes[0], pose.pos)
 		_slot_s.append(float(track.grid_slots[s][0]))
 		k += 1
-	_size_field()
+	_roads._size_field()
 	_field.lose_s = float(Config.ai.get("night", {}).get("lose_s", 1.5))
 	for i in rivals.size():
 		rivals[i].ai.field = _field
@@ -1112,7 +900,7 @@ func _place_pursuit() -> void:
 		rp.reset(fposmod(at, main.length) if track.closed else at)
 		rp.armed = true   # it starts past the line
 		_chase_progress.append(rp)
-	_size_field()
+	_roads._size_field()
 	for i in rivals.size():
 		rivals[i].ai.field = _field
 		rivals[i].ai.me = i + 1
@@ -1141,7 +929,6 @@ func follow_suspect_route(i: int) -> void:
 	ai.set_route(r, rivals[i].model.pos)
 	ai.gutter_ready = false   # its lines are worked out on a later tick, not on the one that built the road
 	ai.idx = r.nearest_index(rivals[i].model.pos, mini(int((SuspectRoute.KEEP_BACK_M + 8.0) / r.ds), r.count - 1), 40)
-
 
 
 func _begin_countdown() -> void:
@@ -1253,7 +1040,7 @@ func _tick_racing(dt: float) -> void:
 			_wrecked()
 			return
 	if train != null:
-		_tick_train()
+		_roads._tick_train()
 	if jump != null:
 		var record := jump.tick(player.sim, dt)
 		if record > 0.0 and not bot_enabled:
@@ -1469,7 +1256,7 @@ func _tick_field(dt: float) -> void:
 
 func _tick_race(dt: float) -> void:
 	_tick_field(dt)
-	_tick_guests(dt)
+	_roads._tick_guests(dt)
 	for i in rivals.size():
 		rivals[i].ai.race_frac = progress[i + 1].unwrapped / maxf(track.main.length * (_laps if track.closed else 1), 1.0)
 		rivals[i].tick_ai(progress[i + 1].unwrapped - progress[0].unwrapped, dt)
@@ -1880,7 +1667,7 @@ func _tick_pursuit(dt: float) -> void:
 			player.ai.idx = player.ai.route.nearest_index(player.model.pos, rivals[w].ai.idx)
 	_ready_gutters()
 	if road_traffic != null:
-		_tick_traffic(dt)
+		_roads._tick_traffic(dt)
 	if chase:
 		_tick_field(dt)
 	var p: Dictionary = PoliceRules.config().pursuit
@@ -3015,3 +2802,15 @@ func _update_ghost() -> void:
 	_ghost_air.follow(track.height_at, pose.pos, get_physics_process_delta_time(), track.raised)
 	_ghost_mesh.position = Vector3(pose.pos.x, _ghost_air.y + 0.7, pose.pos.y)
 	_ghost_mesh.rotation.y = -float(pose.heading)
+
+
+func _bring_hazards() -> void:
+	_roads._bring_hazards()
+
+
+func mark(h: RoadHazard) -> void:
+	_roads.mark(h)
+
+
+func mark_gone(h: RoadHazard) -> void:
+	_roads.mark_gone(h)
