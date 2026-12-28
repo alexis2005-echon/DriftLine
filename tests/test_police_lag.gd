@@ -69,3 +69,15 @@ func test_far_scenery_shortens_in_small_steps_and_the_fog_follows() -> void:
 	var p := EnvPreset.for_quality(EnvPreset.get_preset(EnvPreset.load_config(), "city", false), Config.physics.perf)
 	assert_lt(float(p.fog["end"]), float(Prefs.quality().scenery_m) * 0.7 + 0.01)
 	Prefs.apply_config()
+
+
+func test_far_prop_boxes_have_a_fixed_box_and_own_the_near_kits() -> void:
+	var t := Track.new()
+	add_child_autofree(t)
+	await t.load_from(Config.track_data("city:downtown_loop"), true, true)
+	var boxes := t.world_root.find_children("PropsFar*", "MultiMeshInstance3D", false, false)
+	assert_gt(boxes.size(), 0)
+	for b: MultiMeshInstance3D in boxes:
+		assert_true(b.custom_aabb.has_volume() and b.visibility_range_begin_margin > 0.0)
+	for k: MultiMeshInstance3D in t.world_root.find_children("Props_*", "MultiMeshInstance3D", false, false):
+		assert_false(k.visibility_parent.is_empty())

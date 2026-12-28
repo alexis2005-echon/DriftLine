@@ -994,6 +994,7 @@ func _build_props() -> void:
 	_stats.prop_kits = kits.size()
 	var env := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
 	var glow := EnvPreset.lamp_glow(env)
+	var near_sets := {}  # "cx|cz" -> the full-detail MultiMeshes of that chunk
 	var fam_mats := {}   # surface family -> shared material (EnvMaterials.FAMILY)
 	for key: String in full:
 		if LoadPacer.due():
@@ -1020,9 +1021,9 @@ func _build_props() -> void:
 		mmi.name = "Props_" + kit
 		mmi.multimesh = mm
 		mmi.material_override = mat
-		mmi.visibility_range_end = near
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_track.world_root.add_child(mmi)
+		near_sets.get_or_add(key.get_slice("|", 1) + "|" + key.get_slice("|", 2), []).append(mmi)
 		_stats.prop_multimeshes += 1
 	var box := _box_mesh()
 	for key: String in far:
@@ -1048,9 +1049,16 @@ func _build_props() -> void:
 		mmi.multimesh = mm
 		mmi.material_override = _flat_material()
 		mmi.visibility_range_begin = near
+		mmi.visibility_range_begin_margin = float(rules.get("lod_margin_m", 6.0))
 		mmi.visibility_range_end = cull
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# one fixed box per chunk: the switch distance is measured to its middle
+		var y: float = (items[0].t as Transform3D).origin.y
+		mmi.custom_aabb = AABB(Vector3(int(key.get_slice("|", 0)) * chunk, y - 20.0, int(key.get_slice("|", 1)) * chunk), Vector3(chunk, 40.0, chunk))
 		_track.world_root.add_child(mmi)
+		# near kits show exactly while the boxes do not: no gap and no flip-flop at the switch distance
+		for n: MultiMeshInstance3D in near_sets.get(key, []):
+			n.visibility_parent = n.get_path_to(mmi)
 		_stats.prop_multimeshes += 1
 
 

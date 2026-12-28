@@ -8,6 +8,7 @@
     "kit_gap_m": 2.5,
     "cull_m": 250.0,
     "lod_switch_m": 110.0,
+    "lod_margin_m": 6.0,
     "chunk_m": 256.0,
     "verge_gap_m": 3.0
   },
