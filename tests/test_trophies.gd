@@ -26,9 +26,10 @@ func test_a_trophy_pays_once_at_the_open_tier() -> void:
 	Stats.apply(p.stats, RaceResult.make({"place": 1, "field": 4, "clean": true, "tier": "D", "route": "x:y", "win_gap_s": 3.0}))
 	var r := _grant(p)
 	assert_eq(r.ids, ["win_1", "clean_1"])
-	assert_eq([p.wallet.dd, p.wallet.gold], [990, 10], "two bronzes at 495 DD and 5 Gold")
+	var paid := int(Config.economy.purse_dd.D)   # two bronzes, half a D purse each
+	assert_eq([p.wallet.dd, p.wallet.gold], [paid, 10], "two bronzes at half a purse and 5 Gold")
 	assert_eq(_grant(p).ids, [], "never again")
-	assert_eq(p.wallet.dd, 990)
+	assert_eq(p.wallet.dd, paid)
 
 
 func test_an_old_save_with_many_cars_is_paid_in_one_go() -> void:

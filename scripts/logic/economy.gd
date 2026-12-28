@@ -129,7 +129,7 @@ static func race_award(p: Profile, ev: Dictionary, cfg: Dictionary) -> Dictionar
 	var points := float(ev.get("points", 0.0))
 	var xpc: Dictionary = cfg.get("xp", {})
 	var place_dd := 0
-	var drift_dd := roundi(points / maxf(float(cfg.get("drift_dd_divisor", {}).get(tier, 20)), 1.0))
+	var drift_dd := mini(roundi(points / maxf(float(cfg.get("drift_dd_divisor", {}).get(tier, 20)), 1.0)), roundi(purse * float(cfg.get("drift_dd_cap_share", 0.5))))   # ECO-01
 	var xp_main := 0.0
 	var won := false
 	if mode == "pursuit":

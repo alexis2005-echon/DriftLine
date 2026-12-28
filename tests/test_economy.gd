@@ -107,11 +107,11 @@ func test_purchase_rules_dd_gold_level_gate_funds_and_owned() -> void:
 
 func test_first_win_once_daily_reward_and_race_payout() -> void:
 	var p := Profile.new_game(1)
-	var ev := {"mode": "circuit", "track": "circuit_loop", "tier": "F", "place": 1, "points": 10000.0}
+	var ev := {"mode": "circuit", "track": "circuit_loop", "tier": "F", "place": 1, "points": 3000.0}
 	var a := Economy.race_award(p, ev, cfg)
 	var div: float = cfg.drift_dd_divisor.F
 	assert_eq(a.place_dd, 440)
-	assert_eq(a.drift_dd, roundi(10000.0 / div), "drift bonus = points / tier divisor")
+	assert_eq(a.drift_dd, roundi(3000.0 / div), "drift bonus = points / tier divisor")
 	assert_eq(a.first_win_dd, roundi(440.0 * float(cfg.first_win_purse_mult)), "first win on a track: purse x multiplier")
 	assert_gt(a.first_win_dd, 0)
 	assert_eq(Economy.race_award(p, ev, cfg).first_win_dd, 0, "only once per track")
@@ -123,3 +123,14 @@ func test_first_win_once_daily_reward_and_race_payout() -> void:
 	assert_false(Economy.claim_daily(p, 100, cfg).claimed, "once per day")
 	assert_eq(Economy.claim_daily(p, 101, cfg).streak, 2)
 	assert_eq(Economy.claim_daily(p, 105, cfg).streak, 1, "a missed day resets the streak")
+
+
+func test_drift_bonus_is_about_a_quarter_of_the_purse_in_every_tier_and_capped() -> void:
+	for tier: String in cfg.purse_dd:
+		var purse := float(cfg.purse_dd[tier])
+		var typical := float(cfg.sim.drift_points_per_race[tier])
+		var p := Profile.new_game(1)
+		var a := Economy.race_award(p, {"mode": "circuit", "tier": tier, "place": 2, "points": typical}, cfg)
+		assert_between(a.drift_dd / purse, 0.23, 0.27, "%s: a typical score" % tier)
+		var b := Economy.race_award(p, {"mode": "circuit", "tier": tier, "place": 2, "points": typical * 20.0}, cfg)
+		assert_eq(b.drift_dd, roundi(purse * 0.5), "%s: capped at half the purse" % tier)
