@@ -10,6 +10,7 @@ signal lineup_ready(rows: Array)   # GDM-27: early in setup(), for the loading s
 
 enum State { COUNTDOWN, RACING, FINISHED }
 
+var _screens: RaceScreens = RaceScreens.new(self)   # CODE-01
 var _fx: RaceFeedback = RaceFeedback.new(self)   # CODE-01
 var _records: RaceRecords = RaceRecords.new(self)   # CODE-01
 var _roads: RaceTraffic = RaceTraffic.new(self)   # CODE-01
@@ -415,7 +416,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	_apply_controls()
 	hud.view_pressed.connect(next_view)
 	hud.set_view(cam.view)
-	hud.set_curve_arrow(_has_curve_arrow())
+	hud.set_curve_arrow(_screens._has_curve_arrow())
 	Prefs.changed.connect(_on_pref_changed)
 
 	overlay = DebugOverlay.new()
@@ -473,7 +474,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	_fx._setup_feedback()
 	_apply_time()
 	if not (_free or _scripted or _pursuit):
-		_update_hud()   # the bar is filled in before the countdown
+		_screens._update_hud()   # the bar is filled in before the countdown
 	_setup_weather()
 	if not hold:
 		begin()
@@ -1091,7 +1092,7 @@ func _tick_racing(dt: float) -> void:
 	_hud_acc += dt
 	if _hud_acc >= 0.1 and state == State.RACING:
 		_hud_acc = 0.0
-		_update_hud()
+		_screens._update_hud()
 
 
 ## The player's car is at no health: the race is over and lost.
@@ -1362,7 +1363,7 @@ func _finish_race() -> void:
 	var place := _place_of_player()
 	if _duel:   # Tier King Duel: beating the boss clears the quest (no race payout)
 		_quest_place = place
-		_finish_quest(place == 1, "", ["You finished %s." % _ord(place)], 0)
+		_finish_quest(place == 1, "", ["You finished %s." % RaceScreens._ord(place)], 0)
 		return
 	_event_done()
 	var banked := player.sim.scorer.banked
@@ -1399,7 +1400,7 @@ func _finish_race() -> void:
 		info.append("Best lap %s" % RaceHud.fmt_time(best_lap))
 	if player.sim.respawns > 0:
 		info.append("Respawns: %d" % player.sim.respawns)
-	var data := _payout_data(res, info).merged({"title": "%s of %d" % [_ord(place), progress.size()], "place": place,
+	var data := _payout_data(res, info).merged({"title": "%s of %d" % [RaceScreens._ord(place), progress.size()], "place": place,
 		"header": "%s, %s, Tier %s" % [track.display_name, _mode_name(), _tier],
 		"stars": ResultsCalc.stars(place, _tier, Config.economy), "score": int(banked), "board": _board_rows(),
 		"stats": [{"label": "Time", "value": finish_time[0], "kind": "time"}, {"label": "Score", "value": int(banked), "kind": "points"}, {"label": "Best speed", "value": player.sim.best_speed * 3.6, "kind": "speed"}],
@@ -1407,7 +1408,7 @@ func _finish_race() -> void:
 	if Weather.bonus(_wx, weather) > 0.0:
 		data["weather"] = {"name": str(Weather.kind(_wx, weather).name), "pct": Weather.bonus(_wx, weather), "dd": int(res.weather_dd), "earned": Weather.bonus(_wx, weather, place) > 0.0}
 	_records._add_story(data, rec)
-	_show_results("%s of %d" % [_ord(place), progress.size()], lines, data)
+	_screens._show_results("%s of %d" % [RaceScreens._ord(place), progress.size()], lines, data)
 
 
 # --- GDM-30 touge duel, GDM-29 highway run ------------------------------------
@@ -1446,7 +1447,7 @@ func _next_touge_run() -> void:
 	_respawning = false
 	lights_on = true
 	AudioManager.engine_start(player.car_id, self)
-	_update_hud()
+	_screens._update_hud()
 	_begin_countdown()
 
 
@@ -1478,7 +1479,7 @@ func _finish_touge(end: Dictionary) -> void:
 	_records._add_story(data, rec)
 	var lines: Array[String] = []
 	lines.assign(rows.map(func(r: Array) -> String: return "%s: %s" % [r[0], r[1]]))
-	_show_results(data.title, lines, data)
+	_screens._show_results(data.title, lines, data)
 
 
 ## Big Rework page 11: the follow is over; medals by the score, pay like a Highway Run.
@@ -1514,7 +1515,7 @@ func tandem_over() -> void:
 		"level_before": lv0, "xp_before": xp0, "xp_after": int(res.xp) if bot_enabled else GameState.profile.xp})
 	_records._add_story(data, rec)
 	var lines: Array[String] = ["SCORE  %d" % points]
-	_show_results(title, lines, data)
+	_screens._show_results(title, lines, data)
 
 
 func event_tier() -> String:
@@ -1554,7 +1555,7 @@ func _finish_highway() -> void:
 	_records._add_story(data, rec)
 	var lines: Array[String] = []
 	lines.assign(rows.map(func(r: Array) -> String: return "%s: %s" % [r[0], r[1]]))
-	_show_results(data.title, lines, data)
+	_screens._show_results(data.title, lines, data)
 
 
 func _mode_name() -> String:
@@ -1754,152 +1755,10 @@ func _finish_pursuit(busted: bool) -> void:
 		"stats": [{"label": "Time left", "value": maxf(time_left, 0.0), "kind": "time"}, {"label": "Drift score", "value": int(player.sim.scorer.banked), "kind": "points"}, {"label": "Best speed", "value": player.sim.best_speed * 3.6, "kind": "speed"}],
 		"level_before": lv0, "xp_before": xp_before, "xp_after": xp0})
 	_records._add_story(data, rec)
-	_show_results(title.to_upper(), lines, data)
+	_screens._show_results(title.to_upper(), lines, data)
 
 
 # --- HUD / results ------------------------------------------------------------
-
-func _update_hud() -> void:
-	if _tandem != null:
-		_tandem.update_hud(hud)
-		return
-	if _touge != null:
-		_touge.update_hud(hud)
-		return
-	if _pursuit:
-		var b := maxi(tools.target() if tools != null else 0, 0)
-		var sus := rivals[b]
-		if chase:
-			var names: Array = []
-			var total := track.main.length * (_laps if track.closed else 1)
-			var to_go := total
-			for i in rivals.size():
-				names.append([sus_name(i), suspect_down(i)])
-				if not suspect_out(i):
-					to_go = minf(to_go, total - _chase_progress[i].unwrapped)
-			hud.update_chase(_down_count(), names, maxf(to_go, 0.0))
-		else:
-			var hp := 0.0 if sus.sim.health == null else sus.sim.health.health
-			hud.update_pursuit(time_left, hp, float(PoliceRules.config().pursuit.health.hunt), away / float(PoliceRules.config().pursuit.escape_s), player.model.pos.distance_to(sus.model.pos))
-	else:
-		var lap := progress[0].laps_done + 1 if progress[0].armed else 1
-		var total := track.main.length * (_laps if track.closed else 1)
-		var gone := maxf(progress[0].unwrapped, 0.0)
-		hud.update_race(_place_of_player(), progress.size(), lap, _laps if track.closed else 0, race_time, best_lap, penalty, gone / total, total - gone)
-		hud.set_target(_next_rival())
-
-
-func sus_name(i: int) -> String:
-	return rivals[i].driver_name if rivals[i].driver_name != "" else "Racer %d" % (i + 1)
-
-
-## The closest rival ahead on the road; null for the leader.
-func _next_rival() -> CarController:
-	var best: CarController = null
-	var lead := INF
-	for i in range(1, progress.size()):
-		var d := progress[i].unwrapped - progress[0].unwrapped
-		if d > 0.0 and d < lead:
-			lead = d
-			best = rivals[i - 1]
-	return best
-
-
-## UI-22: a race on one road (Circuit, Sprint, Tier King), unless the setting is off. Pursuit has no fixed road.
-func _has_curve_arrow() -> bool:
-	return bool(Prefs.get_s("curve_arrow")) and (not (_pursuit or _free or _scripted) or str(_quest.get("mode", "")) in ["time_trial", "highway_run"])
-
-
-func _show_results(title: String, lines: Array[String], data: Dictionary = {}) -> void:
-	if _daily_note != "":
-		lines.append(_daily_note)
-		if data.has("lines") and not is_same(data.lines, lines):
-			data.lines.append(_daily_note)
-	controls.enabled = false
-	lights_on = true
-	player.set_dark(false)
-	hud.set_headlights(false, true)
-	hud.set_sight(RaceHud.SIGHT_NONE, Vector2.ZERO)
-	hud.show_hint("")
-	hud.set_slipstream(0.0)
-	_slip.reset()
-	juice.sling = 0.0
-	juice.dark = 0.0
-	hud.set_edges(0.0, 0.0)
-	hud.set_speed_lines(false)
-	if police != null:
-		police.stop()
-	if tools != null:
-		tools.stop()
-	hud.end_police()
-	var kept := _keep_car(true)
-	if jump != null and jump.best > 0.0 and JumpRecord.on_route(track.map_id, track.track_id.get_slice(":", 1)):
-		kept.append("LONGEST JUMP  %s" % JumpRecord.text(jump.best))
-	lines.append_array(kept)
-	if data.has("lines"):
-		var info: Array[String] = []
-		info.assign(data.lines)
-		info.append_array(kept)
-		data["lines"] = info
-	print("RESULT: %s | %s" % [title, " | ".join(lines)])
-	Telemetry.event("race_finish", {"mode": mode_id, "track": track.track_id, "result": title, "time": snappedf(race_time, 0.1), "respawns": player.sim.respawns, "wall_hits": player.sim.wall_hits, "quest": str(_quest.get("id", ""))})
-	_record(true)   # the last frame, at the finish time
-	var r := ResultsScreen.new()
-	_results = r
-	r.can_replay = _rec != null and _rec.count > 1
-	add_child(r)
-	r.replay.connect(open_replay)
-	r.photo.connect(open_photo)
-	if data.is_empty():
-		r.show_results(title, lines, _levelup)
-	else:
-		r.show_race(data, _levelup)
-		_take_picture()
-	AudioManager.engine_stop()
-	AudioManager.results_music()
-	AudioManager.sfx("finish" if _levelup else "coin")
-	Haptics.pulse("reward")
-	r.retry.connect(func() -> void: request_retry.emit())
-	r.menu.connect(func() -> void: request_menu.emit())
-	if _offer_30:
-		_offer_30 = false
-		add_child(Fps30Offer.new())
-
-
-static func _ord(n: int) -> String:
-	match n:
-		1: return "1st"
-		2: return "2nd"
-		3: return "3rd"
-	return "%dth" % n
-
-
-## UI-25: Results covers the whole screen, so the 3D view behind it stops (it also saves battery); one picture of the best
-## moment is taken from the recording. No renderer, no picture.
-func _take_picture() -> void:
-	if DisplayServer.get_name() == "headless":
-		return
-	hud.visible = false
-	if _ghost_mesh:
-		_ghost_mesh.visible = false
-	get_viewport().disable_3d = true
-	if _rec == null or _rec.count < 2:
-		return
-	_picture = true
-	cam.set_view("chase")   # no hidden body in the picture
-	var p := ResultPhoto.new()
-	p.rec = _rec
-	p.track = track
-	p.cars = _rec_cars
-	p.at = _best.time
-	p.rain = _rain
-	p.night = _night_amount()
-	add_child(p)
-	p.taken.connect(func(tex: Texture2D) -> void:
-		_picture = false
-		if is_instance_valid(_results):
-			_results.set_photo(tex))
-
 
 func _chopper() -> Chopper:
 	return police.chopper if police != null else (tools.chopper if tools != null else null)
@@ -2104,7 +1963,7 @@ func _finish_quest(success: bool, medal: String, extra: Array[String], bonus_dd:
 			lines.append("REWARD: %s" % it)
 	else:
 		lines.append("QUEST FAILED. Try again!")
-	_show_results(str(_quest.title).to_upper(), lines)
+	_screens._show_results(str(_quest.title).to_upper(), lines)
 
 
 # --- SYS-07 one RaceResult per finished event, GDM-22 story, GDM-18 time trial ----------------------------------------
@@ -2212,7 +2071,7 @@ func toggle_pause() -> void:
 		_pause_menu.player = player
 		_pause_menu.rivals = rivals
 		_pause_menu.suspects = _pursuit
-		_pause_menu.target = _next_rival() if not _pursuit and progress.size() > 1 else null
+		_pause_menu.target = _screens._next_rival() if not _pursuit and progress.size() > 1 else null
 		_pause_menu.info = {"route": track.display_name, "lap": (progress[0].laps_done + 1) if not progress.is_empty() else 1, "laps": _laps if track.closed else 0, "place": _place_of_player() if not progress.is_empty() else 0, "time": race_time}
 		add_child(_pause_menu)
 		_pause_menu.resume.connect(_resume)
@@ -2301,7 +2160,7 @@ func _on_pref_changed(key: String) -> void:
 			cam.set_view(str(Prefs.get_s("camera_view")))
 			hud.set_view(cam.view)
 		"curve_arrow":
-			hud.set_curve_arrow(_has_curve_arrow())
+			hud.set_curve_arrow(_screens._has_curve_arrow())
 		_:
 			apply_config()
 			_apply_world()
@@ -2345,7 +2204,7 @@ func _finish_tutorial() -> void:
 			lines.append("REWARD: %d Parts Package" % r.packages)
 		lines.append("")
 		lines.append("Next: open the SHOP and install your first upgrade.")
-	_show_results("TUTORIAL SKIPPED" if skipped else "TUTORIAL COMPLETE", lines)
+	_screens._show_results("TUTORIAL SKIPPED" if skipped else "TUTORIAL COMPLETE", lines)
 
 
 # --- SYS-05 audio / haptics / VFX hooks -----------------------------------------------------
@@ -2462,3 +2321,7 @@ func mark_gone(h: RoadHazard) -> void:
 
 func _impact_fx(ev: String, graze: bool) -> void:
 	_fx._impact_fx(ev, graze)
+
+
+func _show_results(title: String, lines: Array[String], data: Dictionary = {}) -> void:
+	_screens._show_results(title, lines, data)
