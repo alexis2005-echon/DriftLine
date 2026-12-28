@@ -130,6 +130,7 @@ var _lines_a := 0.0
 var _cam_at := Vector3.ZERO
 var lights_on := true          # GDM-15: the player's own headlights
 var _can_blind := false        # Circuit and Sprint only
+var _tip_wait := 0.0           # ONB-01: seconds to the next look for a tip
 var _env_map := ""
 var _env_cfg: Dictionary = {}
 var _world_env: WorldEnvironment
@@ -1234,6 +1235,7 @@ func _tick_racing(dt: float) -> void:
 	_tick_slipstream(dt)
 	_tick_headlights()
 	_tick_dark(dt)
+	_tick_tips(dt)
 	if bot_enabled:
 		player.tick_ai(0.0, dt)
 	else:
@@ -1356,6 +1358,21 @@ func _tick_headlights() -> void:
 	if player.is_dark() == lights_on:
 		player.set_dark(not lights_on)
 	hud.set_headlights(usable, lights_on)
+
+
+## ONB-01: one line on a mechanic the first time it matters. Never over another warning, in the tutorial, a ranked race
+## or a bot run. Looked at twice a second.
+func _tick_tips(dt: float) -> void:
+	_tip_wait -= dt
+	if _tip_wait > 0.0:
+		return
+	_tip_wait = 0.5
+	if bot_enabled or ctx.get("ranked", false) or str(_quest.get("id", "")) == "tutorial" or hud.alert_busy():
+		return
+	var id := Tips.race_due(GameState.profile, {"t": race_time, "health": player.sim.health.health if health_on else 100.0,
+		"gutter": player.sim.gutter.active >= 0, "blind": _can_blind and lamps_lit, "tyres": health_on})
+	if id != "":
+		hud.alert(Tips.take(GameState.profile, id), "blue", 4.0)
 
 
 ## GDM-15: "Sees you" / "Lost you" over the nearest rival ahead.

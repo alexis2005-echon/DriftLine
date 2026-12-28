@@ -712,7 +712,16 @@ func _pill(bg: Color, edge: Color, radius: int) -> PanelContainer:
 	return pc
 
 
-## GDM-31: one line about the police. tone: "red" (act now), "gold", "blue".
+func alert_busy() -> bool:
+	return _alert_left > 0.0
+
+
+## The line on screen now, "" = none.
+func alert_line() -> String:
+	return _alert_text.text if alert_busy() else ""
+
+
+## GDM-31: one line about the police, ONB-01: or a tip. tone: "red" (act now), "gold", "blue".
 func alert(text: String, tone: String, seconds: float) -> void:
 	_alert_text.text = text
 	var sb := _alert.get_theme_stylebox("panel") as StyleBoxFlat

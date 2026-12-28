@@ -232,6 +232,9 @@ func _notification(what: int) -> void:
 
 
 func _clear() -> void:
+	if Tips.dirty:   # ONB-01: a tip shown on the screen or in the race just left
+		Tips.dirty = false
+		GameState.save()
 	for n in [_hub, _garage, _shop, _quests, _events, _settings, _driver_editor, _slips, _story, _trial, _online, _card, _film, _director, _picker]:
 		if n:
 			n.queue_free()
@@ -591,6 +594,15 @@ func _start_trial(setup: Dictionary) -> void:
 	_load_race("race", _start_trial.bind(setup), TimeTrialScreen.route_name(setup.route), TimeTrialScreen.race_args(setup))
 
 
+## ONB-01: the first of these tips not shown yet, as a line at the bottom of the screen. Never a dialog.
+func _tip(screen: Node, ids: Array[String]) -> void:
+	for id in ids:
+		var text := Tips.take(GameState.profile, id)
+		if text != "":
+			screen.add_child(TipToast.new(text))
+			return
+
+
 ## GDM-17: trophies wait until the player is on a menu or the results.
 func _show_toast() -> void:
 	if GameState.trophy_news.is_empty() or _loading != null or (_director != null and _director.state != RaceDirector.State.FINISHED):
@@ -622,6 +634,7 @@ func _show_events(start: Dictionary = {}) -> void:
 	add_child(_events)
 	_events.back.connect(_back_to_hub)
 	_events.chosen.connect(_on_event_chosen)
+	_tip(_events, ["pr_gate"])
 
 
 func _on_event_chosen(id: String, spec: String, tier: String) -> void:
@@ -640,6 +653,10 @@ func _show_garage(car_id: int = -1) -> void:
 	add_child(_garage)
 	_garage.back.connect(_back_to_hub)
 	_garage.test_drive.connect(func(id: int) -> void: _go(func() -> void: _start("testdrive", id)))
+	var tips: Array[String] = ["parts"]
+	if CarHealth.health_of(GameState.profile, GameState.profile.active_car) < float(CarHealth.config().max):
+		tips.push_front("repair")
+	_tip(_garage, tips)
 
 
 func _show_shop(tab: String = "") -> void:
