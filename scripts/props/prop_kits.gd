@@ -190,4 +190,3 @@ static func far_mesh(shape: String, p: Dictionary) -> ArrayMesh:
 				mb.box(Vector3.ZERO, Vector3.ONE, Color.WHITE)
 		_far_meshes[shape] = mb.commit(0.0, true)
 	return _far_meshes[shape]
-
