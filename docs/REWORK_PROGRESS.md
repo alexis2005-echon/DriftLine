@@ -18,3 +18,16 @@
 - Split the suspect route rebuild over two ticks.
 - Build the damage smoke emitter at load instead of on the first heavy hit.
 - The unmerged `perf-flicker` branch has msaa and short shadow map changes that could be merged after phone testing.
+
+## Police lag, step 2 (branch `police-lag`, not pushed, not merged)
+
+Plan: `docs/POLICE_LAG_INVESTIGATION.md`. One commit per fix.
+
+- [x] Bumper, damage smoke and gutter sparks built at load and warmed up; no more `rear_wheels` load error.
+- [x] HUD lines and boxes batched, small parts trimmed on far cars.
+- [x] Step-down shortens scenery 5% at a time and the fog follows.
+- [x] LOD hysteresis; far props and parked cars now reach the fog (parked cars 220 / 350 / 500 m).
+- [x] Coarse Low terrain stays fine under roads.
+- [x] MSAA 2x with an Anti-aliasing switch.
+- Laptop, police sprints after all fixes: Low 114-119 draw calls (budget 100), High 159-161 (budget 200); no script errors. Nothing checked on a phone or by eye.
+- Not done: baked shader noise (changes the pattern, repeats every 64 units, cannot be compared headless) and fewer prop groups on Low (bigger chunks would pop more).
