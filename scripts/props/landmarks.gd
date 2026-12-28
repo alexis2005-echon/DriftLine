@@ -6,7 +6,8 @@ extends RefCounted
 ##  position in the map plan;
 ##  straddling landmarks (river arch, tunnel mouth, footbridge) stand ON a road, on the straight stretch nearest to
 ##  their position, visual only, whichever event runs.
-## The position is the map definition's landmark named by "plan"; without one, s_frac of the map's reference path.
+## The position is "px" (map image pixels), else the map definition's landmark named by "plan", else s_frac of the
+## map's reference path.
 ## The river arch ("bridge") stands on the bridge nearest to its position.
 
 var _pl: PropPlacer
@@ -35,6 +36,8 @@ func run(track: Track, props_cfg: Dictionary, lm_cfg: Dictionary) -> Array[Dicti
 
 func _target(def: Dictionary) -> Vector2:
 	var m := MapPack.mpp(_t.map_def)
+	if def.has("px"):   # a spot the map plan does not name
+		return Vector2(def.px[0], def.px[1]) * m
 	for l: Dictionary in _t.map_def.get("landmarks", []):
 		if str(l.name) == str(def.get("plan", "")):
 			return Vector2(l.px[0], l.px[1]) * m

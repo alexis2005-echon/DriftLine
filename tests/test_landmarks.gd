@@ -203,3 +203,15 @@ func test_road_stays_3_to_1_darker_than_striped_snowy_and_wet_ground() -> void:
 			assert_gte(Contrast.ratio(road, worst), 1.6, "%s road vs %s ground (dark stripe) = %.2f" % [m, key, Contrast.ratio(road, worst)])
 		if bool(pal.get("wet", false)):
 			assert_gte(Contrast.ratio(road, Color(0.55, 0.50, 0.36)), 1.6, m + " wet sand")
+
+
+## MAP-01: Patchwork's forest loop has something to drive past: two landmarks within sight of its road.
+func test_the_forest_loop_has_landmarks_beside_it() -> void:
+	var t := _track("patchwork_ridge", "forest_loop")
+	var near: Array[String] = []
+	for l in Landmarks.find(t, _props, _lm):
+		var p: Vector2 = l.pos
+		var d := t.main.points[t.main.nearest_index(p, -1)].distance_to(p)
+		if d <= 60.0:
+			near.append(str(l.id))
+	assert_eq(near, ["cabin_south", "cabin_east"] as Array[String])

@@ -1,9 +1,12 @@
 {
- "_comment": "ENV-04 to ENV-06, MAP-05 landmarks per map. kit: a standing kit from data/prop_kits.json at the legal spot nearest its position; builder: a structure across a road (arch, portal, footbridge) built by scripts/props/landmark_meshes.gd, visual only, on the straight stretch nearest its position. The position is the map plan's landmark named by plan (tools/map_plan.json, carried into the map JSON); without one, s_frac of the map's first route. anchor bridge = the river crossing nearest the position. footprint_m: clear radius.",
+ "_comment": "ENV-04 to ENV-06, MAP-05 landmarks per map. kit: a standing kit from data/prop_kits.json at the legal spot nearest its position; builder: a structure across a road (arch, portal, footbridge) built by scripts/props/landmark_meshes.gd, visual only, on the straight stretch nearest its position. The position is px (map image pixels) when given, else the map plan's landmark named by plan (tools/map_plan.json, carried into the map JSON), else s_frac of the map's first route. anchor bridge = the river crossing nearest the position. footprint_m: clear radius.",
  "maps": {
   "prairie_junction": [],
   "ironhook_port": [],
-  "patchwork_ridge": [],
+  "patchwork_ridge": [
+      {"id": "cabin_south", "kit": "log_cabin", "anchor": "plan", "px": [690, 725], "footprint_m": 5.0},
+      {"id": "cabin_east", "kit": "log_cabin", "anchor": "plan", "px": [1165, 665], "footprint_m": 5.0}
+    ],
   "midnight_bayline": [
    {
     "id": "signal_tower",
