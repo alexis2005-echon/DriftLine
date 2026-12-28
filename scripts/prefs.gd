@@ -79,7 +79,9 @@ func apply_config() -> void:
 	for k in ["smoke_total", "rival_lamps", "max_draw_calls", "max_tris"]:
 		perf[k] = int(q[k])
 	perf["chopper_beam"] = bool(q.chopper_beam)
+	var samples := int(q.get("msaa", 0)) if bool(s.antialiasing) else 0
 	if is_inside_tree():
+		get_viewport().msaa_3d = {2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X}.get(samples, Viewport.MSAA_DISABLED)   # step-down never touches it
 		get_viewport().scaling_3d_scale = float(q.render_scale)   # 3D only: the HUD stays at full resolution
 	Engine.max_physics_steps_per_frame = int(cfg().get("max_physics_steps", 8))   # one late frame must not cause the next
 	perf["glow_mult"] = float(q.get("glow_mult", 1.0))   # ENV-01 / ENV-03 / ENV-02 quality flags

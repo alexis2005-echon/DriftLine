@@ -103,3 +103,22 @@ func test_chunks_under_a_road_are_known() -> void:
 	var keys := MapBuilder.road_chunk_keys(t.world_roads, 64.0, t.road_width)
 	for p: Vector2 in t.world_roads[0].points:
 		assert_true(keys.has(Vector2i(floori(p.x / 64.0), floori(p.y / 64.0))))
+
+
+func test_anti_aliasing_follows_the_preset_and_the_toggle_and_no_step_touches_it() -> void:
+	for q: String in ["low", "medium", "high"]:
+		assert_eq(int(Prefs.cfg().quality[q].msaa), 2, q)
+	GameState.profile.settings["antialiasing"] = true
+	Prefs.apply_config()
+	assert_eq(get_viewport().msaa_3d, Viewport.MSAA_2X)
+	var rules: Dictionary = Prefs.cfg().step_down
+	var step := StepDown.new(rules, 0.6, 60)
+	for i in 600:
+		step.tick(1.0 / 30.0)
+	StepEffects.apply(step, rules, get_viewport(), get_tree(), [], [])
+	assert_eq(get_viewport().msaa_3d, Viewport.MSAA_2X)
+	GameState.profile.settings["antialiasing"] = false
+	Prefs.apply_config()
+	assert_eq(get_viewport().msaa_3d, Viewport.MSAA_DISABLED)
+	GameState.profile.settings["antialiasing"] = true
+	Prefs.apply_config()

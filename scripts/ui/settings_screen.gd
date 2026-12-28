@@ -225,6 +225,7 @@ func _tab_display() -> void:
 	_name(v, "Frame rate", "60 is smoother. 30 uses less battery")
 	_options(v, ["30", "60"], 0 if int(Prefs.get_s("fps_cap")) == 30 else 1, ["fps_cap"],
 		func(i: int) -> void: Prefs.set_s("fps_cap", 30 if i == 0 else 60))
+	_toggle(_card(), "Anti-aliasing", "Smooth edges. Off is a little faster", "antialiasing")
 	card = _card()
 	v = _block(card)
 	_name(v, "Pause and map side", "")
