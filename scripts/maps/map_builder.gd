@@ -457,6 +457,7 @@ func _add_multimesh(mesh: Mesh, groups: Dictionary, mat: Material, range_m: Vect
 		mmi.material_override = mat
 		mmi.visibility_range_begin = range_m.x
 		mmi.visibility_range_end = _far if range_m.y < 0.0 else range_m.y
+		ViewRanges.hysteresis(mmi)
 		if chunk_m > 0.0:
 			var y: float = (items[0].t as Transform3D).origin.y
 			mmi.custom_aabb = AABB(Vector3(key.x * chunk_m, y - 20.0, key.y * chunk_m), Vector3(chunk_m, 40.0, chunk_m))
@@ -974,7 +975,7 @@ func _build_props() -> void:
 	var rules: Dictionary = cfg.rules
 	var chunk := float(rules.chunk_m)
 	var near := float(rules.lod_switch_m)
-	var cull := float(rules.cull_m)
+	var cull := _far + chunk * 0.71   # the far boxes reach the fog (measured to the chunk middle): no pop in clear air
 	var full := {}      # "kit|cx|cz" -> Array of instances
 	var far := {}       # "cx|cz" -> Array of {kit, t}
 	var kits := {}

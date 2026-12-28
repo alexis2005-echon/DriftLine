@@ -204,6 +204,7 @@ static func _multimesh(track: Track, mesh: Mesh, groups: Dictionary, mat: Materi
 		mmi.material_override = mat
 		mmi.visibility_range_begin = from
 		mmi.visibility_range_end = to
+		ViewRanges.hysteresis(mmi)
 		mmi.custom_aabb = AABB(Vector3(key.x * chunk, -2.0, key.y * chunk), Vector3(chunk, 18.0, chunk))
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		track.world_root.add_child(mmi)
@@ -353,7 +354,7 @@ static func _parking(track: Track, set_data: Dictionary, mat: Material) -> void:
 			n += 1
 			var t := Transform3D(Basis(Vector3.UP, PI if n % 5 == 0 else 0.0), Vector3(p.x, track.terrain.height_at(p.x, p.y), p.y))
 			groups.get_or_add(Vector2i(floori(p.x / PARK_CHUNK), floori(p.y / PARK_CHUNK)), []).append({"t": t, "c": Color.html(CAR_COLOURS[(n * 3) % CAR_COLOURS.size()])})
-		await _multimesh(track, _truck_mesh() if trucks else _car_mesh(), groups, mat, 0.0, float(Config.physics.get("perf", {}).get("parked_m", PARK_M)), "TruckPark" if trucks else "CarPark", PARK_CHUNK)
+		await _multimesh(track, _truck_mesh() if trucks else _car_mesh(), groups, mat, 0.0, float(Config.physics.get("perf", {}).get("parked_m", PARK_M)) + PARK_CHUNK * 0.71, "TruckPark" if trucks else "CarPark", PARK_CHUNK)
 
 
 static func build(track: Track, terrain: TerrainMap, glow: float, far_m: float) -> void:

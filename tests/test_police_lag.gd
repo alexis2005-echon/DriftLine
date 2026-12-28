@@ -81,3 +81,16 @@ func test_far_prop_boxes_have_a_fixed_box_and_own_the_near_kits() -> void:
 		assert_true(b.custom_aabb.has_volume() and b.visibility_range_begin_margin > 0.0)
 	for k: MultiMeshInstance3D in t.world_root.find_children("Props_*", "MultiMeshInstance3D", false, false):
 		assert_false(k.visibility_parent.is_empty())
+
+
+func test_lod_pairs_have_margins_and_nothing_solid_stops_short_of_the_fog() -> void:
+	var near := MeshInstance3D.new()
+	near.visibility_range_begin = 110.0
+	near.visibility_range_end = 350.0
+	ViewRanges.hysteresis(near)
+	assert_gt(near.visibility_range_begin_margin, 0.0)
+	assert_gt(near.visibility_range_end_margin, 0.0)
+	near.free()
+	for q: String in ["low", "medium", "high"]:
+		var preset: Dictionary = Prefs.cfg().quality[q]
+		assert_eq(float(preset.parked_m), float(preset.scenery_m), q + " parked cars")

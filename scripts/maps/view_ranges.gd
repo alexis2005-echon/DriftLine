@@ -3,6 +3,18 @@ extends RefCounted
 ## REWORK Part 2: every object of a map has a view distance. Anything the builders left without one gets the preset's
 ## scenery distance, plus half its own size because Godot measures to the middle of the object.
 
+static var _rules := {}
+
+
+## A margin on each switch distance, so a LOD or an edge does not flip back and forth (data/props.json).
+static func hysteresis(g: GeometryInstance3D) -> void:
+	var rules: Dictionary = JsonData.load_file("res://data/props.json").rules if _rules.is_empty() else _rules
+	_rules = rules
+	if g.visibility_range_begin > 0.0:
+		g.visibility_range_begin_margin = float(rules.lod_margin_m)
+	if g.visibility_range_end > 0.0:
+		g.visibility_range_end_margin = float(rules.lod_margin_m if g.visibility_range_end < 200.0 else rules.cull_margin_m)
+
 
 static func apply(root: Node, far_m: float) -> int:
 	var done := 0
@@ -12,5 +24,6 @@ static func apply(root: Node, far_m: float) -> int:
 			continue
 		var box := g.custom_aabb if g.custom_aabb.has_volume() else g.get_aabb()
 		g.visibility_range_end = far_m + box.size.length() * 0.5
+		hysteresis(g)
 		done += 1
 	return done
