@@ -756,8 +756,10 @@ func _load_race(screen: String, again: Callable, title: String, setup_args: Arra
 			_again = true
 			again.call_deferred())
 	_director.request_menu.connect(func() -> void: call_deferred("_after_drive"))
-	for i in 2:   # the first frames compile shaders and upload meshes: still behind the loading screen
+	_director.warm_up(true)
+	for i in 3:   # the first frames compile shaders and upload meshes: still behind the loading screen
 		await _on_screen()
+	_director.warm_up(false)
 	print("Loaded in %d ms, longest stretch without a frame %d ms" % [Time.get_ticks_msec() - t0, pacer.longest_ms])
 	if not again_same and not _director.bot_enabled:
 		await _loading.linger()

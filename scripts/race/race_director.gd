@@ -961,6 +961,15 @@ func _setup_weather() -> void:
 		overlay.step = _step
 
 
+## Effects drawn once while the loading screen still covers the race, so none of them stutters the first time.
+func warm_up(on: bool) -> void:
+	var cars := _all_cars()
+	if police != null:
+		cars.append_array(police.cars)
+	for c in cars:
+		c.warm_up(on)
+
+
 ## GDM-34: the camera button and the C key.
 func next_view() -> void:
 	if state == State.FINISHED or _replay != null:

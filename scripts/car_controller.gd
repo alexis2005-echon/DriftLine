@@ -165,27 +165,69 @@ func _tick_damage(dt: float) -> void:
 
 
 func _show_damage(level: int) -> void:
-	if is_player:
-		if level >= 2 and _bumper == null:
-			_bumper = MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = Vector3(1.5, 0.14, 0.12)
-			_bumper.mesh = bm
-			var mat := StandardMaterial3D.new()
-			mat.albedo_color = Color(0.08, 0.08, 0.09)
-			_bumper.material_override = mat
-			_bumper.position = Vector3(0.12, 0.32, _length * 0.5)
-			_bumper.rotation = Vector3(0.0, 0.0, 0.14)   # hanging off at one end
-			_sway.add_child(_bumper)
-		if _bumper != null:
-			_bumper.visible = level >= 2
-	if level >= 3 and _hurt_smoke == null:
-		_hurt_smoke = _make_burst_emitter(Color(0.2, 0.2, 0.22, 0.5), 0.9, 1.0, 2.5, Vector3(0, 1.4, 0), 0.4, 0.9, true)
-		_hurt_smoke.position = Vector3(0, 0.9, -_length * 0.33)   # from under the bonnet
-		_hurt_smoke.one_shot = false   # _make_burst_emitter() has put it on the car
+	if _bumper != null:
+		_bumper.visible = level >= 2
 	if _hurt_smoke != null:
-		_hurt_smoke.emitting = level >= 3
+		_hurt_smoke.emitting = level >= 3 and _seen
+		_hurt_smoke.visible = _hurt_smoke.emitting   # an idle emitter would still cost a draw call
 		_hurt_smoke.amount = _hurt_amount(level)
+
+
+## The loose bumper, the damage smoke and the gutter sparks are made with the car and kept hidden: a first hit or a
+## first gutter touch builds nothing.
+func _build_contact_fx() -> void:
+	if is_player:
+		_bumper = MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.5, 0.14, 0.12)
+		_bumper.mesh = bm
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.08, 0.08, 0.09)
+		_bumper.material_override = mat
+		_bumper.position = Vector3(0.12, 0.32, _length * 0.5)
+		_bumper.rotation = Vector3(0.0, 0.0, 0.14)   # hanging off at one end
+		_bumper.visible = false
+		_sway.add_child(_bumper)
+	_hurt_smoke = _make_burst_emitter(Color(0.2, 0.2, 0.22, 0.5), 0.9, 1.0, 2.5, Vector3(0, 1.4, 0), 0.4, 0.9, true)
+	_hurt_smoke.position = Vector3(0, 0.9, -_length * 0.33)   # from under the bonnet
+	_hurt_smoke.one_shot = false   # _make_burst_emitter() has put it on the car
+	_hurt_smoke.visible = false
+	var fx: Dictionary = GutterFinder.config().fx
+	var dirt := sim.track != null and sim.track.road_surface != "asphalt"
+	_scrape = CPUParticles3D.new()
+	_scrape.emitting = false
+	_scrape.visible = false
+	_scrape.local_coords = false
+	_scrape.amount = 14 if dirt else 10
+	_scrape.lifetime = 0.5 if dirt else 0.25
+	_scrape.direction = Vector3(0, 0.6, 1)
+	_scrape.spread = 35.0
+	_scrape.initial_velocity_min = 2.0
+	_scrape.initial_velocity_max = 5.0
+	_scrape.gravity = Vector3(0, -3.0 if dirt else -14.0, 0)
+	var box := BoxMesh.new()
+	box.size = Vector3.ONE * (0.28 if dirt else 0.08)
+	var spark := StandardMaterial3D.new()
+	spark.albedo_color = Color.html(str(fx.dust if dirt else fx.spark))
+	spark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	box.material = spark
+	_scrape.mesh = box
+	add_child(_scrape)
+
+
+## Every contact effect on for a few frames behind the loading screen (shaders compile there), then away again.
+func warm_up(on: bool) -> void:
+	for e: CPUParticles3D in [_smoke, _flame, _dust, _gravel, _sparks, _scrape, _hurt_smoke]:
+		if e == null:
+			continue
+		if not on:
+			e.restart()
+		e.emitting = on
+	for n: Node3D in [_bumper, _scrape, _hurt_smoke]:
+		if n != null:
+			n.visible = on
+	if not on:
+		_damage_level = 0   # the next damage tick shows what the car really has
 
 
 ## All cars share the race's smoke limit: the player's drift smoke first, the rest split five ways.
@@ -212,25 +254,6 @@ func _tick_gutter(side: float, dt: float) -> void:
 	gutter_side = side
 	var full := 0.0 if UiTheme.reduced_motion else deg_to_rad(float(fx.lean_deg))
 	_gutter_lean = move_toward(_gutter_lean, -side * full, deg_to_rad(float(fx.lean_deg)) * dt / float(fx.lean_s))
-	if side != 0.0 and _scrape == null and _seen:
-		var dirt := sim.track != null and sim.track.road_surface != "asphalt"
-		_scrape = CPUParticles3D.new()
-		_scrape.local_coords = false
-		_scrape.amount = 14 if dirt else 10
-		_scrape.lifetime = 0.5 if dirt else 0.25
-		_scrape.direction = Vector3(0, 0.6, 1)
-		_scrape.spread = 35.0
-		_scrape.initial_velocity_min = 2.0
-		_scrape.initial_velocity_max = 5.0
-		_scrape.gravity = Vector3(0, -3.0 if dirt else -14.0, 0)
-		var bm := BoxMesh.new()
-		bm.size = Vector3.ONE * (0.28 if dirt else 0.08)
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color.html(str(fx.dust if dirt else fx.spark))
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		bm.material = mat
-		_scrape.mesh = bm
-		add_child(_scrape)
 	if _scrape != null:
 		_scrape.emitting = _seen and side != 0.0 and model.speed() > 1.0
 		_scrape.visible = _scrape.emitting   # an idle emitter would still cost a draw call
@@ -388,12 +411,13 @@ func set_seen(seen: bool) -> void:
 	_seen = seen
 	for e: CPUParticles3D in [_hurt_smoke, _scrape]:
 		if e != null:
-			e.visible = seen
+			e.visible = false
 			e.emitting = false
 	if not seen:
 		return
 	if _hurt_smoke != null:
 		_hurt_smoke.emitting = _damage_level >= 3
+		_hurt_smoke.visible = _hurt_smoke.emitting
 	_reset_motion()
 	_snap_lights = true   # the lamps come back as they should be now, without a fade
 	tick_lights(0.0)
@@ -672,6 +696,7 @@ func _build_visual() -> void:
 	if is_player:
 		_build_edge()
 		set_road_light(true)
+	_build_contact_fx()
 	set_lights(sim.track != null and sim.track.night)
 
 
