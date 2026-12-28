@@ -892,8 +892,8 @@ func _process(dt: float) -> void:
 	_acc += dt
 	if _acc < 0.05:
 		return
+	_gauge.follow(sim.model.speed() * 3.6, _acc)
 	_acc = 0.0
-	_gauge.set_speed(sim.model.speed() * 3.6)
 	var box := sim.model.gearbox
 	_gauge.set_drive(box.revs, box.gear, box.upshifts, box.spool if box.push > 0.0 else -1.0)
 	var tyre_left := -1

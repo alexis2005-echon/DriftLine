@@ -31,3 +31,7 @@ Plan: `docs/POLICE_LAG_INVESTIGATION.md`. One commit per fix.
 - [x] MSAA 2x with an Anti-aliasing switch.
 - Laptop, police sprints after all fixes: Low 114-119 draw calls (budget 100), High 159-161 (budget 200); no script errors. Nothing checked on a phone or by eye.
 - Not done: baked shader noise (changes the pattern, repeats every 64 units, cannot be compared headless) and fewer prop groups on Low (bigger chunks would pop more).
+
+## Part 3, changed by the owner
+
+- [x] Gauge only. No 1.3x top speed and no torque change: the car drives as before. The speedometer number gains a quarter of what the car gains, then closes the gap at 5 km/h per second, and drops with the car at once (`data/feedback.json` "gauge").

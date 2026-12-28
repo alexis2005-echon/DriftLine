@@ -17,6 +17,8 @@ var turbo := -1.0         # spool 0..1; below 0 = no Turbo, no bar
 var shifting := false     # the gear box is flashing
 var _upshifts := 0
 var _flash_until := 0
+var _real := 0.0          # km/h the car really does
+var _shown := 0.0         # km/h the number has climbed to
 
 
 func _init() -> void:
@@ -28,6 +30,19 @@ func set_speed(kmh: float) -> void:
 	if int(kmh) != speed_kmh:
 		speed_kmh = int(kmh)
 		queue_redraw()
+
+
+## The number lags on the way up: it gains only a share of what the car gains, then creeps to the real figure. It drops
+## with the car at once, and never reads more than the car does. The car itself is not touched (data/feedback.json "gauge").
+func follow(real_kmh: float, dt: float) -> void:
+	var rules: Dictionary = Config.feedback.gauge
+	if real_kmh < _real:
+		_shown *= real_kmh / _real
+	else:
+		_shown += maxf((real_kmh - _real) * float(rules.climb_share), float(rules.creep_kmh_s) * dt)
+	_shown = minf(_shown, real_kmh)
+	_real = real_kmh
+	set_speed(_shown + 0.001)
 
 
 ## Colour of rev block i (0 = first).

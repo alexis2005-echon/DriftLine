@@ -19,3 +19,31 @@ func test_every_drive_sound_is_there() -> void:
 	var d: Dictionary = Config.feedback.audio.drive
 	for s: String in d.shift + ["turbo_loop", "blowoff", "nitro_loop", "nitro_empty"]:
 		assert_not_null(AudioManager.load_sound(s), s)
+
+
+## Gauge only: the number climbs at a quarter of the real rate, the car is not touched.
+func test_the_gauge_climbs_at_a_quarter_of_the_real_rate() -> void:
+	var g: SpeedGauge = add_child_autofree(SpeedGauge.new())
+	var real := 0.0
+	for i in 40:   # 2 s, 0 to 100 km/h
+		real += 2.5
+		g.follow(real, 0.05)
+	assert_between(g.speed_kmh, 24, 26)
+
+
+func test_the_gauge_still_reaches_the_top_speed_and_never_passes_it() -> void:
+	var g: SpeedGauge = add_child_autofree(SpeedGauge.new())
+	for i in 2000:   # 100 s flat out
+		g.follow(200.0, 0.05)
+		assert_lte(g.speed_kmh, 200)
+	assert_eq(g.speed_kmh, 200)
+
+
+func test_braking_shows_at_once() -> void:
+	var g: SpeedGauge = add_child_autofree(SpeedGauge.new())
+	for i in 2000:
+		g.follow(200.0, 0.05)
+	g.follow(100.0, 0.05)
+	assert_eq(g.speed_kmh, 100)
+	g.follow(0.0, 0.05)
+	assert_eq(g.speed_kmh, 0)

@@ -1,4 +1,5 @@
 {
+  "gauge": {"_comment": "Speedometer only: share of the real gain the number climbs by, and the slowest it closes the gap.", "climb_share": 0.25, "creep_kmh_s": 5},
   "_comment": "SYS-05 tuning: audio mapping, haptic patterns, VFX and camera shake. Quality caps live in settings.json. Sound files are looked up by name in assets/audio (ogg, then wav). UI-03 popups, ENV-07 juice (hit-stop, zoom, slow-motion, roll), spark colours, paint and name-tag flash, night lights. UI-06 results timings, UI-07 back haptic.",
   "audio": {
     "engine": {
