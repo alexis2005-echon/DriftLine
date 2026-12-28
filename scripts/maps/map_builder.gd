@@ -7,9 +7,8 @@ extends RefCounted
 
 const CHUNK_CELLS := 96           # terrain and water: wide chunks, because the chase camera looks far along them
 const MM_CELL := 256.0
-const LOD_CHUNK := 128.0          # trees and houses: chunk size and the distance where the cheap far mesh takes over
+const LOD_CHUNK := 128.0          # trees and houses: chunk size (the maples have their own, data/props.json)
 const LOD_NEAR_M := 150.0
-const MAPLE_NEAR_M := 70.0      # the detailed maple is heavy, and a forest has many
 const CITY_LOD_NEAR_M := 320.0    # tall city kit buildings stay detailed farther ahead
 const CITY_KIT_IDS := [
 	"city_office_04f", "city_office_06f", "city_office_08f", "city_office_11f", "city_office_15f",
@@ -31,6 +30,7 @@ var _step := 1
 var _tree_density := 1.0
 var _maple_share := 0.0    # of the trees of a pine map: this share are maples (data/props.json maple_share)
 var _maples := {}
+var _maple_chunk := 64.0
 var _tree_keep := 1.0      # the share of the trees away from the roads that this graphics setting draws
 var _far_trees := 0
 var _stats := {"terrain_tris": 0, "water_tris": 0, "building_tris": 0, "tree_tris": 0, "tree_count": 0, "building_count": 0, "chunks": 0, "prop_count": 0, "prop_tris": 0, "prop_kits": 0, "prop_multimeshes": 0, "landmark_count": 0, "landmark_tris": 0, "landmarks": [], "life": {}, "tree_far_tris": 0, "house_count": 0, "grass_count": 0, "grass_tris": 0}
@@ -58,6 +58,7 @@ func _run(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
 	_tree_density = float(JsonData.load_file("res://data/props.json").get("tree_mult", {}).get(str(def.id), 1.0))
 	_tree_keep = float(perf.get("tree_density", 1.0))
 	_maple_share = float(JsonData.load_file("res://data/props.json").get("maple_share", {}).get(str(def.id), 0.0))
+	_maple_chunk = float(JsonData.load_file("res://data/props.json").rules.maple_chunk_m)
 	LoadPacer.at(0.4, "Shaping the land")
 	_make_blocked_mask()
 	_fields = SetBuilder.fields(def)
@@ -472,8 +473,8 @@ func is_blocked(x: float, z: float) -> bool:
 # --- chunked MultiMesh helper --------------------------------------------------------------
 
 ## range_m: visibility range [begin, end] in m (default 0 to the far plane). chunk_m > 0 gives the chunk a fixed box,
-## so a near and a far MultiMesh of the same chunk switch at exactly the same distance.
-func _add_multimesh(mesh: Mesh, groups: Dictionary, mat: Material, range_m: Vector2 = Vector2(0.0, -1.0), chunk_m: float = 0.0, shadows: bool = true, parent: Node3D = null) -> void:
+## so a near and a far MultiMesh of the same chunk switch at exactly the same distance. mid_box: see _chunk_box().
+func _add_multimesh(mesh: Mesh, groups: Dictionary, mat: Material, range_m: Vector2 = Vector2(0.0, -1.0), chunk_m: float = 0.0, shadows: bool = true, parent: Node3D = null, mid_box: bool = false) -> void:
 	for key in groups:
 		if LoadPacer.due():
 			await LoadPacer.frame()
@@ -496,7 +497,7 @@ func _add_multimesh(mesh: Mesh, groups: Dictionary, mat: Material, range_m: Vect
 		ViewRanges.hysteresis(mmi)
 		if chunk_m > 0.0:
 			var y: float = (items[0].t as Transform3D).origin.y
-			mmi.custom_aabb = AABB(Vector3(key.x * chunk_m, y - 20.0, key.y * chunk_m), Vector3(chunk_m, 40.0, chunk_m))
+			mmi.custom_aabb = _chunk_box(key.x, key.y, chunk_m, items) if mid_box else AABB(Vector3(key.x * chunk_m, y - 20.0, key.y * chunk_m), Vector3(chunk_m, 40.0, chunk_m))
 		if not shadows:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(parent if parent != null else _track.world_root).add_child(mmi)
@@ -504,6 +505,18 @@ func _add_multimesh(mesh: Mesh, groups: Dictionary, mat: Material, range_m: Vect
 
 static func _chunk(x: float, z: float, size: float) -> Vector2i:
 	return Vector2i(floori(x / size), floori(z / size))
+
+
+## The fixed box of one chunk. Its middle, which the switch distance is measured to, is halfway up what the chunk
+## holds, so hills add little to that distance.
+static func _chunk_box(cx: int, cz: int, size: float, items: Array) -> AABB:
+	var lo := INF
+	var hi := -INF
+	for it: Dictionary in items:
+		var y: float = (it.t as Transform3D).origin.y
+		lo = minf(lo, y)
+		hi = maxf(hi, y)
+	return AABB(Vector3(cx * size, lo - 20.0, cz * size), Vector3(size, hi - lo + 40.0, size))
 
 
 static func _key(x: float, z: float) -> Vector2i:
@@ -798,7 +811,7 @@ func _plant(x: float, z: float, rng: RandomNumberGenerator, groups: Dictionary) 
 	_track.tree_points.append(Vector2(x, z))
 	_track.smacks.add_kit("tree", Vector2(x, z), h, 0.0, s, AABB())
 	if _maple_share > 0.0 and rng.randf() < _maple_share:   # in its own list: another shape and its own colours
-		_maples.get_or_add(_chunk(x, z, LOD_CHUNK), []).append({"t": Transform3D(basis, Vector3(x, h - 0.1, z)), "c": MAPLE[rng.randi() % MAPLE.size()]})
+		_maples.get_or_add(_chunk(x, z, _maple_chunk), []).append({"t": Transform3D(basis, Vector3(x, h - 0.1, z)), "c": MAPLE[rng.randi() % MAPLE.size()]})
 		return true
 	groups.get_or_add(_chunk(x, z, LOD_CHUNK), []).append({"t": Transform3D(basis, Vector3(x, h - 0.1, z)), "c": tint})
 	return true
@@ -919,8 +932,11 @@ func _build_trees() -> void:
 	await _add_multimesh(near, groups, _flat_material(), Vector2(0.0, LOD_NEAR_M), LOD_CHUNK)
 	await _add_multimesh(far, groups, _flat_material(), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
 	if not _maples.is_empty():
-		await _add_multimesh(pale_leaves(PropKits.mesh("tree_oak")), _maples, _flat_material(), Vector2(0.0, MAPLE_NEAR_M), LOD_CHUNK)
-		await _add_multimesh(_tree_mesh("maple"), _maples, _flat_material(), Vector2(MAPLE_NEAR_M, -1.0), LOD_CHUNK)
+		# plus the margin, so maple_switch_m is the nearest the far shape can ever show
+		var rules: Dictionary = JsonData.load_file("res://data/props.json").rules
+		var swap := float(rules.maple_switch_m) + float(rules.lod_margin_m)
+		await _add_multimesh(pale_leaves(PropKits.mesh("tree_oak")), _maples, _flat_material(), Vector2(0.0, swap), _maple_chunk, true, null, true)
+		await _add_multimesh(_tree_mesh("maple"), _maples, _flat_material(), Vector2(swap, -1.0), _maple_chunk, true, null, true)
 	_stats.tree_count = count
 	_stats.tree_tris = count * PropKits.tris(_tree_kit(biome))
 	_stats.tree_far_tris = count * (far.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
@@ -996,8 +1012,9 @@ func _build_grass() -> void:
 # --- props (ENV-03) -------------------------------------------------------------------------------------
 
 ## Props from data/props.json: placed by PropPlacer (6 m off the road, never on a corner's inside line), drawn as
-## chunked MultiMeshes per kit. Two LODs: the full kit up to lod_switch_m, then one box per prop (one MultiMesh per
-## chunk) up to cull_m; nothing is drawn beyond that. No per-prop nodes, no collision (props are never walls).
+## chunked MultiMeshes per kit. Two LODs: the full kit to at least lod_switch_m, then one simple shape per prop (one
+## MultiMesh per chunk and shape) out to the fog; nothing is drawn beyond that. No per-prop nodes, no collision (props
+## are never walls).
 func _build_props() -> void:
 	var cfg := JsonData.load_file("res://data/props.json")
 	if not cfg.get("maps", {}).has(str(_def.id)):
@@ -1010,7 +1027,8 @@ func _build_props() -> void:
 		return
 	var rules: Dictionary = cfg.rules
 	var chunk := float(rules.chunk_m)
-	var near := float(rules.lod_switch_m)
+	var margin := float(rules.get("lod_margin_m", 6.0))
+	var swap := float(rules.lod_switch_m) + margin   # so the far shapes never show nearer than lod_switch_m
 	var cull := _far + chunk * 0.71   # the far boxes reach the fog (measured to the chunk middle): no pop in clear air
 	var full := {}      # "kit|cx|cz" -> Array of instances
 	var far := {}       # "cx|cz" -> Array of {kit, t}
@@ -1056,47 +1074,58 @@ func _build_props() -> void:
 			_track.smacks.draws(int(items[i].get("id", SmackIndex.NONE)), mm, i, mat, items[i].t)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Props_" + kit
+		mmi.set_meta("kit", kit)
 		mmi.multimesh = mm
 		mmi.material_override = mat
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_track.world_root.add_child(mmi)
 		near_sets.get_or_add(key.get_slice("|", 1) + "|" + key.get_slice("|", 2), []).append(mmi)
 		_stats.prop_multimeshes += 1
-	var box := _box_mesh()
+	var shapes: Dictionary = cfg.get("far_shapes", {})
+	var far_mat := _flat_material()
 	for key: String in far:
 		if LoadPacer.due():
 			await LoadPacer.frame()
-		var items: Array = far[key]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = box
-		mm.instance_count = items.size()
-		for i in items.size():
-			var info := PropKits.proxy(str(items[i].kit))
-			var xf: Transform3D = items[i].t
-			var local := Vector3(info.center_x, info.offset_y, info.center_z)
-			var basis: Basis = xf.basis * Basis.from_scale(info.size)
-			mm.set_instance_transform(i, Transform3D(basis, xf.origin + xf.basis * local))
-			mm.set_instance_color(i, info.color)
-		for i in items.size():
-			_track.smacks.draws(int(items[i].get("id", SmackIndex.NONE)), mm, i, null, mm.get_instance_transform(i))   # the far box only hides
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "PropsFar"
-		mmi.multimesh = mm
-		mmi.material_override = _flat_material()
-		mmi.visibility_range_begin = near
-		mmi.visibility_range_begin_margin = float(rules.get("lod_margin_m", 6.0))
-		mmi.visibility_range_end = cull
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# one fixed box per chunk: the switch distance is measured to its middle
-		var y: float = (items[0].t as Transform3D).origin.y
-		mmi.custom_aabb = AABB(Vector3(int(key.get_slice("|", 0)) * chunk, y - 20.0, int(key.get_slice("|", 1)) * chunk), Vector3(chunk, 40.0, chunk))
-		_track.world_root.add_child(mmi)
-		# near kits show exactly while the boxes do not: no gap and no flip-flop at the switch distance
+		var cx := int(key.get_slice("|", 0))
+		var cz := int(key.get_slice("|", 1))
+		# one fixed box for every shape of the chunk, so they all switch together
+		var chunk_box := _chunk_box(cx, cz, chunk, far[key])
+		var by_shape := {}
+		for it: Dictionary in far[key]:
+			by_shape.get_or_add(PropKits.far_shape(str(it.kit), shapes), []).append(it)
+		var stand_ins := {}   # shape -> its MultiMesh node
+		for shape: String in by_shape:
+			var items: Array = by_shape[shape]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = PropKits.far_mesh(shape, cfg.far_shape)
+			mm.instance_count = items.size()
+			for i in items.size():
+				var info := PropKits.proxy(str(items[i].kit))
+				var xf: Transform3D = items[i].t
+				var local := Vector3(info.center_x, info.offset_y, info.center_z)
+				var basis: Basis = xf.basis * Basis.from_scale(info.size)
+				mm.set_instance_transform(i, Transform3D(basis, xf.origin + xf.basis * local))
+				mm.set_instance_color(i, info.color)
+			for i in items.size():
+				_track.smacks.draws(int(items[i].get("id", SmackIndex.NONE)), mm, i, null, mm.get_instance_transform(i))   # the far shape only hides
+			var mmi := MultiMeshInstance3D.new()
+			mmi.name = "PropsFar_%s_%d_%d" % [shape, cx, cz]
+			mmi.multimesh = mm
+			mmi.material_override = far_mat
+			mmi.visibility_range_begin = swap
+			mmi.visibility_range_begin_margin = margin
+			mmi.visibility_range_end = cull
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi.custom_aabb = chunk_box
+			_track.world_root.add_child(mmi)
+			stand_ins[shape] = mmi
+			_stats.prop_multimeshes += 1
+		# a near kit shows exactly while its stand-in does not: no gap and no flip-flop at the switch distance
 		for n: MultiMeshInstance3D in near_sets.get(key, []):
-			n.visibility_parent = n.get_path_to(mmi)
-		_stats.prop_multimeshes += 1
+			var shape := PropKits.far_shape(str(n.get_meta("kit")), shapes)
+			n.visibility_parent = n.get_path_to(stand_ins[shape])
 
 
 ## A prop as something to hit. Kits that are walls already (`solid`) stay walls only.

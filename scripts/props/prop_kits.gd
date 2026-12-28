@@ -10,6 +10,7 @@ const BAKED_DIR := "res://assets/props/"
 static var _defs: Dictionary
 static var _meshes := {}
 static var _info := {}
+static var _far_meshes := {}
 
 
 static func definitions() -> Dictionary:
@@ -123,7 +124,7 @@ static func tints(kit_id: String) -> Array[Color]:
 	return out
 
 
-## Far-LOD stand-in: a box the size of the kit in its main colour. {size: Vector3, offset_y: float, color: Color}
+## Far-LOD stand-in: the size of the kit and its main colour. {size: Vector3, offset_y: float, color: Color}
 static func proxy(kit_id: String) -> Dictionary:
 	if not _info.has(kit_id):
 		var aabb := mesh(kit_id).get_aabb()
@@ -157,3 +158,36 @@ static func proxy(kit_id: String) -> Dictionary:
 						col = Color.html(str(p[8]))
 		_info[kit_id] = {"size": aabb.size, "offset_y": aabb.position.y + aabb.size.y * 0.5, "center_x": aabb.position.x + aabb.size.x * 0.5, "center_z": aabb.position.z + aabb.size.z * 0.5, "color": col * 0.9}
 	return _info[kit_id]
+
+
+## Which stand-in shape a kit has far away: data/props.json far_shapes, a box unless listed.
+static func far_shape(kit_id: String, table: Dictionary) -> String:
+	for shape: String in table:
+		if kit_id in (table[shape] as Array):
+			return shape
+	return "box"
+
+
+## One stand-in shape, shared by every chunk: it fills a 1 x 1 x 1 box round the origin (the instance scales it to the
+## kit's size), is white (the instance gives the colour) and has 24 triangles at most. `p`: data/props.json far_shape.
+static func far_mesh(shape: String, p: Dictionary) -> ArrayMesh:
+	if not _far_meshes.has(shape):
+		var mb := MeshBuilder.new()
+		match shape:
+			"cylinder":
+				mb.prism(0, 0, -0.5, 1.0, 0.5, 0.5, 6, Color.WHITE)
+			"cone":
+				mb.prism(0, 0, -0.5, 1.0, 0.5, 0.0, 6, Color.WHITE)
+			"rounded":
+				var waist := float(p.round_waist)
+				mb.prism(0, 0, -0.5, waist, 0.5 * float(p.round_base), 0.5, 6, Color.WHITE)
+				mb.prism(0, 0, -0.5 + waist, 1.0 - waist, 0.5, 0.0, 6, Color.WHITE)
+			"sign":
+				var from := float(p.board_from) - 0.5   # the board starts here; the post is under it
+				mb.box(Vector3(0, (from - 0.5) * 0.5, 0), Vector3(float(p.post_width), from + 0.5, float(p.post_depth)), Color(0.55, 0.55, 0.55))
+				mb.box(Vector3(0, (from + 0.5) * 0.5, 0), Vector3(1.0, 0.5 - from, 1.0), Color.WHITE, true)
+			_:
+				mb.box(Vector3.ZERO, Vector3.ONE, Color.WHITE)
+		_far_meshes[shape] = mb.commit(0.0, true)
+	return _far_meshes[shape]
+

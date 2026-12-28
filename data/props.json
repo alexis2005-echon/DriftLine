@@ -1,5 +1,12 @@
 {
-  "_comment": "ENV-03 prop placement per map. rules: road_gap_m = least distance beyond the road edge, inside_clear_m = extra clear radius around the inside of a sharp corner, corner_radius_m = what counts as sharp, cull_m / lod_switch_m = props hide beyond cull_m and switch to a box stand-in beyond lod_switch_m, kit_gap_m = least distance between two props. budget per map: unique kits, instances and triangles over the whole road network (MAP-05; only chunks near the camera draw) at High (prop_density 1.0); Medium and Low scale the counts by prop_density. Layers: see scripts/props/prop_placer.gd. Landmarks and per-map life (ENV-04 to 06) are added as more layers and kits. ENV-15: verge layers stand verge_gap_m or more off the edge (behind the guardrail line) and are bushes only; tree_mult multiplies the tree density of a map.",
+  "_comment": "ENV-03 prop placement per map. rules: road_gap_m = least distance beyond the road edge, inside_clear_m = extra clear radius around the inside of a sharp corner, corner_radius_m = what counts as sharp, cull_m / lod_switch_m = props hide beyond cull_m and switch to a simple stand-in of the same size and colour no nearer than lod_switch_m (maples: maple_switch_m, chunks of maple_chunk_m); far_shapes names the stand-in of each kit (a box if not listed), far_shape its proportions (share of the kit size), kit_gap_m = least distance between two props. budget per map: unique kits, instances and triangles over the whole road network (MAP-05; only chunks near the camera draw) at High (prop_density 1.0); Medium and Low scale the counts by prop_density. Layers: see scripts/props/prop_placer.gd. Landmarks and per-map life (ENV-04 to 06) are added as more layers and kits. ENV-15: verge layers stand verge_gap_m or more off the edge (behind the guardrail line) and are bushes only; tree_mult multiplies the tree density of a map.",
+  "far_shapes": {
+    "cylinder": ["barrel", "bin", "bollard", "buoy", "cable_reel", "fuel_drums", "garden_lamp", "hydrant", "sand_barrel", "snow_post", "sprinkler", "steam_vent"],
+    "rounded": ["boulder", "cairn", "dune_tuft", "hay_bale", "pumpkins", "rock_stack", "round_bush", "scrub_bush", "stacked_bales", "trash_bags", "tyre_stack", "verge_bush", "verge_scrub", "verge_shrub"],
+    "sign": ["banner", "basketball_hoop", "beach_umbrella", "billboard", "flag_pole", "light_tower", "mailbox", "neon_sign", "road_sign", "sign_arrow", "traffic_light", "warning_sign", "works_arrow_sign"],
+    "cone": ["cone"]
+  },
+  "far_shape": {"post_width": 0.14, "post_depth": 0.6, "board_from": 0.55, "round_base": 0.8, "round_waist": 0.55},
   "rules": {
     "road_gap_m": 6.0,
     "inside_clear_m": 10.0,
@@ -7,10 +14,12 @@
     "max_slope_deg": 25.0,
     "kit_gap_m": 2.5,
     "cull_m": 250.0,
-    "lod_switch_m": 110.0,
+    "lod_switch_m": 155.0,
     "lod_margin_m": 6.0,
     "cull_margin_m": 10.0,
-    "chunk_m": 256.0,
+    "chunk_m": 128.0,
+        "maple_chunk_m": 64.0,
+        "maple_switch_m": 110.0,
     "verge_gap_m": 3.0
   },
   "maps": {
