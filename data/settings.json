@@ -1,7 +1,7 @@
 {
   "_comment": "SYS-02 settings: defaults, valid ranges, quality presets (SYS-02/05; ENV-01 adds glow_mult, fog_tint, height_fog, grade, blob_shadow, skid_persist; ENV-03 adds prop_density), text sizes, first-run auto-detect, telemetry log limits (SYS-06).",
   "max_physics_steps": 3,
- "step_down": {"window_s": 0.5, "late": 0.9, "smooth": 0.97, "restore_s": 10, "scale_step": 0.05, "min_scale": 0.5, "offer_s": 5, "effects_mult": 0.5, "far_mult": 0.7, "far_step": 0.05},
+ "step_down": {"window_s": 0.5, "late": 0.9, "smooth": 0.97, "restore_s": 10, "scale_step": 0.05, "min_scale": 0.85, "offer_s": 5, "effects_mult": 0.5, "far_mult": 0.7, "far_step": 0.05},
   "defaults": {
     "music_vol": 0.7,
     "sfx_vol": 0.9,
@@ -104,7 +104,7 @@
       "prop_density": 0.4,
       "grass_density": 0.0,
       "haze": false,
-      "opponent_detail_m": 40, "render_scale": 0.6, "max_draw_calls": 100, "max_tris": 120000, "scenery_m": 220, "container_detail_m": 40, "parked_m": 220, "smoke_total": 40, "rival_lamps": 0, "chopper_beam": false, "shadow_m": 60, "msaa": 2
+      "opponent_detail_m": 40, "render_scale": 1.0, "max_draw_calls": 100, "max_tris": 120000, "scenery_m": 220, "container_detail_m": 40, "parked_m": 220, "smoke_total": 40, "rival_lamps": 0, "chopper_beam": false, "shadow_m": 60, "msaa": 2
     },
     "medium": {
       "shadows": false,
@@ -128,7 +128,7 @@
       "prop_density": 0.7,
       "grass_density": 0.5,
       "haze": true,
-      "opponent_detail_m": 60, "render_scale": 0.75, "max_draw_calls": 150, "max_tris": 250000, "scenery_m": 350, "container_detail_m": 70, "parked_m": 350, "smoke_total": 90, "rival_lamps": 0, "chopper_beam": false, "shadow_m": 60, "msaa": 2
+      "opponent_detail_m": 60, "render_scale": 1.0, "max_draw_calls": 150, "max_tris": 250000, "scenery_m": 350, "container_detail_m": 70, "parked_m": 350, "smoke_total": 90, "rival_lamps": 0, "chopper_beam": false, "shadow_m": 60, "msaa": 2
     },
     "high": {
       "shadows": true,
@@ -152,7 +152,7 @@
       "prop_density": 1.0,
       "grass_density": 1.0,
       "haze": true,
-      "opponent_detail_m": 90, "render_scale": 0.9, "max_draw_calls": 200, "max_tris": 400000, "scenery_m": 500, "container_detail_m": 120, "parked_m": 500, "smoke_total": 160, "rival_lamps": 1, "chopper_beam": true, "shadow_m": 60, "msaa": 2
+      "opponent_detail_m": 90, "render_scale": 1.0, "max_draw_calls": 200, "max_tris": 400000, "scenery_m": 500, "container_detail_m": 120, "parked_m": 500, "smoke_total": 160, "rival_lamps": 1, "chopper_beam": true, "shadow_m": 60, "msaa": 2
     }
   },
   "auto_detect": {

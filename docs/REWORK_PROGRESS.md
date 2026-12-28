@@ -35,3 +35,7 @@ Plan: `docs/POLICE_LAG_INVESTIGATION.md`. One commit per fix.
 ## Part 3, changed by the owner
 
 - [x] Gauge only. No 1.3x top speed and no torque change: the car drives as before. The speedometer number gains a quarter of what the car gains, then closes the gap at 5 km/h per second, and drops with the car at once (`data/feedback.json` "gauge").
+
+## After the first phone test (owner's choice)
+
+- 3D resolution is 100% on every preset again (was 60 / 75 / 90%): the edges looked pixelated even with MSAA. Step-down may now lower it only to 85% before it moves on to effects, scenery and extras. This draws up to 2.8 times as many pixels as before on Low; frame rate not yet checked on a phone.

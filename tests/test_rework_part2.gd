@@ -15,9 +15,9 @@ func _use(quality: String) -> Dictionary:
 
 func test_each_preset_carries_its_budgets() -> void:
 	var want := {
-		"low": [0.6, 100, 120000, 220.0, 40.0, 40.0, 40, 0.0, 0, false],
-		"medium": [0.75, 150, 250000, 350.0, 70.0, 60.0, 90, 0.5, 0, false],
-		"high": [0.9, 200, 400000, 500.0, 120.0, 90.0, 160, 1.0, 1, true],
+		"low": [1.0, 100, 120000, 220.0, 40.0, 40.0, 40, 0.0, 0, false],
+		"medium": [1.0, 150, 250000, 350.0, 70.0, 60.0, 90, 0.5, 0, false],
+		"high": [1.0, 200, 400000, 500.0, 120.0, 90.0, 160, 1.0, 1, true],
 	}
 	var keys := ["render_scale", "max_draw_calls", "max_tris", "scenery_m", "container_detail_m", "opponent_detail_m", "smoke_total", "grass_density", "rival_lamps", "chopper_beam"]
 	for q: String in want:
