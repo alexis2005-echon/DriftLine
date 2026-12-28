@@ -10,6 +10,7 @@ signal lineup_ready(rows: Array)   # GDM-27: early in setup(), for the loading s
 
 enum State { COUNTDOWN, RACING, FINISHED }
 
+var _records: RaceRecords = RaceRecords.new(self)   # CODE-01
 var _roads: RaceTraffic = RaceTraffic.new(self)   # CODE-01
 var mode_id := "circuit"
 var cfg: Dictionary = {}
@@ -247,7 +248,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	_night = bool(EnvPreset.blend(_day, _time_cfg, clock.hour).night)
 	_night_race = _night
 	_setup_world(_night)
-	_deal_rivals(p_event, car_id)
+	_records._deal_rivals(p_event, car_id)
 	await _load_track()
 	if mode_id == "circuit" and track.map_id != "":
 		_laps = track.laps
@@ -298,7 +299,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		var c := CarController.new()
 		c.car_id = rival_ids[i]
 		c.body_color = Color(0.85, 0.1, 0.1) if _pursuit else null
-		c.driver_name = _driver_name(i)
+		c.driver_name = _records._driver_name(i)
 		if Cutscenes.look(c.driver_name).has("color"):   # GDM-28: a King or Jace drives the car his film shows
 			c.body_color = Color.html(str(Cutscenes.look(c.driver_name).color))
 			c.kit = Cutscenes.look_kit(c.driver_name, c.car_id)
@@ -310,7 +311,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 			c.body_color = Color.html(str(TandemRules.lead_of(str(cfg.track), cfg).paint))
 		if mode_id != "tandem":   # a rival comes on the tyres for this road
 			c.stats_override.tyre_type = Tyres.rival_type(track.route_road)
-		var grudge := _grudge_of(i)
+		var grudge := _records._grudge_of(i)
 		if not grudge.is_empty():   # they come back faster, and from the second step in their own paint
 			c.stats_override = Rivals.faster(c.stats_override, int(grudge.pr), float(Config.parts.pr_per_point))
 			if grudge.get("paint", false):
@@ -982,7 +983,7 @@ func _physics_process(dt: float) -> void:
 					c.frozen = false
 				hud.banner("GO!", 0.8)
 				_record(true)
-				_radio("start")
+				_records._radio("start")
 				Telemetry.event("race_start", {"mode": mode_id, "track": track.track_id, "car": player.car_id, "tier": _tier, "quest": str(_quest.get("id", ""))})
 		State.RACING:
 			_tick_racing(dt)
@@ -1055,7 +1056,7 @@ func _tick_racing(dt: float) -> void:
 		if _hud_acc >= 0.1:
 			_hud_acc = 0.0
 			_rule.update_hud(hud)
-			_radio_at(_rule.time / maxf(float(_rule.params.get("time_limit_s", 120.0)), 1.0))
+			_records._radio_at(_rule.time / maxf(float(_rule.params.get("time_limit_s", 120.0)), 1.0))
 		if _rule.finished and state == State.RACING:
 			_finish_quest(_rule.success, _rule.medal, _rule.lines, _rule.bonus_dd)
 		return
@@ -1294,7 +1295,7 @@ func _player_event(ev: String) -> void:
 	var from_cp := rp.cps.size() if rp.cps.size() <= 8 else ceili(rp.cps.size() * 0.6)
 	if ev in ["checkpoint", "lap"] and (rp.laps_done == _laps - 1 and ev == "lap" if track.closed and _laps > 1 else rp.next_cp == from_cp):
 		_was_last = progress.size() > 1 and _place_of_player() == progress.size()
-		_radio("final")
+		_records._radio("final")
 	if ev in ["checkpoint", "lap", "finish"] and track.flares != null:
 		track.flares.burst(track.main.s_of(player.sim.main_idx))   # ENV-09: the gate's flares flare up as the player passes
 	match ev:
@@ -1373,8 +1374,8 @@ func _finish_race() -> void:
 		gap = INF
 		for i in range(1, progress.size()):
 			gap = minf(gap, maxf(progress[0].unwrapped - progress[i].unwrapped, 0.0) / maxf(rivals[i - 1].model.speed(), 1.0) - penalty)
-	var grudge_dd := _remember_race()   # before the result is recorded, which saves
-	var rec := _record_result({"kind": "duel" if ctx.has("who") else "race", "place": place, "field": progress.size(), "time_s": finish_time[0] if finish_time[0] < INF else 0.0, "best_lap_s": best_lap if best_lap < INF else 0.0,
+	var grudge_dd := _records._remember_race()   # before the result is recorded, which saves
+	var rec := _records._record_result({"kind": "duel" if ctx.has("who") else "race", "place": place, "field": progress.size(), "time_s": finish_time[0] if finish_time[0] < INF else 0.0, "best_lap_s": best_lap if best_lap < INF else 0.0,
 		"clean": clean, "last_at_final_lap": _was_last, "win_gap_s": gap})
 	var lines: Array[String] = []
 	lines.append("WRECKED: out of the race" if finish_time[0] == INF else "TIME  %s" % RaceHud.fmt_time(finish_time[0]))
@@ -1404,7 +1405,7 @@ func _finish_race() -> void:
 		"clean": clean, "clean_dd": int(res.clean_dd), "level_before": lv0, "xp_before": xp0, "xp_after": int(res.xp) if bot_enabled else GameState.profile.xp})
 	if Weather.bonus(_wx, weather) > 0.0:
 		data["weather"] = {"name": str(Weather.kind(_wx, weather).name), "pct": Weather.bonus(_wx, weather), "dd": int(res.weather_dd), "earned": Weather.bonus(_wx, weather, place) > 0.0}
-	_add_story(data, rec)
+	_records._add_story(data, rec)
 	_show_results("%s of %d" % [_ord(place), progress.size()], lines, data)
 
 
@@ -1456,7 +1457,7 @@ func _finish_touge(end: Dictionary) -> void:
 	var xp0: int = 0 if bot_enabled else GameState.profile.xp
 	var k := 0 if won else 1
 	var res := _award({"mode": mode_id, "track": track.track_id if ctx.has("event_id") else str(cfg.event), "tier": _tier, "points": banked, "purse_share": cfg.pay[k], "xp_share": cfg.xp[k], "won": won})
-	var rec := _record_result({"kind": "duel", "place": k + 1, "field": 2, "time_s": race_time, "clean": ResultsCalc.is_clean(player.sim.wall_hits, player.sim.car_bumps)})
+	var rec := _records._record_result({"kind": "duel", "place": k + 1, "field": 2, "time_s": race_time, "clean": ResultsCalc.is_clean(player.sim.wall_hits, player.sim.car_bumps)})
 	var who := _touge.rival_name()
 	var rows := _touge.rows()
 	match str(end.why):
@@ -1473,7 +1474,7 @@ func _finish_touge(end: Dictionary) -> void:
 		"header": "%s, Touge duel, Tier %s" % [track.display_name, _tier], "again": "REMATCH", "pay_label": "Duel won" if won else "Duel lost",
 		"stats": [{"label": "Drift", "value": int(banked), "kind": "points"}, {"label": "Best speed", "value": player.sim.best_speed * 3.6, "kind": "speed"}],
 		"level_before": lv0, "xp_before": xp0, "xp_after": int(res.xp) if bot_enabled else GameState.profile.xp})
-	_add_story(data, rec)
+	_records._add_story(data, rec)
 	var lines: Array[String] = []
 	lines.assign(rows.map(func(r: Array) -> String: return "%s: %s" % [r[0], r[1]]))
 	_show_results(data.title, lines, data)
@@ -1499,7 +1500,7 @@ func tandem_over() -> void:
 	var xp0: int = 0 if bot_enabled else GameState.profile.xp
 	var res := _award({"mode": "tandem", "track": "", "tier": _tier, "points": 0.0, "purse_share": cfg.pay[n], "xp_share": cfg.xp[n]})
 	var medal: String = ["", "bronze", "silver", "gold"][n]
-	var rec := _record_result({"kind": "tandem", "place": 1 if n > 0 else 2, "field": 1, "points": points, "medal": medal})
+	var rec := _records._record_result({"kind": "tandem", "place": 1 if n > 0 else 2, "field": 1, "points": points, "medal": medal})
 	var who := _tandem.lead_name()
 	var title := "%s MEDAL" % medal.to_upper() if n > 0 else "No medal"
 	var rows: Array = [["Tandem with %s" % who, UiWidgets._num(points), n > 0]]
@@ -1510,7 +1511,7 @@ func tandem_over() -> void:
 		"header": "%s, Tandem drift, Tier %s" % [track.display_name, _tier], "again": "AGAIN", "pay_label": "Tandem",
 		"stats": [{"label": "Score", "value": points, "kind": "points"}, {"label": "Best", "value": maxi(best, points), "kind": "points"}],
 		"level_before": lv0, "xp_before": xp0, "xp_after": int(res.xp) if bot_enabled else GameState.profile.xp})
-	_add_story(data, rec)
+	_records._add_story(data, rec)
 	var lines: Array[String] = ["SCORE  %d" % points]
 	_show_results(title, lines, data)
 
@@ -1539,7 +1540,7 @@ func _finish_highway() -> void:
 	var lv0: int = 1 if bot_enabled else GameState.profile.level
 	var xp0: int = 0 if bot_enabled else GameState.profile.xp
 	var res := _award({"mode": "highway", "track": "", "tier": _tier, "points": 0.0, "purse_share": hw.pay[n], "xp_share": hw.xp[n]})
-	var rec := _record_result({"kind": "highway", "place": 1 if n > 0 else 2, "field": 1}.merged(rule.report(), true))
+	var rec := _records._record_result({"kind": "highway", "place": 1 if n > 0 else 2, "field": 1}.merged(rule.report(), true))
 	var rows: Array = [["Best" if score <= best else "New best", UiWidgets._num(maxi(score, best)), score >= best],
 		["Near misses", str(s.misses), s.misses > 0], ["Cars touched", str(s.hits), s.hits == 0]]
 	if n < 3:
@@ -1549,7 +1550,7 @@ func _finish_highway() -> void:
 		"header": "%s, Highway run, Tier %s" % [track.display_name, _tier], "pay_label": "Medal",
 		"stats": [{"label": "Score", "value": score, "kind": "points"}, {"label": "Distance", "text": "%.1f km" % (s.distance / 1000.0)}, {"label": "Best speed", "value": player.sim.best_speed * 3.6, "kind": "speed"}],
 		"level_before": lv0, "xp_before": xp0, "xp_after": int(res.xp) if bot_enabled else GameState.profile.xp})
-	_add_story(data, rec)
+	_records._add_story(data, rec)
 	var lines: Array[String] = []
 	lines.assign(rows.map(func(r: Array) -> String: return "%s: %s" % [r[0], r[1]]))
 	_show_results(data.title, lines, data)
@@ -1736,7 +1737,7 @@ func _finish_pursuit(busted: bool) -> void:
 	var xp_before: int = 0 if bot_enabled else GameState.profile.xp
 	var res := _award({"mode": "pursuit", "track": track.track_id, "tier": _tier, "busted": busted, "points": 0.0})
 	var caught := _down_count()
-	var rec := _record_result({"kind": "pursuit", "place": 1 if busted else 2, "busted": caught, "suspects": rivals.size(), "time_left_s": maxf(time_left, 0.0)})
+	var rec := _records._record_result({"kind": "pursuit", "place": 1 if busted else 2, "busted": caught, "suspects": rivals.size(), "time_left_s": maxf(time_left, 0.0)})
 	var lines: Array[String] = []
 	lines.append("TAKEN DOWN  %d of %d" % [caught, rivals.size()] if chase else "TIME LEFT  %s" % RaceHud.fmt_time(maxf(time_left, 0.0)))
 	lines.append("")
@@ -1751,7 +1752,7 @@ func _finish_pursuit(busted: bool) -> void:
 		"header": "%s, %s, Tier %s" % [track.display_name, _mode_name(), _tier], "stars": stars, "score": 0,
 		"stats": [{"label": "Time left", "value": maxf(time_left, 0.0), "kind": "time"}, {"label": "Drift score", "value": int(player.sim.scorer.banked), "kind": "points"}, {"label": "Best speed", "value": player.sim.best_speed * 3.6, "kind": "speed"}],
 		"level_before": lv0, "xp_before": xp_before, "xp_after": xp0})
-	_add_story(data, rec)
+	_records._add_story(data, rec)
 	_show_results(title.to_upper(), lines, data)
 
 
@@ -2069,10 +2070,10 @@ func _finish_quest(success: bool, medal: String, extra: Array[String], bonus_dd:
 		_finish_tutorial()
 		return
 	if ctx.get("kind", "") == "campaign":
-		_finish_story_job(success, medal)
+		_records._finish_story_job(success, medal)
 		return
 	if _rule is TimeTrialRule:
-		_finish_trial()
+		_records._finish_trial()
 		return
 	if _rule is HighwayRules:
 		_finish_highway()
@@ -2084,10 +2085,10 @@ func _finish_quest(success: bool, medal: String, extra: Array[String], bonus_dd:
 			out = Quests.complete(Profile.new_game(1), _quest, true, medal, Config.quests, Config.kits, RandomNumberGenerator.new())
 		else:
 			out = GameState.complete_quest(_quest, true, medal, bonus_dd, false)
-	var rec := {"kind": "duel" if _duel else "quest", "place": _quest_place if _duel else (1 if success else 2), "field": progress.size() if _duel else 1, "medal": medal, "time_left_s": _job_time_left()}
+	var rec := {"kind": "duel" if _duel else "quest", "place": _quest_place if _duel else (1 if success else 2), "field": progress.size() if _duel else 1, "medal": medal, "time_left_s": _records._job_time_left()}
 	if _duel:
 		rec["clean"] = ResultsCalc.is_clean(player.sim.wall_hits, player.sim.car_bumps)
-	_record_result(rec.merged(_rule.report() if _rule != null else {}, true))
+	_records._record_result(rec.merged(_rule.report() if _rule != null else {}, true))
 	var lines: Array[String] = []
 	lines.append_array(extra)
 	lines.append("")
@@ -2106,108 +2107,6 @@ func _finish_quest(success: bool, medal: String, extra: Array[String], bonus_dd:
 
 
 # --- SYS-07 one RaceResult per finished event, GDM-22 story, GDM-18 time trial ----------------------------------------
-
-## Fills in what every mode knows and books the result. Bots print it instead.
-func _record_result(values: Dictionary) -> Dictionary:
-	var sim := player.sim
-	sim.scorer.break_chain()
-	var r := RaceResult.make({"mode": mode_id, "route": str(cfg.get("track", "")), "tier": _tier, "car_id": player.car_id, "event_id": str(ctx.get("event_id", "")),
-		"drift_points": int(sim.scorer.banked), "dirt_points": int(_dirt_points), "best_chain": int(sim.scorer.best_chain), "max_combo": sim.scorer.max_combo,
-		"best_x5_hold_s": sim.scorer.best_hold_s, "wall_hits": sim.wall_hits, "car_bumps": sim.car_bumps, "respawns": sim.respawns, "night": _night_race,
-		"has_turbo": sim.nitrous.equipped() or sim.model.gearbox.push > 0.0}.merged(values, true))
-	print("RECORD: %s" % RaceResult.text(r))
-	if ctx.get("daily", false):   # booked before record_result, which saves
-		var ok := Objectives.evaluate(ctx.daily_goal, r)
-		var got := DailyChallenge.complete(Profile.new_game(1) if bot_enabled else GameState.profile, int(ctx.daily_day)) if ok else {}
-		_daily_note = DailyChallenge.words(ok, got)
-	if bot_enabled:
-		var ev := Campaign.event(str(ctx.get("event_id", "")))
-		return {"story": Campaign.finish(Profile.new_game(1), ev, r, Config.economy, Config.tiers) if not ev.is_empty() else {}, "trophies": {}, "result": r}
-	return GameState.record_result(r).merged({"result": r})
-
-
-## Adds the story's goals and pay to the data of the results screen.
-func _add_story(data: Dictionary, rec: Dictionary) -> void:
-	var st: Dictionary = rec.story
-	if st.is_empty():
-		return
-	var ev := Campaign.event(st.id)
-	data["header"] = "%s %s" % [st.id, ev.title]
-	data["stars"] = Campaign.count(st.after)
-	data["star_bits"] = st.after
-	data["goals"] = []
-	for i in (ev.goals as Array).size():
-		var bit := 1 << i
-		var fresh: bool = st.fresh & bit != 0
-		data.goals.append({"text": Objectives.text(ev.goals[i]), "done": st.after & bit != 0, "note": "New" if fresh else ("Done" if st.got & bit != 0 else ("Won before" if st.after & bit != 0 else Objectives.missed(ev.goals[i], rec.result)))})
-	data["story_dd"] = int(st.dd)
-	data["dd"] = int(data.dd) + int(st.dd)
-	data["xp"] = int(data.xp) + int(st.xp)
-	data["levels"] = data.levels + st.levels
-	data["xp_after"] = GameState.profile.xp if not bot_enabled else int(data.xp_after)
-	data["items"] = st.items
-	data["next"] = "NEXT" if st.after & Campaign.CLEARED else "STORY MAP"
-	for up: Dictionary in st.levels:
-		for tier: String in Config.tiers.get("order", []):
-			if Config.tier_unlock_level(tier) == up.level:
-				data.unlocks.append(tier)
-	_levelup = _levelup or not (st.levels as Array).is_empty()
-
-
-func _job_time_left() -> float:
-	return maxf(float(_rule.params.get("time_limit_s", 0.0)) - _rule.time, 0.0) if _rule != null else 0.0
-
-
-## A story event that runs on a rule script (zones, time, delivery, gymkhana, taxi). It pays like a race: reaching the first
-## goal is a win, anything else is last place. No first-win bonus, that belongs to races.
-func _finish_story_job(success: bool, medal: String) -> void:
-	state = State.FINISHED
-	player.sim.scorer.break_chain()
-	var values := {"kind": "quest", "place": 1 if success else 2, "field": 1, "medal": medal, "time_left_s": _job_time_left()}
-	values.merge(_rule.report(), true)
-	var goal: Dictionary = Campaign.event(str(ctx.event_id)).goals[0]
-	var probe := RaceResult.make(values)
-	var ok := Objectives.evaluate(goal, probe)
-	values["place"] = 1 if ok else 2
-	var lv0: int = 1 if bot_enabled else GameState.profile.level
-	var xp0: int = 0 if bot_enabled else GameState.profile.xp
-	var res := _award({"mode": "circuit", "track": "", "tier": _tier, "place": 1 if ok else 6, "points": player.sim.scorer.banked})
-	var rec := _record_result(values)
-	var stats: Array = []
-	if _rule is TimeTrialRule:
-		stats.append({"label": "Best lap" if track.closed else "Time", "text": TimeTrialRule.time_text(float(rec.result.time_s)) if rec.result.time_s > 0.0 else "none"})
-	elif int(rec.result.points) > 0:
-		stats.append({"label": "Score", "value": int(rec.result.points), "kind": "points"})
-	stats.append({"label": "Drift", "value": int(player.sim.scorer.banked), "kind": "points"})
-	stats.append({"label": "Best speed", "value": player.sim.best_speed * 3.6, "kind": "speed"})
-	var data := _payout_data(res, _rule.lines).merged({"title": "Cleared" if ok else "Not yet", "place": 0, "stars": 0, "score": int(player.sim.scorer.banked), "stats": stats, "board": [],
-		"level_before": lv0, "xp_before": xp0, "xp_after": int(res.xp) if bot_enabled else GameState.profile.xp})
-	_add_story(data, rec)
-	_show_results("CLEARED" if ok else "NOT YET", _rule.lines, data)
-
-
-## The end of a time trial run. Laps were booked one by one; this only shows them.
-func _finish_trial() -> void:
-	state = State.FINISHED
-	var rule := _rule as TimeTrialRule
-	var rec := _record_result({"kind": "trial", "place": 1 if rule.success else 2, "field": 1}.merged(rule.report(), true))
-	var info: Array[String] = []
-	info.assign(rule.lines)
-	var weekly: Dictionary = rule.params.get("weekly", {})
-	var data := {"title": "%s medal" % rule.medal.capitalize() if rule.medal != "" else "No medal yet", "place": 0, "header": "%s, Tier %s" % [track.display_name, _tier],
-		"stars": mini(Objectives.MEDALS.find(rule.medal), 3), "score": int(rule.best_points), "lines": info, "board": [], "dd": rule.gained.dd, "place_dd": 0, "drift_dd": 0, "xp": rule.gained.xp,
-		"trial": true, "gold": rule.gained.gold, "level_before": GameState.profile.level, "xp_before": 0, "xp_after": GameState.profile.xp, "levels": [], "unlocks": [],
-		"stats": [{"label": "Points in one lap", "value": int(rule.best_points), "kind": "points"}] if rule.is_drift() else [{"label": "Best lap" if track.closed else "Time", "text": TimeTrialRule.time_text(rec.result.time_s) if rec.result.time_s > 0.0 else "none"}]}
-	var rows: Array = []
-	if weekly.is_empty() and rule.params.has("board"):
-		var b := Boards.best(GameState.profile, str(rule.params.board))
-		for t: float in b.get("runs", []):
-			rows.append("%d.  %s" % [rows.size() + 1, TimeTrialRule.time_text(t)])
-	data["runs"] = rows.slice(0, 5)
-	var goal := rule.target()
-	data["next_medal"] = "%s: %s" % [str(goal.name).capitalize(), TimeTrialRule.time_text(goal.time)] if not goal.is_empty() and not rule.is_drift() else ""
-	_show_results(data.title, info, data)
-
 
 ## GDM-18 rule 5: the same run again at once. The track and the car stay; only the race starts over.
 func restart_in_place() -> void:
@@ -2278,92 +2177,6 @@ func pose_ghost_car(node: Node3D, pose: Dictionary) -> void:
 	_ghost_car_air.follow(track.height_at, pose.pos, get_physics_process_delta_time(), track.raised)
 	node.position = Vector3(pose.pos.x, _ghost_car_air.y, pose.pos.y)
 	node.rotation.y = -float(pose.heading)
-
-
-## GDM-16: at most two radio lines per story event, off with the setting.
-func _radio(when: String) -> void:
-	if when == "final":
-		if _radio_final:
-			return
-		_radio_final = true
-	if ctx.get("kind", "") != "campaign" or not bool(Prefs.get_s("story_radio")):
-		return
-	var line := Story.radio(str(ctx.event_id), when)
-	if not line.is_empty():
-		hud.radio(Story.speaker(line[0]), line[1])
-
-
-## Events without laps: the second line comes at 60% of the time.
-func _radio_at(share: float) -> void:
-	if share >= 0.6:
-		_radio("final")
-
-
-func _driver_name(i: int) -> String:
-	if mode_id == "tandem":
-		return str(TandemRules.lead_of(str(cfg.track), cfg).name)
-	if ctx.has("who"):
-		return str(ctx.who)
-	var cast: Array = ctx.get("cast", [])
-	if i < cast.size():
-		return str(cast[i])
-	return str(_cast[i].name) if i < _cast.size() else ""
-
-
-## GDM-27: who races. A normal event deals new rivals after every finished race; the story and bot runs keep one deal.
-func _deal_rivals(event: Dictionary, car_id: int) -> void:
-	_seed = int(Config.ai.get("seed", 1))
-	var n := int(cfg.get("ai_count", 0))
-	if chase:
-		n = int(cfg.get("suspects", 4))
-	if _free or _scripted or hunt or _duel or mode_id == "tandem" or ctx.has("who") or ctx.get("king", false) or n <= 0:
-		return
-	var normal := ctx.is_empty() and not event.is_empty()
-	if normal and not bot_enabled:
-		_seed = Rivals.race_seed(str(cfg.track), _tier, int(GameState.profile.stats.race.races))
-	_cast = Rivals.lineup(Config.ai.personality.archetypes.keys(), n, _seed)
-	if _grudges_count():
-		for i in _cast.size():
-			var level := Rivals.grudge(GameState.profile, str(_cast[i].name))
-			if level > 0:
-				_cast[i] = _cast[i].duplicate()
-				_cast[i]["grudge"] = level
-				_cast[i]["grudge_line"] = Rivals.grudge_line(GameState.profile, str(_cast[i].name))
-	if normal:
-		var ids := _rival_car_ids(n, car_id)
-		lineup_ready.emit(range(n).map(func(i: int) -> Dictionary: return {"who": _cast[i], "car": Config.car(ids[i]).display_name}))
-
-
-## Big Rework page 11: rivals remember you in races, not in pursuits, ranked runs or bot runs.
-func _grudges_count() -> bool:
-	return mode_id in ["circuit", "sprint"] and not bot_enabled and not ctx.get("ranked", false) and not ctx.get("daily", false)
-
-
-## The grudge step of rival i ({} when it holds none).
-func _grudge_of(i: int) -> Dictionary:
-	if i >= _cast.size():
-		return {}
-	return Rivals.grudge_step(int(_cast[i].get("grudge", 0)))
-
-
-## Books who finished ahead of whom. Returns the bonus for beating a top grudge, in Drift Dollars.
-func _remember_race() -> int:
-	if not _grudges_count():
-		return 0
-	var mine := finish_time[0]
-	var bonus := false
-	for i in mini(_cast.size(), rivals.size()):
-		var theirs := finish_time[i + 1]
-		var done := theirs < INF
-		var ahead := done and (mine == INF or theirs < mine) or mine == INF and not rivals[i].sim.is_out()
-		var gap := absf(theirs - mine) if done and mine < INF else absf(progress[0].unwrapped - progress[i + 1].unwrapped) / maxf(rivals[i].model.speed(), 10.0)
-		Rivals.remember(GameState.profile, str(_cast[i].name), not ahead, track.display_name, gap)
-		bonus = bonus or not ahead and bool(_grudge_of(i).get("bonus", false))
-	if not bonus:
-		return 0
-	var dd := roundi(float(Config.economy.purse_dd[_tier]) * float(Rivals.config().grudge.bonus_share))
-	GameState.profile.wallet.add("dd", dd, "grudge")
-	return dd
 
 
 # --- pause (HUD button, Android back) ---------------------------------------------------
