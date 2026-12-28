@@ -119,3 +119,24 @@ func test_picking_a_row_keeps_the_list_where_it_was() -> void:
 	(picked[0] as Button).pressed.emit()
 	await wait_frames(4)
 	assert_eq((s.find_child("EventList", true, false) as ScrollContainer).scroll_vertical, before)
+
+
+## UI-01: the ready screen says in a word which tyres are on the car.
+func test_the_event_panel_names_the_tyres_on_the_car() -> void:
+	var kept := GameState.profile
+	GameState.profile = Profile.new_game(1)
+	var s := _screen("suburban", "hilltop_loop")
+	await wait_frames(3)
+	assert_eq(_tyre_tag(s), "Street tyres")
+	GameState.profile.tyres[str(GameState.profile.active_car)] = {"sets": [{"type": "offroad", "quality": "stock", "wear": 0.0}], "on": 0}
+	var again := _screen("suburban", "hilltop_loop")
+	await wait_frames(3)
+	assert_eq(_tyre_tag(again), "Off-road tyres")
+	GameState.profile = kept
+
+
+func _tyre_tag(s: EventSelect) -> String:
+	var tag := s.find_child("TyreTag", true, false)
+	if tag == null:
+		return ""
+	return (tag.find_children("*", "Label", true, false)[0] as Label).text

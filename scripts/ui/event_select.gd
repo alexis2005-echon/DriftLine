@@ -361,6 +361,10 @@ func _build_event_panel(def: Dictionary) -> void:
 	prow.add_child(UiWidgets.label("Win up to", 32, &"Muted"))
 	prow.add_child(UiWidgets.pill(UiWidgets._num(pay.dd), "dd"))
 	prow.add_child(UiWidgets.pill("+%d XP" % pay.xp, ""))
+	if CarHealth.on_in(str(r.mode)):   # UI-01: the tyres the race will run on
+		var tag := UiWidgets.pill("%s tyres" % Tyres.config().type_info[Tyres.on(GameState.profile, GameState.profile.active_car).type].name, "")
+		tag.name = "TyreTag"
+		prow.add_child(tag)
 	_panel.add_child(prow)
 	var need := PrRules.tier_need(_tier, Config.roster)   # GDM-23
 	var have := GameState.effective_car(GameState.profile.active_car).total_rating()
