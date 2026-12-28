@@ -1,8 +1,8 @@
 class_name EventSelect
 extends CanvasLayer
-## Choose event (UI-19), two views with one map of the location on the left: the location view (swipe for the next one,
-## "See events" beside it) and the event view (dimmed map with the selected route and the conditions under it; beside it the
-## events in two columns, tier picker, best payout, START). START emits chosen(mode_id, track_spec, tier). A car on the wrong tyres for a loose road sees what they grip.
+## Choose event (UI-19), two views: the location view (a table of map cards, tap one) and the event view (dimmed map with the
+## selected route and the conditions under it on the left; beside it the events in two columns, tier picker, best payout,
+## START). START emits chosen(mode_id, track_spec, tier). A car on the wrong tyres for a loose road sees what they grip.
 
 signal back
 signal chosen(mode_id: String, track_spec: String, tier: String)
@@ -16,6 +16,8 @@ const ROW_H := 128
 const ROW_GAP := 16
 const LIST_H := ROW_H * 2 + ROW_GAP     # at least; the list takes what is left
 const SIDE_W := 1240
+const MAP_COLUMNS := 6      # eleven maps fit in two rows
+const CARD_H := 396
 
 var view := "location"   # "location" or "event"
 var map_id := ""
@@ -23,6 +25,9 @@ var map_id := ""
 var _body: VBoxContainer
 var _title: Label
 var _count: Label
+var _split: HBoxContainer      # the event view
+var _grid: ScrollContainer     # the location view
+static var _thumbs := {}       # map id -> Texture2D: minimap_texture() reads the file every time
 var _map: LocationMap
 var _panel: VBoxContainer   # beside the map
 var _info: VBoxContainer    # under the map: season, police, weather
@@ -41,8 +46,9 @@ func _ready() -> void:
 	_map = LocationMap.new()
 	_map.name = "LocationMap"
 	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_map.swiped.connect(_on_swiped)
+	_build_grid()
 	var split := HBoxContainer.new()
+	_split = split
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.add_theme_constant_override("separation", 32)
 	_body.add_child(split)
@@ -206,22 +212,11 @@ func _on_back() -> void:
 		back.emit()
 
 
-func _on_swiped(step: int) -> void:
-	var ids := _locations()
-	_set_location(ids[posmod(ids.find(map_id) + step, ids.size())])
-	_refresh()
-
-
 func _set_location(id: String) -> void:
 	map_id = id
 	_route = 0
 	var def := MapPack.definition(id)
 	_map.show_map(def)
-	var ids := _locations()
-	var at := ids.find(id)
-	_map.set_neighbours(MapPack.definition(ids[posmod(at - 1, ids.size())]), MapPack.definition(ids[posmod(at + 1, ids.size())]))
-	_title.text = str(def.name)
-	_count.text = "%d events" % routes_of(def).size()
 
 
 ## Rebuilds the map overlay and the panel under the map for the current view.
@@ -233,11 +228,12 @@ func _refresh() -> void:
 			box.remove_child(ch)   # at once, so the new buttons can take the same names
 			ch.queue_free()
 	var def := MapPack.definition(map_id)
-	_map.swipeable = view == "location"
-	if view == "location":
-		_map.show_route([], false)
-		_build_location_panel(def)
-	else:
+	var table := view == "location"
+	_grid.visible = table
+	_split.visible = not table
+	_title.text = "Choose event" if table else str(def.name)
+	_count.text = "%d maps" % _locations().size() if table else "%d events" % routes_of(def).size()
+	if not table:
 		_build_event_panel(def)
 	UiTheme.finalize(_panel)
 	UiTheme.finalize(_info)
@@ -245,28 +241,62 @@ func _refresh() -> void:
 
 # --- location view --------------------------------------------------------------------------------------------
 
-func _build_location_panel(def: Dictionary) -> void:
-	var name_label := UiWidgets.label(str(def.name), 48, &"Hero")
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_panel.add_child(name_label)
-	var hint := UiWidgets.label("Swipe for the next location", 32, &"Muted")
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_panel.add_child(hint)
-	var dots := HBoxContainer.new()
-	dots.alignment = BoxContainer.ALIGNMENT_CENTER
-	dots.add_theme_constant_override("separation", 12)
+func _build_grid() -> void:
+	_grid = ScrollContainer.new()
+	_grid.name = "MapGrid"
+	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_grid.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.add_child(_grid)
+	UiWidgets.prepare_scroll(_grid)
+	var table := GridContainer.new()
+	table.columns = MAP_COLUMNS
+	table.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	table.add_theme_constant_override("h_separation", 20)
+	table.add_theme_constant_override("v_separation", 20)
+	_grid.add_child(table)
 	for id in _locations():
-		var d := ColorRect.new()
-		d.color = UiTheme.ORANGE if id == map_id else UiTheme.LINE
-		d.custom_minimum_size = Vector2(56 if id == map_id else 20, 20)
-		dots.add_child(d)
-	_panel.add_child(dots)
-	var see := UiWidgets.button("See events", "primary", UiTheme.BTN_PRIMARY, 48)
-	see.name = "SeeEvents"
-	see.pressed.connect(func() -> void:
+		table.add_child(_map_card(id))
+	UiTheme.finalize(table)
+
+
+## One location: its map, its name and how many events it holds.
+func _map_card(id: String) -> Button:
+	var def := MapPack.definition(id)
+	var card := Button.new()
+	card.name = "Map_%s" % id
+	card.focus_mode = Control.FOCUS_NONE
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size = Vector2(0, CARD_H)
+	for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = UiTheme.PANEL_LIGHT if st.contains("pressed") else UiTheme.PANEL
+		sb.set_corner_radius_all(UiTheme.RADIUS_CARD)
+		card.add_theme_stylebox_override(st, sb)
+	var col := VBoxContainer.new()
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
+	col.add_theme_constant_override("separation", 4)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(col)
+	if not _thumbs.has(id):
+		_thumbs[id] = MapPack.minimap_texture(def)
+	var picture := TextureRect.new()
+	picture.texture = _thumbs[id]
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(picture)
+	for part: Array in [[str(def.name), 32, &"Bold"], ["%d events" % routes_of(def).size(), 28, &"Muted"]]:
+		var l := UiWidgets.label(part[0], part[1], part[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(l)
+	card.pressed.connect(func() -> void:
+		_set_location(id)
 		view = "event"
 		_refresh())
-	_panel.add_child(see)
+	return card
 
 
 # --- event view: list, tier, start ----------------------------------------------------------------------------

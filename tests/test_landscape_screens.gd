@@ -59,3 +59,17 @@ func test_the_pause_map_stands_beside_the_buttons() -> void:
 	var side := s.find_child("Side", true, false) as Control
 	assert_lte(map.get_global_rect().end.x, side.get_global_rect().position.x)
 	assert_true(Rect2(Vector2.ZERO, Vector2(SIZE)).encloses(side.get_global_rect()), "buttons on screen: %s" % side.get_global_rect())
+
+
+func test_the_story_map_pins_every_event_at_its_start() -> void:
+	var s: CampaignMap = await _open(CampaignMap.new())
+	var road := s.find_child("Road", true, false) as Control
+	var bad: Array[String] = []
+	for no in Campaign.pages().size():
+		s.show_chapter(no + 1)
+		for e: Dictionary in Campaign.pages()[no].events:
+			s.pick(str(e.id))
+			var pin := s.find_child("Pin_%s" % e.id, true, false) as Control
+			if pin == null or not road.get_global_rect().grow(1.0).encloses(pin.get_global_rect()):
+				bad.append(str(e.id))
+	assert_eq(bad, [] as Array[String])

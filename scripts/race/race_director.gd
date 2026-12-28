@@ -1775,9 +1775,11 @@ func _board_rows() -> Array[Dictionary]:
 	sorted_rows.assign(rows.filter(func(r: Dictionary) -> bool: return not wrecked.call(r)))
 	for r: Dictionary in rows.filter(wrecked):
 		r.name += " (wrecked)"
+		r["dnf"] = true
 		sorted_rows.append(r)
 	for i in sorted_rows.size():
 		sorted_rows[i].place = i + 1
+		sorted_rows[i].gap = maxf(float(sorted_rows[i].time) - float(sorted_rows[0].time), 0.0)
 	return sorted_rows
 
 

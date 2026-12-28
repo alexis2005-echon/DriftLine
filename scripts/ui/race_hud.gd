@@ -195,17 +195,15 @@ func _ready() -> void:
 	_root.add_child(_hunted)
 	_centre = VBoxContainer.new()
 	_centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_centre.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_centre.offset_top = _arrow.offset_bottom + 16.0
 	_centre.add_theme_constant_override("separation", 4)
-	_root.add_child(_centre)
-	_score = _label(_centre, 96, HORIZONTAL_ALIGNMENT_CENTER)
+	_col.add_child(_centre)   # at the left, under the message slot: never over the road
+	_score = _label(_centre, 64, HORIZONTAL_ALIGNMENT_LEFT)
 	_score.theme_type_variation = &"Hero"
 	_score.add_theme_color_override("font_color", UiTheme.GOLD)
 	_combo = _make_combo()
 	_centre.add_child(_combo)
 	_total = _pill(UiTheme.MAP_BG, UiTheme.MAP_BG, UiTheme.RADIUS_CARD)
-	_total.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_total.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_total_text = UiWidgets.label("", 32, &"Bold")
 	_total.add_child(_total_text)
 	_centre.add_child(_total)
@@ -220,14 +218,13 @@ func _ready() -> void:
 	_make_sight()
 	_controls.resized.connect(_place_controls)
 
-	# --- popups (UI-03): fixed pool of labels where the drift score was, never over the race buttons
+	# --- popups (UI-03): fixed pool of labels where the drift score is, never over the race buttons
 	_pool.configure(Config.feedback.get("popups", {}))
 	for i in _pool.slots.size():
 		var pl := Label.new()
 		pl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		pl.anchor_left = 0.0
-		pl.anchor_right = 1.0
+		pl.anchor_right = 0.0
 		pl.anchor_top = 0.0
 		pl.anchor_bottom = 0.0
 		pl.visible = false
@@ -526,7 +523,7 @@ func _make_combo() -> PanelContainer:
 	sb.content_margin_top = 6
 	sb.content_margin_bottom = 6
 	pc.add_theme_stylebox_override("panel", sb)
-	pc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.visible = false
 	var row := HBoxContainer.new()
@@ -541,20 +538,20 @@ func _make_combo() -> PanelContainer:
 	bsb.content_margin_right = 20
 	badge.add_theme_stylebox_override("panel", bsb)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_combo_x = UiWidgets.label("x1", 48, &"Heading", UiTheme.INK)
+	_combo_x = UiWidgets.label("x1", 36, &"Heading", UiTheme.INK)
 	badge.add_child(_combo_x)
 	row.add_child(badge)
 	var word := VBoxContainer.new()
 	word.add_theme_constant_override("separation", 4)
 	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(word)
-	word.add_child(UiWidgets.label("COMBO", 32, &"Heading"))
+	word.add_child(UiWidgets.label("COMBO", 28, &"Heading"))
 	var meter := HBoxContainer.new()
 	meter.add_theme_constant_override("separation", 6)
 	meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in 5:
 		var seg := ColorRect.new()
-		seg.custom_minimum_size = Vector2(32, 14)
+		seg.custom_minimum_size = Vector2(24, 10)
 		seg.color = UiTheme.HUD_EDGE
 		seg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		meter.add_child(seg)
@@ -592,7 +589,16 @@ func apply_handedness(left: bool) -> void:
 	_place_controls()
 
 
+## The drift score stays at the left, clear of the road; a left-handed layout has buttons there, so it moves in.
+func _place_score() -> void:
+	_centre.custom_minimum_size.x = BAR_W
+	var side := Control.SIZE_SHRINK_END if left_handed else Control.SIZE_SHRINK_BEGIN   # mirrored with the bar
+	for c: Control in [_centre, _score, _combo, _total]:
+		c.size_flags_horizontal = side
+
+
 func _place_controls() -> void:
+	_place_score()
 	_controls.fit(left_handed)
 	var l := _controls.layout
 	var box: Rect2 = l.defaults.get("gauge", l.gauge)
@@ -957,17 +963,19 @@ func _draw_popups() -> void:
 			ic.visible = false
 			continue
 		var pose := _pool.pose(i, UiTheme.reduced_motion)
-		var base_y := _centre.offset_top + 40.0 + float(i) * 8.0
-		l.position.y = base_y - float(pose.rise) * float_px
-		l.pivot_offset = l.size * 0.5
+		var at := _centre.global_position - _root.global_position
+		var tw := l.get_minimum_size().x * float(pose.scale)
+		var isz := clampf(l.size.y * 0.8, 48.0, 90.0) * float(pose.scale)
+		l.size = l.get_minimum_size()
+		var x := at.x + BAR_W - l.size.x if left_handed else at.x + isz + 16.0
+		l.position = Vector2(x, at.y + 60.0 + float_px + float(i) * 8.0 - float(pose.rise) * float_px)
+		l.pivot_offset = Vector2(0.0, l.size.y * 0.5)
 		l.scale = Vector2.ONE * float(pose.scale)
 		l.modulate.a = float(pose.alpha)
 		l.visible = true
 		# the shape sits to the left of the text
-		var tw := l.get_minimum_size().x * float(pose.scale)
-		var isz := clampf(l.size.y * 0.8, 48.0, 90.0) * float(pose.scale)
 		ic.size = Vector2(isz, isz)
-		ic.position = Vector2((l.size.x - tw) * 0.5 - isz - 16.0, l.position.y + (l.size.y - isz) * 0.5)
+		ic.position = Vector2(l.position.x - isz - 16.0, l.position.y + (l.size.y - isz) * 0.5)
 		ic.modulate.a = float(pose.alpha)
 		ic.visible = true
 
@@ -1200,6 +1208,8 @@ func _show_cells() -> void:
 
 
 static func fmt_time(s: float) -> String:
+	if not is_finite(s):   # never finished: wrecked
+		return "DNF"
 	var m := int(s / 60.0)
 	return "%d:%04.1f" % [m, s - m * 60.0]
 

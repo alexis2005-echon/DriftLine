@@ -224,3 +224,11 @@ func test_the_picture_shows_the_best_second_of_drifting_or_the_top_speed() -> vo
 	for i in 1200:
 		calm.tick(i / 60.0, 0.0, 20.0 + (10.0 if i > 960 else 0.0))
 	assert_between(calm.time, 16.0, 16.2, "no drift: the top speed")
+
+
+func test_a_wrecked_player_gets_no_endless_times() -> void:
+	var rows := ResultsCalc.board([INF, INF, INF], [400.0, 1400.0, 1300.0], 1500.0, 50.0)
+	for r: Dictionary in rows:
+		assert_true(is_finite(r.time) and is_finite(r.gap), "car %d: %s / %s" % [r.car, r.time, r.gap])
+	assert_eq(RaceHud.fmt_time(INF), "DNF")
+	assert_eq(RaceHud.fmt_time(INF * 0.0), "DNF")

@@ -16,16 +16,17 @@ func _init() -> void:
 
 
 func _draw() -> void:
-	var r := Rect2(Vector2.ZERO, size)
+	var h := minf(size.y, H)   # the tap target can be taller than the pill (48 dp on a phone); the pill keeps its shape
+	var r := Rect2(0.0, (size.y - h) * 0.5, size.x, h)
 	var on := button_pressed
 	var track := StyleBoxFlat.new()
 	track.bg_color = UiTheme.GREEN_DEEP if on else UiTheme.INK
 	track.border_color = UiTheme.GREEN_DEEP if on else UiTheme.LINE
 	track.set_border_width_all(3)
-	track.set_corner_radius_all(int(size.y * 0.5))
+	track.set_corner_radius_all(int(h * 0.5))
 	draw_style_box(track, r)
-	var knob_r := size.y * 0.5 - 13.0
-	var cx := size.x - size.y * 0.5 if on else size.y * 0.5
+	var knob_r := h * 0.5 - 13.0
+	var cx := size.x - h * 0.5 if on else h * 0.5
 	draw_circle(Vector2(cx, size.y * 0.5), knob_r, Color.WHITE if on else UiTheme.MUTED)
 	var f := UiTheme.bold_font()
 	var txt := "ON" if on else "OFF"

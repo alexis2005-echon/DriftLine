@@ -1,7 +1,8 @@
 class_name CampaignMap
 extends CanvasLayer
-## UI-09 the story map: one chapter per page over its home map. Eight stops on a road with their stars; the picked one shows
-## its goals, the PR it asks for, the car and GO underneath. Swipe or tap the arrows for another chapter.
+## UI-09 the story map: one chapter per page. The map of the picked event with its route lit and a pin on the spot where each
+## of the chapter's events on that map starts; under it all eight events in a row. Beside it the picked one's goals, the PR it
+## asks for, the car and GO. Swipe or tap the arrows for another chapter.
 
 signal back
 signal go(event_id: String, choice: Dictionary)
@@ -18,6 +19,7 @@ var _body: VBoxContainer
 var _title: Label
 var _stars: Label
 var _road: Road
+var _stops: HBoxContainer
 var _panel: VBoxContainer
 var _choice := 0
 var _choices: Array[Dictionary] = []
@@ -37,7 +39,12 @@ func _ready() -> void:
 	_road.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_road.picked.connect(pick)
 	_road.swiped.connect(func(step: int) -> void: show_chapter(chapter + step))
+	cols[0].add_theme_constant_override("separation", 16)
 	cols[0].add_child(_road)
+	_stops = HBoxContainer.new()
+	_stops.name = "Stops"
+	_stops.add_theme_constant_override("separation", 8)
+	cols[0].add_child(_stops)
 	_panel = cols[1]   # the picked stop stands beside the road
 	_panel.alignment = BoxContainer.ALIGNMENT_CENTER
 	_panel.add_theme_constant_override("separation", 24)
@@ -65,15 +72,50 @@ func show_chapter(no: int) -> void:
 			if Campaign.locked(p, e.id) == "" and not Campaign.cleared(p, e.id):
 				picked = str(e.id)
 				break
-	_road.show_chapter(ch, chapter, n, picked)
+	_road.show_chapter(ch, picked)
+	_fill_stops(ch, n)
 	_fill()
 
 
 func pick(id: String) -> void:
 	picked = id
-	_road.selected = id
-	_road.queue_redraw()
+	_road.select(id)
+	for c in _stops.get_children():
+		if c is Stop:
+			(c as Stop).on = (c as Stop).id == id
 	_fill()
+
+
+## The chapter's events in a row between the two chapter arrows.
+func _fill_stops(ch: Dictionary, count: int) -> void:
+	for c in _stops.get_children():
+		_stops.remove_child(c)   # at once, so the new buttons can take the same names
+		c.queue_free()
+	_stops.add_child(_arrow(-1, count))
+	for i in (ch.events as Array).size():
+		var e: Dictionary = ch.events[i]
+		var b := Stop.new()
+		b.name = "Stop_%s" % e.id
+		b.tooltip_text = "%s %s" % [e.id, e.title]
+		b.setup(e, i + 1, Color.html(str(ch.color)), e.id == picked)
+		b.pressed.connect(pick.bind(str(e.id)))
+		_stops.add_child(b)
+	_stops.add_child(_arrow(1, count))
+
+
+## A chapter arrow, or its empty place on the first and last page so the row does not shift.
+func _arrow(step: int, count: int) -> Control:
+	if chapter + step < 1 or chapter + step > count:
+		var gap := Control.new()
+		gap.custom_minimum_size = Vector2(96, Stop.H)
+		return gap
+	var b := UiWidgets.icon_btn("arrow_left" if step < 0 else "arrow_right")
+	b.name = "Chapter_%s" % ("previous" if step < 0 else "next")
+	b.tooltip_text = "Chapter %d" % (chapter + step) if chapter + step <= (Campaign.config().chapters as Array).size() else "Rematches"
+	b.custom_minimum_size = Vector2(96, Stop.H)
+	b.set_meta("step", step)
+	b.pressed.connect(func() -> void: show_chapter(chapter + step))
+	return b
 
 
 ## The chosen car first resets with every other event.
@@ -203,84 +245,225 @@ static func seen_scenes(p: Profile, id: String) -> Array:
 	return ids.filter(func(s: String) -> bool: return Story.seen(p, s) and not Story.scene(s).is_empty())
 
 
-## The chapter's road with its eight stops, drawn over the home map.
+## Where an event starts, in map pixels; INF when its map has no line for it.
+static func start_of(spec: String) -> Vector2:
+	var def := MapPack.definition(spec.get_slice(":", 0))
+	for r: Dictionary in EventSelect.routes_of(def):
+		if str(r.id) == spec.get_slice(":", 1) and not (r.points_px as Array).is_empty():
+			return Vector2(float(r.points_px[0][0]), float(r.points_px[0][1]))
+	return Vector2.INF
+
+
+## The mark of an event, centred on `at`: its number, a lock, or the King's crown.
+static func paint_mark(on: CanvasItem, at: Vector2, e: Dictionary, number: int, ink: Color, k: float = 1.0) -> void:
+	if e.get("king", false):
+		on.draw_texture_rect(UiTheme.icon("crown"), Rect2(at - Vector2(34, 36) * k, Vector2(68, 68) * k), false, ink)
+	elif Campaign.locked(GameState.profile, e.id) != "":
+		on.draw_texture_rect(UiTheme.icon("lock"), Rect2(at - Vector2(24, 26) * k, Vector2(48, 48) * k), false, ink)
+	else:
+		var head := UiTheme.head_font()
+		var t := str(number)
+		var fs := UiTheme.fs(roundi(40 * k))
+		var w := head.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		on.draw_string(head, at + Vector2(-w * 0.5, fs * 0.34), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+
+
+## The three stars of an event in a row centred on `at`.
+static func paint_stars(on: CanvasItem, at: Vector2, bits: int, r: float) -> void:
+	for i in 3:
+		var c := at + Vector2((i - 1) * r * 2.1, 4.0 if i == 1 else 0.0)
+		for pass_i in 2:
+			var a := PackedVector2Array()
+			for k in 10:
+				var t := -PI * 0.5 + PI * k / 5.0
+				a.append(c + Vector2(cos(t), sin(t)) * (r + (5.0 if pass_i == 0 else 0.0)) * (1.0 if k % 2 == 0 else 0.48))
+			on.draw_colored_polygon(a, UiTheme.INK if pass_i == 0 else (UiTheme.GOLD if bits & (1 << i) else UiTheme.PANEL))
+
+
+static func fill_of(e: Dictionary, colour: Color, on: bool) -> Color:
+	if on:
+		return UiTheme.ORANGE
+	return colour if Campaign.locked(GameState.profile, e.id) == "" else UiTheme.PANEL_LIGHT
+
+
+static func ink_of(e: Dictionary, on: bool) -> Color:
+	return UiTheme.INK if on or Campaign.locked(GameState.profile, e.id) == "" else UiTheme.MUTED
+
+
+## One event in the row under the map.
+class Stop:
+	extends Button
+
+	const H := 144.0
+
+	var id := ""
+	var on := false:
+		set(v):
+			on = v
+			queue_redraw()
+	var _e: Dictionary = {}
+	var _number := 1
+	var _colour := Color.WHITE
+
+	func setup(e: Dictionary, number: int, colour: Color, selected: bool) -> void:
+		_e = e
+		id = str(e.id)
+		_number = number
+		_colour = colour
+		on = selected
+		focus_mode = Control.FOCUS_NONE
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		custom_minimum_size = Vector2(0, H)
+		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+			add_theme_stylebox_override(st, StyleBoxEmpty.new())
+
+	func _draw() -> void:
+		var box := StyleBoxFlat.new()
+		box.bg_color = CampaignMap.fill_of(_e, _colour, on)
+		box.set_corner_radius_all(UiTheme.RADIUS)
+		if on:
+			box.border_color = UiTheme.TEXT
+			box.set_border_width_all(6)
+		draw_style_box(box, Rect2(Vector2.ZERO, size))
+		CampaignMap.paint_mark(self, Vector2(size.x * 0.5, size.y * 0.38), _e, _number, CampaignMap.ink_of(_e, on))
+		CampaignMap.paint_stars(self, Vector2(size.x * 0.5, size.y - 34.0), Campaign.bits(GameState.profile, id), 14.0)
+
+
+## The picked event's map with a pin at the start of each of the chapter's events on it.
 class Road:
 	extends Control
 
 	signal picked(id: String)
 	signal swiped(step: int)
 
-	const R := 62.0
-	const SPOTS: Array[Vector2] = [Vector2(0.17, 0.17), Vector2(0.5, 0.13), Vector2(0.83, 0.2), Vector2(0.8, 0.5), Vector2(0.48, 0.46), Vector2(0.17, 0.52), Vector2(0.24, 0.83), Vector2(0.7, 0.82)]
+	const R := 46.0
+	const CELL := Vector2(116.0, 136.0)   # room a pin takes with its stars
+	const EDGE := Vector2(62.0, 58.0)
 
 	var selected := ""
+	var pins: Array[Dictionary] = []   # {e, number, start (map px), anchor (view), at (view)}
 	var _ch: Dictionary = {}
-	var _no := 1
-	var _count := 6
-	var _tex: Texture2D
+	var _map: LocationMap
+	var _over: Control
 	var _down := Vector2.INF
 	var _buttons: Array[Button] = []
 
 	func _init() -> void:
 		clip_contents = true
 		mouse_filter = Control.MOUSE_FILTER_STOP
+		_map = LocationMap.new()
+		_map.name = "StoryMap"
+		_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_map.margin = 80.0
+		_map.turn_tall = true
+		add_child(_map)
+		_over = Control.new()
+		_over.name = "Pins"
+		_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_over.draw.connect(_paint)
+		add_child(_over)
 
-	func show_chapter(ch: Dictionary, no: int, count: int, sel: String) -> void:
+	func show_chapter(ch: Dictionary, sel: String) -> void:
 		_ch = ch
-		_no = no
-		_count = count
-		selected = sel
-		_tex = MapPack.minimap_texture(MapPack.definition(str(ch.map)))
+		select(sel)
+
+	func map_id() -> String:
+		return str(Campaign.event(selected).route).get_slice(":", 0)
+
+	func select(id: String) -> void:
+		selected = id
+		var def := MapPack.definition(map_id())
+		_map.show_map(def)
+		var keep := PackedVector2Array()
+		pins.clear()
+		for i in (_ch.events as Array).size():
+			var e: Dictionary = _ch.events[i]
+			if str(e.route).get_slice(":", 0) != map_id():
+				continue
+			var at := CampaignMap.start_of(str(e.route))
+			if at == Vector2.INF:
+				continue
+			keep.append(at)
+			pins.append({"e": e, "number": i + 1, "start": at})
+		_map.keep = keep
+		var route_id := str(Campaign.event(id).route).get_slice(":", 1)
+		var route := MapPack.route_def(def, route_id)
+		if route.is_empty():
+			_map.show_route([], false)   # a chase uses every road
+		else:
+			_map.show_route(route.points_px, bool(route.closed))
 		for b in _buttons:
 			remove_child(b)
 			b.queue_free()
 		_buttons.clear()
-		for e: Dictionary in ch.events:
-			var b := _blank("Stop_%s" % e.id, "%s %s" % [e.id, e.title])
+		for pin in pins:
+			var e: Dictionary = pin.e
+			var b := Button.new()
+			b.name = "Pin_%s" % e.id
+			b.tooltip_text = "%s %s" % [e.id, e.title]
+			b.focus_mode = Control.FOCUS_NONE
+			b.mouse_filter = Control.MOUSE_FILTER_PASS
+			for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+				b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 			b.pressed.connect(func() -> void: picked.emit(str(e.id)))
-			_buttons.append(b)
-		for step: int in [-1, 1]:
-			if no + step < 1 or no + step > count:
-				continue
-			var b := UiWidgets.icon_btn("arrow_left" if step < 0 else "arrow_right")
-			b.name = "Chapter_%s" % ("previous" if step < 0 else "next")
-			b.tooltip_text = "Chapter %d" % (no + step) if no + step <= (Campaign.config().chapters as Array).size() else "Rematches"
-			b.set_meta("step", step)
-			b.pressed.connect(func() -> void: swiped.emit(step))
 			add_child(b)
 			_buttons.append(b)
-		_place()
-		queue_redraw()
-
-	func _blank(node_name: String, tip: String) -> Button:
-		var b := Button.new()
-		b.name = node_name
-		b.tooltip_text = tip
-		b.focus_mode = Control.FOCUS_NONE
-		b.mouse_filter = Control.MOUSE_FILTER_PASS
-		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-		add_child(b)
-		return b
+		_layout()
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_RESIZED:
-			_place()
+			_layout()
 
-	func _spot(i: int) -> Vector2:
-		return SPOTS[i] * size
-
-	func _place() -> void:
-		var i := 0
-		for b in _buttons:
-			if b.has_meta("step"):
-				b.size = Vector2(96, 96)
-				b.custom_minimum_size = Vector2(96, 96)
-				b.position = Vector2(8.0 if int(b.get_meta("step")) < 0 else size.x - 104.0, size.y - 104.0)
+	## Pins stand above their start; events that share one fan out in rows, then pins are pushed off each other.
+	func _layout() -> void:
+		if _ch.is_empty() or size.x < 1.0 or size.y < 1.0:
+			return
+		_map.size = size
+		_over.size = size
+		var groups: Array = []
+		for pin in pins:
+			pin.anchor = _map.to_view(pin.start)
+			var home: Array = []
+			for g: Array in groups:
+				if (g[0].anchor as Vector2).distance_to(pin.anchor) < 90.0:
+					home = g
+					break
+			if home.is_empty():
+				groups.append([pin])
 			else:
-				b.size = Vector2(R * 2.6, R * 2.9)
-				b.position = _spot(i) - Vector2(R * 1.3, R * 1.15)
-				i += 1
+				home.append(pin)
+		for g: Array in groups:
+			var a: Vector2 = g[0].anchor
+			var cols := mini(g.size(), 3)
+			var rows := ceili(g.size() / float(cols))
+			var below := a.y - 100.0 - (rows - 1) * CELL.y < EDGE.y
+			for i in g.size():
+				var row := i / cols
+				var in_row := mini(g.size() - row * cols, cols)
+				var x := a.x + (i % cols - (in_row - 1) * 0.5) * CELL.x
+				var y := a.y + 100.0 + row * CELL.y if below else a.y - 100.0 - (rows - 1 - row) * CELL.y
+				g[i].at = _inside(Vector2(x, y))
+		for _n in 80:
+			var moved := false
+			for i in pins.size():
+				for j in range(i + 1, pins.size()):
+					var d: Vector2 = (pins[j].at as Vector2) - (pins[i].at as Vector2)
+					var over := CELL - d.abs()
+					if over.x <= 0.5 or over.y <= 0.5:
+						continue
+					moved = true
+					var push := Vector2(over.x * (1.0 if d.x >= 0.0 else -1.0), 0.0) if over.x < over.y else Vector2(0.0, over.y * (1.0 if d.y >= 0.0 else -1.0))
+					pins[i].at = _inside((pins[i].at as Vector2) - push * 0.5)
+					pins[j].at = _inside((pins[j].at as Vector2) + push * 0.5)
+			if not moved:
+				break
+		for i in _buttons.size():
+			_buttons[i].size = CELL
+			_buttons[i].position = (pins[i].at as Vector2) - Vector2(CELL.x * 0.5, R + 6.0)
+		_over.queue_redraw()
+
+	func _inside(p: Vector2) -> Vector2:
+		return p.clamp(EDGE, (size - Vector2(EDGE.x, 86.0)).max(EDGE))
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
@@ -294,61 +477,37 @@ class Road:
 					swiped.emit(-1 if dx > 0.0 else 1)
 
 	func _draw() -> void:
-		if _ch.is_empty():
-			return
 		var box := StyleBoxFlat.new()
 		box.bg_color = UiTheme.PANEL_DARK
 		box.set_corner_radius_all(UiTheme.RADIUS_CARD)
 		draw_style_box(box, Rect2(Vector2.ZERO, size))
-		if _tex != null:   # the map fills the page and stays in the background
-			var ts := _tex.get_size()
-			var k := maxf(size.x / ts.x, size.y / ts.y)
-			draw_texture_rect(_tex, Rect2((size - ts * k) * 0.5, ts * k), false, UiTheme.STORY_MAP)
-			draw_rect(Rect2(Vector2.ZERO, size), UiTheme.faded(UiTheme.BG, 0.45))
-		var p := GameState.profile
-		var pts := PackedVector2Array()
-		for i in (_ch.events as Array).size():
-			pts.append(_spot(i))
-		var curve := Curve2D.new()
-		for i in pts.size():
-			var prev := pts[maxi(i - 1, 0)]
-			var next := pts[mini(i + 1, pts.size() - 1)]
-			var tan := (next - prev) * 0.2
-			curve.add_point(pts[i], -tan, tan)
-		var line := curve.tessellate(4)
-		draw_polyline(line, UiTheme.INK, 34.0, true)
-		draw_polyline(line, UiTheme.STAGE_ASPHALT.lightened(0.18), 24.0, true)
-		draw_polyline(line, UiTheme.TEXT, 3.0, true)
-		var head := UiTheme.head_font()
-		for i in (_ch.events as Array).size():
-			var e: Dictionary = _ch.events[i]
-			var at := pts[i]
-			var open := Campaign.locked(p, e.id) == ""
-			var king: bool = e.get("king", false)
-			var on: bool = e.id == selected
-			var fill := UiTheme.ORANGE if on else (Color.html(str(_ch.color)) if open else UiTheme.PANEL_LIGHT)
-			var r := R * (1.18 if king else 1.0)
-			draw_circle(at, r + 10.0, UiTheme.TEXT if on else UiTheme.INK, true, -1.0, true)
-			draw_circle(at, r, fill, true, -1.0, true)
-			var ink := UiTheme.INK if open or on else UiTheme.MUTED
-			if king:
-				draw_texture_rect(UiTheme.icon("crown"), Rect2(at - Vector2(44, 48), Vector2(88, 88)), false, ink)
-			elif not open:
-				draw_texture_rect(UiTheme.icon("lock"), Rect2(at - Vector2(30, 34), Vector2(60, 60)), false, ink)
-			else:
-				var t := str(i + 1)
-				var fs := UiTheme.fs(48)
-				var w := head.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-				draw_string(head, at + Vector2(-w * 0.5, fs * 0.34), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
-			var b := Campaign.bits(p, e.id)
-			for k in 3:
-				var c := at + Vector2((k - 1) * 42.0, r + (18.0 if k == 1 else 12.0))
-				_star(c, 20.0, UiTheme.GOLD if b & (1 << k) else UiTheme.PANEL)
 
-	func _star(c: Vector2, r: float, col: Color) -> void:
-		for pass_i in 2:
-			var a := PackedVector2Array()
-			for k in 10:
-				var t := -PI * 0.5 + PI * k / 5.0
-				a.append(c + Vector2(cos(t), sin(t)) * (r + (6.0 if pass_i == 0 else 0.0)) * (1.0 if k % 2 == 0 else 0.48))
-			draw_colored_polygon(a, UiTheme.INK if pass_i == 0 else col)
+	func _paint() -> void:
+		if _ch.is_empty():
+			return
+		var colour := Color.html(str(_ch.color))
+		for pin in pins:   # the lines and start dots first, so no line crosses a pin
+			_over.draw_line(pin.anchor, pin.at, UiTheme.INK, 12.0, true)
+			_over.draw_line(pin.anchor, pin.at, UiTheme.TEXT, 4.0, true)
+		for pin in pins:
+			_over.draw_circle(pin.anchor, 16.0, UiTheme.INK, true, -1.0, true)
+			_over.draw_circle(pin.anchor, 10.0, UiTheme.ORANGE if str(pin.e.id) == selected else UiTheme.TEXT, true, -1.0, true)
+		var order := pins.duplicate()
+		order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(b.e.id) == selected and str(a.e.id) != selected)
+		for pin: Dictionary in order:
+			var e: Dictionary = pin.e
+			var on := str(e.id) == selected
+			var at: Vector2 = pin.at
+			_over.draw_circle(at, R + 8.0, UiTheme.TEXT if on else UiTheme.INK, true, -1.0, true)
+			_over.draw_circle(at, R, CampaignMap.fill_of(e, colour, on), true, -1.0, true)
+			CampaignMap.paint_mark(_over, at, e, pin.number, CampaignMap.ink_of(e, on))
+			CampaignMap.paint_stars(_over, at + Vector2(0.0, R + 14.0), Campaign.bits(GameState.profile, e.id), 14.0)
+		var head := UiTheme.head_font()   # which map this is: a chapter can leave its home map
+		var text := str(MapPack.definition(map_id()).name)
+		var fs := UiTheme.fs(32)
+		var w := head.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = UiTheme.INK
+		plate.set_corner_radius_all(UiTheme.RADIUS)
+		_over.draw_style_box(plate, Rect2(16.0, 16.0, w + 40.0, fs + 28.0))
+		_over.draw_string(head, Vector2(36.0, 16.0 + fs + 9.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.TEXT)

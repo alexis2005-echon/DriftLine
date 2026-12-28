@@ -64,7 +64,8 @@ static func board(finish: Array, done: Array, total: float, now: float) -> Array
 		var t: float = finish[i]
 		if about:
 			var pace := maxf(float(done[i]), 1.0) / maxf(now, 0.1)
-			t = maxf(now + maxf(total - float(done[i]), 0.0) / pace, float(finish[0]) + 0.1)
+			var mine := float(finish[0]) + 0.1 if float(finish[0]) < INF else now   # a wrecked player has no time to stay behind
+			t = maxf(now + maxf(total - float(done[i]), 0.0) / pace, mine)
 		rows.append({"car": i, "time": t, "about": about, "done": float(done[i])})
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if a.about != b.about:

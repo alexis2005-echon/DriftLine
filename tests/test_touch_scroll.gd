@@ -254,20 +254,16 @@ func test_the_shop_list_keeps_its_place_after_a_purchase() -> void:
 	assert_eq(sc.scroll_vertical, at)
 
 
-func test_the_location_map_follows_the_finger_then_snaps() -> void:
+func test_a_drag_on_a_map_card_opens_nothing_and_a_tap_opens_it() -> void:
 	var e := _open(EventSelect.new()) as EventSelect
 	await wait_frames(4)
-	var map := e.find_child("LocationMap", true, false) as LocationMap
-	var first := e.map_id
-	var at := map.get_global_rect().get_center()
+	var card := e.find_child("Map_city", true, false) as Button
+	var at := card.get_global_rect().get_center()
+	_drag(at, Vector2(0, -300))
+	await wait_frames(4)
+	assert_eq(e.view, "location", "a drag opens no map")
 	_button(at, true)
-	_move(at, at + Vector2(-80, 0))
-	assert_almost_eq(map.drag_x, -80.0, 1.0, "the map moves with the finger")
-	_button(at + Vector2(-80, 0), false)
-	await wait_seconds(0.4)
-	assert_eq(e.map_id, first, "a short drag snaps back")
-	assert_almost_eq(map.drag_x, 0.0, 0.5)
-	_drag(at, Vector2(-400, 0))
-	assert_ne(e.map_id, first, "a long drag goes to the next map")
-	await wait_seconds(0.4)
-	assert_almost_eq(map.drag_x, 0.0, 0.5)
+	_button(at, false)
+	await wait_frames(4)
+	assert_eq(e.view, "event")
+	assert_eq(e.map_id, "city")

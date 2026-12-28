@@ -339,7 +339,10 @@ func _board_row(r: Dictionary) -> PanelContainer:
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.clip_text = true
 	row.add_child(who)
-	var txt := RaceHud.fmt_time(float(r.time)) if int(r.place) == 1 else "%s+%.1f s" % ["about " if bool(r.about) else "", float(r.gap)]
+	var about := "about " if bool(r.about) else ""
+	var txt := about + RaceHud.fmt_time(float(r.time)) if int(r.place) == 1 else "%s+%.1f s" % [about, float(r.gap)]
+	if r.get("dnf", false):
+		txt = "DNF"
 	row.add_child(UiWidgets.label(txt, 32, &"Bold", ink))
 	return pc
 

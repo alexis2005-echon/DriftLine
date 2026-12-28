@@ -21,15 +21,6 @@ func _rows(s: EventSelect) -> Array:
 	return s.find_children("Route_*", "Button", true, false)
 
 
-func _swipe(m: LocationMap, dx: float) -> void:
-	for pressed in [true, false]:
-		var e := InputEventMouseButton.new()
-		e.button_index = MOUSE_BUTTON_LEFT
-		e.pressed = pressed
-		e.position = Vector2(500, 400) + Vector2(0.0 if pressed else dx, 0.0)
-		m._gui_input(e)
-
-
 func test_every_route_is_framed_inside_the_map_area() -> void:
 	var bad: Array[String] = []
 	var m := LocationMap.new()
@@ -58,24 +49,29 @@ func test_markers_are_s_for_a_circuit_and_a_b_for_a_sprint() -> void:
 	assert_eq(m.marker_texts(), ["A", "B"] as Array[String])
 
 
-func test_a_swipe_changes_the_location() -> void:
+func _tap_map(s: EventSelect, id: String) -> void:
+	(s.find_child("Map_%s" % id, true, false) as Button).pressed.emit()
+
+
+func test_the_location_view_is_a_table_of_every_map() -> void:
 	var s := _screen()
 	await wait_frames(3)
 	assert_eq(s.view, "location")
-	var first := s.map_id
-	_swipe(_map(s), -300.0)
-	assert_ne(s.map_id, first)
-	_swipe(_map(s), 300.0)
-	assert_eq(s.map_id, first)
+	var cards := s.find_children("Map_*", "Button", true, false)
+	assert_eq(cards.size(), EventSelect._locations().size())
+	var screen := Rect2(Vector2.ZERO, s.get_viewport().get_visible_rect().size)
+	for c: Button in cards:
+		assert_true(screen.grow(1.0).encloses(c.get_global_rect()), "%s on screen: %s" % [c.name, c.get_global_rect()])
 
 
-func test_see_events_lists_every_event_and_back_returns_to_the_location() -> void:
+func test_a_card_lists_every_event_and_back_returns_to_the_table() -> void:
 	var s := _screen()
 	await wait_frames(3)
-	(s.find_child("SeeEvents", true, false) as Button).pressed.emit()
+	_tap_map(s, "city")
 	await wait_frames(3)
 	assert_eq(s.view, "event")
-	assert_eq(_rows(s).size(), EventSelect.routes_of(MapPack.definition(s.map_id)).size())
+	assert_eq(s.map_id, "city")
+	assert_eq(_rows(s).size(), EventSelect.routes_of(MapPack.definition("city")).size())
 	assert_true(s.step_back(), "back stays inside the screen")
 	assert_eq(s.view, "location")
 	assert_false(s.step_back(), "then Main goes to the hub")

@@ -12,6 +12,10 @@ const SNAP_S := 0.22
 const BADGE_R := 30.0
 
 var swipeable := false
+var keep := PackedVector2Array()   # map pixels that stay in the framed view besides the route (the story's event pins)
+var margin := MARGIN
+var turn_tall := false   # lay a tall map on its side (north to the left) to fill a wide view; names stay upright
+var _turned := false
 var drag_x := 0.0:   # how far the maps are pushed sideways
 	set(v):
 		drag_x = v
@@ -53,7 +57,13 @@ func show_map(def: Dictionary) -> void:
 	_def = def
 	_tex = _texture(def)
 	_img = _image_size(def, _tex)
+	_turned = turn_tall and _img.y > _img.x * 1.3
 	show_route([], false)
+
+
+## A map pixel as it lies on screen, before scale and offset.
+func _lie(p: Vector2) -> Vector2:
+	return Vector2(p.y, _img.x - p.x) if _turned else p
 
 
 ## The maps a drag brings in from the left and the right.
@@ -90,16 +100,21 @@ func marker_texts() -> Array[String]:
 
 func to_view(px: Vector2) -> Vector2:
 	var f := _frame()
-	return (f.off as Vector2) + px * float(f.k)
+	return (f.off as Vector2) + _lie(px) * float(f.k)
 
 
 func _frame() -> Dictionary:
 	var box := Rect2()
-	if not _route.is_empty():
-		box = Rect2(_route[0], Vector2.ZERO)
-		for p in _route:
+	var points := PackedVector2Array()
+	for p in _route:
+		points.append(_lie(p))
+	for p in keep:
+		points.append(_lie(p))
+	if not points.is_empty():
+		box = Rect2(points[0], Vector2.ZERO)
+		for p in points:
 			box = box.expand(p)
-	return frame(_img, size, box, MARGIN)
+	return frame(Vector2(_img.y, _img.x) if _turned else _img, size, box, margin)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -158,27 +173,31 @@ func _draw_map(def: Dictionary, tex: Texture2D, img: Vector2, f: Dictionary, rou
 	var k: float = f.k
 	var off: Vector2 = f.off
 	var rect := Rect2(off, img * k)
-	if route.is_empty():
-		draw_texture_rect(tex, rect, false)
+	var tint := Color.WHITE if route.is_empty() else UiTheme.MAP_DIM
+	if _turned:   # a quarter turn to the left around the map's top-left corner
+		draw_set_transform(off + Vector2(drag_x, img.x * k), -PI * 0.5)
+		draw_texture_rect(tex, Rect2(Vector2.ZERO, img * k), false, tint)
+		draw_set_transform(Vector2(drag_x, 0.0))
 	else:
-		draw_texture_rect(tex, rect, false, UiTheme.MAP_DIM)
+		draw_texture_rect(tex, rect, false, tint)
+	if not route.is_empty():
 		var line := PackedVector2Array()
 		for p in route:
-			line.append(off + p * k)
+			line.append(off + _lie(p) * k)
 		if _closed:
 			line.append(line[0])
 		draw_polyline(line, UiTheme.INK, 24.0, true)
 		draw_polyline(line, UiTheme.ROUTE_LINE, 14.0, true)
 	for a: Dictionary in def.get("areas", []):
-		_text(str(a.name), off + Vector2(float(a.px[0]), float(a.px[1])) * k, UiTheme.fs(32), UiTheme.TEXT)
+		_text(str(a.name), off + _lie(Vector2(float(a.px[0]), float(a.px[1]))) * k, UiTheme.fs(32), UiTheme.TEXT)
 	for l: Dictionary in def.get("landmarks", []):
-		var at := off + Vector2(float(l.px[0]), float(l.px[1])) * k
+		var at := off + _lie(Vector2(float(l.px[0]), float(l.px[1]))) * k
 		draw_circle(at, 14.0, UiTheme.INK)
 		draw_circle(at, 9.0, UiTheme.GOLD)
 		_text(str(l.name), at + Vector2(0.0, 42.0), UiTheme.fs(28), UiTheme.GOLD)
 	var marks := marker_texts() if not route.is_empty() else ([] as Array[String])
 	for i in marks.size():
-		var at := off + route[0 if i == 0 else route.size() - 1] * k
+		var at := off + _lie(route[0 if i == 0 else route.size() - 1]) * k
 		draw_circle(at, BADGE_R + 6.0, UiTheme.INK)
 		draw_circle(at, BADGE_R, UiTheme.ROUTE_START if i == 0 else UiTheme.ROUTE_END)
 		_text(marks[i], at + Vector2(0.0, 11.0), UiTheme.fs(32), UiTheme.INK, false)

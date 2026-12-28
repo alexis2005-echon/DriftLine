@@ -13,7 +13,7 @@ const TABS: Array[String] = ["driving", "sound", "display", "access", "more"]
 const NAMES := {"driving": "Driving", "sound": "Sound", "display": "Display", "access": "Access", "more": "More"}
 const SIDE := 40
 const HEADER_H := 128
-const PICTURE_H := 440
+const PICTURE_H := 300
 const DIMMED := 0.45
 const QUALITY: Array[String] = ["low", "medium", "high"]
 const QUALITY_TEXT := {"low": "Fewest effects, for slower phones", "medium": "Tyre marks, sparks and more trees", "high": "Everything, plus real shadows"}
@@ -25,7 +25,8 @@ var _shell: Control
 var _title: Label
 var _side: Label
 var _scroll: ScrollContainer
-var _list: GridContainer
+var _list: HBoxContainer
+var _cols: Array[VBoxContainer] = []
 var _dock: HubDock
 var _bottom := 0.0
 var _unsaved := false
@@ -53,6 +54,13 @@ func _ready() -> void:
 	head.offset_top = inset.y + SIDE
 	head.offset_bottom = head.offset_top + HEADER_H
 	head.add_theme_constant_override("separation", 28)
+	var band := ColorRect.new()   # behind the header, so scrolled cards pass under a bar instead of being cut in mid-air
+	band.name = "HeaderBand"
+	band.color = UiTheme.PANEL_DARK
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	band.offset_bottom = inset.y + SIDE + HEADER_H + 20
+	_shell.add_child(band)
 	_shell.add_child(head)
 	var bk := UiWidgets.icon_btn("back")
 	bk.name = "BackButton"
@@ -74,13 +82,23 @@ func _ready() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_shell.add_child(_scroll)
 	UiWidgets.prepare_scroll(_scroll)
-	_list = GridContainer.new()   # the cards of a tab, two beside each other
+	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.add_theme_constant_override("margin_top", 24)
+	pad.add_theme_constant_override("margin_bottom", 24)
+	_scroll.add_child(pad)
+	_list = HBoxContainer.new()   # two columns of cards; each stacks on its own, so a tall card leaves no gap beside it
 	_list.name = "Cards"
-	_list.columns = 2
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("h_separation", 28)
-	_list.add_theme_constant_override("v_separation", 28)
-	_scroll.add_child(_list)
+	_list.add_theme_constant_override("separation", 28)
+	pad.add_child(_list)
+	_cols.clear()
+	for i in 2:
+		var col := VBoxContainer.new()
+		col.name = "Column%d" % i
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 28)
+		_list.add_child(col)
+		_cols.append(col)
 	_dock = HubDock.new()
 	_shell.add_child(_dock)
 	_dock.picked.connect(func(id: String) -> void: show_tab.call_deferred(id))
@@ -102,9 +120,10 @@ func _rebuild() -> void:
 	_flush()
 	_dragging = false
 	var y := _scroll.scroll_vertical
-	for ch in _list.get_children():
-		_list.remove_child(ch)
-		ch.queue_free()
+	for col in _cols:
+		for ch in col.get_children():
+			col.remove_child(ch)
+			ch.queue_free()
 	_title.text = str(NAMES[tab])
 	_title.add_theme_font_size_override("font_size", UiTheme.fs(48))
 	_side.add_theme_font_size_override("font_size", UiTheme.fs(32))
@@ -123,7 +142,7 @@ func _restore_scroll(y: int) -> void:
 
 ## Controls and Parts pages 2 and 3: the steering type with its own settings, and the way into the HUD editor.
 func _controls_card() -> void:
-	var card := _card()
+	var card := _card(0)
 	var types: Array[String] = ["tap", "wheel"]
 	if Steering.tilt_available():
 		types.append("tilt")
@@ -170,7 +189,7 @@ func _degrees(x: float) -> String:
 
 func _tab_driving() -> void:
 	_controls_card()
-	var card := _card()
+	var card := _card(1)
 	_slider(_block(card), "Steering strength", "steer_strength", 0.5, 1.3, 0.05, ["Calm", "Sharp"], _percent)
 	var v := _block(card)
 	_name(v, "Camera", "The camera button in a race switches it too")
@@ -178,17 +197,18 @@ func _tab_driving() -> void:
 		func(i: int) -> void: Prefs.set_s("camera_view", CameraRig.VIEWS[i]), 3)
 	_toggle(card, "Curve arrow", "Shows the next curve and blinks before it", "curve_arrow")
 	_toggle(card, "Story radio", "Two short lines from the cast in a story event", "story_radio")
-	card = _card()
+	card = _card(0)
 	_toggle(card, "Story films", "Off: the story is told on cards", "cutscenes")
 	_toggle(card, "Race intros", "A short film of the grid before a race", "race_intros")
-	_toggle(_card(), "Best-lap ghost", "Race a see-through copy of your best lap", "ghost_car")
+	# under the shorter column: the steering card grows with a wheel or tilt
+	_toggle(_card(0 if Steering.usable(str(Prefs.get_s("control_type"))) == "tap" else 1), "Best-lap ghost", "Race a see-through copy of your best lap", "ghost_car")
 
 
 func _tab_sound() -> void:
-	var card := _card()
+	var card := _card(0)
 	_slider(_block(card), "Music", "music_vol", 0.0, 1.0, 0.05, [], _percent)
 	_slider(_block(card), "Sound effects", "sfx_vol", 0.0, 1.0, 0.05, [], _percent)
-	card = _card()
+	card = _card(1)
 	var on := bool(Prefs.get_s("haptics_on"))
 	_toggle(card, "Vibration", "Drifts, bumps and buttons", "haptics_on")
 	var v := _block(card, not on)
@@ -204,7 +224,7 @@ func _tab_sound() -> void:
 
 func _tab_display() -> void:
 	var q := maxi(QUALITY.find(str(Prefs.get_s("quality"))), 0)
-	var card := _card(true)
+	var card := _card(0, true)
 	var picture := TextureRect.new()
 	picture.name = "QualityPicture"
 	picture.texture = load("res://assets/ui/settings/quality_%s.webp" % QUALITY[q])
@@ -221,12 +241,12 @@ func _tab_display() -> void:
 	var v := _block(inner)
 	_name(v, "Graphics", str(QUALITY_TEXT[QUALITY[q]]))
 	_options(v, ["Low", "Medium", "High"], q, ["quality"], func(i: int) -> void: Prefs.set_s("quality", QUALITY[i]))
-	v = _block(_card())
+	v = _block(_card(1))
 	_name(v, "Frame rate", "60 is smoother. 30 uses less battery")
 	_options(v, ["30", "60"], 0 if int(Prefs.get_s("fps_cap")) == 30 else 1, ["fps_cap"],
 		func(i: int) -> void: Prefs.set_s("fps_cap", 30 if i == 0 else 60))
-	_toggle(_card(), "Anti-aliasing", "Smooth edges. Off is a little faster", "antialiasing")
-	card = _card()
+	_toggle(_card(0), "Anti-aliasing", "Smooth edges. Off is a little faster", "antialiasing")
+	card = _card(1)
 	v = _block(card)
 	_name(v, "Pause and map side", "")
 	_options(v, ["Left", "Right"], 0 if bool(Prefs.get_s("left_handed")) else 1, ["left_handed"],
@@ -236,14 +256,14 @@ func _tab_display() -> void:
 
 
 func _tab_access() -> void:
-	var v := _block(_card())
+	var v := _block(_card(0))
 	_name(v, "Text size", "")
 	var sizes := _options(v, ["Aa\nSmall", "Aa\nNormal", "Aa\nLarge"], int(Prefs.get_s("text_size")), ["text_size"],
 		func(i: int) -> void: Prefs.set_s("text_size", i))
 	var steps: Array = Prefs.cfg().get("text_scales", [0.85, 1.0, 1.2])
 	for i in sizes.get_child_count():   # each choice is shown at its own size
 		(sizes.get_child(i) as Button).add_theme_font_size_override("font_size", maxi(roundi(32.0 * float(steps[i])), UiTheme.MIN_TEXT))
-	v = _block(_card())
+	v = _block(_card(1))
 	_name(v, "Colour-blind mode", "Changes race cues, tiers and car types")
 	var on := bool(Prefs.get_s("colorblind"))
 	var cur := 1 + maxi(CB_TYPES.find(str(Prefs.get_s("colorblind_type"))), 0) if on else 0
@@ -252,12 +272,12 @@ func _tab_access() -> void:
 			Prefs.set_s("colorblind_type", CB_TYPES[i - 1])
 		Prefs.set_s("colorblind", i > 0), 2)
 	_cue_preview(v)
-	_toggle(_card(), "Reduced motion", "No shake, flash, speed lines or sliding screens", "reduced_motion")
+	_toggle(_card(0), "Reduced motion", "No shake, flash, speed lines or sliding screens", "reduced_motion")
 
 
 func _tab_more() -> void:
 	if not from_pause:
-		var v := _block(_card())
+		var v := _block(_card(0))
 		var t := UiWidgets.label("Learn the controls again", 48, &"Heading")
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(t)
@@ -266,14 +286,15 @@ func _tab_more() -> void:
 		tut.name = "ReplayTutorial"
 		tut.pressed.connect(func() -> void: replay_tutorial.emit())
 		v.add_child(tut)
-	_toggle(_card(), "Share play data", "Stays on this phone for now", "telemetry_consent")
-	_toggle(_card(), "Developer overlay", "Frame rate and tuning tools", "dev_overlay")
+	_toggle(_card(1), "Share play data", "Stays on this phone for now", "telemetry_consent")
+	_toggle(_card(1), "Developer overlay", "Frame rate and tuning tools", "dev_overlay")
 
 
 # --- pieces -----------------------------------------------------------------------------------------------
 
-## A rounded card; returns the column its blocks go in. flush: no padding (a picture reaches its edges).
-func _card(flush: bool = false) -> VBoxContainer:
+## A rounded card at the foot of column `at` (0 left, 1 right); returns the column its blocks go in. flush: no padding (a
+## picture reaches its edges).
+func _card(at: int, flush: bool = false) -> VBoxContainer:
 	var pc := PanelContainer.new()
 	var sb := _fill(UiTheme.PANEL, UiTheme.RADIUS_CARD, 0 if flush else 32, 0 if flush else 12)
 	pc.add_theme_stylebox_override("panel", sb)
@@ -281,7 +302,7 @@ func _card(flush: bool = false) -> VBoxContainer:
 	pc.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	if flush:
 		pc.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	_list.add_child(pc)
+	_cols[at].add_child(pc)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 0)
 	pc.add_child(col)
