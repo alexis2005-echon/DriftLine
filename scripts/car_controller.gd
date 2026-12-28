@@ -609,7 +609,7 @@ func _build_visual() -> void:
 	_paint = node.get_meta("paint", override if override is Color else Color(0.5, 0.5, 0.5))
 	_body = node.get_meta("body", null)   # hand-made scenes have no rig and stay rigid
 	_front_wheels = node.get_meta("front_wheels", [])
-	_rear_wheels = node.get_meta("rear_wheels", null)
+	_rear_wheels = node.get_meta("rear_wheels") if node.has_meta("rear_wheels") else null
 	_wheel_r = float(node.get_meta("wheel_r", _wheel_r))
 	_vis = node.scale.x
 	_sway = Node3D.new()
