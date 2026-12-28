@@ -594,7 +594,7 @@ func _start_trial(setup: Dictionary) -> void:
 	_load_race("race", _start_trial.bind(setup), TimeTrialScreen.route_name(setup.route), TimeTrialScreen.race_args(setup))
 
 
-## ONB-01: the first of these tips not shown yet, as a line at the bottom of the screen. Never a dialog.
+## ONB-01: the first of these tips not shown yet, as a short box over the left half of the screen. Never a dialog.
 func _tip(screen: Node, ids: Array[String]) -> void:
 	for id in ids:
 		var text := Tips.take(GameState.profile, id)
