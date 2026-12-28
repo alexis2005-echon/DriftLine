@@ -214,13 +214,15 @@ func _build_terrain() -> void:
 		_track.road_mat.set_shader_parameter("ground_tint", Season.ground(pal.low, _look))   # the road shoulder fades toward the ground colour
 	var cell := _terrain.cell_m
 	var areas := _load_areas()
-	var step := maxi(_step, 1)
+	var coarse := maxi(_step, 1)
+	var road_chunks := road_chunk_keys(_track.world_roads, CHUNK_CELLS * cell, _track.road_width) if coarse > 1 else {}
 	var cx_n := ceili(float(_terrain.cols) / CHUNK_CELLS)
 	var cz_n := ceili(float(_terrain.rows) / CHUNK_CELLS)
 	for cz in cz_n:
 		for cx in cx_n:
 			if LoadPacer.due():
 				await LoadPacer.frame()
+			var step := 1 if road_chunks.has(Vector2i(cx, cz)) else coarse   # ground must not poke through a road
 			var c0 := cx * CHUNK_CELLS
 			var r0 := cz * CHUNK_CELLS
 			var c1 := mini(c0 + CHUNK_CELLS, _terrain.cols)
@@ -266,6 +268,8 @@ func _build_terrain() -> void:
 					idx[q + 4] = v00 + nc + 2
 					idx[q + 5] = v00 + nc + 1
 					q += 6
+			if not road_chunks.is_empty():   # mixed steps: short skirts hide the cracks between neighbours
+				_add_skirt(verts, norms, cols_, uvs, idx, nc, nr)
 			var arrays := []
 			arrays.resize(Mesh.ARRAY_MAX)
 			arrays[Mesh.ARRAY_VERTEX] = verts
@@ -283,6 +287,38 @@ func _build_terrain() -> void:
 			_track.world_root.add_child(mi)
 			_stats.terrain_tris += idx.size() / 3
 			_stats.chunks += 1
+
+
+## Terrain chunks a road runs through (or comes within its half width of).
+static func road_chunk_keys(roads: Array, chunk_m: float, width: float) -> Dictionary:
+	var keys := {}
+	var reach := width * 0.5 + 4.0
+	for path: PathSamples in roads:
+		for p: Vector2 in path.points:
+			for dx: float in [-reach, reach]:
+				for dz: float in [-reach, reach]:
+					keys[Vector2i(floori((p.x + dx) / chunk_m), floori((p.y + dz) / chunk_m))] = true
+	return keys
+
+
+const SKIRT_M := 1.5
+
+
+## A strip hanging from the four edges of a chunk grid of nc x nr quads.
+static func _add_skirt(verts: PackedVector3Array, norms: PackedVector3Array, cols_: PackedColorArray, uvs: PackedVector2Array, idx: PackedInt32Array, nc: int, nr: int) -> void:
+	var w := nc + 1
+	for edge: Array in [[0, 1, nc], [nr * w, 1, nc], [0, w, nr], [nc, w, nr]]:   # first vertex, stride, segments
+		var base := verts.size()
+		for i in int(edge[2]) + 1:
+			var v := int(edge[0]) + i * int(edge[1])
+			verts.append(verts[v] + Vector3.DOWN * SKIRT_M)
+			norms.append(norms[v])
+			cols_.append(cols_[v])
+			uvs.append(uvs[v])
+		for i in int(edge[2]):
+			var a := int(edge[0]) + i * int(edge[1])
+			var b := a + int(edge[1])
+			idx.append_array(PackedInt32Array([a, b, base + i, b, base + i + 1, base + i]))
 
 
 ## Ranges are measured to a chunk's centre, so a wide chunk needs its half diagonal on top.

@@ -94,3 +94,12 @@ func test_lod_pairs_have_margins_and_nothing_solid_stops_short_of_the_fog() -> v
 	for q: String in ["low", "medium", "high"]:
 		var preset: Dictionary = Prefs.cfg().quality[q]
 		assert_eq(float(preset.parked_m), float(preset.scenery_m), q + " parked cars")
+
+
+func test_chunks_under_a_road_are_known() -> void:
+	var t := Track.new()
+	add_child_autofree(t)
+	t.load_from(Config.track_data("city:downtown_loop"), false, false)
+	var keys := MapBuilder.road_chunk_keys(t.world_roads, 64.0, t.road_width)
+	for p: Vector2 in t.world_roads[0].points:
+		assert_true(keys.has(Vector2i(floori(p.x / 64.0), floori(p.y / 64.0))))
