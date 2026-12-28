@@ -727,15 +727,15 @@ func _build_buildings() -> void:
 		var house_mat := EnvMaterials.prop(EnvPreset.lamp_glow(env))
 		_track.glow_mats.append(house_mat)
 		await _add_multimesh(house, houses, house_mat, Vector2(0.0, LOD_NEAR_M), LOD_CHUNK)
-		await _add_multimesh(_box_mesh(), far_walls, _building_material(), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
-		await _add_multimesh(_roof_mesh(), far_roofs, mat, Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
+		await _add_multimesh(_box_mesh(), far_walls, ViewRanges.debug_material("far_scenery", _building_material()), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
+		await _add_multimesh(_roof_mesh(), far_roofs, ViewRanges.debug_material("far_scenery", mat), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
 	if not city_groups.is_empty():
 		var cenv := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
 		var city_mat := EnvMaterials.prop(EnvPreset.lamp_glow(cenv))
 		_track.glow_mats.append(city_mat)
 		for kit_id: String in city_groups:
 			await _add_multimesh(city_meshes[kit_id], city_groups[kit_id], city_mat, Vector2(0.0, CITY_LOD_NEAR_M), LOD_CHUNK)
-		await _add_multimesh(_box_mesh(), far_city, _building_material(), Vector2(CITY_LOD_NEAR_M, -1.0), LOD_CHUNK)
+		await _add_multimesh(_box_mesh(), far_city, ViewRanges.debug_material("far_scenery", _building_material()), Vector2(CITY_LOD_NEAR_M, -1.0), LOD_CHUNK)
 
 
 # --- trees -----------------------------------------------------------------------------------
@@ -930,13 +930,13 @@ func _build_trees() -> void:
 		near = bare_tree()
 		far = near
 	await _add_multimesh(near, groups, _flat_material(), Vector2(0.0, LOD_NEAR_M), LOD_CHUNK)
-	await _add_multimesh(far, groups, _flat_material(), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
+	await _add_multimesh(far, groups, ViewRanges.debug_material("far_scenery", _flat_material()), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
 	if not _maples.is_empty():
 		# plus the margin, so maple_switch_m is the nearest the far shape can ever show
 		var rules: Dictionary = JsonData.load_file("res://data/props.json").rules
 		var swap := float(rules.maple_switch_m) + float(rules.lod_margin_m)
 		await _add_multimesh(pale_leaves(PropKits.mesh("tree_oak")), _maples, _flat_material(), Vector2(0.0, swap), _maple_chunk, true, null, true)
-		await _add_multimesh(_tree_mesh("maple"), _maples, _flat_material(), Vector2(swap, -1.0), _maple_chunk, true, null, true)
+		await _add_multimesh(_tree_mesh("maple"), _maples, ViewRanges.debug_material("far_scenery", _flat_material()), Vector2(swap, -1.0), _maple_chunk, true, null, true)
 	_stats.tree_count = count
 	_stats.tree_tris = count * PropKits.tris(_tree_kit(biome))
 	_stats.tree_far_tris = count * (far.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
@@ -1082,7 +1082,7 @@ func _build_props() -> void:
 		near_sets.get_or_add(key.get_slice("|", 1) + "|" + key.get_slice("|", 2), []).append(mmi)
 		_stats.prop_multimeshes += 1
 	var shapes: Dictionary = cfg.get("far_shapes", {})
-	var far_mat := _flat_material()
+	var far_mat := ViewRanges.debug_material("props_far", _flat_material())
 	for key: String in far:
 		if LoadPacer.due():
 			await LoadPacer.frame()

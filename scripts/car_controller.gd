@@ -206,7 +206,7 @@ func _build_contact_fx() -> void:
 	_scrape.initial_velocity_max = 5.0
 	_scrape.gravity = Vector3(0, -3.0 if dirt else -14.0, 0)
 	if dirt:
-		_scrape.mesh = SmackFx.soft_dot(Color.html(str(fx.dust)), float(fx.dust_m))
+		_scrape.mesh = SmackFx.soft_dot(ViewRanges.debug_colour("sparks", Color.html(str(fx.dust))), float(fx.dust_m))
 	else:
 		_as_streaks(_scrape, Color.html(str(fx.spark)))
 	add_child(_scrape)
@@ -220,7 +220,7 @@ func _as_streaks(e: CPUParticles3D, colour: Color) -> void:
 	e.mesh = SmackFx.flat_quad(Vector2(-w, -h), Vector2(w, -h), Vector2(w, h), Vector2(-w, h))
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://assets/shaders/spark_streak.gdshader")
-	mat.set_shader_parameter("tint", colour)
+	mat.set_shader_parameter("tint", ViewRanges.debug_colour("sparks", colour))
 	e.material_override = mat
 	e.particle_flag_align_y = true
 	e.scale_amount_min = 0.7
@@ -1143,6 +1143,6 @@ func _wall_spark() -> Color:
 ## Impact sparks (wall hit, car bump). Does nothing when the preset has no sparks (Low). No colour = the wall sparks'.
 func spark_burst(col: Color = Color(0, 0, 0, 0)) -> void:
 	if _sparks and _spark_cap > 0 and _seen:
-		(_sparks.material_override as ShaderMaterial).set_shader_parameter("tint", col if col.a > 0.0 else _wall_spark())
+		(_sparks.material_override as ShaderMaterial).set_shader_parameter("tint", ViewRanges.debug_colour("sparks", col if col.a > 0.0 else _wall_spark()))
 		_sparks.restart()
 		_sparks.emitting = true

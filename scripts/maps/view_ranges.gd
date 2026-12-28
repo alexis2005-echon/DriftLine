@@ -4,6 +4,29 @@ extends RefCounted
 ## scenery distance, plus half its own size because Godot measures to the middle of the object.
 
 static var _rules := {}
+static var _debug := {}
+
+
+## Debug builds only, off by default (data/props.json debug_colours): each source gets a colour of its own, to tell them
+## apart on the phone. Otherwise `normal` comes back.
+static func debug_colour(source: String, normal: Color) -> Color:
+	if _debug.is_empty():
+		_debug = JsonData.load_file("res://data/props.json").get("debug_colours", {"on": false})
+	if not OS.is_debug_build() or not bool(_debug.get("on", false)):
+		return normal
+	return Color.html(str(_debug[source]))
+
+
+## The same for a whole MultiMesh: a flat material of that colour while the switch is on, else `normal`.
+static func debug_material(source: String, normal: Material) -> Material:
+	var col := debug_colour(source, Color(0, 0, 0, 0))
+	if col.a == 0.0:
+		return normal
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = col
+	return m
 
 
 ## A margin on each switch distance, so a LOD or an edge does not flip back and forth (data/props.json).

@@ -53,7 +53,7 @@ func _build_effects() -> void:
 		p.scale_amount_max = 1.2
 		p.finished.connect(p.hide)
 		_leaves.append(p)
-	var drop := soft_dot(Color.html(str(_cfg.water_colour)), float(_cfg.drop_m))
+	var drop := soft_dot(ViewRanges.debug_colour("leaves_water", Color.html(str(_cfg.water_colour))), float(_cfg.drop_m))
 	_water = _particles(48, 9.0, 8.0, 0.8, drop)
 	_water.one_shot = false
 	_water.explosiveness = 0.0
@@ -365,7 +365,7 @@ func _split(src: MultiMesh, n: int, at: Transform3D, vel: Vector2) -> void:
 			"vel": Vector3(vel.x, 0.0, vel.y) * float(_cfg.carry) * _rng.randf_range(0.4, 1.0) + Vector3(_rng.randf_range(-1, 1), 1.0, _rng.randf_range(-1, 1)) * float(_cfg.up) * 0.7,
 			"axis": Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)).normalized()}
 		_pieces.append(p)
-		_debris.set_instance_color(slot, col)
+		_debris.set_instance_color(slot, ViewRanges.debug_colour("pieces", col))
 		_debris.set_instance_transform(slot, Transform3D(basis * Basis.from_scale(p.size), p.pos))
 	set_process(not _manual)
 
@@ -419,7 +419,7 @@ func _particles(amount: int, up: float, spread: float, life: float, mesh: Mesh) 
 func _burst(at: Vector3, colour: Color) -> void:
 	_leaf_i = (_leaf_i + 1) % _leaves.size()
 	var p := _leaves[_leaf_i]
-	(p.material_override as ShaderMaterial).set_shader_parameter("tint", colour)
+	(p.material_override as ShaderMaterial).set_shader_parameter("tint", ViewRanges.debug_colour("leaves_water", colour))
 	p.position = at
 	p.visible = true
 	p.restart()
