@@ -28,7 +28,7 @@ var _line_y := 0.0
 
 
 static func config() -> Dictionary:
-	return JsonData.load_file("res://data/traffic.json").train
+	return RoadTraffic.config().train
 
 
 static func on(map_id: String) -> bool:

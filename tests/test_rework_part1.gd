@@ -153,3 +153,8 @@ func test_an_unseen_car_does_not_lean() -> void:
 		c.model.heading += 0.04
 		c._apply_transform(DT)
 	assert_ne(c.motion.roll, 0.0)
+
+
+func test_clock_and_traffic_files_are_read_once() -> void:
+	assert_true(is_same(WorldClock.load_config(), WorldClock.load_config()))
+	assert_true(is_same(RoadTraffic.config(), RoadTraffic.config()))

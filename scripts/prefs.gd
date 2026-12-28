@@ -73,6 +73,14 @@ func apply_config() -> void:
 	perf["speed_lines"] = bool(q.speed_lines) and not bool(s.reduced_motion)
 	perf["shadows"] = bool(q.shadows)
 	perf["opponent_detail_m"] = float(q.get("opponent_detail_m", 60.0))
+	perf["grass_density"] = float(q.get("grass_density", 1.0))
+	for k in ["scenery_m", "container_detail_m", "parked_m", "shadow_m", "render_scale"]:
+		perf[k] = float(q[k])
+	for k in ["smoke_total", "rival_lamps", "max_draw_calls", "max_tris"]:
+		perf[k] = int(q[k])
+	perf["chopper_beam"] = bool(q.chopper_beam)
+	if is_inside_tree():
+		get_viewport().scaling_3d_scale = float(q.render_scale)   # 3D only: the HUD stays at full resolution
 	Engine.max_physics_steps_per_frame = int(cfg().get("max_physics_steps", 8))   # one late frame must not cause the next
 	perf["glow_mult"] = float(q.get("glow_mult", 1.0))   # ENV-01 / ENV-03 / ENV-02 quality flags
 	perf["prop_density"] = float(q.get("prop_density", 1.0))

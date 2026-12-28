@@ -32,6 +32,7 @@ static func apply(p: Dictionary, env: Environment, sun: DirectionalLight3D) -> v
 	# sun by day, dim moon by night
 	update(p, env, sun)
 	sun.rotation_degrees = Vector3(p.sun.pitch, p.sun.yaw, 0.0)
+	sun.directional_shadow_max_distance = float(p.get("shadow_m", 60.0))
 	if not sun.is_in_group("sun"):
 		sun.add_to_group("sun")
 

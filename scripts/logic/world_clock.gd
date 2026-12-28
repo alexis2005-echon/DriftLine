@@ -3,6 +3,7 @@ extends RefCounted
 ## ENV-10: the game's time of day. Pure. 24 game hours pass in data/time.json day_real_minutes, only while racing.
 ## A night event runs on its own copy (persists false) so the saved hour stays where it was.
 
+static var _file := {}   # read once: a race never goes to the disk
 var hour := 12.0
 var persists := true
 var _rate := 24.0 / 720.0     # game hours per real second
@@ -14,7 +15,9 @@ func _init(cfg: Dictionary = {}, start: float = 12.0) -> void:
 
 
 static func load_config() -> Dictionary:
-	return JsonData.load_file("res://data/time.json")
+	if _file.is_empty():
+		_file = JsonData.load_file("res://data/time.json")
+	return _file
 
 
 ## The clock of one race: S-tier events and night quests start at event_night_hour and leave the saved hour alone.

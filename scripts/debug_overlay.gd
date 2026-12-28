@@ -9,6 +9,7 @@ signal tuning_changed
 
 var car: CarController
 var controls: RaceInput
+var step: StepDown
 
 var _label: Label
 var _bar: ProgressBar
@@ -100,8 +101,13 @@ func _process(dt: float) -> void:
 	_acc = 0.0
 	var m := sim.model
 	var s := sim.scorer
-	_label.text = "FPS %d  calls %d\nSPEED %.1f m/s  %d km/h\nSLIP %+.1f deg  %s\nSTEER %+.2f  SURF %s  %s\nDRIFT x%d  pend %d  bank %d\nDD bonus %d\nNITRO %d  %s  GEAR %d" % [
-		Engine.get_frames_per_second(), int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+	var perf: Dictionary = Config.physics.get("perf", {})
+	var fps := Engine.get_frames_per_second()
+	_label.text = "%s\nSPEED %.1f m/s  %d km/h\nSLIP %+.1f deg  %s\nSTEER %+.2f  SURF %s  %s\nDRIFT x%d  pend %d  bank %d\nDD bonus %d\nNITRO %d  %s  GEAR %d" % [
+		"FPS %d  %.1f ms\ncalls %d/%d  tris %dk/%dk\n3D %d%%  step-down %d" % [fps, 1000.0 / maxf(fps, 1.0),
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), int(perf.get("max_draw_calls", 0)),
+			int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)) / 1000, int(perf.get("max_tris", 0)) / 1000,
+			roundi(get_viewport().scaling_3d_scale * 100.0), step.level if step != null else 0],
 		m.speed(), int(m.speed() * 3.6),
 		m.slip_deg(), "DRIFT" if m.drifting else "grip",
 		sim.steer, sim.surface_name, "HANDBRAKE" if sim.handbrake else "",

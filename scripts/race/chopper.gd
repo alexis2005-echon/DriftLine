@@ -151,9 +151,11 @@ func pose(pos: Vector3, at: Vector3, night: float, dt: float) -> void:
 	_rotor.rotation.y = fposmod(_t * 31.0, TAU)
 	_tail.rotation.x = fposmod(_t * 47.0, TAU)
 	var on := night > 0.05
-	_light.visible = on
-	_beam.visible = on
+	var beam := bool(Config.physics.get("perf", {}).get("chopper_beam", true))   # below High: a painted circle only
+	_light.visible = on and beam
+	_beam.visible = on and beam
 	_pool.visible = on
+	(_pool.material_override as StandardMaterial3D).albedo_color.a = 0.16 if beam else 0.3
 	if not on:
 		return
 	var eye := global_position + Vector3(0, -1.2, 0)

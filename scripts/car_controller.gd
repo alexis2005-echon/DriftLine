@@ -22,6 +22,7 @@ var decals: Array = []          # the set on the car (DecalSet): the player's ow
 var _blinkers: Array = []       # traffic only: the left and right indicator
 var _paint := Color(0.5, 0.5, 0.5)
 var smoke_max := 40
+var _fx_scale := 1.0     # step-down: share of the smoke, sparks and dust
 var driver_name := ""            # GDM-22: a named rival; the tag shows it instead of the car
 var smoke_tint: Variant = null   # GDM-17: a smoke colour earned with the Driver Rank
 
@@ -184,7 +185,25 @@ func _show_damage(level: int) -> void:
 		_hurt_smoke.one_shot = false   # _make_burst_emitter() has put it on the car
 	if _hurt_smoke != null:
 		_hurt_smoke.emitting = level >= 3
-		_hurt_smoke.amount = 24 if level >= 4 else 10
+		_hurt_smoke.amount = _hurt_amount(level)
+
+
+## All cars share the race's smoke limit: the player's drift smoke first, the rest split five ways.
+func _hurt_amount(level: int) -> int:
+	var perf: Dictionary = Config.physics.get("perf", {})
+	var share := (int(perf.get("smoke_total", 160)) - smoke_max) / 5
+	return maxi(1, int(mini(24 if level >= 4 else 10, share) * _fx_scale))
+
+
+func set_fx_scale(mult: float) -> void:
+	if is_equal_approx(mult, _fx_scale):
+		return
+	_fx_scale = mult
+	if _smoke:
+		_smoke.amount = maxi(int(smoke_max * mult), 1)
+	_apply_fx_caps()
+	if _hurt_smoke != null:
+		_hurt_smoke.amount = _hurt_amount(_damage_level)
 
 
 ## ENV-18: the body leans into the gutter and the inside wheels throw sparks, or dust on a dirt road.
@@ -1056,9 +1075,9 @@ func _apply_blob() -> void:
 func _apply_fx_caps() -> void:
 	var perf: Dictionary = Config.physics.get("perf", {})
 	_flame_cap = int(perf.get("flame_max", 20))
-	_spark_cap = int(perf.get("spark_max", 12))
-	_dust_cap = int(perf.get("dust_max", 0))
-	_gravel_cap = int(perf.get("gravel_max", 0))
+	_spark_cap = int(int(perf.get("spark_max", 12)) * _fx_scale)
+	_dust_cap = int(int(perf.get("dust_max", 0)) * _fx_scale)
+	_gravel_cap = int(int(perf.get("gravel_max", 0)) * _fx_scale)
 	if _dust:
 		_dust.amount = maxi(_dust_cap, 1)
 	if _gravel:

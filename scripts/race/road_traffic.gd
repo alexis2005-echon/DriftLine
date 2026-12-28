@@ -3,6 +3,7 @@ extends Node
 ## Big Rework page 4: the one traffic system, for sprints and pursuits. TrafficFlow says how the vehicles drive; this gives
 ## them bodies and makes them solid for everyone. Numbers: data/traffic.json. Rivals see them through AiField.
 
+static var _file := {}   # read once: a race never goes to the disk
 var flow := TrafficFlow.new()
 var cars: Array[CarController] = []
 var _track: Track
@@ -15,7 +16,9 @@ var _allowed: Array[PackedVector2Array] = []
 
 
 static func config() -> Dictionary:
-	return JsonData.load_file("res://data/traffic.json")
+	if _file.is_empty():
+		_file = JsonData.load_file("res://data/traffic.json")
+	return _file
 
 
 ## The vehicles of a sprint: along the race road, half of them coming the other way.

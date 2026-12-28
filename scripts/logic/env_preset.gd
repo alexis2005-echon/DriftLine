@@ -189,6 +189,11 @@ static func for_quality(p: Dictionary, perf: Dictionary) -> Dictionary:
 		r.fog.color = Color.from_hsv(0.0, 0.0, fc.v)   # same brightness, no map tint
 	if not bool(perf.get("height_fog", true)):
 		r.fog.height_density = 0.0
+	var scenery := float(perf.get("scenery_m", 0.0))   # the fog ends where the scenery does
+	if scenery > 0.0 and float(r.fog["end"]) > scenery:
+		r.fog["end"] = scenery
+		r.fog.start = minf(float(r.fog.start), scenery * 0.6)
+	r["shadow_m"] = float(perf.get("shadow_m", 60.0))
 	r["grade_on"] = bool(perf.get("grade", false))
 	r["shadow_opacity"] = float(r.get("shadow_opacity", 0.0 if bool(r.night) else 1.0))
 	r["shadows"] = bool(perf.get("shadows", false)) and r.shadow_opacity > 0.01

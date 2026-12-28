@@ -31,6 +31,10 @@ var health_on := false        # Big Rework page 3: damage and tyre wear count in
 var _car_kept := false        # the player's damage and wear are in the save
 var _out_t := 0.0             # seconds the wrecked player has been rolling
 var overlay: DebugOverlay
+var _step: StepDown            # automatic step-down; null headless
+var _step_us := 0
+var _lit_rivals: Array = []
+var _offer_30 := false
 
 var state := State.COUNTDOWN
 var countdown := 0.0
@@ -947,10 +951,14 @@ func _setup_weather() -> void:
 	streaks = LightStreaks.new()
 	add_child(streaks)
 	streaks.configure(Config.feedback.get("streaks", {}), quality)
-	if quality == "high":
-		var near := int(Config.feedback.get("lights", {}).get("high_rivals", 2))
-		for i in mini(near, rivals.size()):
-			rivals[i].set_road_light(true)
+	var perf: Dictionary = Config.physics.get("perf", {})
+	ViewRanges.apply(track, float(perf.get("scenery_m", 500.0)))   # roads, barriers and the rest the map builder never saw
+	for i in mini(int(perf.get("rival_lamps", 0)), rivals.size()):
+		rivals[i].set_road_light(true)
+		_lit_rivals.append(rivals[i])
+	if DisplayServer.get_name() != "headless":
+		_step = StepDown.new(Prefs.cfg().step_down, float(perf.get("render_scale", 1.0)), int(Prefs.get_s("fps_cap")))
+		overlay.step = _step
 
 
 ## GDM-34: the camera button and the C key.
@@ -999,6 +1007,7 @@ func _give_grip(c: CarController) -> void:
 
 
 func _process(dt: float) -> void:
+	_tick_step()
 	if _fall != null and not _picture and dt > 0.0:
 		var eye := get_viewport().get_camera_3d()
 		if eye != null:
@@ -2032,6 +2041,9 @@ func _show_results(title: String, lines: Array[String], data: Dictionary = {}) -
 	Haptics.pulse("reward")
 	r.retry.connect(func() -> void: request_retry.emit())
 	r.menu.connect(func() -> void: request_menu.emit())
+	if _offer_30:
+		_offer_30 = false
+		add_child(Fps30Offer.new())
 
 
 static func _ord(n: int) -> String:
@@ -2071,6 +2083,24 @@ func _take_picture() -> void:
 
 func _chopper() -> Chopper:
 	return police.chopper if police != null else (tools.chopper if tools != null else null)
+
+
+## REWORK Part 2: real frame time, whatever the game's time scale.
+func _tick_step() -> void:
+	if _step == null:
+		return
+	var now := Time.get_ticks_usec()
+	var real := (now - _step_us) / 1000000.0
+	_step_us = now
+	if state != State.RACING or get_tree().paused or real > 0.25:
+		_step.rest()
+		return
+	if _step.tick(real) or (_step.level > 0 and not is_equal_approx(get_viewport().scaling_3d_scale, _step.scale)):
+		var cars: Array = [player]
+		cars.append_array(rivals)
+		StepEffects.apply(_step, Prefs.cfg().step_down, get_viewport(), get_tree(), cars, _lit_rivals)
+	if _step.wants_30():
+		_offer_30 = true
 
 
 # --- GDM-21 replay ----------------------------------------------------------------------
@@ -2650,6 +2680,8 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if _step != null and _step.level > 0:
+		Prefs.apply_config()   # give the preset back
 	_keep_car(false)   # a race left half way still leaves its dents
 	GameDialog.hold(false)
 	get_viewport().disable_3d = false

@@ -92,7 +92,8 @@ static func containers(map_def: Dictionary, terrain: TerrainMap) -> Dictionary:
 		far.get_or_add(key, []).append({"t": Transform3D(whole, Vector3(at.x, y + high * SIZE.y * 0.5, at.y)), "c": Color.html(str(colours[0]))})
 	var n := 0
 	for road: Dictionary in set_data.get("raised", []):
-		for u: Array in road.stacks_under:
+		var under: Array = road.stacks_under
+		for u: Array in under:
 			var at := Vector2(float(u[0]), float(u[1]))
 			var basis := _basis(float(u[2])) * Basis.from_scale(Vector3(SHORT_M / SIZE.x, 1.0, 1.0))
 			var layers := int(u[3])
@@ -101,12 +102,67 @@ static func containers(map_def: Dictionary, terrain: TerrainMap) -> Dictionary:
 			var turn := _basis(float(u[2]))
 			for h in layers:
 				for k in UNDER_WIDE:
+					if k > 0 and k < UNDER_WIDE - 1 and _boxed_in(under, u):
+						continue
 					var off := turn * Vector3(0.0, (h + 0.5) * SIZE.y, (k - (UNDER_WIDE - 1) * 0.5) * SIZE.z)
 					n += 1
 					near.get_or_add(key, []).append({"t": Transform3D(basis, Vector3(at.x, y, at.y) + off), "c": Color.html(UNDER_COLOURS[(n * 7) % UNDER_COLOURS.size()])})
 			var block := turn * Basis.from_scale(Vector3(SHORT_M / SIZE.x, layers, UNDER_WIDE))
 			far.get_or_add(key, []).append({"t": Transform3D(block, Vector3(at.x, y + layers * SIZE.y * 0.5, at.y)), "c": Color.html(UNDER_COLOURS[n % UNDER_COLOURS.size()])})
+	for key: Vector2i in far:
+		far[key] = merge_far(far[key])
 	return {"near": near, "far": far}
+
+
+## Far stacks that stand end to end with the same turn and size become one long block.
+static func merge_far(items: Array) -> Array:
+	var lines := {}
+	for it: Dictionary in items:
+		var t: Transform3D = it.t
+		var u := t.basis.x.normalized()
+		var side := t.origin - u * t.origin.dot(u)
+		var key := "%s|%s|%d|%d" % [u.snappedf(0.01), t.basis.get_scale().snappedf(0.01) * Vector3(0, 1, 1), roundi(side.x * 2.0), roundi(side.z * 2.0)]
+		key += "|%d" % roundi(t.origin.y * 2.0)
+		lines.get_or_add(key, []).append(it)
+	var out: Array = []
+	for key: String in lines:
+		var row: Array = lines[key]
+		var u: Vector3 = (row[0].t as Transform3D).basis.x.normalized()
+		row.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.t as Transform3D).origin.dot(u) < (b.t as Transform3D).origin.dot(u))
+		var i := 0
+		while i < row.size():
+			var t: Transform3D = row[i].t
+			var lo := t.origin.dot(u) - t.basis.x.length() * SIZE.x * 0.5
+			var hi := lo + t.basis.x.length() * SIZE.x
+			var j := i + 1
+			while j < row.size():
+				var n: Transform3D = row[j].t
+				var half := n.basis.x.length() * SIZE.x * 0.5
+				if n.origin.dot(u) - half > hi + 0.5:
+					break
+				hi = maxf(hi, n.origin.dot(u) + half)
+				j += 1
+			var basis := Basis(u * ((hi - lo) / SIZE.x), t.basis.y, t.basis.z)
+			out.append({"t": Transform3D(basis, t.origin + u * ((lo + hi) * 0.5 - t.origin.dot(u))), "c": row[i].c})
+			i = j
+	return out
+
+
+## True when another stack at least as high stands right ahead of and right behind this one.
+static func _boxed_in(under: Array, u: Array) -> bool:
+	var at := Vector2(float(u[0]), float(u[1]))
+	var dir := Vector2.from_angle(deg_to_rad(float(u[2])))
+	var ahead := false
+	var behind := false
+	for o: Array in under:
+		var d := Vector2(float(o[0]), float(o[1])) - at
+		if d.length() > SHORT_M * 1.1 or d.length() < 1.0 or int(o[3]) < int(u[3]):
+			continue
+		if d.dot(dir) > SHORT_M * 0.8:
+			ahead = true
+		elif d.dot(dir) < -SHORT_M * 0.8:
+			behind = true
+	return ahead and behind
 
 
 static func _ribbed_mesh() -> ArrayMesh:
@@ -297,7 +353,7 @@ static func _parking(track: Track, set_data: Dictionary, mat: Material) -> void:
 			n += 1
 			var t := Transform3D(Basis(Vector3.UP, PI if n % 5 == 0 else 0.0), Vector3(p.x, track.terrain.height_at(p.x, p.y), p.y))
 			groups.get_or_add(Vector2i(floori(p.x / PARK_CHUNK), floori(p.y / PARK_CHUNK)), []).append({"t": t, "c": Color.html(CAR_COLOURS[(n * 3) % CAR_COLOURS.size()])})
-		await _multimesh(track, _truck_mesh() if trucks else _car_mesh(), groups, mat, 0.0, PARK_M, "TruckPark" if trucks else "CarPark", PARK_CHUNK)
+		await _multimesh(track, _truck_mesh() if trucks else _car_mesh(), groups, mat, 0.0, float(Config.physics.get("perf", {}).get("parked_m", PARK_M)), "TruckPark" if trucks else "CarPark", PARK_CHUNK)
 
 
 static func build(track: Track, terrain: TerrainMap, glow: float, far_m: float) -> void:
@@ -306,8 +362,9 @@ static func build(track: Track, terrain: TerrainMap, glow: float, far_m: float) 
 	var mat := EnvMaterials.prop(glow)
 	track.glow_mats.append(mat)
 	var groups := containers(track.map_def, terrain)
-	await _multimesh(track, _ribbed_mesh(), groups.near, mat, 0.0, NEAR_M, "Containers")
-	await _multimesh(track, _plain_mesh(), groups.far, mat, NEAR_M, far_m, "ContainersFar")
+	var near_m := float(Config.physics.get("perf", {}).get("container_detail_m", NEAR_M))
+	await _multimesh(track, _ribbed_mesh(), groups.near, mat, 0.0, near_m, "Containers")
+	await _multimesh(track, _plain_mesh(), groups.far, mat, near_m, far_m, "ContainersFar")
 	var set_data := MapSet.of(track.map_id)
 	for shell: Dictionary in set_data.get("through", []):
 		_shell(track, shell, mat)

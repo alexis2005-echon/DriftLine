@@ -53,7 +53,7 @@ func _run(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
 	_look = Season.of(track.season, str(def.id)).look
 	var physics := _physics()
 	var perf: Dictionary = physics.get("perf", {})
-	_far = float(physics.get("camera", {}).get("far", 500.0)) + 60.0
+	_far = float(perf.get("scenery_m", float(physics.get("camera", {}).get("far", 500.0)) + 60.0))
 	_step = int(perf.get("terrain_step", 1))
 	_tree_density = float(JsonData.load_file("res://data/props.json").get("tree_mult", {}).get(str(def.id), 1.0))
 	_tree_keep = float(perf.get("tree_density", 1.0))
@@ -66,9 +66,12 @@ func _run(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
 	_stats.water_tris += StreamBuilder.build(_track, _track.water_mat if _track.water_mat != null else water_material(), _far)
 	LoadPacer.at(0.55, "Raising the buildings")
 	await _build_buildings()
+	var before := _track.world_root.get_child_count()
 	await _build_trees()
 	LoadPacer.at(0.65, "Placing the scenery")
 	await _build_props()
+	for i in range(before, _track.world_root.get_child_count()):   # step-down may shorten these, nothing solid
+		_track.world_root.get_child(i).add_to_group("far_scenery")
 	var set_env := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
 	await SetBuilder.build(_track, _terrain, EnvPreset.lamp_glow(set_env))
 	await PortBuilder.build(_track, _terrain, EnvPreset.lamp_glow(set_env), _far)
@@ -90,6 +93,7 @@ func _run(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
 	await _build_brake_markers()
 	await _build_grass()
 	_dress_season()
+	ViewRanges.apply(_track.world_root, _far)
 	return _stats
 
 
@@ -946,7 +950,10 @@ func _build_grass() -> void:
 			_stats.grass_count += 1
 			_stats.grass_tris += PropKits.tris(kit)
 	for kit: String in groups:
+		var first := _track.world_root.get_child_count()
 		await _add_multimesh(PropKits.mesh(kit), groups[kit], _flat_material(), Vector2(0.0, GRASS_CULL_M), GRASS_CHUNK, false)
+		for i in range(first, _track.world_root.get_child_count()):
+			_track.world_root.get_child(i).add_to_group("grass")
 
 
 # --- props (ENV-03) -------------------------------------------------------------------------------------
