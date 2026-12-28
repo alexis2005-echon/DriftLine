@@ -22,8 +22,9 @@ static func ids() -> Array:
 	return definitions().kits.keys()
 
 
-static func tri_cap() -> int:
-	return int(definitions().get("tri_cap", 300))
+static func tri_cap(id: String = "") -> int:
+	var all := int(definitions().get("tri_cap", 300))
+	return int(definitions().kits.get(id, {}).get("tri_cap", all))
 
 
 ## Builds a kit mesh from its definition. Returns {mesh, tris}.

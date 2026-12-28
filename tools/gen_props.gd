@@ -6,7 +6,6 @@ extends SceneTree
 
 func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/props"))
-	var cap := PropKits.tri_cap()
 	var bad := 0
 	var total := 0
 	for id: String in PropKits.ids():
@@ -14,7 +13,7 @@ func _init() -> void:
 		var tris: int = b.tris
 		var err := ResourceSaver.save(b.mesh, "res://assets/props/%s.res" % id, ResourceSaver.FLAG_COMPRESS)
 		print("%-18s %4d tris  %s" % [id, tris, "ok" if err == OK else error_string(err)])
-		if tris >= cap or err != OK:
+		if tris >= PropKits.tri_cap(id) or err != OK:
 			bad += 1
 		total += tris
 	print("baked %d kits, %d triangles in total, %d problems" % [PropKits.ids().size(), total, bad])

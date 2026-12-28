@@ -29,7 +29,7 @@ func test_every_kit_builds_under_the_cap_with_one_material_and_a_ground_pivot() 
 	assert_eq(cap, 300)
 	for id: String in PropKits.ids():
 		var b := PropKits.build(id)
-		assert_lt(int(b.tris), cap, "%s tris" % id)
+		assert_lt(int(b.tris), PropKits.tri_cap(id), "%s tris" % id)
 		var m: ArrayMesh = b.mesh
 		assert_eq(m.get_surface_count(), 1, id + " has one surface (one material)")
 		var aabb := m.get_aabb()
