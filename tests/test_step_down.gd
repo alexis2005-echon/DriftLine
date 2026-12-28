@@ -55,7 +55,7 @@ func test_ten_smooth_seconds_give_one_step_back() -> void:
 func test_full_restore_returns_to_the_preset() -> void:
 	var s := StepDown.new(RULES, 0.75, 60)
 	_run(s, 40.0, 10.0)
-	_run(s, 60.0, 120.0)
+	_run(s, 60.0, 200.0)   # one small step per 10 smooth seconds
 	assert_eq(s.level, 0)
 	assert_almost_eq(s.scale, 0.75, 0.001)
 

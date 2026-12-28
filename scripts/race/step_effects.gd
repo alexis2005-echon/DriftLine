@@ -11,7 +11,6 @@ static func apply(step: StepDown, rules: Dictionary, viewport: Viewport, tree: S
 	var fx := float(rules.effects_mult) if step.level >= StepDown.EFFECTS else 1.0
 	for c: CarController in cars:
 		c.set_fx_scale(fx)
-	var short := float(rules.far_mult) if step.level >= StepDown.SCENERY else 1.0
 	for n in tree.get_nodes_in_group("far_scenery"):
 		var g := n as GeometryInstance3D
 		if g == null:
@@ -19,12 +18,13 @@ static func apply(step: StepDown, rules: Dictionary, viewport: Viewport, tree: S
 		var base := float(g.get_meta("base_end", g.visibility_range_end))
 		g.set_meta("base_end", base)
 		if base > FAR_MIN_M:
-			g.visibility_range_end = maxf(base * short, g.visibility_range_begin + 20.0)
+			g.visibility_range_end = maxf(base * step.far, g.visibility_range_begin + 20.0)
 	var extras := step.level < StepDown.EXTRAS
 	for n in tree.get_nodes_in_group("grass"):
 		(n as Node3D).visible = extras
 	for c: CarController in lit_rivals:
 		c.set_road_light(extras)
 	var perf: Dictionary = Config.physics.get("perf", {})
-	var glow := float(Settings.quality(str(Prefs.get_s("quality")), Prefs.cfg()).get("glow_mult", 1.0))
-	perf["glow_mult"] = glow if extras else 0.0
+	var preset := Settings.quality(str(Prefs.get_s("quality")), Prefs.cfg())
+	perf["glow_mult"] = float(preset.get("glow_mult", 1.0)) if extras else 0.0
+	perf["scenery_m"] = float(preset.scenery_m) * step.far   # the fog closes in with the scenery (EnvPreset.for_quality)

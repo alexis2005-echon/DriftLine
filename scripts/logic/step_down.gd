@@ -2,8 +2,8 @@ class_name StepDown
 extends RefCounted
 ## Automatic step-down of a race (REWORK Part 2). Pure logic: feed it real frame times, apply what it says.
 ## Twice a second it looks at the frame rate. Late: one step more. Smooth for restore_s: one step back.
-## Order: 1 lower the 3D scale (several small steps), 2 halve effects, 3 shorter far scenery, 4 grass, glow and extra
-## lights off. It never touches anything solid and never changes handling. Numbers: data/settings.json "step_down".
+## Order: 1 lower the 3D scale (several small steps), 2 halve effects, 3 shorter far scenery (several small steps, so
+## nothing jumps), 4 grass, glow and extra lights off. It never touches anything solid and never changes handling. Numbers: data/settings.json "step_down".
 
 const EFFECTS := 2
 const SCENERY := 3
@@ -11,6 +11,7 @@ const EXTRAS := 4
 
 var level := 0         # 0 = the preset as it is
 var scale := 1.0       # 3D resolution scale to apply
+var far := 1.0         # share of the preset's scenery distance to apply
 var preset := 1.0
 var cap := 60
 
@@ -79,13 +80,27 @@ func _down() -> bool:
 		level = 1
 		scale = maxf(scale - float(_c.scale_step), _floor())
 		return true
+	if level < EFFECTS:
+		level = EFFECTS
+		return true
+	var shortest := float(_c.get("far_mult", 0.7))
+	if level < EXTRAS and far > shortest + 0.001:
+		level = SCENERY
+		far = maxf(far - float(_c.get("far_step", 0.05)), shortest)
+		return true
 	if level < EXTRAS:
-		level = maxi(level + 1, EFFECTS)
+		level = EXTRAS
 		return true
 	return false
 
 
 func _up() -> bool:
+	if level == SCENERY:
+		far = minf(far + float(_c.get("far_step", 0.05)), 1.0)
+		if far >= 0.999:
+			far = 1.0
+			level = EFFECTS
+		return true
 	if level >= EFFECTS:
 		level -= 1
 		if level == 1 and scale >= preset - 0.001:

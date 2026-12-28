@@ -50,3 +50,22 @@ func test_hud_mesh_batches_lines_and_rects() -> void:
 	m.rect(Rect2(0, 0, 4, 4), Color.RED)
 	assert_eq(m._v.size(), 3 * 4 + 4)
 	assert_eq(m._i.size(), 2 * 3 * 6 + 6)
+
+
+func test_far_scenery_shortens_in_small_steps_and_the_fog_follows() -> void:
+	var rules: Dictionary = Prefs.cfg().step_down
+	var step := StepDown.new(rules, 0.6, 60)
+	var fars: Array[float] = [1.0]
+	for i in 600:
+		step.tick(1.0 / 30.0)
+		if not is_equal_approx(step.far, fars[-1]):
+			fars.append(step.far)
+	for i in range(1, fars.size()):
+		assert_lt(fars[i - 1] - fars[i], 0.0501, "no jump")
+	assert_almost_eq(fars[-1], 0.7, 0.001)
+	assert_eq(step.level, StepDown.EXTRAS)
+	step.level = StepDown.SCENERY
+	StepEffects.apply(step, rules, get_viewport(), get_tree(), [], [])
+	var p := EnvPreset.for_quality(EnvPreset.get_preset(EnvPreset.load_config(), "city", false), Config.physics.perf)
+	assert_lt(float(p.fog["end"]), float(Prefs.quality().scenery_m) * 0.7 + 0.01)
+	Prefs.apply_config()

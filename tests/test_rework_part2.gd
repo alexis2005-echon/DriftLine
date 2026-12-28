@@ -88,6 +88,7 @@ func test_step_effects_halve_effects_and_drop_extras() -> void:
 	var step := StepDown.new(rules, 0.75, 60)
 	step.level = StepDown.EXTRAS
 	step.scale = 0.5
+	step.far = 0.7
 	var vp := SubViewport.new()
 	add_child_autofree(vp)
 	StepEffects.apply(step, rules, vp, get_tree(), [], [])
@@ -97,6 +98,7 @@ func test_step_effects_halve_effects_and_drop_extras() -> void:
 	assert_eq(float(Config.physics.perf.glow_mult), 0.0)
 	step.level = 0
 	step.scale = 0.75
+	step.far = 1.0
 	StepEffects.apply(step, rules, vp, get_tree(), [], [])
 	assert_true(grass.visible)
 	assert_almost_eq(far.visibility_range_end, 300.0, 0.01)
