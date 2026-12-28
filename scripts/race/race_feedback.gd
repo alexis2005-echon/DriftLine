@@ -117,7 +117,7 @@ func _smack_feedback() -> void:
 	match ev:
 		"heavy":
 			d.cam.shake(float(w.shake.hit_amp), float(w.shake.hit_dur_s))
-			d.player.spark_burst(Color.html(str(Config.feedback.get("sparks", {}).get("wall", "#FF7A1A"))))
+			d.player.spark_burst(Color.html(str(Config.feedback.get("sparks", {}).get("wall", "#FFF4C2"))))
 			Haptics.pulse("collision")
 			d.juice.on_impact()
 		"light", "points":
@@ -173,7 +173,7 @@ func _impact_fx(ev: String, graze: bool) -> void:
 		var dur := float(w.shake.get("graze_dur_s", w.shake.hit_dur_s)) if graze else float(w.shake.hit_dur_s)
 		d.cam.shake(amp, dur)
 		d.hud.tag_slowed()
-		d.player.spark_burst(Color.html(str(sp.get("wall", "#FF7A1A"))))
+		d.player.spark_burst(Color.html(str(sp.get("wall", "#FFF4C2"))))
 	Haptics.pulse("collision")
 	AudioManager.sfx("wall_hit")
 	d.juice.on_impact()

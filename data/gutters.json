@@ -12,7 +12,7 @@
   "miss_loss": 0.03,
   "ai_share": {"F": 0.2, "D": 0.35, "C": 0.5, "B": 0.65, "A": 0.8, "S": 0.95, "king": 0.98},
   "ai": {"aim_m": 45.0, "on_route_m": 9.0, "lane_rate_mult": 1.6},
-  "fx": {"lean_deg": 5.0, "lean_s": 0.15, "spark": "#FFC24A", "dust": "#B08A5A", "sound": {"enter": "gutter", "miss": "knock", "thrown": "metal_clang"}},
+  "fx": {"lean_deg": 5.0, "lean_s": 0.15, "spark": "#FFC24A", "dust": "#B08A5A", "dust_m": 0.28, "sound": {"enter": "gutter", "miss": "knock", "thrown": "metal_clang"}},
   "never": ["traffic"],
   "off_in": ["tutorial"],
   "marks": {"count": 4, "over_m": 15, "long_m": 0.9, "across_m": [1.8, 0.3], "colour": "#FFD21A"},

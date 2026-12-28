@@ -763,6 +763,9 @@ func warm_up(on: bool) -> void:
 		cars.append_array(police.cars)
 	for c in cars:
 		c.warm_up(on)
+	var smack_fx := track.get_node_or_null("SmackFx") as SmackFx
+	if smack_fx != null:
+		smack_fx.warm_up(on, player.position)
 
 
 ## GDM-34: the camera button and the C key.

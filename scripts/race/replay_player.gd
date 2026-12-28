@@ -296,7 +296,7 @@ func _play_events(from: float, to: float) -> void:
 	var sp: Dictionary = Config.feedback.get("sparks", {})
 	for e in rec.events_in(from, to):
 		var bump := e.y == RaceRecording.BUMP
-		cars[e.x].spark_burst(Color.html(str(sp.get("bump", "#FFFFFF") if bump else sp.get("wall", "#FF7A1A"))))
+		cars[e.x].spark_burst(Color.html(str(sp.get("bump", "#FFFFFF") if bump else sp.get("wall", "#FFF4C2"))))
 		cars[e.x].contact_flash()
 
 

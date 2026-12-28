@@ -41,7 +41,7 @@
   },
   "fx": {
     "gravity": 18.0, "carry": 0.85, "up": 4.5, "side": 2.0, "spin": 9.0, "bounce": 0.35, "friction": 0.6, "rest_mps": 0.8,
-    "rest_after_s": 2.5, "topple_s": 0.7, "flatten": 0.28, "debris_max": 128, "water_s": 6.0, "leaves": 14,
+    "rest_after_s": 2.5, "topple_s": 0.7, "flatten": 0.28, "debris_max": 128, "water_s": 6.0, "leaves": 14, "leaf_m": 0.18, "tumble": 9.0, "drop_m": 0.14, "piece_thick_m": 0.04, "plank_w_of_len": 0.25,
     "leaf_colour": "#6E9A45", "water_colour": "#BFE3FF",
     "pieces": {"picket_fence": 7, "wooden_fence": 7, "bus_stop": 9},
     "topple": ["street_lamp", "traffic_light", "neon_sign", "banner", "flag_pole"],

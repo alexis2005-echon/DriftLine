@@ -240,7 +240,9 @@
     "roll_smooth_s": 0.12
   },
   "sparks": {
-    "wall": "#FF7A1A",
+    "wall": "#FFF4C2",
+    "streak_w_m": 0.035,
+    "streak_len_m": 0.45,
     "bump": "#FFFFFF",
     "rival_amount": 8
   },

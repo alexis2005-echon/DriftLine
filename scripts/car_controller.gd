@@ -205,14 +205,26 @@ func _build_contact_fx() -> void:
 	_scrape.initial_velocity_min = 2.0
 	_scrape.initial_velocity_max = 5.0
 	_scrape.gravity = Vector3(0, -3.0 if dirt else -14.0, 0)
-	var box := BoxMesh.new()
-	box.size = Vector3.ONE * (0.28 if dirt else 0.08)
-	var spark := StandardMaterial3D.new()
-	spark.albedo_color = Color.html(str(fx.dust if dirt else fx.spark))
-	spark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	box.material = spark
-	_scrape.mesh = box
+	if dirt:
+		_scrape.mesh = SmackFx.soft_dot(Color.html(str(fx.dust)), float(fx.dust_m))
+	else:
+		_as_streaks(_scrape, Color.html(str(fx.spark)))
 	add_child(_scrape)
+
+
+## Sparks are thin flat streaks that lie along their flight.
+func _as_streaks(e: CPUParticles3D, colour: Color) -> void:
+	var sp: Dictionary = Config.feedback.get("sparks", {})
+	var w := float(sp.streak_w_m) * 0.5
+	var h := float(sp.streak_len_m) * 0.5
+	e.mesh = SmackFx.flat_quad(Vector2(-w, -h), Vector2(w, -h), Vector2(w, h), Vector2(-w, h))
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/spark_streak.gdshader")
+	mat.set_shader_parameter("tint", colour)
+	e.material_override = mat
+	e.particle_flag_align_y = true
+	e.scale_amount_min = 0.7
+	e.scale_amount_max = 1.3
 
 
 ## Every contact effect on for a few frames behind the loading screen (shaders compile there), then away again.
@@ -797,15 +809,7 @@ func _build_sparks() -> void:
 	_sparks.initial_velocity_min = 4.0
 	_sparks.initial_velocity_max = 8.0
 	_sparks.gravity = Vector3(0, -14.0, 0)
-	_sparks.scale_amount_min = 0.08
-	_sparks.scale_amount_max = 0.16
-	var bm := BoxMesh.new()
-	bm.size = Vector3.ONE
-	var smat := StandardMaterial3D.new()
-	smat.albedo_color = Color(1.0, 0.85, 0.4)
-	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bm.material = smat
-	_sparks.mesh = bm
+	_as_streaks(_sparks, _wall_spark())
 	add_child(_sparks)
 	_apply_fx_caps()
 
@@ -1097,11 +1101,15 @@ func _make_burst_emitter(col: Color, life: float, v_min: float, v_max: float, gr
 		sm.rings = 2
 		sm.material = m
 		e.mesh = sm
-	else:
-		var bm := BoxMesh.new()
-		bm.size = Vector3.ONE
-		bm.material = m
-		e.mesh = bm
+	else:   # flat chips of uneven shape, each turned its own way
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.billboard_keep_scale = true
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var chip := SmackFx.flat_quad(Vector2(-0.6, -0.15), Vector2(0.1, -0.4), Vector2(0.6, 0.1), Vector2(-0.1, 0.3))
+		chip.surface_set_material(0, m)
+		e.mesh = chip
+		e.angle_min = -180.0
+		e.angle_max = 180.0
 	add_child(e)
 	return e
 
@@ -1128,9 +1136,13 @@ func _apply_fx_caps() -> void:
 		_sparks.amount = maxi(_spark_cap if is_player else mini(_spark_cap, int(Config.feedback.get("sparks", {}).get("rival_amount", 8))), 1)
 
 
-## Impact sparks (wall hit, car bump). Does nothing when the preset has no sparks (Low).
-func spark_burst(col: Color = Color(1.0, 0.48, 0.1)) -> void:
+func _wall_spark() -> Color:
+	return Color.html(str(Config.feedback.get("sparks", {}).get("wall", "#FFF4C2")))
+
+
+## Impact sparks (wall hit, car bump). Does nothing when the preset has no sparks (Low). No colour = the wall sparks'.
+func spark_burst(col: Color = Color(0, 0, 0, 0)) -> void:
 	if _sparks and _spark_cap > 0 and _seen:
-		(_sparks.mesh.material as StandardMaterial3D).albedo_color = col
+		(_sparks.material_override as ShaderMaterial).set_shader_parameter("tint", col if col.a > 0.0 else _wall_spark())
 		_sparks.restart()
 		_sparks.emitting = true

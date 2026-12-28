@@ -20,6 +20,7 @@ var _dark: Array[MultiMeshInstance3D] = []   # lit kits that lie on the ground: 
 var _leaves: Array[CPUParticles3D] = []
 var _leaf_i := 0
 var _water: CPUParticles3D
+static var _dot: GradientTexture2D
 var _rng := RandomNumberGenerator.new()
 var _manual := false       # a replay moves what flies, in its own time
 var _quiet := false        # no leaves or water for what happened before the moment shown
@@ -34,7 +35,77 @@ func setup(track: Track) -> void:
 	_t.smacks.knocked.connect(knock)
 	_t.smacks.struck.connect(_on_struck)
 	_t.smacks.restored.connect(restore)
+	_build_effects()
 	set_process(false)
+
+
+## The leaves, the water and the broken pieces are made with the map and kept hidden: nothing is built during a race.
+func _build_effects() -> void:
+	var leaf := float(_cfg.leaf_m)
+	var shape := flat_quad(Vector2(0.0, 0.5) * leaf, Vector2(0.32, 0.05) * leaf, Vector2(0.0, -0.5) * leaf, Vector2(-0.32, 0.05) * leaf)
+	for i in 3:
+		var p := _particles(int(_cfg.leaves), 4.0, 70.0, 0.9, shape)
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://assets/shaders/leaf_tumble.gdshader")
+		mat.set_shader_parameter("tumble", float(_cfg.tumble))
+		p.material_override = mat
+		p.scale_amount_min = 0.7
+		p.scale_amount_max = 1.2
+		p.finished.connect(p.hide)
+		_leaves.append(p)
+	var drop := soft_dot(Color.html(str(_cfg.water_colour)), float(_cfg.drop_m))
+	_water = _particles(48, 9.0, 8.0, 0.8, drop)
+	_water.one_shot = false
+	_water.explosiveness = 0.0
+	_build_debris()
+
+
+## A flat piece of two triangles, corners in order round it, in the XY plane.
+static func flat_quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v: Vector2 in [a, b, c, a, c, d]:
+		st.set_normal(Vector3.BACK)
+		st.add_vertex(Vector3(v.x, v.y, 0.0))
+	return st.commit()
+
+
+## A small round see-through blob that faces the camera (water drops, dirt dust).
+static func soft_dot(colour: Color, size: float) -> QuadMesh:
+	if _dot == null:
+		var fade := Gradient.new()
+		fade.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		fade.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.85), Color(1, 1, 1, 0)])
+		_dot = GradientTexture2D.new()
+		_dot.gradient = fade
+		_dot.fill = GradientTexture2D.FILL_RADIAL
+		_dot.fill_from = Vector2(0.5, 0.5)
+		_dot.fill_to = Vector2(1.0, 0.5)
+		_dot.width = 32
+		_dot.height = 32
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.billboard_keep_scale = true
+	mat.albedo_texture = _dot
+	mat.albedo_color = colour
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * size
+	quad.material = mat
+	return quad
+
+
+## Every effect drawn for a few frames behind the loading screen (shaders compile there), then away again.
+func warm_up(on: bool, at: Vector3) -> void:
+	for p: CPUParticles3D in _leaves + [_water]:
+		p.position = at + Vector3.UP
+		p.restart()
+		p.emitting = on
+		p.visible = on
+	var mmi := get_node("Debris") as MultiMeshInstance3D
+	mmi.visible = on
+	_debris.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3(0.2, 0.6, 0.04)) if on else HIDDEN, at + Vector3.UP if on else Vector3.ZERO))
 
 
 func _max_moving() -> int:
@@ -233,12 +304,13 @@ func _land(i: int) -> void:
 	var xf: Transform3D = f.xf
 	if not f.topple:
 		var aabb := node.multimesh.mesh.get_aabb()
-		var scale := (f.base as Transform3D).basis.get_scale().x
+		var sc := (f.base as Transform3D).basis.get_scale()   # all three: a brake post is a box stretched tall
+		var size := aabb.size * sc.abs()
 		var yaw := Basis(Vector3.UP, _rng.randf() * TAU)
-		var tall := aabb.size.y > maxf(aabb.size.x, aabb.size.z)   # a tall thing ends on its side
-		var basis := yaw * (Basis(Vector3.RIGHT, PI * 0.5) if tall else Basis()) * Basis.from_scale(Vector3.ONE * scale)
+		var tall := size.y > maxf(size.x, size.z)   # a tall thing ends on its side
+		var basis := yaw * (Basis(Vector3.RIGHT, PI * 0.5) if tall else Basis()) * Basis.from_scale(sc)
 		var middle := xf * aabb.get_center()
-		var half := (aabb.size.z if tall else aabb.size.y) * scale * 0.5
+		var half := (size.z if tall else size.y) * 0.5
 		middle.y = _t.height_at(Vector2(middle.x, middle.z)) + half
 		xf = Transform3D(basis, middle - basis * aabb.get_center())
 	if f.lit:
@@ -250,29 +322,36 @@ func _land(i: int) -> void:
 	_free.append(node)
 
 
+func _build_debris() -> void:
+	_debris = MultiMesh.new()
+	_debris.transform_format = MultiMesh.TRANSFORM_3D
+	_debris.use_colors = true
+	var box := BoxMesh.new()   # scaled thin: a plank or a panel
+	box.size = Vector3.ONE
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	box.material = mat
+	_debris.mesh = box
+	_debris.instance_count = int(_cfg.debris_max)
+	for i in _debris.instance_count:
+		_debris.set_instance_transform(i, Transform3D(HIDDEN, Vector3.ZERO))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Debris"
+	mmi.multimesh = _debris
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visible = false
+	add_child(mmi)
+
+
 func _split(src: MultiMesh, n: int, at: Transform3D, vel: Vector2) -> void:
-	if _debris == null:
-		_debris = MultiMesh.new()
-		_debris.transform_format = MultiMesh.TRANSFORM_3D
-		_debris.use_colors = true
-		var box := BoxMesh.new()
-		box.size = Vector3.ONE
-		var mat := StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo = true
-		box.material = mat
-		_debris.mesh = box
-		_debris.instance_count = int(_cfg.debris_max)
-		for i in _debris.instance_count:
-			_debris.set_instance_transform(i, Transform3D(HIDDEN, Vector3.ZERO))
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "Debris"
-		mmi.multimesh = _debris
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mmi)
+	(get_node("Debris") as Node3D).visible = true
 	var aabb := src.mesh.get_aabb()
 	var along := aabb.size.x >= aabb.size.z
-	var piece := Vector3(aabb.size.x / n, aabb.size.y * 0.7, maxf(aabb.size.z, 0.08)) if along else Vector3(maxf(aabb.size.x, 0.08), aabb.size.y * 0.7, aabb.size.z / n)
-	piece = Vector3(maxf(piece.x * 0.8, 0.08), maxf(piece.y, 0.08), maxf(piece.z * 0.8, 0.08))
+	# flat pieces, never cubes: long and thin for a fence, a panel for a bus stop
+	var thick := float(_cfg.piece_thick_m)
+	var length := maxf(aabb.size.y * 0.7, thick * 4.0)
+	var width := clampf((aabb.size.x if along else aabb.size.z) / n * 0.8, thick, length * float(_cfg.plank_w_of_len))
+	var piece := Vector3(width, length, thick) if along else Vector3(thick, length, width)
 	var colours: PackedColorArray = src.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 	for k in n:
 		var off := (k + 0.5) / n - 0.5
@@ -306,7 +385,7 @@ func _move_pieces(dt: float) -> void:
 			if p.vel.length() < float(_cfg.rest_mps):
 				p.rest = true
 				# a plank ends lying on its flat side
-				p.basis = Basis(Vector3.UP, _rng.randf() * TAU) * Basis(Vector3.RIGHT, PI * 0.5)
+				p.basis = Basis(Vector3.UP, _rng.randf() * TAU) * Basis(Vector3.BACK if p.size.x < p.size.z else Vector3.RIGHT, PI * 0.5)
 				p.pos.y = ground + minf(p.size.z, p.size.x) * 0.5
 		_debris.set_instance_transform(p.i, Transform3D((p.basis as Basis) * Basis.from_scale(p.size), p.pos))
 
@@ -318,9 +397,10 @@ func _on_struck(id: int) -> void:
 		_burst(Vector3(at.x, _t.smacks.height_of(id) + 3.0, at.y), Color.html(str(_cfg.leaf_colour)))
 
 
-func _particles(amount: int, colour: Color, up: float, spread: float, life: float, quad: float) -> CPUParticles3D:
+func _particles(amount: int, up: float, spread: float, life: float, mesh: Mesh) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.emitting = false
+	p.visible = false   # an idle emitter would still cost a draw call
 	p.one_shot = true
 	p.explosiveness = 0.9
 	p.local_coords = false
@@ -331,43 +411,34 @@ func _particles(amount: int, colour: Color, up: float, spread: float, life: floa
 	p.initial_velocity_min = up * 0.5
 	p.initial_velocity_max = up
 	p.gravity = Vector3(0, -float(_cfg.gravity) * 0.5, 0)
-	var m := BoxMesh.new()
-	m.size = Vector3.ONE * quad
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = colour
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.material = mat
-	p.mesh = m
+	p.mesh = mesh
 	add_child(p)
 	return p
 
 
 func _burst(at: Vector3, colour: Color) -> void:
-	if _leaves.size() < 3:
-		_leaves.append(_particles(int(_cfg.leaves), colour, 4.0, 70.0, 0.9, 0.14))
-		_leaf_i = _leaves.size() - 1
-	else:
-		_leaf_i = (_leaf_i + 1) % _leaves.size()
+	_leaf_i = (_leaf_i + 1) % _leaves.size()
 	var p := _leaves[_leaf_i]
-	((p.mesh as BoxMesh).material as StandardMaterial3D).albedo_color = colour
+	(p.material_override as ShaderMaterial).set_shader_parameter("tint", colour)
 	p.position = at
+	p.visible = true
 	p.restart()
 	p.emitting = true
 
 
 ## A broken hydrant: a jet of water from where it stood.
 func _jet(at: Vector3) -> void:
-	if _water == null:
-		_water = _particles(48, Color.html(str(_cfg.water_colour)), 9.0, 8.0, 0.8, 0.12)
-		_water.one_shot = false
-		_water.explosiveness = 0.0
 	_water.position = at
+	_water.visible = true
 	_water.restart()
 	_water.emitting = true
 	var jet := _water
 	get_tree().create_timer(float(_cfg.water_s), false).timeout.connect(func() -> void:
 		if is_instance_valid(jet) and jet.position == at:
-			jet.emitting = false)
+			jet.emitting = false
+			jet.get_tree().create_timer(jet.lifetime, false).timeout.connect(func() -> void:
+				if is_instance_valid(jet) and not jet.emitting:
+					jet.visible = false))
 
 
 ## Everything back where it stood.
@@ -388,10 +459,10 @@ func restore() -> void:
 	if _debris != null:
 		for i in _debris.instance_count:
 			_debris.set_instance_transform(i, Transform3D(HIDDEN, Vector3.ZERO))
-	for p in _leaves:
+	for p: CPUParticles3D in _leaves + [_water]:
 		p.emitting = false
-	if _water != null:
-		_water.emitting = false
+		p.visible = false
+	(get_node("Debris") as Node3D).visible = false
 	if _t.lamps != null:
 		_t.lamps.darken(Vector2.INF)
 	set_process(false)
