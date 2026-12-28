@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DRIFTLINE Fix Plan</title>
+<style>
+:root{--bg:#0b0d10;--panel:#14181e;--line:#2b323c;--text:#f2f4f7;--mute:#a9b3bf;--acc:#4cc9f0;--s2:#ff5d5d;--s3:#ffb020;--s4:#7fd1ff;--ok:#4ade80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:16px}
+h1{margin:8px 0 4px;font-size:26px}
+h2{margin:32px 0 10px;font-size:20px;border-bottom:2px solid var(--acc);padding-bottom:4px}
+h3{margin:18px 0 6px;font-size:16px}
+p{margin:6px 0}
+.mute{color:var(--mute);font-size:13px}
+code{background:#222933;padding:1px 4px;border-radius:4px;font-size:13px;overflow-wrap:anywhere}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card b{display:block;font-size:24px}
+.card span{color:var(--mute);font-size:12px}
+.bad b{color:var(--s2)}.warn b{color:var(--s3)}
+.bar{display:grid;grid-template-columns:220px 1fr 44px;gap:8px;align-items:center;margin:3px 0;font-size:13px}
+.track{background:#222933;border-radius:4px;height:12px;overflow:hidden}
+.fill{height:100%}
+.low{background:var(--s2)}.mid{background:var(--s3)}.fair{background:var(--ok)}
+.filters{position:sticky;top:0;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
+button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:8px 14px;font:inherit;cursor:pointer}
+button[aria-pressed="true"]{background:var(--acc);color:#04141b;border-color:var(--acc);font-weight:700}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:0 12px}
+summary{cursor:pointer;padding:12px 0;font-weight:700;font-size:16px}
+details[open]{padding-bottom:12px}
+.find{border-left:4px solid var(--line);padding:4px 10px;margin:8px 0}
+.find[data-sev="S2"]{border-color:var(--s2)}.find[data-sev="S3"]{border-color:var(--s3)}.find[data-sev="S4"]{border-color:var(--s4)}
+.tag{display:inline-block;font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-right:3px}
+.tag.S2{background:var(--s2);color:#200}.tag.S3{background:var(--s3);color:#210}.tag.S4{background:var(--s4);color:#012}
+.rep{border-color:var(--acc);color:var(--acc)}
+.meta{font-size:13px;color:var(--mute);margin-top:10px}
+.meta b{color:var(--text)}
+.callout{border:2px solid var(--s3);border-radius:10px;padding:4px 14px 12px;background:#1d170a}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#1c222a}
+.qa input[type=text]{width:100%;min-width:56px;background:#0b0d10;color:var(--text);border:0;border-bottom:1px solid var(--mute);font:inherit;padding:4px}
+.qa label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}
+.qa input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--ok)}
+.qa input:checked+span{color:var(--mute);text-decoration:line-through}
+.hide{display:none!important}
+ul,ol{margin:6px 0;padding-left:20px}
+@media(max-width:600px){.bar{grid-template-columns:1fr 44px}.bar .name{grid-column:1/-1}}
+@media print{
+ :root{--bg:#fff;--panel:#fff;--line:#999;--text:#000;--mute:#444;--acc:#056;--s2:#a40000;--s3:#7a4b00;--s4:#05507a;--ok:#116b2e}
+ .tag.S2,.tag.S3,.tag.S4,button[aria-pressed="true"]{color:#fff}
+ .filters{display:none}
+ .callout{background:#fff}
+ th,code,.track{background:#eee}
+ .qa input[type=text]{background:#fff}
+ .fill,.tag{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .find,tr,.card{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<main>
+
+<h1>DRIFTLINE Fix Plan</h1>
+<p class="mute">2026-12-28 · Sources: <code>docs/CRITIQUE_REPORT.md</code>, <code>docs/POLICE_LAG_INVESTIGATION.md</code>, <code>docs/REWORK_PROGRESS.md</code> · Phones: Nubia Neo 5 5G, Tecno Spark 20</p>
+
+<div class="cards">
+ <div class="card bad"><b>NOT READY</b><span>Public testers: No. Closed external testing only after the gate below.</span></div>
+ <div class="card warn"><b>4.0 / 10</b><span>Average of 15 criteria (5 = average released mobile racer)</span></div>
+ <div class="card bad"><b>9</b><span>S2 findings</span></div>
+ <div class="card warn"><b>18</b><span>S3 findings</span></div>
+ <div class="card"><b>7</b><span>S4 findings (+ ECO-04, checked clean)</span></div>
+ <div class="card bad"><b>156 vs 100</b><span>Low draw calls vs budget, Ironhook (critique). Later laptop report: 114–119</span></div>
+ <div class="card bad"><b>51 MB</b><span>Non-game media not excluded from APK export (53 files)</span></div>
+</div>
+
+<p><b>Verdict:</b> an ambitious, over-stuffed mobile drift racer. The biggest problem is finishing, balancing and optimizing existing systems, not missing features.</p>
+<p><b>Gate for closed external testing:</b> fix Low/Medium frame rate and draw calls, enable race anti-aliasing, fix the <code>drift_dd_divisor</code> and trap-purchase economy bugs, fix export exclusions, validate controls and readability on real Android hardware.</p>
+<p class="mute">The critique and investigation audited <code>car-feel</code> at <code>375a5ed</code>. <code>REWORK_PROGRESS.md</code> records later work on branch <code>police-lag</code> (not pushed, not merged). Those items are marked <span class="tag rep">REPORTED ON police-lag, UNVERIFIED</span>: this plan has not checked them. Effort, risk, acceptance targets, ordering and recommendations are this plan's estimates.</p>
+
+<h2>Scores</h2>
+<div id="scores">
+ <div class="bar"><span class="name">1 Driving and drift feel</span><div class="track"><div class="fill mid" style="width:50%"></div></div><span>5</span></div>
+ <div class="bar"><span class="name">2 Controls and camera</span><div class="track"><div class="fill mid" style="width:40%"></div></div><span>4</span></div>
+ <div class="bar"><span class="name">3 Rivals, police and traffic</span><div class="track"><div class="fill mid" style="width:50%"></div></div><span>5</span></div>
+ <div class="bar"><span class="name">4 Collisions and physics</span><div class="track"><div class="fill mid" style="width:50%"></div></div><span>5</span></div>
+ <div class="bar"><span class="name">5 Tracks and maps</span><div class="track"><div class="fill mid" style="width:40%"></div></div><span>4</span></div>
+ <div class="bar"><span class="name">6 Visuals and readability</span><div class="track"><div class="fill low" style="width:30%"></div></div><span>3</span></div>
+ <div class="bar"><span class="name">7 HUD and menus</span><div class="track"><div class="fill mid" style="width:50%"></div></div><span>5</span></div>
+ <div class="bar"><span class="name">8 Onboarding and clarity</span><div class="track"><div class="fill low" style="width:30%"></div></div><span>3</span></div>
+ <div class="bar"><span class="name">9 Progression, economy, balance</span><div class="track"><div class="fill low" style="width:20%"></div></div><span>2</span></div>
+ <div class="bar"><span class="name">10 Modes, story, replay</span><div class="track"><div class="fill mid" style="width:50%"></div></div><span>5</span></div>
+ <div class="bar"><span class="name">11 Audio and feedback</span><div class="track"><div class="fill mid" style="width:40%"></div></div><span>4</span></div>
+ <div class="bar"><span class="name">12 Performance</span><div class="track"><div class="fill low" style="width:30%"></div></div><span>3</span></div>
+ <div class="bar"><span class="name">13 Stability, saves, fairness</span><div class="track"><div class="fill mid" style="width:50%"></div></div><span>5</span></div>
+ <div class="bar"><span class="name">14 Code and project health</span><div class="track"><div class="fill low" style="width:30%"></div></div><span>3</span></div>
+ <div class="bar"><span class="name">15 Originality</span><div class="track"><div class="fill mid" style="width:40%"></div></div><span>4</span></div>
+</div>
+<p class="mute">Red 1–3 · Amber 4–5 · No score above 7 without device evidence.</p>
+
+<div class="filters" role="group" aria-label="Filter">
+ <button data-f="all" aria-pressed="true">All</button>
+ <button data-f="S2" aria-pressed="false">S2</button>
+ <button data-f="S3" aria-pressed="false">S3</button>
+ <button data-f="S4" aria-pressed="false">S4</button>
+ <button data-f="cut" aria-pressed="false">Cut List</button>
+</div>
+
+<section id="roadmap">
+<h2>Phased roadmap</h2>
+<p><b>Before Phase 1:</b> answer D1 (branch and uncommitted changes) and, if possible, record a phone baseline.</p>
+<p class="mute">Test command (PowerShell): <code>&amp; "C:\Users\User\Desktop\Godot_v4.8-stable_win64.exe" --headless --path . --script addons/gut/gut_cmdln.gd "-gtest=res://tests/test_economy.gd" -gexit</code>. GUT always prints one harmless <code>SCRIPT ERROR</code> from <code>gut_loader.gd</code>. <code>test_props</code> fails until CODE-03 is handled.</p>
+
+<details class="phase" open>
+<summary>Phase 1 · Economy and Export · Effort M · Risk Med</summary>
+<p><b>Goal:</b> drift pays a sensible share of the purse in every tier, no purchase is a trap, the APK ships only game files.</p>
+<div class="find" data-sev="S2"><span class="tag S2">S2</span><span class="tag">CONFIRMED</span><span class="tag">NEW</span><b>ECO-01</b> 111× drift-payout cliff (F→D) and S-tier money explosion</div>
+<div class="find" data-sev="S2"><span class="tag S2">S2</span><span class="tag">CONFIRMED</span><span class="tag">NEW</span><b>ECO-02</b> Overpriced weaker cars; Budget Drift tyres identical to Stock</div>
+<div class="find" data-sev="S2"><span class="tag S2">S2</span><span class="tag">CONFIRMED</span><span class="tag">NEW</span><b>PERF-03</b> 53 media files (51.07 MB) outside <code>assets/</code> not excluded from export</div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">CONFIRMED</span><span class="tag">NEW</span><b>ECO-03</b> Drift Wizard relies on 50-spin pity</div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">CONFIRMED</span><span class="tag">NEW</span><b>MOD-02</b> Drift goals jump widely within S tier</div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">CONFIRMED</span><span class="tag">NEW</span><b>STAB-02</b> Forward clock jump farms daily rewards</div>
+<h3>Files</h3>
+<p><code>data/economy.json</code> <code>scripts/logic/economy.gd</code> <code>scripts/race/race_director.gd</code> (about line 1790) <code>data/cars.json</code> <code>data/tyres.json</code> <code>data/roulette.json</code> <code>data/campaign.json</code> <code>export_presets.cfg</code> <code>scripts/game_state.gd</code> <code>scripts/logic/daily_challenge.gd</code>. The reports do not name the roulette screen file.</p>
+<h3>Tasks</h3>
+<ol>
+<li><b>ECO-01:</b> agree the drift share per tier (D5); add a failing test in <code>test_economy.gd</code>; smooth <code>drift_dd_divisor</code> (now F 2000, D 18, C 6.2, B 3.3, A 2.0, S 0.6); add a tunable cap as a share of tier purse; recheck 3,000 (F), 7,000 (D), 50,000 and 115,000 (S) point cases.</li>
+<li><b>ECO-02:</b> pick price or stats (D9); fix Komrad vs Tsubame/Kitsune, Baronet vs Tenjin, Condor vs Hokuto; give Budget Drift a measurable gain; add tests; recheck campaign PR gates.</li>
+<li><b>ECO-03:</b> apply D7 (raise <code>natural_wizard</code> from 0.001 with softer pity, or show the counter).</li>
+<li><b>MOD-02:</b> measure Encore scores; recheck 7-2 (80,000), 7-3 (9,000), 7-6 (115,000), then other chapter goals.</li>
+<li><b>STAB-02:</b> apply D6.</li>
+<li><b>PERF-03:</b> search for references into folders to be excluded; add <code>docs/*</code>, <code>Claude outputs/*</code>, <code>Proposed-Cutscenes-NIS/*</code>, <code>_to_delete/*</code>, <code>tools/*</code>, <code>tests/*</code>, <code>specs/*</code> to <code>exclude_filter</code>; export a debug APK; list contents and compare size.</li>
+</ol>
+<h3>Acceptance</h3>
+<ul>
+<li>Every tier inside the agreed band; F at 3,000 pts pays more than 2 DD; no S score exceeds the cap.</li>
+<li>Within a category, a dearer car is never strictly worse than a cheaper one; Budget Drift differs from Stock.</li>
+<li>Free patch to 40 HP still works (ECO-04 stays clean).</li>
+<li>APK holds nothing from excluded folders and runs a race.</li>
+</ul>
+<p class="meta"><b>Tests:</b> test_economy, test_car_rating, test_tyre_grip, test_parts, test_shop, test_campaign, test_matchmaking, test_car_health, test_daily_challenge; extra: tests/sim/economy_sim.gd, roulette_sim.gd. No GUT test for <code>exclude_filter</code>.<br><b>Depends on:</b> D1, D5, D6, D7, D9. <b>Risk note:</b> PR changes move gates and matchmaking; the filter can drop a needed file.</p>
+</details>
+
+<details class="phase">
+<summary>Phase 2 · Hitches and Errors · Effort M · Risk Low–Med</summary>
+<p><b>Goal:</b> no first-time stutter in a race; clean log on load and exit.</p>
+<div class="find" data-sev="S2"><span class="tag S2">S2</span><span class="tag">CONFIRMED</span><span class="tag">NEW</span><b>AUD-01</b> <code>AudioManager.sfx()</code> loads lazily mid-race</div>
+<div class="find" data-sev="S2"><span class="tag S2">S2</span><span class="tag">CONFIRMED</span><span class="tag">PARTIAL KNOWN</span><b>PERF-02</b> Bumper, damage smoke, gutter sparks built mid-race <span class="tag rep">REPORTED ON police-lag, UNVERIFIED</span></div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">CONFIRMED</span><span class="tag">PARTIAL KNOWN</span><b>STAB-01</b> Exit leaks and 6× <code>rear_wheels</code> errors <span class="tag rep">rear_wheels only: REPORTED ON police-lag, UNVERIFIED</span></div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">CONFIRMED</span><span class="tag">PARTIAL KNOWN</span><b>PERF-04</b> Police-chase CPU cost and long load stalls (suspect route rebuild still 7–17 ms on one tick)</div>
+<h3>Files</h3>
+<p><code>scripts/audio_manager.gd</code> (89–123) <code>scripts/car_controller.gd</code> <code>scripts/race/road_traffic.gd</code> <code>scripts/race/race_director.gd</code>. The reports name <code>LoadPacer</code> but not its file.</p>
+<h3>Tasks</h3>
+<ol>
+<li><b>AUD-01:</b> preload crash, boost, horn, siren sounds at startup or behind loading; test they are cached.</li>
+<li><b>PERF-02:</b> run <code>test_police_lag.gd</code>; watch first heavy hit and gutter touch on phones; if anything is still built mid-race, pre-build hidden and warm up.</li>
+<li><b>STAB-01:</b> run <code>suburban:hilltop_loop</code>, <code>patchwork_ridge:forest_loop</code>, <code>suburban:pursuit</code> with <code>--verbose</code>; free each leak (baseline 6, 5, 15 + 4 resources).</li>
+<li><b>PERF-04:</b> profile <code>guests</code> on a phone; spread the route rebuild if pursuit stutters; break up heavy <code>LoadPacer</code> chunks.</li>
+</ol>
+<h3>Acceptance</h3>
+<ul>
+<li>No visible hitch on first crash, gutter, siren, horn, helicopter on either phone.</li>
+<li>Zero <code>rear_wheels</code> errors and leak warnings on the three routes.</li>
+<li>Longest load stall below the 469–1,077 ms laptop baseline.</li>
+</ul>
+<p class="meta"><b>Tests:</b> test_police_lag, test_car_health, test_police, test_race_loading, test_engine_audio, test_feedback, test_traffic.<br><b>Depends on:</b> D1. <b>Risk note:</b> a leak fix can free something still in use.</p>
+</details>
+
+<details class="phase">
+<summary>Phase 3 · Performance and Draw Calls · Effort L · Risk Med</summary>
+<p><b>Goal:</b> stable 60 FPS on Low and Medium on both phones, within budgets.</p>
+<div class="find" data-sev="S2"><span class="tag S2">S2</span><span class="tag">CONFIRMED</span><span class="tag">KNOWN</span><b>PERF-01</b> Low 156 calls (budget 100); High 175–270 (200), up to 790k tris (400k). <span class="mute">Later laptop: Low 114–119, High 159–161. Low still over.</span></div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">LIKELY</span><span class="tag">KNOWN</span><b>UI-02</b> Unbatched HUD draws <span class="tag rep">batching REPORTED ON police-lag, UNVERIFIED</span></div>
+<div class="find" data-sev="S4"><span class="tag S4">S4</span><span class="tag">LIKELY</span><span class="tag">KNOWN</span><b>AI-03</b> Pursuit traffic capped at 5 of 12; keep until there is headroom</div>
+<h3>Files</h3>
+<p><code>scripts/maps/map_builder.gd</code> (998–1054) <code>road_surface.gd</code> (305–316) <code>port_builder.gd</code> <code>scripts/car_controller.gd</code> <code>scripts/race/chopper.gd</code> <code>scripts/ui/race_hud.gd</code> <code>mini_map.gd</code> <code>touch_controls.gd</code> <code>speed_gauge.gd</code> <code>hud_mesh.gd</code> <code>data/settings.json</code></p>
+<h3>Tasks</h3>
+<ol>
+<li>Record phone numbers first. Laptop figures do not prove phone FPS.</li>
+<li>Confirm HUD batching and far-car trimming are in the tested build.</li>
+<li>Attribute remaining Low calls by switching groups off (props, <code>Label3D</code>, cars, HUD).</li>
+<li>Merge or cap <code>Label3D</code> exit and port signs.</li>
+<li>Reduce prop MultiMesh fragmentation on Low (207 Bayline, 209 Ironhook). Bigger chunks pop more: recheck Phase 4.</li>
+<li>Trim far cars further if still a large share; keep High extras High-only.</li>
+<li>Raise pursuit traffic only if headroom remains.</li>
+</ol>
+<h3>Acceptance</h3>
+<ul>
+<li>Low ≤ 100 draw calls in an Ironhook night chase.</li>
+<li>High ≤ 200 draw calls and ≤ 400k triangles.</li>
+<li>Low and Medium hold 60 FPS through Heat 3; no 30 FPS prompt.</li>
+</ul>
+<p class="meta"><b>Tests:</b> test_police_lag, test_rework_part2, test_step_down, test_hud_layout, test_race_hud, test_road_surface.<br><b>Depends on:</b> phone baseline, D4, High-extras cut item.</p>
+</details>
+
+<details class="phase">
+<summary>Phase 4 · Render Distance and LOD · Effort S (verify) / M (rework) · Risk Low</summary>
+<p><b>Goal:</b> no sudden pop-in, no LOD flicker, no ground through roads.</p>
+<div class="find" data-sev="S2"><span class="tag S2">S2</span><span class="tag">CONFIRMED</span><span class="tag">KNOWN</span><b>VIS-02</b> Abrupt step-down, no fog sync, missing hysteresis, early cull <span class="tag rep">REPORTED ON police-lag, UNVERIFIED</span></div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">LIKELY</span><span class="tag">KNOWN</span><b>MAP-02</b> Low terrain can poke through roads <span class="tag rep">REPORTED ON police-lag, UNVERIFIED</span></div>
+<h3>Files</h3>
+<p><code>scripts/race/step_effects.gd</code> <code>scripts/maps/map_builder.gd</code> <code>port_builder.gd</code> <code>scripts/logic/env_preset.gd</code> <code>data/props.json</code> <code>data/settings.json</code></p>
+<h3>Tasks</h3>
+<ol>
+<li>Run the tests on the branch you will ship.</li>
+<li>Drive Ironhook, Bayline, Patchwork on all presets on both phones.</li>
+<li>For failures: small <code>far_scenery</code> steps with matching fog; JSON-tunable hysteresis margins; <code>custom_aabb</code> + <code>visibility_parent</code> on props; cull distances aligned to fog; fine terrain under roads with skirts.</li>
+<li>Do not copy <code>adaptive_scale.gd</code> or <code>camera_far: 600</code> from <code>perf-flicker</code>; they conflict with <code>StepDown</code>.</li>
+</ol>
+<h3>Acceptance</h3>
+<ul>
+<li>No scenery jump on step-down; no flicker across an LOD threshold.</li>
+<li>Nothing solid vanishes before fog ends; no terrain through asphalt on Low.</li>
+</ul>
+<p class="meta"><b>Tests:</b> test_police_lag, test_rework_part2, test_step_down, test_env_presets, test_fog_and_loads.<br><b>Depends on:</b> D1; Phase 3 if prop chunks change.</p>
+</details>
+
+<details class="phase">
+<summary>Phase 5 · Anti-Aliasing · Effort S · Risk Med</summary>
+<p><b>Goal:</b> clean edges without losing 60 FPS.</p>
+<div class="find" data-sev="S2"><span class="tag S2">S2</span><span class="tag">CONFIRMED</span><span class="tag">KNOWN</span><b>VIS-01</b> No anti-aliasing in race view <span class="tag rep">REPORTED ON police-lag, UNVERIFIED</span></div>
+<p class="mute">Report: MSAA 2× with a switch added. After the first phone test, 3D resolution went back to 100% on every preset (was 60/75/90%); step-down may lower it to 85%. Up to 2.8× more pixels on Low; frame rate not checked on a phone.</p>
+<h3>Files</h3>
+<p><code>scripts/prefs.gd</code> <code>data/settings.json</code> <code>scripts/ui/settings_screen.gd</code> <code>scripts/logic/step_down.gd</code></p>
+<h3>Tasks</h3>
+<ol>
+<li>Run the tests.</li>
+<li>Compare AA On/Off on Low and Medium on both phones; record FPS, ms, 3D scale.</li>
+<li>Confirm the switch persists and step-down never toggles it.</li>
+<li>Decide D4.</li>
+<li>If MSAA is missing: add <code>msaa</code> per preset, apply in <code>Prefs.apply_config()</code>, add the switch. No FSR 2, TAA or alpha-to-coverage on Mobile.</li>
+</ol>
+<h3>Acceptance</h3>
+<ul><li>Edges visibly smoother; 60 FPS holds on Low and Medium; switch persists.</li></ul>
+<p class="meta"><b>Tests:</b> test_police_lag, test_settings, test_settings_screen, test_step_down.<br><b>Depends on:</b> D1, D4, Phase 3 numbers. <b>Risk note:</b> fill rate on entry phones.</p>
+</details>
+
+<details class="phase">
+<summary>Phase 6A · Onboarding, HUD, readability, controls · Effort M · Risk Low</summary>
+<div class="find" data-sev="S2"><span class="tag S2">S2</span><span class="tag">CONFIRMED</span><span class="tag">NEW</span><b>ONB-01</b> Tutorial ignores most game systems</div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">LIKELY</span><span class="tag">KNOWN</span><b>VIS-03</b> Night, rain, fog, lights-off readability untested</div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">LIKELY</span><span class="tag">KNOWN</span><b>CTL-01</b> Touch, tilt, wheel and 5 views untested by hand</div>
+<div class="find" data-sev="S4"><span class="tag S4">S4</span><span class="tag">CONFIRMED</span><span class="tag">KNOWN</span><b>UI-01</b> Tyre type name missing from race HUD</div>
+<h3>Files</h3>
+<p><code>data/tutorial.json</code> <code>scripts/ui/race_hud.gd</code></p>
+<h3>Tasks</h3>
+<ol>
+<li><b>ONB-01:</b> one-line non-blocking tips on first relevance: brakes/reverse, PR gates, 6 part slots, tyres/wear, health/damage steps, repair and free patch, blind attack, gutter runs.</li>
+<li><b>UI-01:</b> one-word tyre tag by <code>TYRES %</code> or on the ready screen.</li>
+<li><b>VIS-03:</b> Ironhook night, Bayline night, Patchwork <code>morning_fog</code> at 50% brightness.</li>
+<li><b>CTL-01:</b> play all 3 control schemes and 5 views; log problems before changing anything.</li>
+</ol>
+<h3>Acceptance</h3>
+<ul><li>A new player can say why the car slowed; each tip shows once; dark/fog cases readable; control problems logged.</li></ul>
+<p class="meta"><b>Tests:</b> test_onboarding, test_tutorial_prairie, test_race_hud, test_hud_layout, test_control_types, test_chase_camera, test_camera_maps.<br><b>Depends on:</b> D1, D2.</p>
+</details>
+
+<details class="phase">
+<summary>Phase 6B · Feel, AI, physics, content · Effort L · Risk Med</summary>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">LIKELY</span><span class="tag">KNOWN</span><b>DRV-01</b> Feel, tiers and upgrades unverified on device</div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">CONFIRMED</span><span class="tag">NEW</span><b>AI-01</b> Hidden speed and catch-up modifiers</div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">LIKELY</span><span class="tag">KNOWN</span><b>AI-02</b> Race pursuit tuned with bot taking 0–1 of 4</div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">LIKELY</span><span class="tag">KNOWN</span><b>PHY-01</b> 6-point sweep can miss thin mid-side obstacles</div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">CONFIRMED</span><span class="tag">KNOWN</span><b>PHY-02</b> Potholes plus walls wreck cars</div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">CONFIRMED</span><span class="tag">NEW</span><b>MAP-01</b> <code>patchwork_ridge:forest_loop</code> feels empty</div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">OPINION</span><span class="tag">NEW</span><b>MOD-01</b> Feature sprawl dilutes polish</div>
+<div class="find" data-sev="S4"><span class="tag S4">S4</span><span class="tag">LIKELY</span><span class="tag">NEW</span><b>AUD-02</b> Audio and haptics untested on phone speakers</div>
+<div class="find" data-sev="S4"><span class="tag S4">S4</span><span class="tag">CONFIRMED</span><span class="tag">NEW</span><b>ORI-01</b> Roster closely mirrors real cars</div>
+<h3>Files</h3>
+<p><code>data/ai.json</code> (55–61) <code>scripts/race/police_chase.gd</code> (194–195) <code>data/feedback.json</code> <code>data/cars.json</code> <code>data/campaign.json</code> <code>data/quests.json</code>. Body sweep and forest loop files are not named in the reports.</p>
+<h3>Tasks</h3>
+<ol>
+<li>DRV-01: manual passes across F, C, S tiers, stock/upgraded, uphill/downhill/jumps.</li>
+<li>AI-02: play 4-4, 5-5, 6-5; tune if <code>bust: 4</code> is unfair.</li>
+<li>AI-01: tighten catch-up after playtests (D8).</li>
+<li>PHY-02: compare pothole, police and wall damage against race length.</li>
+<li>PHY-01: add sweep points only if clipping reproduces.</li>
+<li>MAP-01: add 1–2 landmarks if kept; recheck draw calls.</li>
+<li>AUD-02: listen to a full chase; adjust <code>data/feedback.json</code>.</li>
+<li>MOD-01: apply cut list (D2). ORI-01: keep dev fields out of UI (D10).</li>
+</ol>
+<h3>Acceptance</h3>
+<ul><li>Each item fixed or recorded "played, acceptable"; pursuits winnable by hand; no unfair wrecks.</li></ul>
+<p class="meta"><b>Tests:</b> test_drift_feel, test_police, test_pursuit_ai_payout, test_rival_ai, test_body_walls, test_walls, test_car_health, test_landmarks, test_new_maps.<br><b>Depends on:</b> Phases 1–5.</p>
+</details>
+
+<details class="phase">
+<summary>Phase 7 · Optional Refactor and Cleanup · Effort L · Risk Med</summary>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">CONFIRMED</span><span class="tag">NEW</span><b>CODE-01</b> Oversized scripts (<code>race_director.gd</code> 2,997 lines)</div>
+<div class="find" data-sev="S3"><span class="tag S3">S3</span><span class="tag">CONFIRMED</span><span class="tag">NEW</span><b>CODE-02</b> ~291 MB of APKs and backups in the project</div>
+<div class="find" data-sev="S4"><span class="tag S4">S4</span><span class="tag">LIKELY</span><span class="tag">KNOWN</span><b>CODE-03</b> <code>city_apartment_05f</code> 320 tris (cap 300)</div>
+<div class="find" data-sev="S4"><span class="tag S4">S4</span><span class="tag">CONFIRMED</span><span class="tag">NEW</span><b>STAB-03</b> Hardcoded save salt</div>
+<div class="find" data-sev="S4"><span class="tag S4">S4</span><span class="tag">LIKELY</span><span class="tag">NEW</span><b>STAB-04</b> Migration steps ordered backwards for v1–v5</div>
+<h3>Files</h3>
+<p><code>race_director.gd</code> <code>race_hud.gd</code> <code>map_builder.gd</code> <code>car_controller.gd</code> <code>kit_mesh.gd</code> <code>cutscene_player.gd</code> <code>shop_screen.gd</code> <code>save_seal.gd</code> <code>save_system.gd</code> <code>apk/</code> <code>Claude outputs/</code> <code>_to_delete/</code> <code>.godot/*.tgz</code> <code>docs/</code></p>
+<h3>Tasks</h3>
+<ol>
+<li>CODE-03: cut 20 triangles or raise the cap on purpose.</li>
+<li>CODE-02: apply D3.</li>
+<li>CODE-01: split the race director one helper per commit, no behaviour change.</li>
+<li>STAB-04: sort migrations ascending, old-save test first.</li>
+<li>STAB-03: no offline change; never trust local signatures online (D6).</li>
+</ol>
+<h3>Acceptance</h3>
+<ul><li>Full GUT suite passes; old saves load; repo has no APKs or backups.</li></ul>
+<p class="meta"><b>Tests:</b> test_props, test_save_seal, test_save_roster, test_six_slots_save, then full suite.<br><b>Depends on:</b> D1, D3.</p>
+</details>
+</section>
+
+<section id="decisions">
+<h2>Decisions needed</h2>
+<div class="callout">
+<div class="scroll"><table>
+<tr><th>ID</th><th>Question</th><th>Recommendation</th></tr>
+<tr><td>D1</td><td>Which branch do fixes start from; what happens to <code>police-lag</code> and uncommitted changes?</td><td>Commit or set aside edits, phone-test <code>police-lag</code>, merge before new work.</td></tr>
+<tr><td>D2</td><td>Which cut-list items do you approve?</td><td>Truck Drift, Taxi/Gymkhana, High extras first.</td></tr>
+<tr><td>D3</td><td>Delete or move APKs, backups, archives (~291 MB)? Deleting untracked files cannot be undone.</td><td>Move outside the repo; delete later.</td></tr>
+<tr><td>D4</td><td>After testing MSAA 2×, keep <code>render_scale</code> 100% on Low or lower it?</td><td>Keep only if Low holds 60 FPS; else lower Low alone.</td></tr>
+<tr><td>D5</td><td>Drift share of purse per tier, and cap?</td><td>Similar share in all tiers, hard cap.</td></tr>
+<tr><td>D6</td><td>Online and clock-exploit policy (STAB-02, STAB-03)?</td><td>Accept offline, document; require server checks before leaderboards.</td></tr>
+<tr><td>D7</td><td>Roulette: raise natural odds or show pity?</td><td>Show the counter first.</td></tr>
+<tr><td>D8</td><td>How much catch-up for rivals and police?</td><td>Decide after real tests; bound tightly.</td></tr>
+<tr><td>D9</td><td>Fix trap purchases by price or stats?</td><td>Price first; PR gates unchanged.</td></tr>
+<tr><td>D10</td><td>Exaggerate car silhouettes?</td><td>Postpone.</td></tr>
+</table></div>
+</div>
+</section>
+
+<section id="qa" class="qa">
+<h2>On-phone verification checklist</h2>
+<p class="mute">Ticks and numbers are saved in this browser only (<code>localStorage</code>).</p>
+<div id="phones"></div>
+<noscript><p>Enable JavaScript to use the checklist, or use section 4 of <code>FIX_PLAN.md</code>.</p></noscript>
+</section>
+
+<section id="cut">
+<h2>Cut / postpone list</h2>
+<p class="mute">Feature, action and reason from the critique report. Priority order is this plan's.</p>
+<div class="scroll"><table>
+<tr><th>#</th><th>Feature</th><th>Action</th><th>Reason</th></tr>
+<tr><td>1</td><td><b>High preset extras (height fog, 3D LUT grade, chopper beam)</b></td><td><b>Postpone on Low/Med</b></td><td>Keep strictly High-only; do not spend optimization time rescuing High before Low/Medium hold steady 60 FPS.</td></tr>
+<tr><td>2</td><td><b>Truck Drift</b> (<code>q_truck_1</code>, <code>q_truck_2</code>)</td><td><b>Postpone / Cut</b></td><td>Niche one-off gimmick outside the core drift-racing identity; adds tuning &amp; balance cost.</td></tr>
+<tr><td>3</td><td><b>Taxi Rush &amp; Cone Gymkhana</b></td><td><b>Postpone</b></td><td>Side modes with separate rules/vehicles; keep only Cargo Delivery if story 2-2 needs a variety break.</td></tr>
+<tr><td>4</td><td><b>18 animated cutscenes</b></td><td><b>Trim / Merge</b></td><td>High maintenance (must stay synced with route changes and landscape framing); short static story cards communicate faster on mobile.</td></tr>
+<tr><td>5</td><td><b>Separate Setup Sliders + Rims + Decals</b></td><td><b>Postpone Setup</b></td><td>Good depth later, unnecessary complexity for new players before core driving/onboarding/balance are locked.</td></tr>
+<tr><td>6</td><td><b>Online "Coming soon" menu entry</b></td><td><b>Hide or Keep minimal</b></td><td>Fine as placeholder, but avoid surfacing dead tabs on primary navigation until backend exists.</td></tr>
+</table></div>
+</section>
+
+</main>
+<script>
+(function(){
+  var KEY='driftline-fixplan-qa', data={};
+  try{data=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}}
+
+  var phones=[['nubia','Nubia Neo 5 5G'],['tecno','Tecno Spark 20']];
+  var rows=['Low · ironhook_port:night_shift · before Heat 2','Low · ironhook_port:night_shift · Heat 2–3',
+    'Low · midnight_bayline:midnight_run · Heat 2–3','Medium · ironhook_port:night_shift · Heat 2–3',
+    'Medium · midnight_bayline:midnight_run · Heat 2–3'];
+  var cols=['FPS','ms','draw calls','triangles','3D scale','step'];
+  var checks=['FPS and step-down numbers recorded',
+    '30 FPS prompt appears only after all step-down stages fail to hold 60 FPS',
+    'Controls: Tap, Wheel, Tilt (cramping, accidental touches, camera button while steering)',
+    'All 5 camera views on raised roads, ramps, tunnels, tight corners',
+    'Readability: night, rain, morning_fog, lights-off blind attack at ~50% brightness',
+    'Edges with AA On and Off',
+    'No LOD flicker, no scenery jump on step-down, no terrain through roads',
+    'No hitch: first crash, first gutter, siren, horn, helicopter, spike strip, roadblock',
+    'Speaker mix and haptics',
+    'Notch clearance, no truncated text, touch targets, Android back on every room and dialog',
+    'Background or kill mid-race, mid-purchase, mid-roulette: save intact, no lost or double rewards',
+    'Installed size of a fresh APK'];
+  var html='';
+  phones.forEach(function(p){
+    html+='<h3>'+p[1]+'</h3><div class="scroll"><table><tr><th>Scenario</th>';
+    cols.forEach(function(c){html+='<th>'+c+'</th>';});
+    html+='</tr>';
+    rows.forEach(function(r,i){
+      html+='<tr><td>'+r+'</td>';
+      cols.forEach(function(c,j){
+        html+='<td><input type="text" data-k="'+p[0]+'-n'+i+'-'+j+'" aria-label="'+p[1]+', '+r+', '+c+'"></td>';
+      });
+      html+='</tr>';
+    });
+    html+='</table></div>';
+    checks.forEach(function(t,i){
+      html+='<label><input type="checkbox" data-k="'+p[0]+'-c'+i+'"><span>'+t+'</span></label>';
+    });
+  });
+  document.getElementById('phones').innerHTML=html;
+  document.querySelectorAll('#phones input').forEach(function(el){
+    var k=el.dataset.k, box=el.type==='checkbox';
+    if(k in data){if(box)el.checked=data[k];else el.value=data[k];}
+    el.addEventListener(box?'change':'input',function(){data[k]=box?el.checked:el.value;save();});
+  });
+
+  var buttons=document.querySelectorAll('.filters button');
+  buttons.forEach(function(b){
+    b.addEventListener('click',function(){
+      var f=b.dataset.f;
+      buttons.forEach(function(x){x.setAttribute('aria-pressed',x===b);});
+      ['roadmap','decisions','qa'].forEach(function(id){
+        document.getElementById(id).classList.toggle('hide',f==='cut');
+      });
+      if(f==='cut')return;
+      document.getElementById('cut').classList.toggle('hide',f!=='all');
+      document.querySelectorAll('.phase').forEach(function(ph){
+        var shown=0;
+        ph.querySelectorAll('.find').forEach(function(el){
+          var on=f==='all'||el.dataset.sev===f;
+          el.classList.toggle('hide',!on); if(on)shown++;
+        });
+        ph.classList.toggle('hide',!shown);
+        if(f!=='all'&&shown)ph.open=true;
+      });
+    });
+  });
+  document.querySelector('[data-f="all"]').addEventListener('click',function(){
+    document.getElementById('cut').classList.remove('hide');
+  });
+
+  // print with every phase expanded, then restore
+  var wasOpen=[];
+  window.addEventListener('beforeprint',function(){
+    document.querySelectorAll('details').forEach(function(d,i){wasOpen[i]=d.open;d.open=true;});
+  });
+  window.addEventListener('afterprint',function(){
+    document.querySelectorAll('details').forEach(function(d,i){d.open=wasOpen[i];});
+  });
+})();
+</script>
+</body>
+</html>
