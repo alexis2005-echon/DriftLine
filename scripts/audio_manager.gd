@@ -63,6 +63,15 @@ func _ready() -> void:
 			apply_volumes())
 	apply_volumes()
 	get_tree().node_added.connect(_on_node_added)
+	preload_effects()
+
+
+## AUD-01: every effect is read now, so the first crash or horn of a session does not wait for storage.
+## Music stays lazy: it is large and starts between screens.
+func preload_effects() -> void:
+	for file: String in ResourceLoader.list_directory(DIR):
+		if file.get_extension() in ["wav", "ogg", "mp3"] and not file.begins_with("music_"):
+			load_sound(file.get_basename())
 
 
 func _music_player() -> AudioStreamPlayer:
