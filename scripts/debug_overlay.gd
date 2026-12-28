@@ -99,11 +99,16 @@ func _process(dt: float) -> void:
 	if _acc < 0.1:
 		return
 	_acc = 0.0
+	var vp := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, visible)   # costs a little: only while the overlay is up
+	var times := "script %.1f  physics %.1f  draw %.1f  gpu %.1f ms\n" % [
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+		RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(), RenderingServer.viewport_get_measured_render_time_gpu(vp)]
 	var m := sim.model
 	var s := sim.scorer
 	var perf: Dictionary = Config.physics.get("perf", {})
 	var fps := Engine.get_frames_per_second()
-	_label.text = "%s\nSPEED %.1f m/s  %d km/h\nSLIP %+.1f deg  %s\nSTEER %+.2f  SURF %s  %s\nDRIFT x%d  pend %d  bank %d\nDD bonus %d\nNITRO %d  %s  GEAR %d" % [
+	_label.text = times + "%s\nSPEED %.1f m/s  %d km/h\nSLIP %+.1f deg  %s\nSTEER %+.2f  SURF %s  %s\nDRIFT x%d  pend %d  bank %d\nDD bonus %d\nNITRO %d  %s  GEAR %d" % [
 		"FPS %d  %.1f ms\ncalls %d/%d  tris %dk/%dk\n3D %d%%  step-down %d" % [fps, 1000.0 / maxf(fps, 1.0),
 			int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), int(perf.get("max_draw_calls", 0)),
 			int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)) / 1000, int(perf.get("max_tris", 0)) / 1000,
