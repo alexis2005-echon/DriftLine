@@ -72,7 +72,7 @@ func test_bump_shows_one_popup_however_often_it_happens() -> void:
 
 
 func test_a_wall_hit_shows_slowed_as_the_tag_only() -> void:
-	var src := FileAccess.get_file_as_string("res://scripts/race/race_director.gd")
+	var src := FileAccess.get_file_as_string("res://scripts/race/race_feedback.gd")   # CODE-01: the feedback helper
 	assert_true(src.contains("hud.tag_slowed()"))
 	assert_false(src.contains("hud.popup(\"SLOWED\""), "no SLOWED popup on top of the tag")
 
