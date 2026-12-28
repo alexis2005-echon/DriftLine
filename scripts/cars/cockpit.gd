@@ -128,16 +128,16 @@ func set_weather(amount: float, snow: bool) -> void:
 	_wet.set_shader_parameter("tint", Color.WHITE if snow else Color(0.8, 0.9, 1.0))
 
 
-func tick(car: CarController, dt: float) -> void:
+## kmh: what the speedometer reads, which lags the car (SpeedGauge.Lag).
+func tick(car: CarController, dt: float, kmh: float) -> void:
 	_wheel.rotation.z = -clampf(car.sim.steer, -1.0, 1.0) * 1.35
-	var kmh := car.model.speed() * 3.6
 	var tank := car.sim.nitrous
 	var n := float(tank.left) / tank.shots if tank.equipped() else 0.0
 	_gauge.set_shader_parameter("speed", clampf(kmh / 360.0, 0.0, 1.0))
 	_gauge.set_shader_parameter("nitro", n)
 	var box := car.model.gearbox
 	_gauge.set_shader_parameter("revs", box.revs)
-	var now := Vector3i(roundi(kmh), tank.left, box.gear + 1)
+	var now := Vector3i(int(kmh), tank.left, box.gear + 1)
 	if now != _shown:
 		_shown = now
 		_speed.text = str(now.x)

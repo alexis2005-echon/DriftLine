@@ -30,6 +30,8 @@ var _prev_heading := 0.0
 var _yaw := 0.0
 var _pull := 0.0
 var _ready_pose := false
+var _dash := SpeedGauge.Lag.new()   # followed in every view, so switching to the cockpit reads close to the HUD number
+var _dash_car: CarController
 
 
 func _ready() -> void:
@@ -102,7 +104,7 @@ func _ride(dt: float) -> void:
 		rotate_object_local(Vector3(0, 0, 1), -deg_to_rad(_roll * 0.6))
 	_prev_heading = target.model.heading
 	if cockpit != null:
-		cockpit.tick(target, dt)
+		cockpit.tick(target, dt, _dash.shown + 0.001)
 	if not _ready_pose:
 		_ready_pose = true
 		reset_physics_interpolation()
@@ -150,6 +152,10 @@ static func clear_of_ground(eye: Vector3, ground: Callable, c: Dictionary) -> Ve
 func _physics_process(dt: float) -> void:
 	if target == null:
 		return
+	if target != _dash_car:   # a new car (a replay switching): no catching up from the last one
+		_dash_car = target
+		_dash = SpeedGauge.Lag.new()
+	_dash.follow(target.model.speed() * 3.6, dt)
 	if rides():
 		if target != _seat:
 			_take_seat()

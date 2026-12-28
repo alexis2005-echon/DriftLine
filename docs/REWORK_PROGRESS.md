@@ -39,3 +39,4 @@ Plan: `docs/POLICE_LAG_INVESTIGATION.md`. One commit per fix.
 ## After the first phone test (owner's choice)
 
 - 3D resolution is 100% on every preset again (was 60 / 75 / 90%): the edges looked pixelated even with MSAA. Step-down may now lower it only to 85% before it moves on to effects, scenery and extras. This draws up to 2.8 times as many pixels as before on Low; frame rate not yet checked on a phone.
+- [x] The cockpit dash is a speedometer too and still showed the real speed: it now follows the same rule (`SpeedGauge.Lag`). Checked in a headless bot race on `city:downtown_loop` (chase and cockpit); not seen on a screen.

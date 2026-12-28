@@ -47,3 +47,27 @@ func test_braking_shows_at_once() -> void:
 	assert_eq(g.speed_kmh, 100)
 	g.follow(0.0, 0.05)
 	assert_eq(g.speed_kmh, 0)
+
+
+## The dash in the cockpit view is a speedometer too: same rule as the HUD number.
+func test_the_cockpit_dash_lags_like_the_hud_number() -> void:
+	var track := Track.new()
+	add_child_autofree(track)
+	track.load_from(Config.track_data("city:downtown_loop"), false, false)
+	var car := CarController.new()
+	add_child_autofree(car)
+	car.setup(track, 1, true)
+	var rig := CameraRig.new()
+	add_child_autofree(rig)
+	rig.set_physics_process(false)   # driven by hand
+	rig.view = "cockpit"
+	rig.apply_config(Config.physics.camera)
+	rig.target = car
+	car.model.vel = Vector2.ZERO
+	rig._physics_process(0.05)
+	for i in 40:   # 2 s, 0 to 100 km/h
+		car.model.vel = Vector2(0.0, -(i + 1) * 2.5 / 3.6)
+		rig._physics_process(0.05)
+	assert_between(int(rig.cockpit._speed.text), 24, 26)
+	for e in get_errors():
+		e.handled = true
