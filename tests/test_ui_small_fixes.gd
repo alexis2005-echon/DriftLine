@@ -9,7 +9,7 @@ func _show(screen: Node) -> Node:
 
 
 func test_no_menu_text_is_smaller_than_28_px_on_the_wide_layout_except_captions() -> void:
-	assert_eq(UiTheme.snap(28), 28)
+	assert_eq(UiTheme.snap(28), 30, "Expressway: nothing under 30 px")
 	assert_false(UiTheme.SCALE.has(22))
 
 
@@ -23,18 +23,18 @@ func test_the_hub_roulette_wheel_fits_its_card() -> void:
 	assert_almost_eq(wheel.size.y, 340.0, 0.5)
 
 
-func test_the_garage_strip_shows_real_cars_and_builds_only_the_visible_ones() -> void:
-	var g: CarSelect = await _show(CarSelect.new())
-	var cards := g._strip.get_children()
-	var first := cards[0] as Control
-	var last := cards[cards.size() - 1] as Control
-	var art := first.get_node_or_null("Art") as TextureRect
-	assert_not_null(art, "the first card has its car")
-	assert_eq(art.texture.resource_path, ArtCard.THUMBS % int(str(first.name).trim_prefix("Car_")))
-	assert_null(last.get_node_or_null("Art"), "a card far down the list is not built yet")
-	(g._strip.get_parent() as ScrollContainer).scroll_vertical = 100000
-	await wait_process_frames(3)
-	assert_not_null(last.get_node_or_null("Art"), "it is built when scrolled into view")
+func test_the_garage_list_shows_real_cars_and_adds_them_a_few_per_frame() -> void:
+	var h: HubScreen = HubScreen.new()
+	h.room = "garage"
+	await _show(h)
+	var g := h._room_node as RoomGarage
+	await wait_process_frames(12)
+	var cards := g._grid.get_children()
+	assert_eq(cards.size(), Config.roster.size())
+	var art := (cards[0] as Node).find_child("Art", true, false) as TextureRect
+	assert_not_null(art, "the card has its car")
+	assert_eq(art.texture.resource_path, ArtCard.THUMBS % int(str(cards[0].name).trim_prefix("Car_")))
+	assert_lt(RoomGarage.BATCH, Config.roster.size(), "not all in one frame")
 
 
 func test_a_locked_quest_says_why_on_its_own_line() -> void:

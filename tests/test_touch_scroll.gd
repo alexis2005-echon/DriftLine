@@ -157,10 +157,17 @@ func test_every_scroll_container_is_prepared() -> void:
 	assert_eq(bad.size(), 0, "\n".join(bad.slice(0, 30)))
 
 
+func _garage_room() -> RoomGarage:
+	var h := HubScreen.new()
+	h.room = "garage"
+	_open(h)
+	await wait_frames(12)
+	return h._room_node as RoomGarage
+
+
 func test_a_drag_in_the_garage_list_scrolls_it_and_selects_nothing() -> void:
-	var g := _open(CarSelect.new()) as CarSelect
-	await wait_frames(4)
-	var card := _shown(g._strip.get_children())
+	var g := await _garage_room()
+	var card := _shown(g._grid.get_children())
 	assert_not_null(card)
 	var sc := _scroll_of(card)
 	var n := _presses(card)
@@ -172,9 +179,8 @@ func test_a_drag_in_the_garage_list_scrolls_it_and_selects_nothing() -> void:
 
 
 func test_a_short_drag_across_the_list_direction_presses_nothing() -> void:
-	var g := _open(CarSelect.new()) as CarSelect
-	await wait_frames(4)
-	var card := _shown(g._strip.get_children())
+	var g := await _garage_room()
+	var card := _shown(g._grid.get_children())
 	var n := _presses(card)
 	_drag(card.get_global_rect().get_center(), Vector2(-60, 0))   # still inside the card at release
 	await wait_frames(2)
@@ -182,9 +188,8 @@ func test_a_short_drag_across_the_list_direction_presses_nothing() -> void:
 
 
 func test_a_tap_still_presses() -> void:
-	var g := _open(CarSelect.new()) as CarSelect
-	await wait_frames(4)
-	var card := _shown(g._strip.get_children())
+	var g := await _garage_room()
+	var card := _shown(g._grid.get_children())
 	var n := _presses(card)
 	_tap(card.get_global_rect().get_center())
 	await wait_frames(2)

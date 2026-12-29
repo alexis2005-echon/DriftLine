@@ -321,9 +321,9 @@ func _on_hub_open(target: String, args: Dictionary) -> void:
 		"events":
 			_go(_show_events.bind(args))
 		"car":
-			_go(_show_garage.bind(int(args.get("car", -1))))
+			_go(_show_garage.bind(int(args.get("car", -1)), bool(args.get("photo", false))))
 		"shop":
-			_go(_show_shop.bind(str(args.get("tab", ""))))
+			_go(_show_shop.bind(str(args.get("tab", "")), int(args.get("car", -1))))
 		"quests":
 			_go(_show_quests.bind(str(args.get("filter", ""))))
 		"story":
@@ -340,7 +340,7 @@ func _on_hub_open(target: String, args: Dictionary) -> void:
 			_go(_show_driver)
 		"testdrive":
 			_hub_drive = true
-			_go(_start.bind("testdrive", GameState.profile.active_car))
+			_go(_start.bind("testdrive", int(args.get("car", GameState.profile.active_car))))
 		"quest":
 			_hub_drive = true
 			_go(_start_quest.bind(str(args.id)))
@@ -672,14 +672,16 @@ func _on_event_chosen(id: String, spec: String, tier: String) -> void:
 	_go(_start.bind(id, -1, {"track": spec, "tier": tier}))
 
 
-func _show_garage(car_id: int = -1) -> void:
+func _show_garage(car_id: int = -1, photo: bool = false) -> void:
 	AudioManager.music_for("garage")
 	_clear()
 	_screen = "garage"
 	_hub_drive = false
 	_garage = CarSelect.new()
 	_garage.start_car = car_id
+	_garage.start_photo = photo
 	add_child(_garage)
+	_garage.shop.connect(func(tab: String, id: int) -> void: _go(_show_shop.bind(tab, id)))
 	_garage.back.connect(_back_to_hub)
 	_garage.test_drive.connect(func(id: int) -> void: _go(func() -> void: _start("testdrive", id)))
 	var tips: Array[String] = ["parts"]
@@ -688,12 +690,13 @@ func _show_garage(car_id: int = -1) -> void:
 	_tip(_garage, tips)
 
 
-func _show_shop(tab: String = "") -> void:
+func _show_shop(tab: String = "", car_id: int = -1) -> void:
 	AudioManager.music_for("shop")
 	_clear()
 	_screen = "shop"
 	_shop = ShopScreen.new()
 	_shop.start_tab = tab
+	_shop.start_car = car_id
 	add_child(_shop)
 	_shop.back.connect(_back_to_hub)
 

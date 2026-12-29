@@ -13,6 +13,7 @@ const PITCH_MIN := 2.0       # degrees
 const PITCH_MAX := 64.0
 const IDLE_S := 5.0
 const SPIN := 0.16           # radians per second
+const STILL_FRAMES := 3
 const GLIDE := 7.0           # how fast the camera follows: about 0.4 s to a preset
 ## view: [yaw, pitch, distance, height it looks at, offset along the car], radians and metres
 const VIEWS := {"Front": [0.6, 0.2, 7.4, 0.62, 0.0], "Side": [1.571, 0.12, 7.9, 0.6, 0.0], "Rear": [2.55, 0.22, 7.4, 0.62, 0.0], "Top": [0.35, 1.02, 8.2, 0.4, 0.0], "Wheel": [1.05, 0.1, 4.1, 0.42, -1.3]}
@@ -44,6 +45,7 @@ var _mirror_car: Node3D
 var _driver: DriverModel
 var _mirror_driver: DriverModel
 var _spot := -1
+var _shots := 0
 var _fade := 1.0
 
 
@@ -82,12 +84,19 @@ func _ready() -> void:
 		set_process(false)
 
 
-## Draws a still view once; call it when the car and the room are in.
+## Draws a still view; call it when the car and the room are in. A few frames, then the picture stays: a single frame
+## right after the car is added draws its body torn apart.
 func shoot() -> void:
 	_place_camera()
 	_spot = -1
 	_place_driver(0.0)
-	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_shots += 1
+	var mine := _shots
+	for i in STILL_FRAMES:
+		await get_tree().process_frame
+	if mine == _shots:
+		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
 # --- what it shows ---------------------------------------------------------------------------------------

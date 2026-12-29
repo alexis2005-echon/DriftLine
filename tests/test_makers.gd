@@ -56,17 +56,22 @@ func test_no_new_name_is_a_real_brand() -> void:
 			assert_false(Roster.BRANDS.has(word), n)
 
 
-func test_the_car_screen_shows_the_maker_and_filters_by_it() -> void:
+func test_the_car_screen_shows_the_maker_and_the_garage_filters_by_it() -> void:
 	var s := CarSelect.new()
 	add_child_autofree(s)
 	await wait_process_frames(2)
 	var row: Node = s.find_child("MakerName", true, false)
 	assert_eq((row.get_child(1) as Label).text, Makers.name_of(GameState.active_car().maker))
-	(s.find_child("Maker_valtieri", true, false) as Button).pressed.emit()
+	var h := HubScreen.new()
+	h.room = "garage"
+	add_child_autofree(h)
 	await wait_process_frames(2)
-	var shown := s._strip.get_children()
-	assert_gt(shown.size(), 0)
-	for card: Node in shown:
+	var g := h._room_node as RoomGarage
+	(g.find_child("Maker_valtieri", true, false) as Button).pressed.emit()
+	await wait_process_frames(12)
+	assert_gt(g._grid.get_child_count(), 0)
+	for card: Node in g._grid.get_children():
 		assert_eq(Config.car(int(str(card.name).trim_prefix("Car_"))).maker, "valtieri")
-	(s.find_child("Maker_valtieri", true, false) as Button).pressed.emit()
-	assert_eq(s._strip.get_child_count(), Config.roster.size())
+	(g.find_child("Maker_valtieri", true, false) as Button).pressed.emit()
+	assert_eq(g.filtered().size(), Config.roster.size())
+	RoomGarage.maker = ""

@@ -135,6 +135,17 @@ func _wallet() -> Control:
 	return pc
 
 
+## The money changed while a room stays up (a car bought in the Garage).
+func refresh_wallet() -> void:
+	var old := gantry.find_child("Wallet", true, false) as Control
+	if old == null:
+		return
+	var fresh := _wallet()
+	old.add_sibling(fresh)
+	old.get_parent().remove_child(old)
+	old.queue_free()
+
+
 static func _make_room(id: String) -> HubRoom:
 	match id:
 		"garage":

@@ -16,6 +16,7 @@ const TAB_NAMES := ["Parts", "Tyres", "Setup", "Kits", "Paint", "Decals", "Rims"
 const TAB_ALIASES := {"upgrades": "parts", "customize": "kits"}   # the ids from before the rebuild
 
 var start_tab := ""     # optional: one of TAB_IDS (or an old id), set before add_child (UI-14)
+var start_car := -1     # optional: an owned car to work on instead of the active one
 var _tab := "parts"
 var _car_id := 1
 var _try := ""                # the kit tried on the car (or STOCK), "" = what it wears
@@ -35,7 +36,7 @@ var parts := PartsPicker.new(self)  # the part windows and the inventory
 
 func _ready() -> void:
 	layer = 20
-	_car_id = GameState.profile.active_car
+	_car_id = start_car if start_car > 0 and GameState.profile.is_owned(start_car) else GameState.profile.active_car
 	_paint_cfg = JsonData.load_file("res://data/paint.json")
 	var col := UiWidgets.shell(self, "Shop", func() -> void: back.emit(), UiWidgets.wallet_pills(), Color.TRANSPARENT)
 	var bg := HubBackground.new()

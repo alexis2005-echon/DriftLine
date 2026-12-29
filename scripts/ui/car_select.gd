@@ -1,43 +1,36 @@
 class_name CarSelect
 extends CanvasLayer
-## Garage and car shop (UI-23): on the left the car in its room (CarViewer), with the tier badge, category, Turbo state,
-## room, name, PR and views over it and five stat bars (fixed 0-100 scale) under it; beside it filter chips, the cars in two
-## columns, paint swatches (owned = check, price pill, or a lock with
-## the unlock level). The bottom button follows the state: DRIVE THIS CAR, SET ACTIVE, BUY n DD or UNLOCK AT LV n.
-## Signals: back, test_drive(car_id). Stripe and badge pickers live in Shop > Paint.
+## UI-23: car details. On the left the car in its room (CarViewer): drag to turn it, pinch to zoom; under it, never over
+## it, the garage rooms, the preset views and photo mode. On the right its maker, category and PR, five stat bars (fixed
+## 0-100 scale), health and tyres with the repair button, the fitted parts, the paint swatches and the buttons for its
+## state: Drive this car, Test drive, Upgrade and Style, or Buy and Gold. The roster itself is the Garage room
+## (RoomGarage). Signals: back, test_drive(car_id), shop(tab, car_id). Stripe and badge pickers live in Workshop > Paint.
 
 signal back
 signal test_drive(car_id: int)
+signal shop(tab: String, car_id: int)
 
-var start_car := -1     # optional: the car to show first, set before add_child (UI-14)
+var start_car := -1       # optional: the car to show, set before add_child (UI-14)
+var start_photo := false  # open straight into photo mode
 
-const STATS := [["Top speed", "top_speed"], ["Accel", "acceleration"], ["Grip", "grip"], ["Handling", "handling"], ["Nitrous", "boost"]]
-const CATEGORIES := ["All", "Import", "Powerhouse", "Touring", "Electric"]
+const STATS := [["Acceleration", "acceleration"], ["Top speed", "top_speed"], ["Handling", "handling"], ["Grip", "grip"], ["Nitrous", "boost"]]
 const SIDE_W := 900
-const CARD := Vector2(430, 270)
 
 var _selected := 1
-var _owned_only := false
-var _tier_filter := "All"
-var _cat_filter := "All"
-var _maker_filter := ""        # data/makers.json id, "" = every maker
 var _body: VBoxContainer
-var _title: Label
-var _sub: Label
-var _chips: HBoxContainer       # tier badge and category chip over the preview (UI-05)
-var _turbo_label: Label         # Turbo chip text, with the 'No Turbo - no boost' warning
-var _stats_box: HBoxContainer
+var _chips: HBoxContainer       # tier badge and category chip beside the name (UI-05)
+var _turbo_label: Label         # Nitrous chip text, with the 'No Nitrous - no nitro' warning
+var _info: VBoxContainer        # maker, PR and the stats
+var _state: VBoxContainer       # health, tyres and the fitted parts
 var _paint_row: HBoxContainer
-var _filters: HBoxContainer
-var _makers: HBoxContainer      # one badge per maker
-var _maker_row: HBoxContainer   # badge and maker name over the car's name
-var _strip: GridContainer      # the car cards
 var _cta_box: VBoxContainer
 var _msg: Label
 var _viewer: CarViewer
 var _rooms: HBoxContainer       # UI-23: the three garage rooms
 var _heading: Label
 var _paint_cfg: Dictionary
+var _photo: PhotoControls
+var _holder: Control
 
 
 func _ready() -> void:
@@ -45,47 +38,44 @@ func _ready() -> void:
 	_selected = start_car if start_car > 0 else GameState.profile.active_car
 	_paint_cfg = JsonData.load_file("res://data/paint.json")
 	_body = UiWidgets.shell(self, "Garage", func() -> void: back.emit(), UiWidgets.wallet_pills())
-	_body.add_theme_constant_override("separation", 24)
+	_body.add_theme_constant_override("separation", 20)
 	_heading = _body.get_child(0).get_child(1) as Label
-	_makers = HBoxContainer.new()   # in the header: the list beside the car is short
-	_makers.name = "Makers"
-	_makers.add_theme_constant_override("separation", 12)
-	_body.get_child(0).add_child(_makers)
-	_body.get_child(0).move_child(_makers, 2)
+	_chips = HBoxContainer.new()
+	_chips.add_theme_constant_override("separation", 16)
+	_body.get_child(0).add_child(_chips)
+	_body.get_child(0).move_child(_chips, 2)
 	var split := HBoxContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.add_theme_constant_override("separation", 32)
 	_body.add_child(split)
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", 16)
+	left.add_theme_constant_override("separation", 12)
 	split.add_child(left)
-	var right := VBoxContainer.new()
-	right.custom_minimum_size = Vector2(SIDE_W, 0)
-	right.add_theme_constant_override("separation", 24)
-	split.add_child(right)
 	_build_preview(left)
-	_stats_box = HBoxContainer.new()
-	_stats_box.add_theme_constant_override("separation", 20)
-	left.add_child(_stats_box)
-	_filters = HBoxContainer.new()
-	_filters.add_theme_constant_override("separation", 16)
-	right.add_child(_filters)
 	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size = Vector2(SIDE_W, 0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	right.add_child(scroll)
+	split.add_child(scroll)
 	UiWidgets.prepare_scroll(scroll)
-	_strip = GridContainer.new()
-	_strip.columns = 2
-	_strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_strip.add_theme_constant_override("h_separation", 20)
-	_strip.add_theme_constant_override("v_separation", 20)
-	scroll.add_child(_strip)
-	scroll.get_v_scroll_bar().value_changed.connect(func(_v: float) -> void: _build_art())
-	scroll.resized.connect(_build_art)
-	_strip.sort_children.connect(_build_art, CONNECT_DEFERRED)   # once the cards have their places
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 16)
+	scroll.add_child(right)
+	_cta_box = VBoxContainer.new()
+	_cta_box.add_theme_constant_override("separation", 16)
+	right.add_child(_cta_box)
+	_msg = UiWidgets.label("", 30, &"", UiTheme.NOTE)
+	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_msg.visible = false
+	right.add_child(_msg)
+	_state = VBoxContainer.new()
+	_state.add_theme_constant_override("separation", 10)
+	right.add_child(_card_around(_state))
+	_info = VBoxContainer.new()
+	_info.add_theme_constant_override("separation", 10)
+	right.add_child(_card_around(_info))
 	var paint_scroll := ScrollContainer.new()   # many swatches: the row scrolls sideways
 	paint_scroll.custom_minimum_size = Vector2(0, 124)
 	paint_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -95,102 +85,56 @@ func _ready() -> void:
 	_paint_row = HBoxContainer.new()
 	_paint_row.add_theme_constant_override("separation", 16)
 	paint_scroll.add_child(_paint_row)
-	_msg = UiWidgets.label("", 28, &"", UiTheme.NOTE)
-	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	right.add_child(_msg)
-	_cta_box = VBoxContainer.new()
-	_cta_box.add_theme_constant_override("separation", 20)
-	right.add_child(_cta_box)
-	_rebuild()
+	_select(_selected)
+	if start_photo:
+		open_photo.call_deferred()
 
 
-## The 3D view fills the screen's left part, behind the header. This part of the column stays clear for the car: it holds
-## the overlays (tier badge, category, Turbo, room, name, PR, views) and hands its touches to the viewer.
+static func _card_around(content: Control) -> PanelContainer:
+	var pc := UiWidgets.panel()
+	pc.add_child(content)
+	return pc
+
+
+## The car's own part of the screen: the 3D view, then the rooms, the preset views and the photo button under it.
 func _build_preview(column: VBoxContainer) -> void:
 	var holder := Control.new()
 	holder.set_meta(UiWidgets.KEEPS_DRAG, true)
-	holder.custom_minimum_size = Vector2(0, 520)   # takes the spare height, gives it up at large text
+	holder.custom_minimum_size = Vector2(0, 420)   # takes the spare height, gives it up at large text
 	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(holder)
 	_holder = holder
 	_viewer = CarViewer.new()
 	_viewer.fov = 45.0
-	_viewer.drop = 0.5
+	_viewer.drop = 0.1
 	add_child(_viewer)
 	move_child(_viewer, 1)   # over the backdrop, under the screen
 	holder.gui_input.connect(_viewer.handle)
 	holder.item_rect_changed.connect(_fit_viewer)
 	_fit_viewer.call_deferred()
-	# overlays
-	var top := VBoxContainer.new()
-	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top.add_theme_constant_override("separation", 12)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(top)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(row)
-	_chips = HBoxContainer.new()
-	_chips.add_theme_constant_override("separation", 16)
-	_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_chips)
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(sp)
-	var turbo_chip := UiWidgets.chip("", UiTheme.CYAN_TEXT, UiTheme.INK, 32, "bolt")
-	_turbo_label = (turbo_chip.get_child(0).get_child(1) as Label)
-	row.add_child(turbo_chip)
 	_rooms = HBoxContainer.new()
 	_rooms.name = "Rooms"
-	_rooms.alignment = BoxContainer.ALIGNMENT_END   # the driver stands at the left of the front view
 	_rooms.add_theme_constant_override("separation", 10)
-	_rooms.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(_rooms)
-	var bottom := VBoxContainer.new()
-	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(bottom)
-	_title = UiWidgets.label("", 48, &"Hero")
-	bottom.add_child(_title)
-	_sub = UiWidgets.label("", 32, &"Bold")
-	_sub.add_theme_constant_override("outline_size", UiTheme.OUTLINE * 4)
-	_sub.add_theme_color_override("font_outline_color", UiTheme.INK)
-	bottom.add_child(_sub)
+	column.add_child(_rooms)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 12)
+	column.add_child(bar)
 	var views := _viewer.view_bar()
+	views.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(views)
 	var cam := UiWidgets.icon_btn("camera")
 	cam.name = "Photo"
 	cam.tooltip_text = "Photo mode"
 	cam.pressed.connect(open_photo)
-	bottom.move_child(_title, 0)
-	var head := HBoxContainer.new()
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.remove_child(_title)
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(_title)
-	head.add_child(cam)
-	bottom.add_child(head)
-	bottom.move_child(head, 0)
-	_maker_row = HBoxContainer.new()
-	_maker_row.name = "MakerName"
-	_maker_row.add_theme_constant_override("separation", 12)
-	_maker_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.add_child(_maker_row)
-	bottom.move_child(_maker_row, 0)
-	bottom.add_child(views)
+	bar.add_child(cam)
 
 
-var _photo: PhotoControls
-var _holder: Control
-
-
-## The view reaches from the screen's top left corner to the far corner of the clear part.
+## The view fills the clear part of the left column and nothing else.
 func _fit_viewer() -> void:
 	if _photo == null:
 		_viewer.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-		_viewer.size = _holder.global_position + _holder.size + Vector2(8, 8)
+		_viewer.position = _holder.global_position
+		_viewer.size = _holder.size
 
 
 ## UI-26: the garage view over the whole screen, with the looks and the shutter of photo mode.
@@ -201,6 +145,7 @@ func open_photo() -> void:
 	var shell := _body.get_parent() as CanvasItem
 	shell.visible = false
 	_viewer.photo = true
+	_viewer.position = Vector2.ZERO
 	_viewer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_viewer.set_drop(0.0)
 	_photo = PhotoControls.new()
@@ -234,7 +179,7 @@ func step_back() -> bool:
 ## The player's own cars stand in the room they chose, with their driver; a car for sale stands in the car shop.
 func _show_place(owned: bool) -> void:
 	_viewer.show_room(GarageRooms.valid(GameState.profile.garage_room) if owned else "dealer")
-	_heading.text = "Garage" if owned else "Car shop"
+	_heading.text = Config.car(_selected).display_name
 	_rooms.visible = owned
 	for ch in _rooms.get_children():
 		_rooms.remove_child(ch)
@@ -253,235 +198,170 @@ func _show_place(owned: bool) -> void:
 	UiTheme.finalize(_rooms)
 
 
-func _filtered() -> Array[CarStats]:
-	var out: Array[CarStats] = []
-	var p := GameState.profile
-	for c in Config.roster:
-		if _owned_only and not p.is_owned(c.id):
-			continue
-		if _tier_filter != "All" and c.tier != _tier_filter:
-			continue
-		if _cat_filter != "All" and c.category != _cat_filter:
-			continue
-		if _maker_filter != "" and c.maker != _maker_filter:
-			continue
-		out.append(c)
-	return out
-
-
-func _rebuild() -> void:
-	_build_filters()
-	_build_makers()
-	for ch in _strip.get_children():
-		_strip.remove_child(ch)   # at once, so the new cards keep their names and places
-		ch.queue_free()
-	var p := GameState.profile
-	for c in _filtered():
-		_strip.add_child(_car_card(c, p))
-	_select(_selected)
-	UiTheme.finalize(_strip)
-
-
-## Pictures only for the cards on screen: the roster is long and most of it is never scrolled to.
-func _build_art() -> void:
-	var scroll := _strip.get_parent() as ScrollContainer
-	var top := float(scroll.scroll_vertical)   # by position: global rects lag a scroll set in the same frame
-	var bottom := top + scroll.size.y
-	for b: Control in _strip.get_children():
-		var unplaced := b.get_index() > 1 and b.position.y <= 0.0   # not sorted yet: all cards still sit at the start
-		if unplaced or b.has_node("Art") or b.size.x <= 0.0 or b.position.y >= bottom or b.position.y + b.size.y <= top:
-			continue
-		var c := Config.car(int(str(b.name).trim_prefix("Car_")))
-		var art := ArtCard.car_picture(c)
-		art.name = "Art"
-		art.position = Vector2(8, 56)
-		art.size = Vector2(CARD.x - 16.0, 150)
-		if HubInfo.car_state(GameState.profile, c) == "locked":
-			art.modulate = UiTheme.LOCKED_CAR
-		b.add_child(art)
-		b.move_child(art, 0)   # under the badge, the name and the lock
-
-
-func _build_filters() -> void:
-	for ch in _filters.get_children():
-		ch.queue_free()
-	var all_on := not _owned_only and _tier_filter == "All" and _cat_filter == "All" and _maker_filter == ""
-	_filters.add_child(UiWidgets.chip_button("All", all_on, func() -> void:
-		_owned_only = false
-		_tier_filter = "All"
-		_cat_filter = "All"
-		_maker_filter = ""
-		_rebuild()))
-	_filters.add_child(UiWidgets.chip_button("Owned", _owned_only, func() -> void:
-		_owned_only = not _owned_only
-		_rebuild()))
-	_filters.add_child(UiWidgets.chip_button(("Tier: %s" % _tier_filter) if _tier_filter != "All" else "Tier ▾", _tier_filter != "All", func() -> void:
-		var order: Array = ["All"] + Config.tiers.get("order", ["F"])
-		_tier_filter = order[(order.find(_tier_filter) + 1) % order.size()]
-		_rebuild()))
-	_filters.add_child(UiWidgets.chip_button(_cat_filter if _cat_filter != "All" else "Category ▾", _cat_filter != "All", func() -> void:
-		_cat_filter = CATEGORIES[(CATEGORIES.find(_cat_filter) + 1) % CATEGORIES.size()]
-		_rebuild()))
-
-
-## Six badges: tap one to see that maker's cars, tap it again for every maker.
-func _build_makers() -> void:
-	for ch in _makers.get_children():
-		_makers.remove_child(ch)
-		ch.queue_free()
-	for id: String in Makers.ids():
-		var b := UiWidgets.chip_button("", _maker_filter == id, func() -> void:
-			_maker_filter = "" if _maker_filter == id else id
-			_rebuild())
-		b.name = "Maker_" + id
-		b.tooltip_text = Makers.name_of(id)
-		b.icon = Makers.logo(id)
-		b.expand_icon = true
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.custom_minimum_size = Vector2(112, 104)
-		_makers.add_child(b)
-	UiTheme.finalize(_makers)
-
-
-## One car in the strip: tier badge, name or price, a check when owned, a lock when gated. _build_art() adds its picture.
-func _car_card(c: CarStats, p: Profile) -> Control:
-	var owned := p.is_owned(c.id)
-	var locked := HubInfo.car_state(p, c) == "locked"
-	var b := Button.new()
-	b.name = "Car_%d" % c.id
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = CARD
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.pressed.connect(func() -> void: _select(c.id))
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTheme.PANEL_LIGHT if c.id == _selected else UiTheme.PANEL
-	sb.border_color = UiTheme.ORANGE if c.id == _selected else UiTheme.LINE
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(UiTheme.RADIUS)
-	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		b.add_theme_stylebox_override(st, sb)
-	var badge := UiWidgets.tier_badge(c.tier, 64)
-	badge.position = Vector2(12, 12)
-	b.add_child(badge)
-	var bottom := HBoxContainer.new()
-	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.offset_top = -64
-	bottom.offset_bottom = -10
-	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
-	bottom.add_theme_constant_override("separation", 8)
-	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(bottom)
-	if owned or locked:
-		if owned:
-			var ck := TextureRect.new()
-			ck.texture = UiTheme.icon("check")
-			ck.custom_minimum_size = Vector2(32, 32)
-			ck.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			ck.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			ck.modulate = UiTheme.GREEN_TEXT
-			ck.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			ck.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			bottom.add_child(ck)
-		bottom.add_child(UiWidgets.label(c.display_name, 28, &"Bold"))
-	else:
-		bottom.add_child(UiWidgets.pill(_num(c.price_dd), "dd", 56, 28))
-	if locked:
-		UiWidgets.lock_overlay(b, "Lv %d" % c.unlock_level)
-	return b
-
-
+## Everything on the right follows the car and what the player owns.
 func _select(id: int) -> void:
 	_selected = id
 	var c := Config.car(id)
 	var p := GameState.profile
 	var owned := p.is_owned(id)
-	_title.text = c.display_name
-	for ch in _maker_row.get_children():
-		_maker_row.remove_child(ch)
-		ch.queue_free()
-	_maker_row.add_child(UiWidgets.maker_badge(c.maker, 64))
-	var maker_name := UiWidgets.label(Makers.name_of(c.maker), 28, &"Bold")
-	maker_name.add_theme_constant_override("outline_size", UiTheme.OUTLINE * 4)
-	maker_name.add_theme_color_override("font_outline_color", UiTheme.INK)
-	_maker_row.add_child(maker_name)
-	_title.add_theme_font_size_override("font_size", UiTheme.fs(48 if c.display_name.length() > 12 else 96))
-	var state := "Active" if id == p.active_car else ("Owned" if owned else ("Lv %d needed" % c.unlock_level if HubInfo.car_state(p, c) == "locked" else "For sale"))
-	_sub.text = "PR %d, %s" % [GameState.effective_car(id).total_rating(), state]
-	for ch in _chips.get_children():
-		ch.queue_free()
+	var eff := GameState.effective_car(id) if owned else c
+	for box: Node in [_chips, _info, _state]:
+		for ch in box.get_children():
+			box.remove_child(ch)
+			ch.queue_free()
 	_chips.add_child(UiWidgets.tier_badge(c.tier, 88))
 	_chips.add_child(UiWidgets.chip(c.category, UiTheme.category_color(c.category), UiTheme.INK, 32))
-	var eff := GameState.effective_car(id) if owned else c
-	if eff.nitrous_tier > 0:
-		_turbo_label.text = "Nitrous: %d shots" % int(Config.physics.nitrous.shots[eff.nitrous_tier])
-		_turbo_label.add_theme_color_override("font_color", UiTheme.CYAN_TEXT)
-	else:
-		_turbo_label.text = "No Nitrous - no nitro"
-		_turbo_label.add_theme_color_override("font_color", UiTheme.WARN_TEXT)
-	for ch in _stats_box.get_children():
-		ch.queue_free()
-	for s in STATS:
-		_stats_box.add_child(_stat(s[0], float(c.get(s[1])), UiTheme.ORANGE if s[0] == "Grip" else null))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 16)
+	_info.add_child(head)
+	var maker := HBoxContainer.new()
+	maker.name = "MakerName"
+	maker.add_theme_constant_override("separation", 12)
+	maker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	maker.add_child(UiWidgets.maker_badge(c.maker, 64))
+	maker.add_child(UiWidgets.label(Makers.name_of(c.maker), 34, &"Bold"))
+	head.add_child(maker)
+	head.add_child(UiWidgets.label("PR %d" % GameState.effective_car(id).total_rating(), 56, &"Heading"))
+	var state := "In use" if id == p.active_car else ("Owned" if owned else ("Lv %d needed" % c.unlock_level if HubInfo.car_state(p, c) == "locked" else "For sale"))
+	_info.add_child(UiWidgets.label(state, 30, &"Bold", UiTheme.MUTED))
+	for s: Array in STATS:
+		_info.add_child(_stat_row(s[0], float(eff.get(s[1]))))
+	var turbo := UiWidgets.chip("", UiTheme.WHITE, UiTheme.INK, 30, "bolt")
+	_turbo_label = turbo.find_children("*", "Label", true, false)[0]
+	_turbo_label.text = "Nitrous: %d shots" % int(Config.physics.nitrous.shots[eff.nitrous_tier]) if eff.nitrous_tier > 0 else "No Nitrous - no nitro"
+	_turbo_label.add_theme_color_override("font_color", UiTheme.WHITE if eff.nitrous_tier > 0 else UiTheme.WARN_TEXT)
+	turbo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_info.add_child(turbo)
+	_build_state(c, p, owned)
 	_build_paint_row(id)
 	_build_cta(c, p)
-	for card in _strip.get_children():   # the selection edge follows
-		var sb := (card as Button).get_theme_stylebox("normal") as StyleBoxFlat
-		var is_sel := card.name == "Car_%d" % id
-		sb.bg_color = UiTheme.PANEL_LIGHT if is_sel else UiTheme.PANEL
-		sb.border_color = UiTheme.ORANGE if is_sel else UiTheme.LINE
 	_show_model(id)
 	UiTheme.finalize(_body)
 
 
-static func _stat(caption: String, value: float, color: Variant) -> VBoxContainer:
+static func _stat_row(caption: String, value: float) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var l := UiWidgets.label(caption, 30, &"Bold")
+	l.custom_minimum_size = Vector2(250, 0)
+	row.add_child(l)
+	var bar := UiWidgets.bar(value / 100.0, null, 20)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(bar)
+	var n := UiWidgets.label(str(roundi(value)), 30, &"Bold")
+	n.custom_minimum_size = Vector2(70, 0)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(n)
+	return row
+
+
+## One of the Garage's five stat boxes.
+static func stat_card(caption: String, value: float) -> PanelContainer:
+	var pc := UiWidgets.panel()
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var v := VBoxContainer.new()
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 6)
-	var n := HBoxContainer.new()
-	v.add_child(n)
-	var l := UiWidgets.label(caption, 28, &"Muted")
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pc.add_child(v)
+	var l := UiWidgets.label(caption, 30, &"Muted")
 	l.clip_text = true
-	n.add_child(l)
-	n.add_child(UiWidgets.label(str(roundi(value)), 28, &"Bold"))
-	v.add_child(UiWidgets.bar(value / 100.0, color, 16))
-	return v
+	v.add_child(l)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	v.add_child(row)
+	row.add_child(UiWidgets.label(str(roundi(value)), 34, &"Heading"))
+	var bar := UiWidgets.bar(value / 100.0, null, 18)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(bar)
+	return pc
 
 
-## The bottom button follows the state; a secondary Gold purchase shows when the car is for sale.
+## Health with its repair button, the tyres and the fitted parts. Only for a car the player owns.
+func _build_state(c: CarStats, p: Profile, owned: bool) -> void:
+	_state.get_parent().visible = owned
+	if not owned:
+		return
+	var full := float(CarHealth.config().max)
+	var health := CarHealth.health_of(p, c.id)
+	var line := HBoxContainer.new()
+	_state.add_child(line)
+	var word := UiWidgets.label("Car health", 34, &"Bold")
+	word.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(word)
+	line.add_child(UiWidgets.label("%d of %d" % [roundi(health), roundi(full)], 34, &"Bold"))
+	_state.add_child(UiWidgets.bar(health / full, UiTheme.OK if health >= full else UiTheme.YELLOW, 20))
+	var worn := Tyres.warning(p, c.id, "")
+	if worn != "":
+		var warn := UiWidgets.label(worn, 30, &"Bold", UiTheme.WARN_TEXT)
+		warn.name = "TyreLine"
+		warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_state.add_child(warn)
+	var cost := CarHealth.repair_price(p, c)
+	if cost > 0:
+		var b := UiWidgets.button("Repair, %s" % GameDialog.money("dd", cost), "primary", UiTheme.BTN_SECONDARY, 36, "wrench")
+		b.name = "Repair"
+		b.pressed.connect(func() -> void:
+			var r := GameState.repair_car(c.id)
+			if r.ok:
+				AudioManager.sfx("coin")
+				_select(c.id)
+			else:
+				GameDialog.funds("dd", int(r.need)))
+		_state.add_child(b)
+	var parts := GridContainer.new()
+	parts.columns = 2
+	parts.add_theme_constant_override("h_separation", 24)
+	_state.add_child(parts)
+	for slot: String in Config.parts.slots:
+		var tier := PartsShop.installed_tier(p, c.id, slot)
+		var cell := UiWidgets.label("%s: %s" % [slot.capitalize(), tier.capitalize() if tier != "" else "Stock"], 30, &"Bold",
+			UiTheme.WHITE if tier != "" else UiTheme.MUTED)
+		cell.name = "Slot_%s" % slot
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		parts.add_child(cell)
+
+
+## The buttons for the car's state: the next step in yellow.
 func _build_cta(c: CarStats, p: Profile) -> void:
 	for ch in _cta_box.get_children():
+		_cta_box.remove_child(ch)
 		ch.queue_free()
 	var id := c.id
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	_cta_box.add_child(row)
 	if p.is_owned(id):
 		if id == p.active_car:
-			var drive := UiWidgets.button("DRIVE THIS CAR", "primary", UiTheme.BTN_PRIMARY, 48)
-			drive.pressed.connect(func() -> void: test_drive.emit(id))
-			_cta_box.add_child(drive)
+			_cta(row, "DriveNow", "Drive this car", "primary", "check", func() -> void: test_drive.emit(id))
 		else:
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 24)
-			var td := UiWidgets.button("TEST DRIVE", "secondary", UiTheme.BTN_PRIMARY, 32)
-			td.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			td.pressed.connect(func() -> void: test_drive.emit(id))
-			row.add_child(td)
-			var sa := UiWidgets.button("SET ACTIVE", "primary", UiTheme.BTN_PRIMARY, 48)
-			sa.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			sa.size_flags_stretch_ratio = 1.4
-			sa.pressed.connect(_on_set_active)
-			row.add_child(sa)
-			_cta_box.add_child(row)
+			_cta(row, "TestDrive", "Test drive", "secondary", "car", func() -> void: test_drive.emit(id))
+			_cta(row, "SetActive", "Set active", "primary", "check", _on_set_active)
+		var more := HBoxContainer.new()
+		more.add_theme_constant_override("separation", 16)
+		_cta_box.add_child(more)
+		_cta(more, "Upgrade", "Upgrade", "secondary", "up", func() -> void: shop.emit("parts", id))
+		_cta(more, "Style", "Style", "secondary", "paint", func() -> void: shop.emit("kits", id))
+		return
+	if c.special:
+		_cta(row, "BuyDD", "Won in a quest", "lock", "lock", func() -> void: pass).disabled = true
 		return
 	var locked := HubInfo.car_state(p, c) == "locked"
-	var buy := UiWidgets.button(("UNLOCK AT LV %d" % c.unlock_level) if locked else ("BUY  %s DD" % _num(c.price_dd)), "primary", UiTheme.BTN_PRIMARY, 48)
-	buy.name = "BuyDD"
+	var buy := _cta(row, "BuyDD", "Opens at Lv %d" % c.unlock_level if locked else "Buy, %s" % GameDialog.money("dd", c.price_dd),
+		"lock" if locked else "primary", "lock" if locked else "", func() -> void: ask_buy(id, "dd", _bought))
 	buy.disabled = locked
-	buy.pressed.connect(func() -> void: _ask_buy("dd"))
-	_cta_box.add_child(buy)
-	var gold := UiWidgets.button("OR BUY  %d GOLD%s" % [c.price_gold, "  (skips the level)" if locked else ""], "gold", UiTheme.BTN_SECONDARY, 32)
-	gold.name = "BuyGold"
-	gold.pressed.connect(func() -> void: _ask_buy("gold"))
-	_cta_box.add_child(gold)
+	_cta(row, "BuyGold", "%s%s" % [GameDialog.money("gold", c.price_gold), ", skips the level" if locked else ""], "gold", "",
+		func() -> void: ask_buy(id, "gold", _bought))
+
+
+func _cta(row: HBoxContainer, id: String, text: String, kind: String, icon_name: String, cb: Callable) -> Button:
+	var b := UiWidgets.button(text, kind, UiTheme.BTN_PRIMARY, 36, icon_name)
+	b.name = id
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	b.pressed.connect(cb)
+	row.add_child(b)
+	return b
 
 
 ## Paint swatches (colours and owned liveries): 112 px circles, the selected one has a white ring. Owned cars only.
@@ -504,35 +384,44 @@ func _show_model(id: int) -> void:
 	_viewer.show_car(id)
 
 
-## Every purchase asks first; with too little money the window says how much is missing.
-func _ask_buy(cur: String) -> void:
-	var c := Config.car(_selected)
+## Every purchase asks first; with too little money the window says how much is missing. done(result) after the buy.
+static func ask_buy(car_id: int, cur: String, done: Callable) -> void:
+	var c := Config.car(car_id)
 	var price := c.price_dd if cur == "dd" else c.price_gold
+	var buy := func() -> void:
+		var r := GameState.buy(car_id, cur)
+		if not r.ok and r.reason == "funds":
+			GameDialog.funds(cur, int(r.need))
+		done.call(r)
 	if GameState.profile.wallet.shortfall(cur, price) > 0:
-		_buy(cur)
+		buy.call()
 		return
-	GameDialog.buy("Buy the %s?" % c.display_name, c.id, "Tier %s, PR %d" % [c.tier, c.total_rating()], cur, price, _buy.bind(cur))
+	GameDialog.buy("Buy the %s?" % c.display_name, c.id, "Tier %s, PR %d" % [c.tier, c.total_rating()], cur, price, buy)
 
 
-func _buy(cur: String) -> void:
+## What a purchase did, in words.
+func _bought(r: Dictionary) -> void:
 	var c := Config.car(_selected)
-	var r := GameState.buy(_selected, cur)
 	if r.ok:
-		_msg.text = "Bought %s." % c.display_name
+		_say("Bought %s." % c.display_name)
 	elif r.reason == "level":
-		_msg.text = "Reach level %d first (or pay Gold)." % c.unlock_level
+		_say("Reach level %d first (or pay Gold)." % c.unlock_level)
 	elif r.reason == "funds":
-		_msg.text = "Need %s more %s." % [_num(r.need), "Drift Dollars" if cur == "dd" else "Gold"]
-		GameDialog.funds(cur, int(r.need))
+		_say("Need %s more." % _num(r.need))
 	else:
-		_msg.text = "Already owned."
-	_rebuild()
+		_say("Already owned.")
+	_select(_selected)
+
+
+func _say(text: String) -> void:
+	_msg.text = text
+	_msg.visible = text != ""
 
 
 func _on_set_active() -> void:
 	if GameState.set_active(_selected):
-		_msg.text = "%s is now your active car." % Config.car(_selected).display_name
-	_rebuild()
+		_say("%s is now your active car." % Config.car(_selected).display_name)
+	_select(_selected)
 
 
 static func _num(n: int) -> String:
