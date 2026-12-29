@@ -99,5 +99,5 @@ static func row(r: Array) -> PanelContainer:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h.add_child(t)
-	h.add_child(UiWidgets.label(str(r[1]), 48, &"Heading", UiTheme.GREEN_TEXT if r[2] else UiTheme.WARN_TEXT))
+	h.add_child(UiWidgets.label(str(r[1]), 48, &"Heading", UiTheme.OK if r[2] else UiTheme.RED_TEXT))
 	return pc

@@ -137,18 +137,6 @@ func _set_mode(i: int) -> void:
 	room.contact = MODES[i] != "drift"
 
 
-func _mode_card() -> Control:
-	var card := PanelContainer.new()
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 16)
-	card.add_child(col)
-	col.add_child(_pick("Mode", MODE_NAMES, mode, func(i: int) -> void:
-		_set_mode(i)
-		_render()))
-	col.add_child(_wrap(MODE_TEXT[MODES[mode]], 32))
-	return card
-
-
 # --- a room -----------------------------------------------------------------------------------------------------
 
 func _host() -> void:
@@ -169,7 +157,7 @@ func _host() -> void:
 	card.add_child(pc)
 	pc.add_child(UiWidgets.label("Players 1 / %d" % seats, 48, &"Heading"))
 	var car := GameState.active_car()
-	pc.add_child(_seat("You", car.display_name, UiTheme.TEXT, "Host"))
+	pc.add_child(_seat("You", car.display_name, UiTheme.WHITE, "Host"))
 	for i in seats - 1:
 		pc.add_child(_seat("Open seat", "", UiTheme.MUTED, ""))
 
@@ -215,7 +203,7 @@ static func routes_for(m: String, t: String) -> Array:
 func _seat(who: String, car: String, ink: Color, note: String) -> Control:
 	var pc := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTheme.PANEL_LIGHT if note != "" else UiTheme.PANEL_DARK
+	sb.bg_color = UiTheme.CARD2 if note != "" else UiTheme.PANEL_DARK
 	sb.set_corner_radius_all(UiTheme.RADIUS)
 	sb.content_margin_left = 24
 	sb.content_margin_right = 24
@@ -228,7 +216,7 @@ func _seat(who: String, car: String, ink: Color, note: String) -> Control:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
 	if note != "":
-		row.add_child(UiWidgets.label(note, 32, &"Bold", UiTheme.GOLD))
+		row.add_child(UiWidgets.label(note, 32, &"Bold", UiTheme.YELLOW))
 	return pc
 
 
@@ -310,7 +298,7 @@ func _boards() -> void:
 	card.add_child(col)
 	for i in 5:
 		col.add_child(_seat("%d." % (i + 1) if board_view != 1 else "-", "", UiTheme.MUTED, ""))
-	col.add_child(_seat("You", mine, UiTheme.TEXT, "This phone" if mine != "no time yet" else ""))
+	col.add_child(_seat("You", mine, UiTheme.WHITE, "This phone" if mine != "no time yet" else ""))
 	_col.add_child(card)
 	_col.add_child(_wrap("World times will fill this list. Your own best already comes from Time trial.", 32))
 	_foot.add_child(_soon_button("Share", "SHARE MY TIMES"))
@@ -330,12 +318,12 @@ func _tiers() -> Array:
 
 
 func _notice(title: String, text: String) -> Control:
-	var card := UiWidgets.panel(UiTheme.GOLD)
+	var card := UiWidgets.panel(UiTheme.YELLOW)
 	card.name = "Notice"
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
 	card.add_child(col)
-	col.add_child(UiWidgets.label(title, 48, &"Heading", UiTheme.GOLD))
+	col.add_child(UiWidgets.label(title, 48, &"Heading", UiTheme.YELLOW))
 	col.add_child(_wrap(text, 32))
 	return card
 

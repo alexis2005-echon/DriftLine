@@ -174,9 +174,9 @@ func _refresh() -> void:
 
 func _draw_marks() -> void:
 	var l := _controls.layout
-	_marks.draw_rect(l.safe, UiTheme.faded(UiTheme.CYAN, 0.3), false, 2.0)
+	_marks.draw_rect(l.safe, UiTheme.faded(UiTheme.BOOST, 0.3), false, 2.0)
 	for item in l.problems():
-		_marks.draw_rect(l.rect_of(item), UiTheme.WARN, false, 6.0)
+		_marks.draw_rect(l.rect_of(item), UiTheme.RED, false, 6.0)
 	if selected != "":
 		_marks.draw_rect(l.rect_of(selected).grow(8.0), UiTheme.WHITE, false, 5.0)
 

@@ -26,11 +26,11 @@ func test_popup_styles_use_the_type_scale_and_tokens() -> void:
 	assert_eq(PopupPool.style("OK").size, 30)
 	assert_eq(PopupPool.style("GREAT").size, 34)
 	assert_eq(PopupPool.style("PERFECT").size, 56)
-	assert_eq(PopupPool.style("PERFECT").color, UiTheme.GOLD)
-	assert_eq(PopupPool.style("GREAT").color, UiTheme.CYAN_TEXT)
+	assert_eq(PopupPool.style("PERFECT").color, UiTheme.YELLOW)
+	assert_eq(PopupPool.style("GREAT").color, UiTheme.BOOST_TEXT)
 	for k in ["SLOWED", "BUMP"]:
 		assert_true(PopupPool.style(k).penalty, k)
-		assert_eq(PopupPool.style(k).color, UiTheme.WARN_TEXT, k + " is warn red")
+		assert_eq(PopupPool.style(k).color, UiTheme.RED_TEXT, k + " is warn red")
 	for k in PopupPool.KINDS:
 		assert_true(UiTheme.SCALE.has(int(PopupPool.style(k).size)), k + " size is on the scale")
 

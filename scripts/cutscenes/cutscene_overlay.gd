@@ -3,7 +3,7 @@ extends Control
 ## tags, the name card and the six plates. `behind` is the copy that sits behind the car cut out on a name card.
 ## Laid out on a landscape canvas 1080 tall and as wide as the screen; colours and fonts are the game's (UiTheme).
 
-const INK := Color("#14202E")
+const INK := UiTheme.INK
 const PAPER := Color("#F4F1EA")
 const BAR := 90.0
 const CARD_DOWN := 0.1          # the cards' "y" in data/cutscenes.json is a share of a tall frame: lower on a wide one
@@ -157,7 +157,7 @@ func _card(c: Dictionary, t: float, d: float, h: float, k: float) -> void:
 		return
 	var u := t - a
 	var out := smoothstep(b - 0.2, b, t)
-	var col := Color.html(film.txt(str(c.get("color", "#FF7A1A"))))
+	var col := Color.html(film.txt(str(c.get("color", "#FFC60B"))))
 	match str(c.type):
 		"chapter": _chapter(c, u, out, col, h, k)
 		"event": _event(c, u, out, col, h, k)
@@ -338,7 +338,7 @@ func _plate(n: int, mid: Vector2, sz: Vector2, rot: float, a: float, hot: bool, 
 		if q.x >= 0.0 and q.x <= 1.0 and q.y >= 0.0 and q.y <= 1.0:
 			pts.append(r.position + q * sz)
 	if pts.size() > 1:
-		draw_polyline(pts, Color(UiTheme.ORANGE if hot else INK, a), sz.x * 0.085, true)
+		draw_polyline(pts, Color(UiTheme.YELLOW if hot else INK, a), sz.x * 0.085, true)
 		draw_polyline(pts, Color(PAPER, a), sz.x * 0.012, true)
 	var fs := int(sz.y * 0.40)
 	var at := r.position + Vector2(sz.x * (0.09 if n != 1 and n != 5 else 0.09), sz.y * (0.55 if n in [0, 4, 5] else 0.92))
@@ -380,4 +380,4 @@ func _plates(p: Dictionary, t: float, h: float, k: float) -> void:
 			for q in _line.slice(maxi(0, j - 34), j + 1):
 				pts.append(org + q * sz)
 			if pts.size() > 1 and v < 1.12:
-				draw_polyline(pts, UiTheme.GOLD, 44.0, true)
+				draw_polyline(pts, UiTheme.YELLOW, 44.0, true)

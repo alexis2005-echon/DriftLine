@@ -98,7 +98,7 @@ func _fill_inventory(col: VBoxContainer) -> void:
 		list.add_child(_spare_row(s, true))
 	for i in p.spare_tyres.size():
 		var row := _row(list)
-		row.add_child(ShopScreen._icon("tire", UiTheme.TEXT, 64))
+		row.add_child(ShopScreen._icon("tire", UiTheme.WHITE, 64))
 		row.add_child(_words("Tyres", Tyres.name_of(p.spare_tyres[i], Config.parts)))
 		var b := _fit_button("FitTyres_%d" % i, true)
 		b.pressed.connect(func() -> void:
@@ -150,7 +150,7 @@ func _fill_tiers(col: VBoxContainer, slot: String) -> void:
 		v.add_child(what)
 		if Parts.is_stat_slot(slot, cfg):
 			var pv := Parts.preview(car, PartsShop.installed_on(p, car.id), slot, tier, cfg)
-			v.add_child(UiWidgets.bar(float(pv.after) / 100.0, UiTheme.GOLD, 20))
+			v.add_child(UiWidgets.bar(float(pv.after) / 100.0, UiTheme.YELLOW, 20))
 		if not sold or not better or p.level < gate:
 			var why := "Unlocks at Lv %d" % gate
 			if PartsShop.installed_tier(p, car.id, slot) == tier:
@@ -224,7 +224,7 @@ func _spare_row(s: Dictionary, with_slot: bool) -> Control:
 		top.add_child(UiWidgets.label(str(cfg.slot_info[s.part].name), 32, &"Heading"))
 	top.add_child(_shop._tier_pill(s.tier, str(cfg.tier_info[s.tier].name).to_upper()))
 	if int(s.count) > 1:
-		top.add_child(UiWidgets.label("x%d" % int(s.count), 32, &"Bold", UiTheme.GOLD))
+		top.add_child(UiWidgets.label("x%d" % int(s.count), 32, &"Bold", UiTheme.YELLOW))
 	words.add_child(ShopScreen._wrapped(_effect(car, s.part, s.tier).replace("\n", "  ·  ") if ok else "The part on this car is as good or better", 28, &"Bold" if ok else &"Muted"))
 	var b := _fit_button("Fit_%s_%s" % [s.part, s.tier], ok)
 	b.pressed.connect(func() -> void:

@@ -123,7 +123,7 @@ class SlipCard:
 	func _draw() -> void:
 		var paper := StyleBoxFlat.new()
 		paper.bg_color = UiTheme.SLIP_PAPER if mine or not face_up else UiTheme.SLIP_FADED
-		paper.border_color = UiTheme.TEXT if mine else paper.bg_color
+		paper.border_color = UiTheme.WHITE if mine else paper.bg_color
 		paper.set_border_width_all(10)
 		paper.set_corner_radius_all(UiTheme.RADIUS)
 		draw_style_box(paper, Rect2(Vector2.ZERO, size))

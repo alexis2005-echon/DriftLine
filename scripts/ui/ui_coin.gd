@@ -16,7 +16,7 @@ func _draw() -> void:
 	var c := size * 0.5
 	var r := minf(size.x, size.y) * 0.5
 	draw_circle(c, r, UiTheme.INK)   # the ring: an orange coin on an orange button would vanish
-	draw_circle(c, r - maxf(r * 0.14, 3.0), UiTheme.GOLD if gold else UiTheme.ORANGE)
+	draw_circle(c, r - maxf(r * 0.14, 3.0), UiTheme.YELLOW if gold else UiTheme.YELLOW)
 	var f := UiTheme.head_font()
 	var fsz := int(r * 1.0)
 	var letter := "G" if gold else "D"

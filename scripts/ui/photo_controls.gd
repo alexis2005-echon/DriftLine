@@ -69,7 +69,7 @@ func _ready() -> void:
 	add_child(_ui)
 	for i in 4:
 		var bar := ColorRect.new()
-		bar.color = UiTheme.faded(UiTheme.BG, 0.72)
+		bar.color = UiTheme.faded(UiTheme.ASPHALT, 0.72)
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_ui.add_child(bar)
 		_bars.append(bar)
@@ -311,7 +311,7 @@ func open_album() -> void:
 		return
 	var back := ColorRect.new()
 	back.name = "AlbumView"
-	back.color = UiTheme.BG
+	back.color = UiTheme.ASPHALT
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ui.add_child(back)
 	_album = back
@@ -371,7 +371,7 @@ func _show_one(tex: Texture2D) -> void:
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var back := ColorRect.new()
-	back.color = UiTheme.BG
+	back.color = UiTheme.ASPHALT
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	back.add_child(t)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE

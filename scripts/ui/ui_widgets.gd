@@ -48,13 +48,8 @@ static func button(text: String, kind: String = "secondary", height: int = UiThe
 	return b
 
 
-## Kept for older callers: a secondary lip button with an optional icon.
-static func icon_button(text: String, icon_name: String, font_size: int = 28) -> Button:
-	return button(text, "secondary", UiTheme.BTN_SECONDARY, font_size, icon_name)
-
-
 ## A 112 x 112 icon button (back, pause, settings).
-static func icon_btn(icon_name: String, tint: Color = UiTheme.TEXT) -> Button:
+static func icon_btn(icon_name: String, tint: Color = UiTheme.WHITE) -> Button:
 	var b := Button.new()
 	b.theme_type_variation = &"IconButton"
 	b.focus_mode = Control.FOCUS_NONE
@@ -70,7 +65,7 @@ static func icon_btn(icon_name: String, tint: Color = UiTheme.TEXT) -> Button:
 
 
 ## A small tag with text (tier range, length, mode): 64 px tall. fg is the text colour.
-static func chip(text: String, fg: Color = UiTheme.TEXT, bg: Color = UiTheme.PANEL_LIGHT, size: int = 32, icon_name: String = "") -> PanelContainer:
+static func chip(text: String, fg: Color = UiTheme.WHITE, bg: Color = UiTheme.CARD2, size: int = 32, icon_name: String = "") -> PanelContainer:
 	var pc := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
@@ -141,11 +136,6 @@ static func pill(value: String, coin: String = "dd", height: int = UiTheme.PILL_
 	return pc
 
 
-## A price pill: "250" on a Drift Dollar coin or "5" on a Gold coin.
-static func price_pill(text: String, gold_currency: bool) -> PanelContainer:
-	return pill(text.replace(" DD", "").replace(" GOLD", ""), "au" if gold_currency else "dd")
-
-
 ## The hexagonal tier badge.
 static func tier_badge(tier: String, px: int = 88) -> TierBadge:
 	return TierBadge.new(tier, px)
@@ -202,24 +192,6 @@ static func bar(value: float, color: Variant = null, height: int = 24) -> Progre
 	return b
 
 
-## A stat row: name, bar, value (garage). value 0..100.
-static func stat_row(stat_name: String, value: float, color: Variant = null) -> HBoxContainer:
-	var r := HBoxContainer.new()
-	r.add_theme_constant_override("separation", 24)
-	var n := label(stat_name, 32, &"Muted")
-	n.custom_minimum_size = Vector2(220, 0)
-	r.add_child(n)
-	var b := bar(value / 100.0, color, 32)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	r.add_child(b)
-	var v := label(str(int(value)), 32, &"Bold")
-	v.custom_minimum_size = Vector2(80, 0)
-	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	r.add_child(v)
-	return r
-
-
 ## A panel (PANEL fill, line edge). border recolours the edge (gold for a highlight, cyan for the Turbo row).
 static func panel(border: Variant = null, raised: bool = false) -> PanelContainer:
 	var pc := PanelContainer.new()
@@ -227,7 +199,7 @@ static func panel(border: Variant = null, raised: bool = false) -> PanelContaine
 		pc.theme_type_variation = &"CardPanel"
 	if border is Color:
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = UiTheme.PANEL_LIGHT if raised else UiTheme.PANEL
+		sb.bg_color = UiTheme.CARD2 if raised else UiTheme.CARD
 		sb.border_color = border
 		sb.set_border_width_all(3)
 		sb.set_corner_radius_all(UiTheme.RADIUS)
@@ -277,7 +249,7 @@ static func lock_overlay(card: Control, reason: String) -> Control:
 	tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(tr)
-	var l := label(reason, 28, &"Bold", UiTheme.WARN_TEXT)
+	var l := label(reason, 28, &"Bold", UiTheme.RED_TEXT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(120, 0)
@@ -303,7 +275,7 @@ static func lock_overlay(card: Control, reason: String) -> Control:
 ## on_back = an invalid Callable for no back button.
 static func shell(layer: CanvasLayer, title: String, on_back: Callable, right: Array = [], backdrop: Variant = null) -> VBoxContainer:
 	var bg := ColorRect.new()
-	bg.color = backdrop if backdrop is Color else UiTheme.BG
+	bg.color = backdrop if backdrop is Color else UiTheme.ASPHALT
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(bg)
@@ -539,7 +511,7 @@ static func loose_row(car_id: int, road: String, after: Callable) -> Control:
 		return null
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
-	var l := label(text, 28, &"Bold", UiTheme.CYAN_TEXT)
+	var l := label(text, 28, &"Bold", UiTheme.BOOST_TEXT)
 	l.name = "LooseLine"
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

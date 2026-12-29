@@ -146,7 +146,7 @@ func _show_split() -> void:
 	if i < _ghost_splits.size():
 		var delta := float(_splits[i]) - float(_ghost_splits[i])
 		d.hud.banner("%s%.2f  %s" % ["+" if delta >= 0.0 else "-", absf(delta), "behind the ghost" if delta >= 0.0 else "ahead of the ghost"], SPLIT_S,
-			UiTheme.TEXT)
+			UiTheme.WHITE)
 	else:
 		d.hud.banner("CHECKPOINT %d/%d" % [_rp.next_cp, _rp.cps.size()], 0.6)
 

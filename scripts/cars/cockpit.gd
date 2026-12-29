@@ -52,9 +52,9 @@ func setup(car: CarController, look: Dictionary) -> void:
 	_gauge = ShaderMaterial.new()
 	_gauge.shader = load("res://assets/shaders/gauge.gdshader")
 	gq.material_override = _gauge
-	_gauge.set_shader_parameter("green", UiTheme.GREEN_TEXT)
-	_gauge.set_shader_parameter("yellow", UiTheme.GOLD)
-	_gauge.set_shader_parameter("red", UiTheme.WARN)
+	_gauge.set_shader_parameter("green", UiTheme.OK)
+	_gauge.set_shader_parameter("yellow", UiTheme.YELLOW)
+	_gauge.set_shader_parameter("red", UiTheme.RED)
 	gq.position = Vector3(0, -0.300, -0.72)
 	add_child(gq)
 	_speed = _text(Vector3(-0.068, -0.302, -0.715), 0.00024)
@@ -110,7 +110,7 @@ func _add(mesh: Mesh, parent: Node3D) -> void:
 
 func _text(at: Vector3, px: float) -> Label3D:
 	var l := Label3D.new()
-	l.font = load("res://assets/fonts/LilitaOne-Regular.ttf")
+	l.font = UiTheme.head_font()
 	l.font_size = 96
 	l.pixel_size = px
 	l.outline_size = 0

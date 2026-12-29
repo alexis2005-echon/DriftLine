@@ -111,7 +111,7 @@ func _ready() -> void:
 	today.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	prow.add_child(today)
 	if not done and tickets > 0:
-		prow.add_child(UiWidgets.chip("%d ticket%s" % [tickets, "" if tickets == 1 else "s"], UiTheme.INK, UiTheme.GOLD, 30, "gift"))
+		prow.add_child(UiWidgets.chip("%d ticket%s" % [tickets, "" if tickets == 1 else "s"], UiTheme.INK, UiTheme.YELLOW, 30, "gift"))
 	var go := UiWidgets.button("Drive", "primary", UiTheme.BTN_PRIMARY, 56, "up")
 	go.name = "Drive"
 	go.pressed.connect(func() -> void: drive.emit())
@@ -126,13 +126,13 @@ func _day_box(i: int, ticked: bool, today: bool) -> Control:
 	box.name = "Day_%d" % (i + 1)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTheme.WHITE if today else (UiTheme.OK_FILL if ticked else UiTheme.PANEL_LIGHT)
+	sb.bg_color = UiTheme.WHITE if today else (UiTheme.OK_FILL if ticked else UiTheme.CARD2)
 	sb.set_corner_radius_all(14)
 	sb.set_content_margin_all(14)
 	box.add_theme_stylebox_override("panel", sb)
 	var col := VBoxContainer.new()
 	box.add_child(col)
-	var l := UiWidgets.label("Day %d" % (i + 1), 30, &"Bold", UiTheme.INK if today else UiTheme.TEXT)
+	var l := UiWidgets.label("Day %d" % (i + 1), 30, &"Bold", UiTheme.INK if today else UiTheme.WHITE)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(l)
 	var icon := UiWidgets.icon_rect("check" if ticked else "gift", UiTheme.WHITE if ticked else UiTheme.INK if today else UiTheme.MUTED, 52)

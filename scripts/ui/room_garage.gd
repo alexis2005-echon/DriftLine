@@ -64,7 +64,7 @@ func _build_left() -> void:
 	_foot.name = "CarFoot"
 	_foot.add_theme_constant_override("separation", 20)
 	col.add_child(_foot)
-	_condition = UiWidgets.label("", 30, &"Bold", UiTheme.WARN_TEXT)
+	_condition = UiWidgets.label("", 30, &"Bold", UiTheme.RED_TEXT)
 	_condition.name = "TyreLine"
 	_condition.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_condition)
@@ -172,7 +172,7 @@ func _show(id: int) -> void:
 	from.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_foot.add_child(from)
 	if shown.nitrous_tier <= 0:
-		_foot.add_child(UiWidgets.label("No Nitrous", 30, &"Bold", UiTheme.WARN_TEXT))
+		_foot.add_child(UiWidgets.label("No Nitrous", 30, &"Bold", UiTheme.RED_TEXT))
 	if owned:
 		_foot.add_child(UiWidgets.chip("In use" if id == p.active_car else "Owned", UiTheme.INK, UiTheme.WHITE, 30, "check"))
 

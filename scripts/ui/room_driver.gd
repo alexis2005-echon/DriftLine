@@ -129,7 +129,7 @@ func _rank_card(p: Profile) -> Control:
 	head.add_child(UiWidgets.icon_rect("star", UiTheme.WHITE, 56))
 	var words := _box(head, 0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var rank := _line("Rank %d, %s" % [n, Trophies.rank_info(n).name], 42, &"Heading", UiTheme.GOLD if n == 10 else null)
+	var rank := _line("Rank %d, %s" % [n, Trophies.rank_info(n).name], 42, &"Heading", UiTheme.YELLOW if n == 10 else null)
 	rank.name = "DriverRank"
 	words.add_child(rank)
 	if n >= (Trophies.config().ranks as Array).size():

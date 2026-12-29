@@ -304,9 +304,9 @@ func build_furniture(parent: Node3D, cfg: Dictionary) -> void:
 		signs.append(_on(at, basis))
 		var text := Label3D.new()
 		text.text = "ROAD CLOSED"
-		text.font = load("res://assets/fonts/LilitaOne-Regular.ttf")
+		text.font = UiTheme.head_font()
 		text.font_size = 96
-		text.pixel_size = 0.0105
+		text.pixel_size = 0.0092
 		text.outline_size = 0
 		text.modulate = Color(0.97, 0.97, 0.95)
 		text.shaded = false

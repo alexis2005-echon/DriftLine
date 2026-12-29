@@ -2021,12 +2021,12 @@ var _ghosts: Array[Node3D] = []
 func add_ghost_car(car_id: int, own: bool = false) -> Node3D:
 	var node := CarModels.instance_for(car_id, Config.car_models, null, {}, Color.TRANSPARENT, DecalSet.on(GameState.profile, car_id) if own else [])
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(UiTheme.CYAN_TEXT, 0.34)
+	m.albedo_color = Color(UiTheme.BOOST_TEXT, 0.34)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var art := m.duplicate() as StandardMaterial3D   # decals keep their shapes
 	art.albedo_texture = load("res://assets/decals/atlas.png")
-	art.albedo_color = Color(UiTheme.CYAN_TEXT, 0.5)
+	art.albedo_color = Color(UiTheme.BOOST_TEXT, 0.5)
 	for mi: Node in node.find_children("*", "GeometryInstance3D", true, false):
 		(mi as GeometryInstance3D).material_override = art if mi.name == &"Decals" else m
 		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

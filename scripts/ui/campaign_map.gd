@@ -186,7 +186,7 @@ func _render() -> void:
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(gap)
 	for i in (e.goals as Array).size():
-		head.add_child(UiWidgets.icon_rect("star", UiTheme.GOLD if have & (1 << i) else UiTheme.INK, 48))
+		head.add_child(UiWidgets.icon_rect("star", UiTheme.YELLOW if have & (1 << i) else UiTheme.INK, 48))
 
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 16)
@@ -280,7 +280,7 @@ func _car_row(e: Dictionary) -> Control:
 	var text := "Lent for this event"
 	if not e.has("vehicle"):
 		text = "PR %d, needs %d%s" % [stats.total_rating(), Campaign.need_pr(e, int(c.car)), ". Free loaner" if c.loaner else ""]
-	var pr := UiWidgets.label(text, 30, &"Bold", UiTheme.CYAN_TEXT if c.loaner else UiTheme.TEXT)
+	var pr := UiWidgets.label(text, 30, &"Bold", UiTheme.BOOST_TEXT if c.loaner else UiTheme.WHITE)
 	pr.name = "PrLine"
 	pr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(pr)
@@ -340,13 +340,13 @@ static func paint_stars(on: CanvasItem, at: Vector2, bits: int, r: float) -> voi
 			for k in 10:
 				var t := -PI * 0.5 + PI * k / 5.0
 				a.append(c + Vector2(cos(t), sin(t)) * (r + (5.0 if pass_i == 0 else 0.0)) * (1.0 if k % 2 == 0 else 0.48))
-			on.draw_colored_polygon(a, UiTheme.INK if pass_i == 0 else (UiTheme.GOLD if bits & (1 << i) else UiTheme.PANEL))
+			on.draw_colored_polygon(a, UiTheme.INK if pass_i == 0 else (UiTheme.YELLOW if bits & (1 << i) else UiTheme.CARD))
 
 
 static func fill_of(e: Dictionary, colour: Color, on: bool) -> Color:
 	if on:
-		return UiTheme.ORANGE
-	return colour if Campaign.locked(GameState.profile, e.id) == "" else UiTheme.PANEL_LIGHT
+		return UiTheme.YELLOW
+	return colour if Campaign.locked(GameState.profile, e.id) == "" else UiTheme.CARD2
 
 
 static func ink_of(e: Dictionary, on: bool) -> Color:
@@ -385,7 +385,7 @@ class Stop:
 		box.bg_color = CampaignMap.fill_of(_e, _colour, on)
 		box.set_corner_radius_all(UiTheme.RADIUS)
 		if on:
-			box.border_color = UiTheme.TEXT
+			box.border_color = UiTheme.WHITE
 			box.set_border_width_all(6)
 		draw_style_box(box, Rect2(Vector2.ZERO, size))
 		CampaignMap.paint_mark(self, Vector2(size.x * 0.5, size.y * 0.38), _e, _number, CampaignMap.ink_of(_e, on))
@@ -551,17 +551,17 @@ class Road:
 		var colour := Color.html(str(_ch.color))
 		for pin in pins:   # the lines and start dots first, so no line crosses a pin
 			_over.draw_line(pin.anchor, pin.at, UiTheme.INK, 12.0, true)
-			_over.draw_line(pin.anchor, pin.at, UiTheme.TEXT, 4.0, true)
+			_over.draw_line(pin.anchor, pin.at, UiTheme.WHITE, 4.0, true)
 		for pin in pins:
 			_over.draw_circle(pin.anchor, 16.0, UiTheme.INK, true, -1.0, true)
-			_over.draw_circle(pin.anchor, 10.0, UiTheme.ORANGE if str(pin.e.id) == selected else UiTheme.TEXT, true, -1.0, true)
+			_over.draw_circle(pin.anchor, 10.0, UiTheme.YELLOW if str(pin.e.id) == selected else UiTheme.WHITE, true, -1.0, true)
 		var order := pins.duplicate()
 		order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(b.e.id) == selected and str(a.e.id) != selected)
 		for pin: Dictionary in order:
 			var e: Dictionary = pin.e
 			var on := str(e.id) == selected
 			var at: Vector2 = pin.at
-			_over.draw_circle(at, R + 8.0, UiTheme.TEXT if on else UiTheme.INK, true, -1.0, true)
+			_over.draw_circle(at, R + 8.0, UiTheme.WHITE if on else UiTheme.INK, true, -1.0, true)
 			_over.draw_circle(at, R, CampaignMap.fill_of(e, colour, on), true, -1.0, true)
 			CampaignMap.paint_mark(_over, at, e, pin.number, CampaignMap.ink_of(e, on))
 			CampaignMap.paint_stars(_over, at + Vector2(0.0, R + 14.0), Campaign.bits(GameState.profile, e.id), 14.0)
@@ -573,4 +573,4 @@ class Road:
 		plate.bg_color = UiTheme.INK
 		plate.set_corner_radius_all(UiTheme.RADIUS)
 		_over.draw_style_box(plate, Rect2(16.0, 16.0, w + 40.0, fs + 28.0))
-		_over.draw_string(head, Vector2(36.0, 16.0 + fs + 9.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.TEXT)
+		_over.draw_string(head, Vector2(36.0, 16.0 + fs + 9.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.WHITE)

@@ -76,10 +76,6 @@ static func money(cur: String, amount: int) -> String:
 	return "%s %s" % [UiWidgets._num(amount), "DD" if cur == "dd" else "Gold"]
 
 
-static func money_name(cur: String) -> String:
-	return "Drift Dollars" if cur == "dd" else "Gold"
-
-
 ## A race, a film or a story card holds the line; letting go of the last one opens what waited, with a reward for
 ## every driver level won in between.
 static func hold(on: bool) -> void:
@@ -256,7 +252,7 @@ func _bar_row(stat: String, before: float, after: float) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	row.add_child(UiWidgets.label(stat, 32, &"Muted"))
-	var bar := UiWidgets.bar(before / 100.0, UiTheme.GREEN_TEXT, 28)
+	var bar := UiWidgets.bar(before / 100.0, UiTheme.OK, 28)
 	bar.name = "Bar"
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER

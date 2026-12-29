@@ -54,7 +54,7 @@ func on_tick(dt: float) -> void:
 		else:
 			score.touch()
 			model.vel *= 1.0 - float(params.touch_slow)
-			d.hud.banner("-%d s" % int(params.touch_s), 0.9, UiTheme.WARN_TEXT)
+			d.hud.banner("-%d s" % int(params.touch_s), 0.9, UiTheme.RED_TEXT)
 			d.player.sim.scorer.on_wall_hit()
 			d._impact_fx("hit", false)
 	traffic.show_cars(dt)

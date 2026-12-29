@@ -104,17 +104,17 @@ static func short_label(id: String) -> String:
 func _wedge_color(o: Dictionary, _i: int) -> Color:
 	match str(o.id):
 		"wizard":
-			return UiTheme.TEXT
+			return UiTheme.WHITE
 		"pro_part":
 			return UiTheme.TIERS["B"]
 		"sport_part":
-			return UiTheme.CYAN_TEXT
+			return UiTheme.BOOST_TEXT
 		"dd_small":
-			return UiTheme.ORANGE
+			return UiTheme.YELLOW
 		"dd_large":
 			return UiTheme.TIERS["A"]
 		"gold_refund":
-			return UiTheme.GOLD
+			return UiTheme.YELLOW
 		"kit":
 			return UiTheme.TIERS["D"]
 	return UiTheme.TIERS["F"]
@@ -145,6 +145,6 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 	draw_circle(c, r * 0.12, UiTheme.INK)
 	draw_arc(c, r, 0.0, TAU, 64, UiTheme.INK, 12.0, true)
-	draw_arc(c, r + 10.0, 0.0, TAU, 64, UiTheme.GOLD, 6.0, true)
+	draw_arc(c, r + 10.0, 0.0, TAU, 64, UiTheme.YELLOW, 6.0, true)
 	var tip := c + Vector2(0, -r + 40.0)                                   # the pointer at the top, pointing down onto the wheel
-	draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-44, -80), tip + Vector2(44, -80)]), UiTheme.GOLD)
+	draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-44, -80), tip + Vector2(44, -80)]), UiTheme.YELLOW)

@@ -190,12 +190,12 @@ func _draw_map(def: Dictionary, tex: Texture2D, img: Vector2, f: Dictionary, rou
 		draw_polyline(line, UiTheme.INK, 24.0, true)
 		draw_polyline(line, UiTheme.ROUTE_LINE, 14.0, true)
 	for a: Dictionary in def.get("areas", []) if named else []:
-		_text(str(a.name), off + _lie(Vector2(float(a.px[0]), float(a.px[1]))) * k, UiTheme.fs(32), UiTheme.TEXT)
+		_text(str(a.name), off + _lie(Vector2(float(a.px[0]), float(a.px[1]))) * k, UiTheme.fs(32), UiTheme.WHITE)
 	for l: Dictionary in def.get("landmarks", []) if named else []:
 		var at := off + _lie(Vector2(float(l.px[0]), float(l.px[1]))) * k
 		draw_circle(at, 14.0, UiTheme.INK)
-		draw_circle(at, 9.0, UiTheme.GOLD)
-		_text(str(l.name), at + Vector2(0.0, 42.0), UiTheme.fs(28), UiTheme.GOLD)
+		draw_circle(at, 9.0, UiTheme.YELLOW)
+		_text(str(l.name), at + Vector2(0.0, 42.0), UiTheme.fs(28), UiTheme.YELLOW)
 	var marks := marker_texts() if not route.is_empty() else ([] as Array[String])
 	for i in marks.size():
 		var at := off + _lie(route[0 if i == 0 else route.size() - 1]) * k

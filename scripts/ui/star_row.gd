@@ -55,6 +55,6 @@ func _draw() -> void:
 			var a := -PI * 0.5 + PI * k / POINTS
 			var rr := r * s * (1.0 if k % 2 == 0 else 0.45)
 			pts.append(c + Vector2(cos(a), sin(a)) * rr)
-		draw_colored_polygon(pts, UiTheme.GOLD if gold else UiTheme.PANEL_LIGHT)
+		draw_colored_polygon(pts, UiTheme.YELLOW if gold else UiTheme.CARD2)
 		pts.append(pts[0])
 		draw_polyline(pts, UiTheme.INK, 3.0, true)

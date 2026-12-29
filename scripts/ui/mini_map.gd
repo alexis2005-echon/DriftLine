@@ -17,7 +17,7 @@ var bare := false                   # race HUD and pause: no background, the rac
 var police: Array[CarController] = []   # GDM-31: blue dots with a red heart, only those on the road
 var hazard: RoadHazard              # the roadblock or strip that stands now
 var names := false                  # car names beside the dots (pause)
-var pin_color := UiTheme.GOLD       # the player's pin: the map's accent colour (ENV-01 rule 6), set by bind()
+var pin_color := UiTheme.YELLOW       # the player's pin: the map's accent colour (ENV-01 rule 6), set by bind()
 
 var _mesh := HudMesh.new()
 var _roads: Array[PackedVector2Array] = []
@@ -33,7 +33,7 @@ func bind(track: Track, p_player: CarController, p_rivals: Array[CarController])
 	player = p_player
 	rivals = p_rivals
 	if track.map_id != "":   # the pin wears the map's accent colour
-		pin_color = EnvPreset.get_preset(EnvPreset.load_config(), track.map_id, false).get("accent", UiTheme.GOLD)
+		pin_color = EnvPreset.get_preset(EnvPreset.load_config(), track.map_id, false).get("accent", UiTheme.YELLOW)
 	_roads.clear()
 	_path = track.main if not track.modes.has("pursuit") else null
 	_whole = Rect2()
@@ -131,13 +131,13 @@ func _draw_bare() -> void:
 	var k := _ink()
 	if _path == null:
 		if _side_lines.size() >= 2:
-			draw_multiline(_side_lines, UiTheme.faded(UiTheme.LIP, 0.8), 15.0 * k)
-			draw_polyline(_main_line, UiTheme.faded(UiTheme.LIP, 0.8), 15.0 * k, true)
-			draw_multiline(_side_lines, UiTheme.TEXT, 6.0 * k)
-		draw_polyline(_main_line, UiTheme.TEXT, 6.0 * k, true)
+			draw_multiline(_side_lines, UiTheme.faded(UiTheme.SLOT, 0.8), 15.0 * k)
+			draw_polyline(_main_line, UiTheme.faded(UiTheme.SLOT, 0.8), 15.0 * k, true)
+			draw_multiline(_side_lines, UiTheme.WHITE, 6.0 * k)
+		draw_polyline(_main_line, UiTheme.WHITE, 6.0 * k, true)
 	else:   # the race: road, road ahead and flag as one draw call
-		_mesh.line(_main_line, UiTheme.faded(UiTheme.LIP, 0.85), 25.0 * k)
-		_mesh.line(_main_line, UiTheme.TEXT, 12.0 * k)
+		_mesh.line(_main_line, UiTheme.faded(UiTheme.SLOT, 0.85), 25.0 * k)
+		_mesh.line(_main_line, UiTheme.WHITE, 12.0 * k)
 		if player:
 			var ahead := PackedVector2Array()   # the road coming up
 			var step := maxi(1, int(12.0 / _path.ds))
@@ -147,9 +147,9 @@ func _draw_bare() -> void:
 					break
 				ahead.append(_to_local_pt(_path.points[_path.wrap_i(at)]))
 			if ahead.size() > 1:
-				_mesh.line(ahead, UiTheme.GOLD, 15.0 * k)
+				_mesh.line(ahead, UiTheme.YELLOW, 15.0 * k)
 		var flag := _to_local_pt(_path.points[0 if _path.closed else _path.count - 1])
-		_mesh.rect(Rect2(flag - Vector2(14, 14) * k, Vector2(28, 28) * k), UiTheme.TEXT)
+		_mesh.rect(Rect2(flag - Vector2(14, 14) * k, Vector2(28, 28) * k), UiTheme.WHITE)
 		_mesh.rect(Rect2(flag - Vector2(8, 8) * k, Vector2(16, 16) * k), UiTheme.INK)
 		_mesh.flush(self)
 	var dots: Array[CarController] = []
@@ -164,7 +164,7 @@ func _draw_bare() -> void:
 	for pass_i in 2:   # the same picture in a row costs one draw call
 		for r in dots:
 			var half := (15.0 if pass_i == 0 else 10.0) * k
-			var tint := UiTheme.INK if pass_i == 0 else (UiTheme.CYAN_TEXT if r == target else suspect_color)
+			var tint := UiTheme.INK if pass_i == 0 else (UiTheme.BOOST_TEXT if r == target else suspect_color)
 			draw_texture_rect(UiTheme.icon("disc"), Rect2(_to_local_pt(r.model.pos) - Vector2(half, half), Vector2(half, half) * 2.0), false, tint)
 	for r in police:
 		if r.visible:
@@ -174,11 +174,11 @@ func _draw_bare() -> void:
 	if is_instance_valid(hazard):
 		var at := _to_local_pt(hazard.path.pos_at_s(hazard.s))
 		if hazard.kind == RoadHazard.BLOCK:
-			draw_rect(Rect2(at - Vector2(26, 13) * k, Vector2(52, 26) * k), UiTheme.TEXT, true)
+			draw_rect(Rect2(at - Vector2(26, 13) * k, Vector2(52, 26) * k), UiTheme.WHITE, true)
 			draw_rect(Rect2(at - Vector2(21, 8) * k, Vector2(42, 16) * k), UiTheme.BLOCK_RED, true)
 		else:
 			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -24) * k, at + Vector2(24, 18) * k, at + Vector2(-24, 18) * k]), UiTheme.INK)
-			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -15) * k, at + Vector2(16, 13) * k, at + Vector2(-16, 13) * k]), UiTheme.GOLD)
+			draw_colored_polygon(PackedVector2Array([at + Vector2(0, -15) * k, at + Vector2(16, 13) * k, at + Vector2(-16, 13) * k]), UiTheme.YELLOW)
 	if player:
 		draw_set_transform(_to_local_pt(player.model.pos), player.model.heading, Vector2.ONE)
 		draw_texture_rect(UiTheme.icon("map_pin"), Rect2(Vector2(-30, -30) * k, Vector2(60, 60) * k), false)
@@ -202,7 +202,7 @@ func _draw_names(k: float) -> void:
 			taken.append(box)
 			var at := box.position + Vector2(0.0, font.get_ascent(fsz))
 			draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, 10, UiTheme.INK)
-			draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, UiTheme.TEXT)
+			draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, UiTheme.WHITE)
 			break
 
 
@@ -218,13 +218,13 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.SHADE_SOFT, true)
 	else:
 		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.MAP_BG, true)
-	draw_rect(Rect2(Vector2.ZERO, size), UiTheme.CYAN.darkened(0.5), false, 2.0)
+	draw_rect(Rect2(Vector2.ZERO, size), UiTheme.BOOST.darkened(0.5), false, 2.0)
 	if not _prepared:
 		_prepare_lines()
 	if _side_lines.size() >= 2:
-		draw_multiline(_side_lines, UiTheme.CYAN.darkened(0.45), 3.0)   # every other road in ONE draw call
+		draw_multiline(_side_lines, UiTheme.BOOST.darkened(0.45), 3.0)   # every other road in ONE draw call
 	if _main_line.size() > 1:
-		draw_polyline(_main_line, UiTheme.CYAN, 4.0, true)
+		draw_polyline(_main_line, UiTheme.BOOST, 4.0, true)
 	for r in rivals:
 		draw_circle(_to_local_pt(_rival_at(r)), 5.0, suspect_color)
 	if player:

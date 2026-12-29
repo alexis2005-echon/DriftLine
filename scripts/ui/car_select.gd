@@ -229,7 +229,7 @@ func _select(id: int) -> void:
 	var turbo := UiWidgets.chip("", UiTheme.WHITE, UiTheme.INK, 30, "bolt")
 	_turbo_label = turbo.find_children("*", "Label", true, false)[0]
 	_turbo_label.text = "Nitrous: %d shots" % int(Config.physics.nitrous.shots[eff.nitrous_tier]) if eff.nitrous_tier > 0 else "No Nitrous - no nitro"
-	_turbo_label.add_theme_color_override("font_color", UiTheme.WHITE if eff.nitrous_tier > 0 else UiTheme.WARN_TEXT)
+	_turbo_label.add_theme_color_override("font_color", UiTheme.WHITE if eff.nitrous_tier > 0 else UiTheme.RED_TEXT)
 	turbo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_info.add_child(turbo)
 	_build_state(c, p, owned)
@@ -293,7 +293,7 @@ func _build_state(c: CarStats, p: Profile, owned: bool) -> void:
 	_state.add_child(UiWidgets.bar(health / full, UiTheme.OK if health >= full else UiTheme.YELLOW, 20))
 	var worn := Tyres.warning(p, c.id, "")
 	if worn != "":
-		var warn := UiWidgets.label(worn, 30, &"Bold", UiTheme.WARN_TEXT)
+		var warn := UiWidgets.label(worn, 30, &"Bold", UiTheme.RED_TEXT)
 		warn.name = "TyreLine"
 		warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_state.add_child(warn)

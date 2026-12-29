@@ -46,7 +46,7 @@ func _ready() -> void:
 	sun.look_at_from_position(Vector3(-3, 5, -5), Vector3.ZERO, Vector3.UP)
 	var rim := DirectionalLight3D.new()
 	rim.light_energy = 0.5
-	rim.light_color = UiTheme.CYAN_TEXT
+	rim.light_color = UiTheme.BOOST_TEXT
 	_vp.add_child(rim)
 	rim.look_at_from_position(Vector3(3, 3, 5), Vector3.ZERO, Vector3.UP)
 	_cam = Camera3D.new()
@@ -54,7 +54,7 @@ func _ready() -> void:
 	_vp.add_child(_cam)
 	var k := LowPoly.new()
 	k.cyl(0.62, 0.62, 0.05, Vector3(0, -0.03, 0), UiTheme.INK, 40)
-	k.ring(0.62, 0.012, Vector3.ZERO, UiTheme.ORANGE, 40, 5, Vector3(PI * 0.5, 0, 0), true)
+	k.ring(0.62, 0.012, Vector3.ZERO, UiTheme.YELLOW, 40, 5, Vector3(PI * 0.5, 0, 0), true)
 	_stand = k.instance()
 	_vp.add_child(_stand)
 	if still:

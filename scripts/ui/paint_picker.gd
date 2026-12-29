@@ -17,7 +17,7 @@ static func swatches(car_id: int, cfg: Dictionary, on_change: Callable) -> Array
 		sb.bg_color = Color.html(s.color) if s.color != "" else UiTheme.SWATCH_NONE
 		sb.set_corner_radius_all(56)
 		sb.set_border_width_all(6)
-		sb.border_color = UiTheme.TEXT if s.id == cur else UiTheme.INK
+		sb.border_color = UiTheme.WHITE if s.id == cur else UiTheme.INK
 		for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 			b.add_theme_stylebox_override(st, sb)
 		if s.color == "":

@@ -443,7 +443,7 @@ func _tyre_card(node_name: String, s: Dictionary, action: Button, state: String,
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	card.add_child(row)
-	row.add_child(_icon("tyre", UiTheme.CYAN_TEXT, 64))
+	row.add_child(_icon("tyre", UiTheme.BOOST_TEXT, 64))
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 8)
@@ -453,7 +453,7 @@ func _tyre_card(node_name: String, s: Dictionary, action: Button, state: String,
 	var worn := HBoxContainer.new()
 	worn.add_theme_constant_override("separation", 16)
 	col.add_child(worn)
-	var left := UiWidgets.bar(1.0 - wear, UiTheme.GOLD, 20)
+	var left := UiWidgets.bar(1.0 - wear, UiTheme.YELLOW, 20)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	worn.add_child(left)
@@ -511,7 +511,7 @@ static func _icon(icon_name: String, tint: Color, px: int) -> TextureRect:
 
 
 func _tier_pill(tier_id: String, text: String) -> Control:
-	var fill: Color = {"budget": UiTheme.TIERS["F"], "sport": UiTheme.TIERS["C"], "pro": UiTheme.TIERS["B"], "wizard": UiTheme.GOLD}.get(tier_id, UiTheme.MUTED)
+	var fill: Color = {"budget": UiTheme.TIERS["F"], "sport": UiTheme.TIERS["C"], "pro": UiTheme.TIERS["B"], "wizard": UiTheme.YELLOW}.get(tier_id, UiTheme.MUTED)
 	var pc := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = fill
@@ -527,7 +527,7 @@ func _tier_pill(tier_id: String, text: String) -> Control:
 
 
 static func slot_tint(slot: String) -> Color:
-	return {"gold": UiTheme.GOLD, "cyan": UiTheme.CYAN_TEXT, "violet": UiTheme.tier_color("B"), "green": UiTheme.GREEN_TEXT}[SLOT_TINTS[slot]]
+	return {"gold": UiTheme.YELLOW, "cyan": UiTheme.BOOST_TEXT, "violet": UiTheme.tier_color("B"), "green": UiTheme.OK}[SLOT_TINTS[slot]]
 
 
 ## One slot: what is fitted, its stat now, and Upgrade, which opens the spare parts or the tiers (PartsPicker).
@@ -646,8 +646,8 @@ func _render_roulette(p: Profile) -> void:
 	var pl := UiWidgets.label("Drift Wizard guaranteed in", 36, &"Bold")
 	pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	prow.add_child(pl)
-	prow.add_child(UiWidgets.label("%d spins" % maxi(int(rc.pity_spin) - p.pity, 0), 56, &"Heading", UiTheme.GOLD))
-	pcol.add_child(UiWidgets.bar(float(p.pity) / maxf(float(rc.pity_spin), 1.0), UiTheme.GOLD, 24))
+	prow.add_child(UiWidgets.label("%d spins" % maxi(int(rc.pity_spin) - p.pity, 0), 56, &"Heading", UiTheme.YELLOW))
+	pcol.add_child(UiWidgets.bar(float(p.pity) / maxf(float(rc.pity_spin), 1.0), UiTheme.YELLOW, 24))
 	pcol.add_child(_wrapped("The best parts come only from this wheel.", 30, &"Muted"))
 	_body.add_child(pity)
 	var have := HBoxContainer.new()
@@ -655,7 +655,7 @@ func _render_roulette(p: Profile) -> void:
 	var yl := UiWidgets.label("You have", 36)
 	yl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	have.add_child(yl)
-	have.add_child(UiWidgets.chip("%d ticket%s" % [p.roulette_tickets, "" if p.roulette_tickets == 1 else "s"], UiTheme.INK, UiTheme.GOLD, 30, "gift"))
+	have.add_child(UiWidgets.chip("%d ticket%s" % [p.roulette_tickets, "" if p.roulette_tickets == 1 else "s"], UiTheme.INK, UiTheme.YELLOW, 30, "gift"))
 	have.add_child(UiWidgets.chip("%s Gold" % UiWidgets._num(p.wallet.gold), UiTheme.INK, UiTheme.WHITE, 30))
 	_body.add_child(have)
 	var use_ticket := p.roulette_tickets > 0
@@ -694,7 +694,7 @@ func _fill_odds(col: VBoxContainer) -> void:
 		var n := UiWidgets.label(str(o.label), 32)
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(n)
-		row.add_child(UiWidgets.label("%.1f%%" % (float(o.odds) * 100.0), 32, &"Bold", UiTheme.GOLD))
+		row.add_child(UiWidgets.label("%.1f%%" % (float(o.odds) * 100.0), 32, &"Bold", UiTheme.YELLOW))
 		grid.add_child(row)
 	col.add_child(_wrapped("10 spins guarantee at least 1 Pro part. Drift Wizard is guaranteed by spin %d since the last one; the 2%% rate already includes this timer. Duplicates of a maxed slot convert to Gold. Spins use a seeded generator; the last %d are logged in your save." % [int(rc.pity_spin), int(rc.audit_log_max)], 28, &"Muted"))
 
@@ -811,7 +811,7 @@ func _kit_card(p: Profile, car: CarStats, kit: Dictionary, shown: String) -> But
 	var mult := Style.xp_multiplier(points, Config.style)
 	var xp := "XP x%.2f%s" % [mult, " (cap)" if mult >= float(Config.style.xp_cap) else ""]
 	var sub := "%s, Style %d, %s" % [kit.name, roundi(points), xp] if not kit.is_empty() else "No kit, Style 0"
-	for line: Array in [[level, state, 36, &"Heading", UiTheme.OK if state == "Fitted" else UiTheme.TEXT], [sub, "", 30, &"Muted", UiTheme.MUTED]]:
+	for line: Array in [[level, state, 36, &"Heading", UiTheme.OK if state == "Fitted" else UiTheme.WHITE], [sub, "", 30, &"Muted", UiTheme.MUTED]]:
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(row)
@@ -980,7 +980,7 @@ func _render_rims(p: Profile, car: CarStats) -> void:
 		sb.bg_color = Color.html(str(cfg.colors[i].color))
 		sb.set_corner_radius_all(56)
 		sb.set_border_width_all(6)
-		sb.border_color = UiTheme.TEXT if i == int(look.color) else UiTheme.INK
+		sb.border_color = UiTheme.WHITE if i == int(look.color) else UiTheme.INK
 		for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 			sw.add_theme_stylebox_override(st, sb)
 		sw.pressed.connect(func() -> void:
@@ -1046,7 +1046,7 @@ func _render_setup(p: Profile, car: CarStats) -> void:
 		row.add_child(col)
 		col.add_child(UiWidgets.label(str(def.name), 34, &"Bold"))
 		var now := CarSetup.value(p, car.id, key)
-		var shown := UiWidgets.label(CarSetup.text(key, now), 34, &"Heading", UiTheme.GOLD)
+		var shown := UiWidgets.label(CarSetup.text(key, now), 34, &"Heading", UiTheme.YELLOW)
 		col.add_child(shown)
 		var words: Array = def.words
 		var s := HSlider.new()

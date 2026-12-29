@@ -4,8 +4,8 @@ extends Control
 
 var parts := 1
 var value := 0.0          # 0..1 over the whole bar
-var color := UiTheme.GOLD
-var done_color := UiTheme.TEXT   # parts that are complete
+var color := UiTheme.YELLOW
+var done_color := UiTheme.WHITE   # parts that are complete
 
 
 func _init(height: int = 20) -> void:

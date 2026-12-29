@@ -304,7 +304,7 @@ func _build_photo() -> void:
 	_dim.add_child(_photo)
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.3, 0.5, 0.85])
-	g.colors = PackedColorArray([UiTheme.faded(UiTheme.BG, 0.75), UiTheme.faded(UiTheme.BG, 0.0), UiTheme.faded(UiTheme.BG, 0.0), UiTheme.faded(UiTheme.BG, 0.88)])
+	g.colors = PackedColorArray([UiTheme.faded(UiTheme.ASPHALT, 0.75), UiTheme.faded(UiTheme.ASPHALT, 0.0), UiTheme.faded(UiTheme.ASPHALT, 0.0), UiTheme.faded(UiTheme.ASPHALT, 0.88)])
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.width = 8
@@ -317,7 +317,7 @@ func _build_photo() -> void:
 	grad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dim.add_child(grad)
 	_veil = ColorRect.new()
-	_veil.color = UiTheme.faded(UiTheme.BG, 0.78)
+	_veil.color = UiTheme.faded(UiTheme.ASPHALT, 0.78)
 	_veil.modulate.a = 0.0
 	_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -351,11 +351,11 @@ func _stat_text(st: Dictionary, t: float) -> String:
 
 ## A star goal: met or not, and what happened.
 func _goal_row(g: Dictionary) -> PanelContainer:
-	var pc := _row_box(UiTheme.PANEL)
+	var pc := _row_box(UiTheme.CARD)
 	var row := pc.get_child(0) as HBoxContainer
 	var ic := TextureRect.new()
 	ic.texture = UiTheme.icon("star")
-	ic.modulate = UiTheme.GOLD if g.done else UiTheme.LINE
+	ic.modulate = UiTheme.YELLOW if g.done else UiTheme.LINE
 	ic.custom_minimum_size = Vector2(56, 56)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -365,22 +365,22 @@ func _goal_row(g: Dictionary) -> PanelContainer:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(t)
-	row.add_child(UiWidgets.label(str(g.note), 32, &"Bold", UiTheme.GREEN_TEXT if g.done else UiTheme.WARN_TEXT))
+	row.add_child(UiWidgets.label(str(g.note), 32, &"Bold", UiTheme.OK if g.done else UiTheme.RED_TEXT))
 	return pc
 
 
 ## The best times on the board and the next medal.
 func _trial_rows(data: Dictionary) -> void:
 	if str(data.next_medal) != "":
-		var pc := _row_box(UiTheme.PANEL)
+		var pc := _row_box(UiTheme.CARD)
 		pc.get_child(0).add_child(UiWidgets.label("Next medal", 32, &"Muted"))
-		var v := UiWidgets.label(str(data.next_medal), 32, &"Bold", UiTheme.GOLD)
+		var v := UiWidgets.label(str(data.next_medal), 32, &"Bold", UiTheme.YELLOW)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		pc.get_child(0).add_child(v)
 		_board.add_child(pc)
 	for line: String in data.get("runs", []):
-		var pc := _row_box(UiTheme.PANEL)
+		var pc := _row_box(UiTheme.CARD)
 		pc.get_child(0).add_child(UiWidgets.label(line, 32, &"Bold"))
 		_board.add_child(pc)
 
@@ -409,7 +409,7 @@ func _board_row(r: Dictionary) -> PanelContainer:
 	var pc := PanelContainer.new()
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTheme.ORANGE if me else UiTheme.PANEL
+	sb.bg_color = UiTheme.YELLOW if me else UiTheme.CARD
 	sb.set_corner_radius_all(UiTheme.RADIUS)
 	sb.content_margin_left = 28
 	sb.content_margin_right = 28
@@ -420,7 +420,7 @@ func _board_row(r: Dictionary) -> PanelContainer:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 24)
 	pc.add_child(row)
-	var ink := UiTheme.INK if me else UiTheme.TEXT
+	var ink := UiTheme.INK if me else UiTheme.WHITE
 	var n := UiWidgets.label(str(int(r.place)), 48, &"Heading", ink)
 	n.custom_minimum_size = Vector2(56, 0)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -465,7 +465,7 @@ func _rewards() -> Control:
 	col.add_child(_xp_bar)
 	_xp_label = _text(col, "", 30, &"Bold")
 	if not (_data.get("items", []) as Array).is_empty():   # what a King or a full chapter gives
-		var won := UiWidgets.panel(UiTheme.GOLD)
+		var won := UiWidgets.panel(UiTheme.YELLOW)
 		var wl := UiWidgets.label("You won: %s" % ", ".join(_data.items), 30, &"Bold")
 		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		won.add_child(wl)
@@ -486,23 +486,23 @@ func _breakdown() -> Control:
 	brk.add_theme_constant_override("h_separation", 24)
 	brk.add_theme_constant_override("v_separation", 16)
 	panel.add_child(brk)
-	_brk_row(brk, str(_data.get("pay_label", "Place")), "", "+%s" % UiWidgets._num(int(_data.place_dd)), UiTheme.TEXT)
-	_brk_row(brk, "Drift", "", "+%s" % UiWidgets._num(int(_data.drift_dd)), UiTheme.TEXT)
+	_brk_row(brk, str(_data.get("pay_label", "Place")), "", "+%s" % UiWidgets._num(int(_data.place_dd)), UiTheme.WHITE)
+	_brk_row(brk, "Drift", "", "+%s" % UiWidgets._num(int(_data.drift_dd)), UiTheme.WHITE)
 	if int(_data.get("first_win_dd", 0)) > 0:
-		_brk_row(brk, "First win", "NEW", "+%s" % UiWidgets._num(int(_data.first_win_dd)), UiTheme.TEXT)
+		_brk_row(brk, "First win", "NEW", "+%s" % UiWidgets._num(int(_data.first_win_dd)), UiTheme.WHITE)
 	if int(_data.get("story_dd", 0)) > 0:
-		_brk_row(brk, "Story", "", "+%s" % UiWidgets._num(int(_data.story_dd)), UiTheme.TEXT)
+		_brk_row(brk, "Story", "", "+%s" % UiWidgets._num(int(_data.story_dd)), UiTheme.WHITE)
 	if bool(_data.get("clean", false)):
-		_brk_row(brk, "Clean race", "+10%", "+%s" % UiWidgets._num(int(_data.clean_dd)), UiTheme.GREEN_TEXT)
+		_brk_row(brk, "Clean race", "+10%", "+%s" % UiWidgets._num(int(_data.clean_dd)), UiTheme.OK)
 	if _data.has("weather"):
-		_brk_row(brk, str(_data.weather.name), "+%d%%" % roundi(float(_data.weather.pct) * 100.0) if _data.weather.earned else "Top three only", "+%s" % UiWidgets._num(int(_data.weather.dd)), UiTheme.CYAN_TEXT)
-	_brk_row(brk, "Total", "", UiWidgets._num(int(_data.dd)), UiTheme.GOLD)
+		_brk_row(brk, str(_data.weather.name), "+%d%%" % roundi(float(_data.weather.pct) * 100.0) if _data.weather.earned else "Top three only", "+%s" % UiWidgets._num(int(_data.weather.dd)), UiTheme.BOOST_TEXT)
+	_brk_row(brk, "Total", "", UiWidgets._num(int(_data.dd)), UiTheme.YELLOW)
 	return panel
 
 
 func _brk_row(grid: GridContainer, name_text: String, mid: String, value: String, color: Color) -> void:
 	grid.add_child(UiWidgets.label(name_text, 32, &"Muted"))
-	grid.add_child(UiWidgets.label(mid, 28, &"Bold", UiTheme.GOLD))
+	grid.add_child(UiWidgets.label(mid, 28, &"Bold", UiTheme.YELLOW))
 	var v := UiWidgets.label(value, 32, &"Bold", color)
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -510,11 +510,11 @@ func _brk_row(grid: GridContainer, name_text: String, mid: String, value: String
 
 
 func _level_card(up: Dictionary, data: Dictionary) -> Control:
-	var card := UiWidgets.panel(UiTheme.GOLD)
+	var card := UiWidgets.panel(UiTheme.YELLOW)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
 	card.add_child(row)
-	row.add_child(UiWidgets.label(str(int(up.level)), 96, &"Hero", UiTheme.GOLD))
+	row.add_child(UiWidgets.label(str(int(up.level)), 96, &"Hero", UiTheme.YELLOW))
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -540,7 +540,7 @@ func _level_card(up: Dictionary, data: Dictionary) -> Control:
 func _build_shell() -> void:
 	layer = 30
 	_dim = ColorRect.new()
-	_dim.color = UiTheme.BG
+	_dim.color = UiTheme.ASPHALT
 	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dim.gui_input.connect(_on_tap)
 	add_child(_dim)

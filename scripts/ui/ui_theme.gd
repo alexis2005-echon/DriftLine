@@ -35,27 +35,12 @@ const CB_SETS := {
 	"protanopia": [Color("#7cc4ff"), Color("#2b6da3"), Color("#a8480a"), Color("#ffb36b")],
 	"tritanopia": [Color("#5fe0d0"), Color("#0b766a"), Color("#c4204e"), Color("#ffa0b8")],
 }
-# older names, still read by screens not yet redrawn (removed in the clean-up)
-const ORANGE := YELLOW
-const ORANGE_LIP := Color("#6b5200")
-const CYAN := Color("#3f86e0")       # boost, bars (fills and arcs only)
-const CYAN_TEXT := Color("#8cc8ff")
-const GOLD := YELLOW
-const GOLD_LIP := ORANGE_LIP
-const WARN := RED
-const WARN_TEXT := RED_TEXT
-const WARN_DEEP := RED
-const GREEN_DEEP := OK_FILL
-const GREEN_TEXT := OK
-const TEXT := WHITE
-const BG := ASPHALT
-const PANEL := CARD
-const PANEL_LIGHT := CARD2
-const LIP := SLOT
+const BOOST := Color("#3f86e0")       # nitrous and bars (fills and arcs only)
+const BOOST_TEXT := Color("#8cc8ff")
 const CHROME := Color("#E8EDF5")     # bright chrome: the name letters on a car's trunk
 
 # Screen and overlay tokens (so no screen needs a literal colour)
-const SCREEN_BG := BG
+const SCREEN_BG := ASPHALT
 const PREVIEW_BG := Color("#252b29")         # 3D preview backdrop (garage, shop)
 const PREVIEW_AMBIENT := Color("#d7dedb")
 const DIM := Color(0.047, 0.055, 0.051, 0.8) # modal scrim (pause, results)
@@ -67,7 +52,6 @@ const HUD_TRACK := Color(1.0, 1.0, 1.0, 0.3)     # the empty part of a HUD bar o
 const HUD_EDGE := Color(1.0, 1.0, 1.0, 0.55)
 const PANEL_DARK := Color(0.075, 0.086, 0.082, 0.92)
 const FLASH := Color(1.0, 1.0, 1.0, 0.85)
-const LOCKED := Color(0.6, 0.6, 0.65)
 const LOCKED_CAR := Color(0.5, 0.5, 0.55)
 const LOCK_DIM := Color(0.075, 0.086, 0.082, 0.72)   # dim over a locked card
 const NOTE := Color("#FFD966")
@@ -83,7 +67,6 @@ const ALERT_GOLD := Color("#5A430A")
 const ALERT_BLUE := Color("#1D4FA3")
 const BAR_ESCAPE := Color("#4D99FF")
 const SUSPECT := Color("#FF8A7E")
-const PURSUER := Color("#FFD23F")
 const SWATCH_NONE := Color(0.3, 0.32, 0.38)
 const SWATCH_EDGE := Color(0.0, 0.0, 0.0, 0.5)
 # Curve arrow (UI-22): the shape, the word and the distance carry the meaning, the colour repeats it
@@ -98,7 +81,6 @@ const SLIP_FADED := Color("#C98A9D")
 const SLIP_INK := Color("#8E2347")
 
 # Hub (UI-13): room backgrounds (top, bottom), card fills and the Race room stage
-const STORY_MAP := Color(0.42, 0.45, 0.5)            # the home map behind a story chapter
 const STORY_INK := INK                    # eyes and glasses of the portraits
 const TROPHY := {"bronze": Color("#E0A070"), "silver": Color("#D5DEE8"), "gold": Color("#FFD23F"), "platinum": Color("#9BE4E0")}
 const ROOM_GARAGE: Array[Color] = [BLUE, ASPHALT]
@@ -108,10 +90,6 @@ const ROOM_DRIVER: Array[Color] = [GREY_SIGN, ASPHALT]
 const ROOM_SETTINGS: Array[Color] = [CARD2, ASPHALT]
 const CUE_BACKDROP := Color("#4A5563")        # settings: the race-cue preview panel
 const ROOM_STREAK := Color(1.0, 1.0, 1.0, 0.055)
-const KERB_LIGHT := Color("#F4F1EA")
-const CARD_BLUE := Color("#1B3B8C")
-const CARD_RUST := Color("#E8622C")           # ink text on it
-const CARD_AMBER := Color("#9A5A0C")
 const STAGE_SKY := Color("#2B4F6E")
 const STAGE_GRASS := Color("#1F5B45")
 const STAGE_ASPHALT := Color("#2A3444")
@@ -150,7 +128,6 @@ const GRID := 8
 const RADIUS := 16
 const RADIUS_CARD := 20
 const RADIUS_SIGN := 22
-const DOCK_H := 192                                  # dock height, plus the bottom safe inset
 const OUTLINE := 2
 const BTN_PRIMARY := 148
 const BTN_SECONDARY := 112
@@ -192,7 +169,7 @@ static func cb_palette() -> Dictionary:
 
 ## Cue colours that change with the colour-blind setting.
 static func combo_color() -> Color:
-	return cb_palette().combo if colorblind else GOLD
+	return cb_palette().combo if colorblind else YELLOW
 
 
 static func ok_color() -> Color:
@@ -214,16 +191,12 @@ static func red() -> Color:
 	return CB_SETS[colorblind_type][2] if colorblind else RED
 
 
-static func red_text() -> Color:
-	return CB_SETS[colorblind_type][3] if colorblind else RED_TEXT
-
-
 static func penalty_color() -> Color:
-	return cb_palette().penalty if colorblind else WARN_TEXT
+	return cb_palette().penalty if colorblind else RED_TEXT
 
 
 static func checkpoint_color() -> Color:
-	return cb_palette().checkpoint if colorblind else GREEN_TEXT
+	return cb_palette().checkpoint if colorblind else OK
 
 
 ## A text colour lightened until it reads at 4.5:1 on every panel colour (UI-08). Fills and borders keep the original.
@@ -231,7 +204,7 @@ static func readable(c: Color) -> Color:
 	var out := c
 	for i in 12:
 		var ok := true
-		for bg in [BG, PANEL, PANEL_LIGHT]:
+		for bg in [ASPHALT, CARD, CARD2]:
 			if Contrast.ratio(out, bg) < 4.5:
 				ok = false
 		if ok:
@@ -241,7 +214,7 @@ static func readable(c: Color) -> Color:
 
 
 static func tier_color(tier: String) -> Color:
-	return readable((TIERS_CB if colorblind else TIERS).get(tier, TEXT))
+	return readable((TIERS_CB if colorblind else TIERS).get(tier, WHITE))
 
 
 ## The tier fill colour for badges (dark text sits on it).
@@ -250,7 +223,7 @@ static func tier_fill(tier: String) -> Color:
 
 
 static func category_color(cat: String) -> Color:
-	return (CATEGORIES_CB if colorblind else CATEGORIES).get(cat, TEXT)
+	return (CATEGORIES_CB if colorblind else CATEGORIES).get(cat, WHITE)
 
 
 ## Nearest step of the type scale (ties go to the larger step).

@@ -7,7 +7,7 @@ const BACKDROPS := ["BG", "SCREEN_BG", "PANEL", "PANEL_LIGHT"]
 
 const SCREEN_SIZES := {"16:9": Vector2i(2340, 1316), "19.5:9": Vector2i(2340, 1080), "21:9": Vector2i(2520, 1080)}   # what the UI gets
 
-var _bg: Array[Color] = [UiTheme.BG, UiTheme.SCREEN_BG, UiTheme.PANEL, UiTheme.PANEL_LIGHT]
+var _bg: Array[Color] = [UiTheme.ASPHALT, UiTheme.SCREEN_BG, UiTheme.CARD, UiTheme.CARD2]
 var _path: String
 var _profile: Profile
 
@@ -219,10 +219,10 @@ func test_colour_blind_palettes_keep_combo_penalty_and_checkpoint_apart() -> voi
 				var a: Color = cols[i]
 				var b: Color = cols[j]
 				assert_gt(Vector3(a.r, a.g, a.b).distance_to(Vector3(b.r, b.g, b.b)), 0.35, "%s: cue %d and %d are apart" % [type, i, j])
-			assert_gte(Contrast.ratio(cols[i], UiTheme.PANEL), 4.5, "%s cue %d readable on a panel" % [type, i])
+			assert_gte(Contrast.ratio(cols[i], UiTheme.CARD), 4.5, "%s cue %d readable on a panel" % [type, i])
 		UiTheme.colorblind = false
 	UiTheme.colorblind_type = "deuteranopia"
-	assert_eq(UiTheme.combo_color(), UiTheme.GOLD, "default colours when the setting is off")
+	assert_eq(UiTheme.combo_color(), UiTheme.YELLOW, "default colours when the setting is off")
 
 
 func test_the_settings_screen_has_five_tabs_that_pass_the_checks_at_normal_and_largest_text() -> void:

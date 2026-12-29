@@ -43,7 +43,7 @@ func _draw() -> void:
 	var pts := fit(points, minf(size.x, size.y), 14.0)
 	if pts.size() < 2:
 		return
-	var col := UiTheme.ORANGE if highlight else UiTheme.MUTED
+	var col := UiTheme.YELLOW if highlight else UiTheme.MUTED
 	if line_color is Color:
 		col = line_color
 	var line := pts.duplicate()

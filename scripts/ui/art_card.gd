@@ -14,7 +14,7 @@ var _bands: Array             # [[from 0..1, Color]] along BAND_DEG
 var _footer: VBoxContainer
 
 
-func _init(base: Color = UiTheme.PANEL, bands: Array = [], height: int = 340) -> void:
+func _init(base: Color = UiTheme.CARD, bands: Array = [], height: int = 340) -> void:
 	_base = base
 	_bands = bands
 	focus_mode = Control.FOCUS_NONE

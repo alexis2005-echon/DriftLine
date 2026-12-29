@@ -88,12 +88,6 @@ func show_room(id: String, animate: bool = true) -> void:
 		_slide(from, room)
 
 
-## Rebuilds the signs after something in a room changed what the badges count.
-func refresh_badges() -> void:
-	_build_gantry()
-	UiTheme.finalize(_top)
-
-
 func _build_gantry() -> void:
 	if gantry:
 		_top.remove_child(gantry)

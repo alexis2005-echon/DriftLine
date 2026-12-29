@@ -37,7 +37,7 @@ static func colors(id: String) -> Array[Color]:
 			return UiTheme.ROOM_DRIVER
 		"settings":
 			return UiTheme.ROOM_SETTINGS
-	return [UiTheme.BG, UiTheme.BG]
+	return [UiTheme.ASPHALT, UiTheme.ASPHALT]
 
 
 func _draw() -> void:

@@ -335,7 +335,7 @@ static func _lying(tex: Texture2D) -> Texture2D:
 func _frame(card: Button, on: bool) -> void:
 	for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = UiTheme.PANEL_LIGHT if st.contains("pressed") else UiTheme.PANEL
+		sb.bg_color = UiTheme.CARD2 if st.contains("pressed") else UiTheme.CARD
 		sb.set_corner_radius_all(UiTheme.RADIUS_CARD)
 		sb.border_color = UiTheme.WHITE
 		sb.set_border_width_all(6 if on else 0)
@@ -394,13 +394,13 @@ func _build_event_panel(def: Dictionary) -> void:
 	var sid := season_of(r)
 	if sid != "":
 		var s := Season.of(sid, map_id)
-		_note("SeasonLine", "%s. %s." % [s.name, s.note], UiTheme.TEXT)
+		_note("SeasonLine", "%s. %s." % [s.name, s.note], UiTheme.WHITE)
 	if police_on(r):
-		_note("PoliceLine", "Police here: patrols, spikes, roadblocks.", UiTheme.GOLD)
+		_note("PoliceLine", "Police here: patrols, spikes, roadblocks.", UiTheme.YELLOW)
 	var wx := weather_of(r)
 	if wx != "" and (wx != "clear" or sid == ""):
 		var k := Weather.kind(_wx, wx)
-		var line := _note("WeatherLine", "%s. %s." % [k.name, k.note], UiTheme.TEXT)
+		var line := _note("WeatherLine", "%s. %s." % [k.name, k.note], UiTheme.WHITE)
 		if wx != "clear":
 			line.text += " +%d%% Drift Dollars for a top-three finish." % roundi(Weather.bonus(_wx, wx) * 100.0)
 	_car_warning(def)
@@ -413,7 +413,7 @@ func _build_event_panel(def: Dictionary) -> void:
 	var have := GameState.effective_car(GameState.profile.active_car).total_rating()
 	var pr_ok := have >= need
 	if tier_ok:
-		var pr := UiWidgets.label("Needs PR %d. Your %s has %d." % [need, GameState.active_car().display_name, have], 30, &"Bold", UiTheme.TEXT if pr_ok else UiTheme.GOLD)
+		var pr := UiWidgets.label("Needs PR %d. Your %s has %d." % [need, GameState.active_car().display_name, have], 30, &"Bold", UiTheme.WHITE if pr_ok else UiTheme.YELLOW)
 		pr.name = "PrLine"
 		pr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		top.add_child(pr)
@@ -469,7 +469,7 @@ func _car_warning(def: Dictionary) -> void:
 		text = ("Car health %d. " % roundi(hp) + text).strip_edges()
 	if text == "":
 		return
-	_note("CarLine", text, UiTheme.GOLD)
+	_note("CarLine", text, UiTheme.YELLOW)
 
 
 ## Scrolls the list to the selected row once it has a size.
@@ -497,7 +497,7 @@ func _route_row(def: Dictionary, r: Dictionary, idx: int) -> Control:
 	card.set_anchors_preset(Control.PRESET_FULL_RECT)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTheme.WHITE if selected else UiTheme.PANEL
+	sb.bg_color = UiTheme.WHITE if selected else UiTheme.CARD
 	sb.set_corner_radius_all(UiTheme.RADIUS)
 	sb.content_margin_left = 24
 	sb.content_margin_right = 24
@@ -526,7 +526,7 @@ func _route_row(def: Dictionary, r: Dictionary, idx: int) -> Control:
 	col.add_theme_constant_override("separation", 4)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(col)
-	var main_col: Color = UiTheme.INK if selected else UiTheme.TEXT
+	var main_col: Color = UiTheme.INK if selected else UiTheme.WHITE
 	var sub_col: Color = UiTheme.INK if selected else UiTheme.MUTED
 	var title := UiWidgets.label(str(r.name), 32, &"Bold", main_col)
 	title.clip_text = true

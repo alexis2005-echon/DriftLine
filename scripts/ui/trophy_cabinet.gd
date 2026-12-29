@@ -122,7 +122,7 @@ static func row_for(p: Profile, t: Dictionary) -> Control:
 	if not won:
 		note = "%s, pays %s DD and %d Gold" % [str(t.tier).capitalize(), UiWidgets._num(k.dd), k.gold]
 		if Trophies.counts(t) and not secret:
-			var meter := UiWidgets.bar(Trophies.progress(p, t), UiTheme.GOLD, 24)
+			var meter := UiWidgets.bar(Trophies.progress(p, t), UiTheme.YELLOW, 24)
 			meter.custom_minimum_size.x = BAR_W
 			meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -132,7 +132,7 @@ static func row_for(p: Profile, t: Dictionary) -> Control:
 			part.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			row.add_child(part)
 			note = "%s / %s. %s" % [_short(maxf(StatReader.value(p, t.stat), 0.0)), _short(float(t.target)), note]
-	var nl := UiWidgets.label(note, 28, &"Bold", UiTheme.GREEN_TEXT if won else UiTheme.MUTED)
+	var nl := UiWidgets.label(note, 28, &"Bold", UiTheme.OK if won else UiTheme.MUTED)
 	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(nl)
 	return card

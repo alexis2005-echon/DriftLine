@@ -321,7 +321,7 @@ func _process(dt: float) -> void:
 	if _tag_left > 0.0:
 		_tag_left -= dt
 		if _tag_left <= 0.0 and _tag != null:
-			_tag.modulate = Color(UiTheme.TEXT, _tag_alpha)
+			_tag.modulate = Color(UiTheme.WHITE, _tag_alpha)
 			_tag.scale = Vector3.ONE
 	if not police and _flash_left <= 0.0 and _tag_left <= 0.0:
 		set_process(false)
@@ -826,7 +826,7 @@ func _build_name_tag(node: Node3D) -> void:
 	_tag.shaded = false
 	_tag.outline_size = 8
 	_tag.outline_modulate = UiTheme.INK
-	_tag.modulate = UiTheme.TEXT
+	_tag.modulate = UiTheme.WHITE
 	_tag.position = Vector3(0, float(node.get_meta("roof_y", 1.5)) + 1.4, 0)
 	add_child(_tag)
 
@@ -1036,7 +1036,7 @@ func contact_flash() -> void:
 		m.material_overlay = _flash_mat
 	_flash_left = float(f.get("paint_s", 0.25))
 	if _tag != null:
-		_tag.modulate = UiTheme.WARN
+		_tag.modulate = UiTheme.RED
 		_tag.scale = Vector3.ONE * 1.4
 		_tag_left = float(f.get("tag_s", 0.5))
 	set_process(true)

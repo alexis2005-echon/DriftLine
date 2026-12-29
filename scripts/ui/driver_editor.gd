@@ -118,8 +118,8 @@ func _tile(i: int, text: String) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = TILE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTheme.PANEL_LIGHT if on else UiTheme.PANEL
-	sb.border_color = UiTheme.ORANGE if on else UiTheme.LINE
+	sb.bg_color = UiTheme.CARD2 if on else UiTheme.CARD
+	sb.border_color = UiTheme.YELLOW if on else UiTheme.LINE
 	sb.set_border_width_all(6 if on else 3)
 	sb.set_corner_radius_all(UiTheme.RADIUS)
 	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
@@ -156,7 +156,7 @@ func _swatch(key: String, i: int, col: Color) -> Button:
 	sb.bg_color = col
 	sb.set_corner_radius_all(56)
 	sb.set_border_width_all(8)
-	sb.border_color = UiTheme.TEXT if int(look[key]) == i else UiTheme.INK
+	sb.border_color = UiTheme.WHITE if int(look[key]) == i else UiTheme.INK
 	for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 		b.add_theme_stylebox_override(st, sb)
 	b.pressed.connect(choose.bind(key, i))

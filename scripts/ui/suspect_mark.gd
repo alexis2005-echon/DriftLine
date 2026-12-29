@@ -38,9 +38,9 @@ func _draw() -> void:
 		var share := 0.0 if target.sim.health == null else clampf(hp / maxf(target.health_max, 1.0), 0.0, 1.0)
 		var bar := Rect2(screen - Vector2(BAR.x * 0.5, BAR.y + 56.0), BAR)
 		draw_rect(bar.grow(4.0), UiTheme.INK)
-		draw_rect(Rect2(bar.position, Vector2(BAR.x * share, BAR.y)), UiTheme.WARN)
+		draw_rect(Rect2(bar.position, Vector2(BAR.x * share, BAR.y)), UiTheme.RED)
 		draw_string_outline(font, bar.position + Vector2(BAR.x + 14.0, BAR.y), str(ceili(hp)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.OUTLINE * 3, UiTheme.INK)
-		draw_string(font, bar.position + Vector2(BAR.x + 14.0, BAR.y), str(ceili(hp)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.TEXT)
+		draw_string(font, bar.position + Vector2(BAR.x + 14.0, BAR.y), str(ceili(hp)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.WHITE)
 		return
 	var mid := size * 0.5
 	var way := screen - mid
@@ -52,10 +52,10 @@ func _draw() -> void:
 	var k := minf((room.size.x * 0.5) / maxf(absf(way.x), 0.001), (room.size.y * 0.5) / maxf(absf(way.y), 0.001))
 	var at := mid + way * k
 	var side := Vector2(-way.y, way.x)
-	draw_colored_polygon(PackedVector2Array([at + way * 34.0, at - way * 14.0 + side * 26.0, at - way * 14.0 - side * 26.0]), UiTheme.WARN)
+	draw_colored_polygon(PackedVector2Array([at + way * 34.0, at - way * 14.0 + side * 26.0, at - way * 14.0 - side * 26.0]), UiTheme.RED)
 	var flat := Vector2(pos.x, pos.z)
 	var text := "%d m" % int(from.model.pos.distance_to(flat))
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var under := at - way * 56.0 + Vector2(-w * 0.5, fs * 0.35)
 	draw_string_outline(font, under, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.OUTLINE * 3, UiTheme.INK)
-	draw_string(font, under, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.TEXT)
+	draw_string(font, under, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiTheme.WHITE)

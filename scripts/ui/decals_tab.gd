@@ -356,7 +356,7 @@ func _build_zones(head: VBoxContainer, car_zones: Dictionary, set_: Array) -> vo
 		elif set_.any(func(d: Dictionary) -> bool: return str(d.zone) == z):
 			var dot := Panel.new()
 			var sb := StyleBoxFlat.new()
-			sb.bg_color = UiTheme.GOLD
+			sb.bg_color = UiTheme.YELLOW
 			sb.set_corner_radius_all(9)
 			dot.add_theme_stylebox_override("panel", sb)
 			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -387,16 +387,16 @@ func _tile(box: Container, name_: String, on: bool, px: Vector2, cb: Callable, l
 	b.custom_minimum_size = px
 	b.clip_text = true
 	b.add_theme_font_size_override("font_size", UiTheme.fs(28))
-	var face: Color = UiTheme.KERB_LIGHT if light else UiTheme.PANEL_LIGHT
+	var face: Color = UiTheme.WHITE if light else UiTheme.CARD2
 	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_disabled_color"]:
-		b.add_theme_color_override(key, UiTheme.INK if light else UiTheme.TEXT)
+		b.add_theme_color_override(key, UiTheme.INK if light else UiTheme.WHITE)
 	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = face
 		sb.set_corner_radius_all(UiTheme.RADIUS)
 		sb.set_content_margin_all(12)
 		sb.set_border_width_all(6)
-		sb.border_color = UiTheme.ORANGE if on else face
+		sb.border_color = UiTheme.YELLOW if on else face
 		b.add_theme_stylebox_override(st, sb)
 	b.pressed.connect(cb)
 	box.add_child(b)

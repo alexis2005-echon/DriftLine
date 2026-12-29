@@ -353,7 +353,7 @@ static func credits() -> Array:
 ## picture reaches its edges).
 func _card(at: int, flush: bool = false) -> VBoxContainer:
 	var pc := PanelContainer.new()
-	var sb := _fill(UiTheme.PANEL, UiTheme.RADIUS_CARD, 0 if flush else 32, 0 if flush else 12)
+	var sb := _fill(UiTheme.CARD, UiTheme.RADIUS_CARD, 0 if flush else 32, 0 if flush else 12)
 	pc.add_theme_stylebox_override("panel", sb)
 	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pc.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -444,7 +444,7 @@ func _options(parent: Control, labels: Array, selected: int, keys: Array, cb: Ca
 			b.add_theme_constant_override("icon_max_width", 80 if tall else 54)
 			b.custom_minimum_size.y = 232 if tall else 168
 			for c in ["icon_normal_color", "icon_hover_color"]:
-				b.add_theme_color_override(c, UiTheme.TEXT)
+				b.add_theme_color_override(c, UiTheme.WHITE)
 			for c in ["icon_pressed_color", "icon_hover_pressed_color"]:
 				b.add_theme_color_override(c, UiTheme.INK)
 		b.pressed.connect(func() -> void:

@@ -7,8 +7,8 @@ extends RefCounted
 const IDS := ["home", "workshop", "skyline"]
 const NAMES := {"home": "Home", "workshop": "Workshop", "skyline": "Skyline", "dealer": "Car shop"}
 const H := 9.0
-const INK := Color("#14202E")
-const ORANGE := Color("#FF7A1A")
+const INK := UiTheme.INK
+const ACCENT := UiTheme.YELLOW
 const CYAN := Color("#1FA7D6")
 const RED := Color("#D8453A")
 const GOLD := Color("#FFD23F")
@@ -204,7 +204,7 @@ static func _home(g: Node3D, k: LowPoly) -> void:
 	# fridge and banner behind the camera
 	k.box(Vector3(1.1, 2.1, 0.8), Vector3(5.6, 1.05, H - 0.5), Color("#c8432f"))
 	k.box(Vector3(0.06, 0.6, 0.06), Vector3(5.2, 1.4, H - 0.95), Color("#eeeeee"))
-	k.box(Vector3(3.8, 1.2, 0.03), Vector3(0, 2.4, H - 0.04), ORANGE)
+	k.box(Vector3(3.8, 1.2, 0.03), Vector3(0, 2.4, H - 0.04), ACCENT)
 	_sign(g, "DriftLine", Vector3(0, 2.4, H - 0.08), PI, 0.0048, INK, INK, 0)
 	# rug
 	k.box(Vector3(4.4, 0.012, 6.4), Vector3(0, 0.006, 0), Color("#38566e"))
@@ -265,7 +265,7 @@ static func _workshop(g: Node3D, k: LowPoly) -> void:
 		for i in 5:
 			k.cyl(0.42, 0.42, 0.3, Vector3(3.7 + i * 0.95, y, -H + 0.55), Color("#141518"), 14, Vector3(PI * 0.5, 0, 0))
 			k.cyl(0.24, 0.24, 0.31, Vector3(3.7 + i * 0.95, y, -H + 0.56), rims[i % 3], 10, Vector3(PI * 0.5, 0, 0))
-	_sign(g, "DriftLine", Vector3(-3.6, 3.7, -H + 0.12), 0.0, 0.0085, Color("#ffe6d0"), ORANGE, 26)
+	_sign(g, "DriftLine", Vector3(-3.6, 3.7, -H + 0.12), 0.0, 0.0085, Color("#ffe6d0"), ACCENT, 26)
 	for x: float in [-H + 0.12, H - 0.12]:
 		k.box(Vector3(0.07, 0.07, H * 2 - 1), Vector3(x, 4.4, 0), Color("#4fd3ff"), Vector3.ZERO, true)
 	# right wall: chests, bench, an engine on its stand
@@ -275,7 +275,7 @@ static func _workshop(g: Node3D, k: LowPoly) -> void:
 	k.box(Vector3(1.2, 0.1, 0.9), Vector3(7, 0.5, 3.8), Color("#3b4350"))
 	k.box(Vector3(0.8, 0.55, 0.75), Vector3(7, 0.85, 3.8), Color("#9aa3ad"))
 	for z: float in [3.6, 4.0]:
-		k.box(Vector3(0.86, 0.2, 0.3), Vector3(7, 1.2, z), ORANGE)
+		k.box(Vector3(0.86, 0.2, 0.3), Vector3(7, 1.2, z), ACCENT)
 	for i in 3:
 		k.cyl(0.06, 0.06, 0.3, Vector3(6.75 + i * 0.25, 1.2, 3.3), Color("#cfd6dd"), 8, Vector3(0.8, 0, 0))
 	# left wall: shutter, shelves with body parts
@@ -297,7 +297,7 @@ static func _workshop(g: Node3D, k: LowPoly) -> void:
 		k.box(Vector3(0.34, 0.04, 5.7), Vector3(x, 4.7, 0), Color("#f3f8ff"), Vector3.ZERO, true)
 	_look(g, Color("#1b2530"), Color("#8ba3c0"), 0.5)
 	_sun(g, Color("#eef5ff"), 0.95, Vector3(3.5, 7, 3))
-	_lamp(g, ORANGE, 3.0, 9.0, Vector3(-3.6, 3.2, -6.5))
+	_lamp(g, ACCENT, 3.0, 9.0, Vector3(-3.6, 3.2, -6.5))
 	_lamp(g, Color("#38c6ff"), 2.4, 9.0, Vector3(-7.4, 3.6, 3))
 	_lamp(g, Color("#38c6ff"), 2.0, 9.0, Vector3(7.4, 3.6, -1))
 
@@ -365,7 +365,7 @@ static func _skyline(g: Node3D, k: LowPoly) -> void:
 			k.box(Vector3(0.3, y[1], H * 2), Vector3(s * H, y[0], 0), Color("#1d2937"))
 	for b: Array in [[4.6, 0.12, 0.0, -3.6], [4.6, 0.12, 0.0, 3.6], [0.12, 7.3, -2.3, 0.0], [0.12, 7.3, 2.3, 0.0]]:
 		k.box(Vector3(b[0], 0.06, b[1]), Vector3(b[2], 4.55, b[3]), Color.WHITE, Vector3.ZERO, true)
-	k.turned(PackedVector2Array([Vector2(3.36, 0), Vector2(3.25, 0)]), 48, Vector3(0, 0.012, 0), ORANGE, Vector3.ZERO, Vector3.ONE, true)
+	k.turned(PackedVector2Array([Vector2(3.36, 0), Vector2(3.25, 0)]), 48, Vector3(0, 0.012, 0), ACCENT, Vector3.ZERO, Vector3.ONE, true)
 	# sofa, trophies, plants
 	k.base = Transform3D(Basis(Vector3.UP, 0.8), Vector3(-6.4, 0, -6.2))
 	k.box(Vector3(3, 0.45, 1.1), Vector3(0, 0.35, 0), Color("#c8743a"))
@@ -394,7 +394,7 @@ static func _dealer(g: Node3D, k: LowPoly) -> void:
 	_ceiling(k, Color("#24405a"), 5.0)
 	for w: Array in [[Vector3(0, 3.9, -H + 0.04), 0.0], [Vector3(0, 3.9, H - 0.04), PI], [Vector3(-H + 0.04, 3.9, 0), PI * 0.5], [Vector3(H - 0.04, 3.9, 0), -PI * 0.5]]:
 		k.base = Transform3D(Basis(Vector3.UP, float(w[1])), w[0])
-		k.box(Vector3(H * 2, 0.9, 0.04), Vector3.ZERO, ORANGE, Vector3.ZERO, true)
+		k.box(Vector3(H * 2, 0.9, 0.04), Vector3.ZERO, ACCENT, Vector3.ZERO, true)
 		_sign(g, "Car shop", (w[0] as Vector3) + Basis(Vector3.UP, float(w[1])) * Vector3(0, 0, 0.05), w[1], 0.0045, INK, INK, 0)
 	k.base = Transform3D.IDENTITY
 	k.cyl(3.3, 3.2, 0.16, Vector3(0, 0.08, 0), Color("#2b3d50"), 48)

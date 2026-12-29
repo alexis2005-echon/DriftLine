@@ -299,7 +299,7 @@ func _build() -> void:
 	for i in LINE_OFFSETS.size():
 		var line := Line2D.new()
 		line.width = LINE_W
-		line.default_color = UiTheme.KERB_LIGHT
+		line.default_color = UiTheme.WHITE
 		line.begin_cap_mode = Line2D.LINE_CAP_ROUND
 		line.end_cap_mode = Line2D.LINE_CAP_ROUND
 		line.joint_mode = Line2D.LINE_JOINT_ROUND

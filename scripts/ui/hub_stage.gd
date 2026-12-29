@@ -87,7 +87,7 @@ func _build_road() -> void:
 	var light := true
 	var a := -170.0
 	while a < 60.0:
-		var col := UiTheme.KERB_LIGHT if light else UiTheme.WARN
+		var col := UiTheme.WHITE if light else UiTheme.RED
 		for r: float in [RADIUS - HALF_ROAD - 0.45, RADIUS + HALF_ROAD]:
 			_strip(mb, r, r + 0.45, a, a + 5.0, 0.05, col)
 		a += 5.0

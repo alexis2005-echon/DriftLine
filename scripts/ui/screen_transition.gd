@@ -21,7 +21,7 @@ static func enter(node: CanvasLayer, style: String, reduced_motion: bool) -> voi
 		return
 	if reduced_motion:
 		var cover := ColorRect.new()
-		cover.color = UiTheme.BG
+		cover.color = UiTheme.ASPHALT
 		cover.set_anchors_preset(Control.PRESET_FULL_RECT)
 		cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		node.add_child(cover)

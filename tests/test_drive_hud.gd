@@ -2,9 +2,9 @@ extends GutTest
 ## Controls and Parts page 4: speedometer and drive sounds.
 
 
-func test_rev_blocks_go_green_yellow_red() -> void:
+func test_rev_blocks_go_white_yellow_red() -> void:
 	assert_eq([SpeedGauge.block_color(12), SpeedGauge.block_color(13), SpeedGauge.block_color(16), SpeedGauge.block_color(17)],
-		[UiTheme.GREEN_TEXT, UiTheme.GOLD, UiTheme.GOLD, UiTheme.WARN])
+		[UiTheme.WHITE, UiTheme.YELLOW, UiTheme.YELLOW, UiTheme.RED])
 
 
 func test_gauge_shows_gear_revs_and_hides_the_turbo_bar_without_one() -> void:

@@ -262,7 +262,7 @@ func _ready() -> void:
 		_outline(pl)
 		_root.add_child(pl)
 		_pop_labels.append(pl)
-		var ic := _icon_rect("burst", UiTheme.TEXT, 0)   # colour is never the only carrier: burst, diamond or a triangle with !
+		var ic := _icon_rect("burst", UiTheme.WHITE, 0)   # colour is never the only carrier: burst, diamond or a triangle with !
 		ic.visible = false
 		_root.add_child(ic)
 		_pop_icons.append(ic)
@@ -343,7 +343,7 @@ func _make_bar() -> void:
 	_mid_right = UiWidgets.label("", 32, &"Bold")
 	_mid_right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.add_child(_mid_right)
-	_penalty = UiWidgets.label("", 30, &"Bold", UiTheme.WARN_TEXT)
+	_penalty = UiWidgets.label("", 30, &"Bold", UiTheme.RED_TEXT)
 	_penalty.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_penalty.visible = false
 	words.add_child(_penalty)
@@ -689,7 +689,7 @@ func _make_rival() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 14)
 	_rival.add_child(row)
-	_rival_face = UiWidgets.icon_rect("", UiTheme.TEXT, 88)
+	_rival_face = UiWidgets.icon_rect("", UiTheme.WHITE, 88)
 	row.add_child(_rival_face)
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -708,7 +708,7 @@ func _make_rival() -> void:
 	line.add_child(_rival_type)
 	_rival_bar = SegBar.new()
 	_rival_bar.custom_minimum_size = Vector2(0, 14)
-	_rival_bar.color = UiTheme.WARN
+	_rival_bar.color = UiTheme.RED
 	col.add_child(_rival_bar)
 	_rival_state = UiWidgets.label("", 30, &"Bold")
 	_rival_state.visible = false
@@ -847,7 +847,7 @@ func set_around(left: float, right: float, police: float) -> void:
 		if left < 0.0 and right < 0.0 and police < 0.0:
 			return
 		for k in 2:
-			var t := _icon_rect("near_left" if k == 0 else "near_right", UiTheme.WARN, 0)
+			var t := _icon_rect("near_left" if k == 0 else "near_right", UiTheme.RED, 0)
 			t.set_anchors_preset(Control.PRESET_CENTER_LEFT if k == 0 else Control.PRESET_CENTER_RIGHT)
 			t.offset_left = 8.0 if k == 0 else -104.0
 			t.offset_right = t.offset_left + 96.0
@@ -1069,7 +1069,7 @@ func set_text(t: String) -> void:
 func set_pursuit(on: bool) -> void:
 	_pursuit = on
 	_escape_row.visible = on
-	_mid_bar.color = UiTheme.BAR_BUST if on else UiTheme.GOLD
+	_mid_bar.color = UiTheme.BAR_BUST if on else UiTheme.YELLOW
 
 
 ## Persistent big text (countdown). Empty string clears it unless a banner is showing.
@@ -1087,7 +1087,7 @@ func _set_big(text: String) -> void:
 	_big.reset_size()
 
 
-func banner(text: String, seconds: float = 1.2, color: Color = UiTheme.TEXT) -> void:
+func banner(text: String, seconds: float = 1.2, color: Color = UiTheme.WHITE) -> void:
 	# short words (CHECKPOINT, LAP, FINAL LAP, GO!) go in the message slot; the countdown uses show_big()
 	var sub := ""
 	var head := text
@@ -1097,7 +1097,7 @@ func banner(text: String, seconds: float = 1.2, color: Color = UiTheme.TEXT) -> 
 	_banner_text.text = head
 	_banner_sub.text = sub
 	var checkpoint := head.begins_with("CHECKPOINT") and not head.contains("MISSED")
-	var lost := head.contains("WRONG") or head.contains("MISSED") or head.contains("NOT COUNTED") or (head.begins_with("-") and color == UiTheme.WARN_TEXT)
+	var lost := head.contains("WRONG") or head.contains("MISSED") or head.contains("NOT COUNTED") or (head.begins_with("-") and color == UiTheme.RED_TEXT)
 	_banner_icon.texture = UiTheme.icon("check" if checkpoint else ("redo" if head.contains("WRONG") else ("tri" if lost else "flag")))
 	_tone(_banner, "red" if lost else "green")
 	_banner_sub.visible = sub != ""
@@ -1139,7 +1139,7 @@ func update_touge(run: int, leads: bool, margin: float, win_gap: float, to_go_m:
 	_mid.text = "Keep %s behind" % rival if leads else "Catch %s" % rival
 	_pen_text.text = "Run %d" % (run + 1)
 	_want(_pen, true)
-	_mid_bar.color = UiTheme.GREEN if margin >= 0.0 else (UiTheme.WARN if margin < -win_gap * 0.5 else UiTheme.GOLD)
+	_mid_bar.color = UiTheme.GREEN if margin >= 0.0 else (UiTheme.RED if margin < -win_gap * 0.5 else UiTheme.YELLOW)
 	_mid_bar.set_progress(absf(margin) / win_gap)
 	_time.text = "%d m" % (ceili(maxf(to_go_m, 0.0) / 10.0) * 10)
 
@@ -1155,7 +1155,7 @@ func update_tandem(points: int, mult: int, gap: float, angle_ok: bool, line_ok: 
 	_tags.visible = angle_ok or line_ok
 	_tags.get_child(0).visible = angle_ok
 	_tags.get_child(1).visible = line_ok
-	_mid_bar.color = UiTheme.GREEN if close >= 1.0 else (UiTheme.GOLD if close > 0.0 else UiTheme.WARN)
+	_mid_bar.color = UiTheme.GREEN if close >= 1.0 else (UiTheme.YELLOW if close > 0.0 else UiTheme.RED)
 	_mid_bar.set_progress(close)
 	_mid_right.text = "%d m left" % (ceili(maxf(to_go_m, 0.0) / 10.0) * 10)
 	_time.text = "x%d" % mult
@@ -1165,12 +1165,12 @@ func update_tandem(points: int, mult: int, gap: float, angle_ok: bool, line_ok: 
 func update_highway(clock: float, points: int, combo: int, combo_share: float, gate: float, gate_m: float) -> void:
 	_show_cells()
 	_place.add_theme_font_size_override("font_size", UiTheme.fs(84))
-	_place.add_theme_color_override("font_color", UiTheme.TEXT if clock > 5.0 else UiTheme.WARN_TEXT)
+	_place.add_theme_color_override("font_color", UiTheme.WHITE if clock > 5.0 else UiTheme.RED_TEXT)
 	_place.text = str(ceili(clock))
 	_place_sub.text = "s"
 	_place_of.text = ""
 	_mid.text = "Gate in %d m" % (ceili(maxf(gate_m, 0.0) / 10.0) * 10)
-	_mid_bar.color = UiTheme.CYAN_TEXT
+	_mid_bar.color = UiTheme.BOOST_TEXT
 	_mid_bar.set_progress(gate)
 	_time.text = UiWidgets._num(points)
 	_near_combo(combo, combo_share)
@@ -1274,7 +1274,7 @@ func update_cargo(on_board: int, total: int, danger: float, drop_m: float, time_
 	_place.text = "%d/%d" % [on_board, total]
 	_mid.text = "Boxes"
 	_mid_right.text = "%d m" % int(drop_m)
-	_mid_bar.color = UiTheme.GREEN if danger < 0.4 else (UiTheme.GOLD if danger < 0.75 else UiTheme.WARN)
+	_mid_bar.color = UiTheme.GREEN if danger < 0.4 else (UiTheme.YELLOW if danger < 0.75 else UiTheme.RED)
 	_mid_bar.set_progress(danger)
 	_escape_row.visible = false
 	_time.text = fmt_time(maxf(time_left, 0.0))

@@ -45,16 +45,16 @@ static func style(kind: String, colorblind: bool = false) -> Dictionary:
 				return {"size": 34, "color": cb.penalty, "penalty": true}
 	match kind:
 		"PERFECT", "NEAR MISS":
-			return {"size": 56, "color": UiTheme.GOLD, "penalty": false}
+			return {"size": 56, "color": UiTheme.YELLOW, "penalty": false}
 		"GREAT":
-			return {"size": 34, "color": UiTheme.CYAN_TEXT, "penalty": false}
+			return {"size": 34, "color": UiTheme.BOOST_TEXT, "penalty": false}
 		"SMACK":
-			return {"size": 34, "color": UiTheme.GOLD, "penalty": false}
+			return {"size": 34, "color": UiTheme.YELLOW, "penalty": false}
 		"GUTTER":
-			return {"size": 34, "color": UiTheme.CYAN_TEXT, "penalty": false}
+			return {"size": 34, "color": UiTheme.BOOST_TEXT, "penalty": false}
 		"SLOWED", "BUMP", "LEAVES", "HIT":
-			return {"size": 34, "color": UiTheme.WARN_TEXT, "penalty": true}
-	return {"size": 30, "color": UiTheme.TEXT, "penalty": false}
+			return {"size": 34, "color": UiTheme.RED_TEXT, "penalty": true}
+	return {"size": 30, "color": UiTheme.WHITE, "penalty": false}
 
 
 ## The shape that comes with a popup kind (colour is never the only carrier): burst, diamond or a triangle with "!".

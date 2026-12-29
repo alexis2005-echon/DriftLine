@@ -19,7 +19,7 @@ func _ready() -> void:
 	layer = 20
 	if start_filter != "":
 		_filter = start_filter
-	var body := UiWidgets.shell(self, "Quest Board", func() -> void: back.emit(), [UiWidgets.chip("%d available" % _available_count(), UiTheme.GOLD, UiTheme.PANEL_LIGHT, 32)])
+	var body := UiWidgets.shell(self, "Quest Board", func() -> void: back.emit(), [UiWidgets.chip("%d available" % _available_count(), UiTheme.YELLOW, UiTheme.CARD2, 32)])
 	body.add_theme_constant_override("separation", 24)
 	_filters = HBoxContainer.new()
 	_filters.add_theme_constant_override("separation", 16)
@@ -139,7 +139,7 @@ func _card(p: Profile, q: Dictionary, cfg: Dictionary) -> Control:
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	top.add_child(t)
 	if cleared > 0:
-		top.add_child(UiWidgets.label("CLEARED x%d" % cleared, 28, &"Bold", UiTheme.GOLD))
+		top.add_child(UiWidgets.label("CLEARED x%d" % cleared, 28, &"Bold", UiTheme.YELLOW))
 	col.add_child(UiWidgets.label("%s  ·  %s" % [kind_of(q), _vehicle_name(q)], 32, &"Muted"))
 	var goal := UiWidgets.label(str(q.goal), 28)
 	goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -170,9 +170,9 @@ func _card(p: Profile, q: Dictionary, cfg: Dictionary) -> Control:
 			lk.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			lk.custom_minimum_size = Vector2(32, 32)
 			lk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			lk.modulate = UiTheme.WARN_TEXT
+			lk.modulate = UiTheme.RED_TEXT
 			why.add_child(lk)
-		var rl := UiWidgets.label(req, 28, &"Bold", UiTheme.WARN_TEXT)
+		var rl := UiWidgets.label(req, 28, &"Bold", UiTheme.RED_TEXT)
 		rl.name = "LockReason"
 		rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

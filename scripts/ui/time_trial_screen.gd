@@ -173,7 +173,7 @@ func _row(p: Profile, b: Dictionary) -> Control:
 	pc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTheme.WHITE if on else UiTheme.PANEL
+	sb.bg_color = UiTheme.WHITE if on else UiTheme.CARD
 	sb.set_corner_radius_all(UiTheme.RADIUS)
 	sb.content_margin_left = 28
 	sb.content_margin_right = 28
@@ -183,7 +183,7 @@ func _row(p: Profile, b: Dictionary) -> Control:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 20)
 	pc.add_child(row)
-	var ink := UiTheme.INK if on else UiTheme.TEXT
+	var ink := UiTheme.INK if on else UiTheme.WHITE
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -269,7 +269,7 @@ func _medal_box(medal: String, time: float, mine: float) -> Control:
 	box.name = "Medal_%s" % medal
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTheme.PANEL_LIGHT
+	sb.bg_color = UiTheme.CARD2
 	sb.set_corner_radius_all(14)
 	sb.set_content_margin_all(10)
 	box.add_theme_stylebox_override("panel", sb)
@@ -279,7 +279,7 @@ func _medal_box(medal: String, time: float, mine: float) -> Control:
 	var note := ""
 	if mine > 0.0:
 		note = "Beaten" if mine <= time else "%.1f s away" % (mine - time)
-	for part: Array in [[medal.capitalize(), 30, &"Muted", UiTheme.TEXT], [TimeTrialRule.time_text(time), 36, &"Bold", UiTheme.TEXT], [note, 30, &"", UiTheme.OK if note == "Beaten" else UiTheme.TEXT]]:
+	for part: Array in [[medal.capitalize(), 30, &"Muted", UiTheme.WHITE], [TimeTrialRule.time_text(time), 36, &"Bold", UiTheme.WHITE], [note, 30, &"", UiTheme.OK if note == "Beaten" else UiTheme.WHITE]]:
 		if part[0] == "":
 			continue
 		var l := UiWidgets.label(part[0], part[1], part[2], part[3])
