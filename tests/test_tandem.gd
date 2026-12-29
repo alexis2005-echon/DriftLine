@@ -69,5 +69,5 @@ func test_the_event_screen_shows_a_tandem_road() -> void:
 	s.start_route = "tandem_leaf_fall"
 	add_child_autofree(s)
 	await wait_process_frames(2)
-	assert_eq(s.view, "event")
+	assert_eq(s.kind, "more")
 	assert_eq(s.selected_route().mode, "tandem")

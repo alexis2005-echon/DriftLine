@@ -1,47 +1,51 @@
 class_name TrophyCabinet
 extends VBoxContainer
-## UI-10 the Trophies tab of the Driver room: the rank, the six Line Plates, the three closest to done, then the groups, which
-## fold. Rows are made when a group is opened, so the tab itself is quick to build.
+## UI-10 the trophy list of one tab of TrophiesScreen: the six Line Plates with the story trophies, one group, or the closest
+## to done. Only the shown tab is built, so it is quick.
 
 const TIER_ICON := {"bronze": "disc", "silver": "diamond", "gold": "star", "platinum": "crown"}
 
-static var _open := {}      # group -> unfolded, for this session
+const PLATES := "plates"
+const NEAR := "near"
+const STORY := "Campaign"      # listed under the plates
+const NEAR_COUNT := 8
+const SHORT := {"Pursuit and quests": "Pursuit"}
+const BAR_W := 420
 
 
-func _init() -> void:
+func _init(view: String = PLATES) -> void:
 	name = "Cabinet"
-	add_theme_constant_override("separation", 24)
+	add_theme_constant_override("separation", 16)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var p := GameState.profile
-	add_child(_rank_card(p))
-	add_child(_plates(p))
-	var near := Trophies.closest(p)
-	if not near.is_empty():
-		add_child(UiWidgets.label("Almost there", 48, &"Heading"))
-		for t: Dictionary in near:
-			add_child(row_for(p, t))
+	var list: Array = []
+	if view == PLATES:
+		add_child(_plates(p))
+		list = Trophies.config().trophies.filter(func(t: Dictionary) -> bool: return t.group == STORY)
+	elif view == NEAR:
+		list = Trophies.closest(p, NEAR_COUNT)
+		if list.is_empty():
+			add_child(UiWidgets.state_card("trophy", "Empty", "Nothing started yet", "Race, drift and buy cars. What is closest to done shows here."))
+	else:
+		list = Trophies.config().trophies.filter(func(t: Dictionary) -> bool: return t.group == view)
+	for t: Dictionary in list:
+		add_child(row_for(p, t))
+
+
+## The tabs, in order: the plates, the other groups, the closest to done.
+static func views() -> Array[String]:
+	var out: Array[String] = [PLATES]
 	for g in Trophies.groups():
-		_group(p, g)
+		if g != STORY:
+			out.append(g)
+	out.append(NEAR)
+	return out
 
 
-func _rank_card(p: Profile) -> Control:
-	var card := PanelContainer.new()
-	card.name = "Rank"
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
-	card.add_child(col)
-	var n := Trophies.rank(p)
-	var pts := Trophies.points(p)
-	col.add_child(UiWidgets.label("Driver Rank %d" % n, 32, &"Muted"))
-	col.add_child(UiWidgets.label(str(Trophies.rank_info(n).name), 48, &"Heading", UiTheme.GOLD if n == 10 else UiTheme.TEXT))
-	if n < (Trophies.config().ranks as Array).size():
-		var next := Trophies.rank_info(n + 1)
-		var from := float(Trophies.rank_info(n).points)
-		col.add_child(UiWidgets.bar((pts - from) / (float(next.points) - from), UiTheme.GOLD, 28))
-		var line := UiWidgets.label("%d / %d points to %s: %s" % [pts, int(next.points), next.name, reward_text(next)], 28, &"Bold")
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		col.add_child(line)
-	return card
+static func view_name(view: String) -> String:
+	if view == PLATES:
+		return "Line plates"
+	return "Almost there" if view == NEAR else str(SHORT.get(view, view))
 
 
 static func reward_text(r: Dictionary) -> String:
@@ -55,68 +59,34 @@ static func reward_text(r: Dictionary) -> String:
 	return ", ".join(out)
 
 
-## The six plates of the story, letters on number plates.
+## The six plates of the story: a won one is a brown sign.
 func _plates(p: Profile) -> Control:
-	var card := PanelContainer.new()
-	card.name = "Plates"
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 16)
-	card.add_child(col)
-	col.add_child(UiWidgets.label("Line Plates", 48, &"Heading"))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	col.add_child(row)
+	var grid := GridContainer.new()
+	grid.name = "Plates"
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 16)
 	var chapters: Array = Campaign.config().chapters
 	for i in chapters.size():
 		var won := Campaign.cleared(p, Campaign.king_id(i + 1))
-		var plate := PanelContainer.new()
-		plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		plate.custom_minimum_size = Vector2(0, 96)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = UiTheme.KERB_LIGHT if won else UiTheme.INK
-		sb.border_color = Color.html(str(chapters[i].color)) if won else UiTheme.LINE
-		sb.set_border_width_all(6)
-		sb.set_corner_radius_all(UiTheme.RADIUS)
-		plate.add_theme_stylebox_override("panel", sb)
-		var l := UiWidgets.label(str(chapters[i].tier) if won else "?", 48, &"Heading", UiTheme.INK if won else UiTheme.MUTED)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		plate.add_child(l)
-		row.add_child(plate)
-	return card
-
-
-func _group(p: Profile, g: String) -> void:
-	var list: Array = Trophies.config().trophies.filter(func(t: Dictionary) -> bool: return t.group == g)
-	var done := list.filter(func(t: Dictionary) -> bool: return p.trophies.has(t.id)).size()
-	var b := HubRoom.soft(UiWidgets.button("", "secondary", 112, 32))
-	b.name = "Group_%s" % g.replace(" ", "")
-	b.tooltip_text = g
-	add_child(b)
-	var head := HBoxContainer.new()
-	head.set_anchors_preset(Control.PRESET_FULL_RECT)
-	head.offset_left = 32
-	head.offset_right = -32
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(head)
-	var l := UiWidgets.label(g, 32, &"Heading")
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(l)
-	var count := UiWidgets.label("%d / %d" % [done, list.size()], 32, &"Bold")
-	head.add_child(count)
-	var box := VBoxContainer.new()
-	box.name = "Rows_%s" % g.replace(" ", "")
-	box.add_theme_constant_override("separation", 16)
-	add_child(box)
-	var show := func(on: bool) -> void:
-		_open[g] = on
-		box.visible = on
-		if on and box.get_child_count() == 0:
-			for t: Dictionary in list:
-				box.add_child(row_for(GameState.profile, t))
-			UiTheme.finalize(box)
-	b.pressed.connect(func() -> void: show.call(not box.visible))
-	show.call(bool(_open.get(g, false)))
+		var card := UiWidgets.sign_panel("brown") if won else UiWidgets.panel()
+		card.name = "Plate_%d" % (i + 1)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var v := VBoxContainer.new()
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.add_theme_constant_override("separation", 6)
+		card.add_child(v)
+		var badge := UiWidgets.tier_badge(str(chapters[i].tier), 96)
+		badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		badge.modulate.a = 1.0 if won else 0.55
+		v.add_child(badge)
+		for part: Array in [[str(chapters[i].plate), 42, &"Heading"], [("Won. King of %s" if won else "Beat the King of %s") % chapters[i].name, 30, &"Bold" if won else &"Muted"]]:
+			var l := UiWidgets.label(part[0], part[1], part[2])
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(l)
+		grid.add_child(card)
+	return grid
 
 
 ## One trophy: its tier by shape, colour and word, what to do, how far, and what it pays.
@@ -152,7 +122,15 @@ static func row_for(p: Profile, t: Dictionary) -> Control:
 	if not won:
 		note = "%s, pays %s DD and %d Gold" % [str(t.tier).capitalize(), UiWidgets._num(k.dd), k.gold]
 		if Trophies.counts(t) and not secret:
-			col.add_child(UiWidgets.bar(Trophies.progress(p, t), UiTheme.GOLD, 20))
+			var meter := UiWidgets.bar(Trophies.progress(p, t), UiTheme.GOLD, 24)
+			meter.custom_minimum_size.x = BAR_W
+			meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(meter)
+			var part := UiWidgets.label("%d%%" % floori(Trophies.progress(p, t) * 100.0), 30, &"Bold")
+			part.custom_minimum_size.x = 110
+			part.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			row.add_child(part)
 			note = "%s / %s. %s" % [_short(maxf(StatReader.value(p, t.stat), 0.0)), _short(float(t.target)), note]
 	var nl := UiWidgets.label(note, 28, &"Bold", UiTheme.GREEN_TEXT if won else UiTheme.MUTED)
 	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

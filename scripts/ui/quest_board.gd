@@ -6,6 +6,7 @@ extends CanvasLayer
 
 signal back
 signal start_quest(quest_id: String, loaner: int)   # loaner: car id, or -1 for the player's own car
+signal fit_parts
 
 var start_filter := ""     # optional: a kind_of() name, set before add_child (UI-15)
 var _filter := "All"
@@ -195,6 +196,7 @@ func _ask_loaner(q: Dictionary, vok: Dictionary) -> void:
 	add_child(_pr_prompt)
 	_pr_prompt.closed.connect(func() -> void: close_prompt())
 	_pr_prompt.borrow.connect(func() -> void: start_quest.emit(q.id, (vok.loaner as CarStats).id))
+	_pr_prompt.fit_parts.connect(func() -> void: fit_parts.emit())
 
 
 ## Android back closes the PR prompt first. False when it was not open.

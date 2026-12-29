@@ -9,7 +9,7 @@ signal go(event_id: String, choice: Dictionary)
 signal replay_scene(ids: Array)
 
 const SWIPE := 120.0
-const SIDE_W := 960.0
+const SIDE_W := 720.0
 
 var start_event := ""       # set before add_child; "" = the next one to drive
 var chapter := 1
@@ -18,6 +18,7 @@ var picked := ""
 var _body: VBoxContainer
 var _title: Label
 var _stars: Label
+var _shield: HBoxContainer    # the chapter's tier shield in the header
 var _road: Road
 var _stops: HBoxContainer
 var _panel: VBoxContainer
@@ -27,8 +28,10 @@ var _choices: Array[Dictionary] = []
 
 func _ready() -> void:
 	layer = 20
-	var chip := UiWidgets.chip("0 / 24", UiTheme.GOLD, UiTheme.PANEL_LIGHT, 32, "star")
-	_body = UiWidgets.shell(self, "Story", func() -> void: back.emit(), [chip])
+	var chip := UiWidgets.chip("0 of 24 stars", UiTheme.INK, UiTheme.WHITE, 30, "star")
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_shield = HBoxContainer.new()
+	_body = UiWidgets.shell(self, "Story", func() -> void: back.emit(), [_shield, chip])
 	_body.add_theme_constant_override("separation", 20)
 	var cols := UiWidgets.columns(_body, SIDE_W)
 	_title = _body.get_child(0).find_children("*", "Label", false, false)[0] as Label
@@ -46,8 +49,6 @@ func _ready() -> void:
 	_stops.add_theme_constant_override("separation", 8)
 	cols[0].add_child(_stops)
 	_panel = cols[1]   # the picked stop stands beside the road
-	_panel.alignment = BoxContainer.ALIGNMENT_CENTER
-	_panel.add_theme_constant_override("separation", 24)
 	var p := GameState.profile
 	var at := start_event if start_event != "" else Campaign.next_event(p)
 	if at == "" and Campaign.encore_open(p):
@@ -64,8 +65,15 @@ func show_chapter(no: int) -> void:
 	chapter = clampi(no, 1, n)
 	var p := GameState.profile
 	var ch: Dictionary = Campaign.pages()[chapter - 1]
-	_title.text = "%d %s" % [chapter, ch.name] if ch.has("king") else str(ch.name)
-	_stars.text = "%d / %d" % [Campaign.chapter_stars(p, chapter), (ch.events as Array).size() * 3]
+	_title.text = str(ch.name)
+	_stars.text = "%d of %d stars" % [Campaign.chapter_stars(p, chapter), (ch.events as Array).size() * 3]
+	for c in _shield.get_children():
+		_shield.remove_child(c)
+		c.queue_free()
+	if ch.has("tier"):
+		var badge := UiWidgets.tier_badge(str(ch.tier), 72)
+		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_shield.add_child(badge)
 	if Campaign.chapter_no(picked) != chapter:
 		picked = str(ch.events[0].id)
 		for e: Dictionary in ch.events:
@@ -140,6 +148,7 @@ static func kind_text(e: Dictionary) -> String:
 	return out
 
 
+## The picked event on a brown sign: its kind and stars, goals, car and pay; they scroll, Go stays.
 func _render() -> void:
 	for ch in _panel.get_children():
 		_panel.remove_child(ch)
@@ -147,88 +156,142 @@ func _render() -> void:
 	var p := GameState.profile
 	var e := Campaign.event(picked)
 	var lock := Campaign.locked(p, picked)
+	var sign := UiWidgets.sign_panel("brown")
+	sign.name = "Sign"
+	sign.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_panel.add_child(sign)
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 10)
+	sign.add_child(all)
+	var scroll := ScrollContainer.new()
+	scroll.name = "Details"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	all.add_child(scroll)
+	UiWidgets.prepare_scroll(scroll)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 8)
+	scroll.add_child(col)
+
+	var have := Campaign.bits(p, picked)
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 16)
-	_panel.add_child(head)
-	var names := VBoxContainer.new()
-	names.add_theme_constant_override("separation", 0)
-	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(names)
+	head.add_theme_constant_override("separation", 8)
+	col.add_child(head)
+	var type := "King" if e.get("king", false) else str({"pursuit": "Pursuit", "time": "Time", "zones": "Drift"}.get(e.type, "Race"))
+	var type_icon := "crown" if e.get("king", false) else str({"pursuit": "cop", "time": "clock"}.get(e.type, "flag"))
+	head.add_child(UiWidgets.chip(type, UiTheme.INK, UiTheme.WHITE, 30, type_icon))
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(gap)
+	for i in (e.goals as Array).size():
+		head.add_child(UiWidgets.icon_rect("star", UiTheme.GOLD if have & (1 << i) else UiTheme.INK, 48))
+
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 16)
+	col.add_child(name_row)
 	var t := UiWidgets.label("%s %s" % [e.id, e.title], 48, &"Heading")
 	t.name = "EventTitle"
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	names.add_child(t)
-	var kind := UiWidgets.label(kind_text(e), 28, &"Muted")
-	kind.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	names.add_child(kind)
+	name_row.add_child(t)
 	var scenes := seen_scenes(p, picked)
 	if not scenes.is_empty():
-		var sb := UiWidgets.button("SCENE", "secondary", UiTheme.BTN_SECONDARY, 28, "play")
+		var sb := UiWidgets.button("Scenes", "secondary", UiTheme.BTN_SECONDARY, 30, "play")
 		sb.name = "Scenes"
 		sb.tooltip_text = "Watch the scene again"
 		sb.pressed.connect(func() -> void: replay_scene.emit(scenes))
-		head.add_child(sb)
-	var goals := PanelContainer.new()
-	var gcol := VBoxContainer.new()
-	gcol.add_theme_constant_override("separation", 8)
-	goals.add_child(gcol)
-	_panel.add_child(goals)
-	var have := Campaign.bits(p, picked)
+		name_row.add_child(sb)
+	var kind := UiWidgets.label(kind_text(e), 30)
+	kind.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(kind)
+
 	for i in (e.goals as Array).size():
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 20)
-		gcol.add_child(row)
-		var ic := TextureRect.new()
-		ic.texture = UiTheme.icon("star")
-		ic.modulate = UiTheme.GOLD if have & (1 << i) else UiTheme.LINE
-		ic.custom_minimum_size = Vector2(44, 44)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		row.add_child(ic)
-		row.add_child(UiWidgets.label(Objectives.text(e.goals[i]), 32, &"Bold"))
-	_panel.add_child(_car_row(e))
-	var b := UiWidgets.button("GO" if lock == "" else lock.to_upper(), "primary", UiTheme.BTN_PRIMARY, 48)
+		row.add_theme_constant_override("separation", 16)
+		col.add_child(row)
+		var done := have & (1 << i) != 0
+		row.add_child(UiWidgets.icon_rect("check" if done else "star", UiTheme.WHITE, 40))
+		var goal := UiWidgets.label(Objectives.text(e.goals[i]), 34, &"Bold")
+		goal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(goal)
+
+	var spring := Control.new()
+	spring.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(spring)
+	col.add_child(_car_row(e))
+	var pay := pay_of(p, e)
+	if not pay.is_empty():
+		var row := HBoxContainer.new()
+		row.name = "Pays"
+		all.add_child(row)   # with Go, not in the scrolling part
+		var what := UiWidgets.label(str(pay[0]), 34)
+		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(what)
+		row.add_child(UiWidgets.pill(UiWidgets._num(int(pay[1])), "dd"))
+
+	var b := UiWidgets.button("Go" if lock == "" else lock, "primary", UiTheme.BTN_PRIMARY, 48, "up" if lock == "" else "lock")
 	b.name = "Go"
 	b.disabled = lock != ""
 	if lock != "":
 		b.add_theme_font_size_override("font_size", UiTheme.fs(32))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.pressed.connect(func() -> void: go.emit(picked, _choices[_choice]))
-	_panel.add_child(b)
+	all.add_child(b)
 	UiTheme.finalize(_panel)
 
 
-## The car, what it has against what is asked, and CHANGE when there is a choice.
+## The story money still to win on an event: ["First win pays", DD] before it is cleared, then each new star's pay, then nothing.
+static func pay_of(p: Profile, e: Dictionary) -> Array:
+	var have := Campaign.bits(p, e.id)
+	if have == Campaign.ALL:
+		return []
+	var tier := str((Campaign.pages()[Campaign.chapter_no(e.id) - 1] as Dictionary).tier)
+	var purse := float(Config.economy.purse_dd[tier])
+	var rewards: Dictionary = Campaign.config().rewards
+	var star := roundi(purse * float(rewards.star_purse))
+	if have & Campaign.CLEARED:
+		return ["Each new star pays", star]
+	return ["First win pays", star + (roundi(purse * float(rewards.king_purse)) if e.get("king", false) else 0)]
+
+
+## The car, what it has against what is asked, and Change when there is a choice.
 func _car_row(e: Dictionary) -> Control:
 	var c: Dictionary = _choices[_choice]
 	var stats: CarStats = c.stats
+	var card := UiWidgets.panel()
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
+	row.add_theme_constant_override("separation", 16)
+	card.add_child(row)
 	var pic := ArtCard.car_picture(stats)
-	pic.custom_minimum_size = Vector2(320, 200)
+	pic.custom_minimum_size = Vector2(160, 100)
 	row.add_child(pic)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 0)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(col)
-	var name_l := UiWidgets.label(stats.display_name, 32, &"Heading")
+	var name_l := UiWidgets.label(stats.display_name, 36, &"Heading")
 	name_l.name = "CarName"
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(name_l)
 	var text := "Lent for this event"
 	if not e.has("vehicle"):
 		text = "PR %d, needs %d%s" % [stats.total_rating(), Campaign.need_pr(e, int(c.car)), ". Free loaner" if c.loaner else ""]
-	var pr := UiWidgets.label(text, 28, &"Bold", UiTheme.CYAN_TEXT if c.loaner else UiTheme.TEXT)
+	var pr := UiWidgets.label(text, 30, &"Bold", UiTheme.CYAN_TEXT if c.loaner else UiTheme.TEXT)
 	pr.name = "PrLine"
 	pr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(pr)
 	if _choices.size() > 1:
-		var ch := UiWidgets.button("CHANGE", "secondary", UiTheme.BTN_SECONDARY, 28)
+		var ch := UiWidgets.button("Change", "secondary", UiTheme.BTN_SECONDARY, 30)
 		ch.name = "ChangeCar"
 		ch.pressed.connect(func() -> void:
 			_choice = (_choice + 1) % _choices.size()
 			_render())
 		row.add_child(ch)
-	return row
+	return card
 
 
 ## Scenes of this event the player has met, in story order.

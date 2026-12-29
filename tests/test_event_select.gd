@@ -1,5 +1,5 @@
 extends GutTest
-## UI-19: choose event on the location map.
+## UI-19: quick race, its maps, events and sign on one screen.
 
 const VIEW := Vector2(984, 700)
 
@@ -53,34 +53,40 @@ func _tap_map(s: EventSelect, id: String) -> void:
 	(s.find_child("Map_%s" % id, true, false) as Button).pressed.emit()
 
 
-func test_the_location_view_is_a_table_of_every_map() -> void:
+func test_every_map_has_a_card_beside_the_events() -> void:
 	var s := _screen()
 	await wait_frames(3)
-	assert_eq(s.view, "location")
 	var cards := s.find_children("Map_*", "Button", true, false)
 	assert_eq(cards.size(), EventSelect._locations().size())
-	var screen := Rect2(Vector2.ZERO, s.get_viewport().get_visible_rect().size)
-	for c: Button in cards:
-		assert_true(screen.grow(1.0).encloses(c.get_global_rect()), "%s on screen: %s" % [c.name, c.get_global_rect()])
+	assert_not_null(s.find_child("MapGrid", true, false), "the maps scroll in their own column")
+	assert_not_null(s.find_child("EventList", true, false), "with the picked map's events beside them")
+	assert_not_null(s.find_child("Start", true, false), "and Start on the same screen")
 
 
-func test_a_card_lists_every_event_and_back_returns_to_the_table() -> void:
+func test_the_tabs_list_every_event_of_the_picked_map() -> void:
 	var s := _screen()
 	await wait_frames(3)
 	_tap_map(s, "city")
 	await wait_frames(3)
-	assert_eq(s.view, "event")
 	assert_eq(s.map_id, "city")
-	assert_eq(_rows(s).size(), EventSelect.routes_of(MapPack.definition("city")).size())
-	assert_true(s.step_back(), "back stays inside the screen")
-	assert_eq(s.view, "location")
-	assert_false(s.step_back(), "then Main goes to the hub")
+	var all := EventSelect.routes_of(MapPack.definition("city"))
+	var listed := 0
+	for k: String in EventSelect.KINDS:
+		var want := all.filter(func(r: Dictionary) -> bool: return EventSelect.kind_of(r) == k).size()
+		if want == 0:
+			continue
+		s.pick_kind(k)
+		if s.map_id != "city":
+			_tap_map(s, "city")
+		await wait_frames(3)
+		assert_eq(_rows(s).size(), want, k)
+		listed += want
+	assert_eq(listed, all.size())
 
 
 func test_a_last_event_opens_the_event_view_on_it() -> void:
 	var s := _screen("city", "bridge_run")
 	await wait_frames(4)
-	assert_eq(s.view, "event")
 	assert_eq(s.map_id, "city")
 	assert_eq(s.selected_route().id, "bridge_run")
 	var chosen := []
@@ -94,8 +100,8 @@ func test_the_selected_route_is_visible_beside_the_list() -> void:
 	await wait_frames(4)
 	var m := _map(s)
 	var list := s.find_child("EventList", true, false) as Control
-	assert_lte(m.get_global_rect().end.x, list.get_global_rect().position.x)
-	assert_gt(m.size.y, 400.0, "the map keeps its room")
+	assert_lte(list.get_global_rect().end.x, m.get_global_rect().position.x, "the map stands on the sign, right of the list")
+	assert_gt(m.size.y, 200.0, "the map keeps its room")
 	for p in s.selected_route().points_px:
 		assert_true(Rect2(Vector2.ZERO, m.size).has_point(m.to_view(Vector2(float(p[0]), float(p[1])))))
 

@@ -266,9 +266,11 @@ func test_a_drag_on_a_map_card_opens_nothing_and_a_tap_opens_it() -> void:
 	var at := card.get_global_rect().get_center()
 	_drag(at, Vector2(0, -300))
 	await wait_frames(4)
-	assert_eq(e.view, "location", "a drag opens no map")
+	assert_ne(e.map_id, "city", "a drag picks no map")
+	(card.get_parent().get_parent() as ScrollContainer).scroll_vertical = 0   # the drag scrolled the maps
+	await wait_frames(2)
 	_button(at, true)
 	_button(at, false)
 	await wait_frames(4)
-	assert_eq(e.view, "event")
+	assert_eq(e.map_id, "city")
 	assert_eq(e.map_id, "city")

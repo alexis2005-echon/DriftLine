@@ -14,6 +14,7 @@ const BADGE_R := 30.0
 var swipeable := false
 var keep := PackedVector2Array()   # map pixels that stay in the framed view besides the route (the story's event pins)
 var margin := MARGIN
+var named := true          # area and landmark names; off on a small map
 var turn_tall := false   # lay a tall map on its side (north to the left) to fill a wide view; names stay upright
 var _turned := false
 var drag_x := 0.0:   # how far the maps are pushed sideways
@@ -188,9 +189,9 @@ func _draw_map(def: Dictionary, tex: Texture2D, img: Vector2, f: Dictionary, rou
 			line.append(line[0])
 		draw_polyline(line, UiTheme.INK, 24.0, true)
 		draw_polyline(line, UiTheme.ROUTE_LINE, 14.0, true)
-	for a: Dictionary in def.get("areas", []):
+	for a: Dictionary in def.get("areas", []) if named else []:
 		_text(str(a.name), off + _lie(Vector2(float(a.px[0]), float(a.px[1]))) * k, UiTheme.fs(32), UiTheme.TEXT)
-	for l: Dictionary in def.get("landmarks", []):
+	for l: Dictionary in def.get("landmarks", []) if named else []:
 		var at := off + _lie(Vector2(float(l.px[0]), float(l.px[1]))) * k
 		draw_circle(at, 14.0, UiTheme.INK)
 		draw_circle(at, 9.0, UiTheme.GOLD)

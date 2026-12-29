@@ -9,6 +9,8 @@ var _return_tab := "race"   # the room a screen opened from, and returns to
 var _hub_drive := false     # the drive was started from a room, so it ends there (UI-15)
 var _garage: CarSelect
 var _shop: ShopScreen
+var _daily: DailyScreen
+var _trophy_screen: TrophiesScreen
 var _quests: QuestBoard
 var _driver_editor: DriverEditor
 var _events: EventSelect
@@ -219,8 +221,7 @@ func _notification(what: int) -> void:
 			if _garage == null or not _garage.step_back():
 				_back_to_hub()
 		"events":
-			if _events == null or not _events.step_back():
-				_back_to_hub()
+			_back_to_hub()
 		"quests":
 			if _quests == null or not _quests.close_prompt():
 				_back_to_hub()
@@ -241,7 +242,7 @@ func _clear() -> void:
 	if Tips.dirty:   # ONB-01: a tip shown on the screen or in the race just left
 		Tips.dirty = false
 		GameState.save()
-	for n in [_hub, _garage, _shop, _quests, _events, _settings, _driver_editor, _slips, _story, _trial, _online, _card, _film, _director, _picker]:
+	for n in [_hub, _garage, _shop, _quests, _events, _settings, _driver_editor, _slips, _story, _trial, _online, _daily, _trophy_screen, _card, _film, _director, _picker]:
 		if n:
 			n.queue_free()
 	_hub = null
@@ -256,6 +257,8 @@ func _clear() -> void:
 	_story = null
 	_trial = null
 	_online = null
+	_daily = null
+	_trophy_screen = null
 	_card = null
 	if _film != null:
 		AudioManager.hold_music(false)
@@ -268,7 +271,7 @@ func _clear() -> void:
 ## Entrance animation per screen (data/feedback.json -> screen_anim): the new screen slides in while the fade clears.
 ## Skipped with Reduced motion.
 func _enter_anim() -> void:
-	var nodes := {"hub": _hub, "garage": _garage, "shop": _shop, "quests": _quests, "events": _events, "settings": _settings, "driver": _driver_editor, "story": _story, "trial": _trial, "online": _online}
+	var nodes := {"hub": _hub, "garage": _garage, "shop": _shop, "quests": _quests, "events": _events, "settings": _settings, "driver": _driver_editor, "story": _story, "trial": _trial, "online": _online, "daily": _daily, "trophies": _trophy_screen}
 	var node: CanvasLayer = nodes.get(_screen)
 	ScreenTransition.enter(node, str(Config.feedback.get("screen_anim", {}).get(_screen, "")), bool(Prefs.get_s("reduced_motion")))   # UI-07
 
@@ -338,6 +341,8 @@ func _on_hub_open(target: String, args: Dictionary) -> void:
 			_go(_show_settings)
 		"driver":
 			_go(_show_driver)
+		"trophies":
+			_go(_show_trophies)
 		"testdrive":
 			_hub_drive = true
 			_go(_start.bind("testdrive", int(args.get("car", GameState.profile.active_car))))
@@ -348,7 +353,7 @@ func _on_hub_open(target: String, args: Dictionary) -> void:
 			_hub_drive = true
 			_go(_first_drive)
 		"daily":
-			_ask_daily()
+			_go(_show_daily)
 
 
 ## The main menu's Race button: straight into the next story event. A lent car is shown on the story map first, so is a
@@ -365,15 +370,24 @@ func _start_next_event() -> void:
 		_go(_open_story.bind(id, choices[0]))
 
 
-## Big Rework page 11: today's challenge, its car and the days in a row, then the race.
-func _ask_daily() -> void:
-	var day := GameState.daily_day()
-	var e := DailyChallenge.entry(day)
-	var done := DailyChallenge.done(GameState.profile, day)
-	var text := "%s In the %s. %s %d of %d days in a row." % [e.text, DailyChallenge.car_of(e).display_name,
-		"Done today." if done else "Not done today.", posmod(DailyChallenge.streak(GameState.profile, day) - 1, int(DailyChallenge.config().streak.days)) + 1 if DailyChallenge.streak(GameState.profile, day) > 0 else 0,
-		int(DailyChallenge.config().streak.days)]
-	ConfirmPrompt.ask(self, str(e.title), text, "Drive", "Not now", func() -> void:
+func _show_trophies() -> void:
+	_clear()
+	_screen = "trophies"
+	_trophy_screen = TrophiesScreen.new()
+	add_child(_trophy_screen)
+	_trophy_screen.back.connect(_back_to_hub)
+
+
+## Big Rework page 11: today's challenge, its car and the days in a row; Drive starts it.
+func _show_daily() -> void:
+	AudioManager.music_for("events")
+	_clear()
+	_screen = "daily"
+	_hub_drive = false
+	_daily = DailyScreen.new()
+	add_child(_daily)
+	_daily.back.connect(_back_to_hub)
+	_daily.drive.connect(func() -> void:
 		_hub_drive = true
 		_go(_start_daily))
 
@@ -660,7 +674,9 @@ func _show_events(start: Dictionary = {}) -> void:
 	_events.start_map = str(last.map)
 	_events.start_route = str(last.route)
 	_events.start_tier = str(last.tier)
+	_events.pursuit_only = str(start.get("route", "")) == "pursuit"
 	add_child(_events)
+	_events.workshop.connect(func() -> void: _go(_show_shop.bind("parts")))
 	_events.back.connect(_back_to_hub)
 	_events.chosen.connect(_on_event_chosen)
 	_tip(_events, ["pr_gate"])
@@ -710,6 +726,7 @@ func _show_quests(filter: String = "") -> void:
 	_quests.start_filter = filter
 	add_child(_quests)
 	_quests.back.connect(_back_to_hub)
+	_quests.fit_parts.connect(func() -> void: _go(_show_shop.bind("parts")))
 	_quests.start_quest.connect(func(id: String, loaner: int) -> void: _go(func() -> void: _start_quest(id, loaner)))
 
 

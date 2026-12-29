@@ -42,6 +42,7 @@ func _screens() -> Dictionary:
 		h.room = id
 		out["room_" + id] = h
 	out["events"] = EventSelect.new()
+	out["daily"] = DailyScreen.new()
 	for start: Array in [["city", "bridge_run"], ["mountain_pass", "ridge_loop"], ["suburban", "pursuit"]]:
 		var e := EventSelect.new()
 		e.start_map = start[0]
@@ -72,16 +73,7 @@ func _screens() -> Dictionary:
 		OnlineScreen.tab = 0)
 	out["online_boards"] = ob
 	out["toast"] = TrophyToast.new({"ids": ["win_1", "clean_1"], "dd": 400, "gold": 10, "rank": 2, "rank_before": 1})
-	var trophies := HubScreen.new()
-	trophies.room = "driver"
-	trophies.ready.connect(func() -> void:
-		RoomDriver.tab = 1
-		for g in Trophies.groups():
-			TrophyCabinet._open[g] = true
-		trophies.show_room("driver", false)
-		RoomDriver.tab = 0
-		TrophyCabinet._open = {})
-	out["trophies"] = trophies
+	out["trophies"] = TrophiesScreen.new()
 	var sr := ResultsScreen.new()
 	sr.ready.connect(func() -> void: sr.show_race(_race_data().merged({"goals": [{"text": "Finish top 3", "done": true, "note": "New"}, {"text": "Win", "done": false, "note": "2nd"},
 		{"text": "No walls, no bumps", "done": false, "note": "2 walls, 13 bumps"}], "star_bits": 1, "items": ["Plate One", "1 parts package", "Tier D licence", "Pink slip, pick your car next"], "next": "NEXT", "story_dd": 100}), false))

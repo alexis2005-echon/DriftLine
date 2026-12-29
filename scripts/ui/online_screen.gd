@@ -73,40 +73,61 @@ func _render() -> void:
 		for ch in box.get_children():
 			box.remove_child(ch)
 			ch.queue_free()
+	_col.add_child(_notice("Online is coming soon", "You can look around. Hosting, joining and online boards will be built in a later update."))
+	var at := 1 if page == "host" else 2 if page == "join" else 3 if tab == 1 else 0
+	_col.add_child(_pick("Tabs", ["Race friends", "Host a room", "Join a room", "Leaderboards"], at, _on_tab))
 	match page:
 		"host":
-			_title.text = "Your room"
 			_host()
 		"join":
-			_title.text = "Join a room"
 			_join()
 		_:
-			_title.text = "Online"
-			_home()
+			if tab == 1:
+				_boards()
+			else:
+				_home()
 	UiTheme.finalize(_body)
 
 
-# --- the first page ------------------------------------------------------------------------------------------
+func _on_tab(i: int) -> void:
+	if i == 0 or i == 3:
+		tab = 0 if i == 0 else 1
+		show_page("home")
+	else:
+		show_page("host" if i == 1 else "join")
 
+
+## Race friends: a sign for each way to race; a tap starts a room of that kind.
 func _home() -> void:
-	_col.add_child(_notice("Online is coming soon", "You can look around. Hosting, joining and online boards will be built in a later update."))
-	_col.add_child(_pick("Tabs", ["Race friends", "Leaderboards"], tab, func(i: int) -> void:
-		tab = i
-		_render()))
-	if tab == 1:
-		_boards()
-		return
-	_col.add_child(_mode_card())
-	for b: Array in [["Host", "Host a room", "Pick the race. Friends on your Wi-Fi join you.", "host", "primary"], ["Join", "Join a room", "Find a friend's room, or type its code.", "join", "secondary"]]:
-		_col.add_child(_big_button(b[0], b[1], b[2], b[3], b[4]))
-	var how := PanelContainer.new()
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 12)
-	how.add_child(list)
-	list.add_child(UiWidgets.label("How it will work", 48, &"Heading"))
-	for t: String in ["Everyone joins the same Wi-Fi, or one phone's hotspot.", "One phone hosts the room. No account and no internet needed.", "Same parts for everyone, unless the host allows your own."]:
-		list.add_child(_wrap(t, 32))
-	_col.add_child(how)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	_col.add_child(row)
+	var icons := ["redo", "flag", "star"]
+	for i in MODES.size():
+		var at := i
+		var b := UiWidgets.sign_button("", "green", "", 320)
+		b.name = "Mode_%s" % MODES[i]
+		b.tooltip_text = MODE_NAMES[i]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		b.pressed.connect(func() -> void:
+			_set_mode(at)
+			show_page("host"))
+		var col := VBoxContainer.new()
+		col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 36)
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_theme_constant_override("separation", 12)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(col)
+		var icon := UiWidgets.icon_rect(icons[i], UiTheme.WHITE, 72)
+		icon.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		col.add_child(icon)
+		col.add_child(UiWidgets.label(MODE_NAMES[i], 56, &"Heading"))
+		var l := _wrap(MODE_TEXT[MODES[i]], 34)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(l)
+		row.add_child(b)
+	_col.add_child(_wrap("Everyone joins the same Wi-Fi, or one phone's hotspot. One phone hosts. No account and no internet needed. Same parts for everyone, unless the host allows your own.", 34))
 
 
 ## Drift Battle starts with contact off (NET-04); the host can still turn it on.
@@ -128,30 +149,10 @@ func _mode_card() -> Control:
 	return card
 
 
-func _big_button(node_name: String, title: String, text: String, to: String, kind: String) -> Button:
-	var b := UiWidgets.button("", kind, 200, 48)
-	b.name = node_name
-	b.tooltip_text = title
-	b.pressed.connect(func() -> void: show_page(to))
-	var ink: Variant = UiTheme.INK if kind == "primary" else null
-	var col := VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_FULL_RECT)
-	col.offset_left = 40
-	col.offset_right = -40
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(col)
-	col.add_child(UiWidgets.label(title, 48, &"Heading", ink))
-	var l := _wrap(text, 28, ink)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(l)
-	return b
-
-
 # --- a room -----------------------------------------------------------------------------------------------------
 
 func _host() -> void:
-	_col.add_child(_notice("Preview", "This is how your room will look. Nobody can join yet."))
+	var cols := _columns()
 	var code := PanelContainer.new()
 	var cc := VBoxContainer.new()
 	code.add_child(cc)
@@ -159,7 +160,6 @@ func _host() -> void:
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cc.add_child(cl)
 	cc.add_child(_code_boxes())
-	_col.add_child(code)
 
 	var seats: int = SEATS[MODES[mode]]
 	var card := PanelContainer.new()
@@ -172,7 +172,6 @@ func _host() -> void:
 	pc.add_child(_seat("You", car.display_name, UiTheme.TEXT, "Host"))
 	for i in seats - 1:
 		pc.add_child(_seat("Open seat", "", UiTheme.MUTED, ""))
-	_col.add_child(card)
 
 	var set_card := PanelContainer.new()
 	set_card.name = "RaceSettings"
@@ -196,8 +195,13 @@ func _host() -> void:
 	sc.add_child(_switch("Own parts", "Off: Sport parts for everyone", "own_parts"))
 	sc.add_child(_switch("Contact", "Cars can bump each other", "contact"))
 	sc.add_child(_switch("Fill with AI", "AI drivers take the open seats", "ai"))
-	_col.add_child(set_card)
-	_foot.add_child(_soon_button("Start", "START"))
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 16)
+	right.add_child(code)
+	right.add_child(_soon_button("Start", "START"))
+	for part: Control in [set_card, card, right]:
+		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cols.add_child(part)
 
 
 ## Routes of a mode that a tier may race on.
@@ -229,15 +233,14 @@ func _seat(who: String, car: String, ink: Color, note: String) -> Control:
 
 
 func _join() -> void:
-	_col.add_child(_notice("Preview", "Rooms on your Wi-Fi will show up here by themselves."))
+	var cols := _columns()
 	var near := PanelContainer.new()
 	near.name = "Nearby"
 	var nc := VBoxContainer.new()
 	nc.add_theme_constant_override("separation", 16)
 	near.add_child(nc)
 	nc.add_child(UiWidgets.label("Rooms near you", 48, &"Heading"))
-	nc.add_child(_wrap("No rooms yet. Finding rooms is not built yet.", 32))
-	_col.add_child(near)
+	nc.add_child(_wrap("No rooms yet. Rooms on your Wi-Fi will show up here by themselves.", 34))
 	var code := PanelContainer.new()
 	var cc := VBoxContainer.new()
 	cc.add_theme_constant_override("separation", 16)
@@ -245,8 +248,10 @@ func _join() -> void:
 	cc.add_child(UiWidgets.label("Or use a code", 48, &"Heading"))
 	cc.add_child(_wrap("The host sees 4 letters and numbers. You type them here.", 32))
 	cc.add_child(_code_boxes())
-	_col.add_child(code)
-	_foot.add_child(_soon_button("JoinRoom", "JOIN"))
+	cc.add_child(_soon_button("JoinRoom", "JOIN"))
+	for part: Control in [near, code]:
+		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cols.add_child(part)
 
 
 ## Four empty places for a room code.
@@ -311,6 +316,13 @@ func _boards() -> void:
 	_foot.add_child(_soon_button("Share", "SHARE MY TIMES"))
 
 
+func _columns() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	_col.add_child(row)
+	return row
+
+
 # --- small parts --------------------------------------------------------------------------------------------------
 
 func _tiers() -> Array:
@@ -330,7 +342,8 @@ func _notice(title: String, text: String) -> Control:
 
 ## The main button of a page: off, with the reason on it.
 func _soon_button(node_name: String, text: String) -> Button:
-	var b := UiWidgets.button("%s: %s" % [text, SOON], "primary", UiTheme.BTN_PRIMARY, 32)
+	var b := UiWidgets.button("%s: %s" % [text, SOON], "lock", UiTheme.BTN_PRIMARY, 34, "lock")
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.name = node_name
 	b.disabled = true
 	return b

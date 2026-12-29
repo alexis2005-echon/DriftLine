@@ -78,6 +78,37 @@ func _make(name: String) -> Node:
 			var sh2 := ShopScreen.new()
 			sh2._tab = "customize"
 			return sh2
+	if name.begins_with("story"):
+		var cm := CampaignMap.new()
+		if name == "story_last":
+			cm.start_event = "6-4"
+		return cm if name != "story_card" else StoryCard.new("1-3_before")
+	if name.begins_with("quick"):
+		var es := EventSelect.new()
+		if name != "quick":
+			es.start_map = "city" if name == "quick_route" else "suburban"
+			es.start_route = "bridge_run" if name == "quick_route" else "pursuit"
+			es.start_tier = "F"
+		return es
+	if name == "prdlg" or name == "prdlg_tier":   # the King prompt over the quest board
+		var qb := QuestBoard.new()
+		qb.ready.connect(func() -> void:
+			var q: Dictionary = (Config.quests.quests as Array).filter(func(x: Dictionary) -> bool: return x.mode == "tier_king_duel")[1 if name == "prdlg_tier" else 0]
+			qb._ask_loaner(q, Quests.vehicle_ok(GameState.profile, q)))
+		return qb
+	if name == "daily":
+		return DailyScreen.new()
+	if name == "trials":
+		return TimeTrialScreen.new()
+	if name.begins_with("online"):
+		var os := OnlineScreen.new()
+		os.page = name.trim_prefix("online_") if name != "online" else "home"
+		return os
+	if name == "driver_editor":
+		return DriverEditor.new()
+	if name.begins_with("trophies"):
+		TrophiesScreen.tab = int(name.trim_prefix("trophies_"))
+		return TrophiesScreen.new()
 	if name.begins_with("shop_"):   # one tab of the Workshop
 		var tab := ShopScreen.new()
 		tab.start_tab = name.trim_prefix("shop_")

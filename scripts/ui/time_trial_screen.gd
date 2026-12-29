@@ -6,7 +6,7 @@ extends CanvasLayer
 signal back
 signal drive(setup: Dictionary)   # {route, tier, car, ghost, weekly}
 
-const SIDE_W := 1040.0
+const SIDE_W := 880.0
 const GHOSTS := ["best", "medal", "none"]
 const GHOST_NAMES := ["My best", "Medal", "None"]
 
@@ -16,7 +16,8 @@ static var ghost := 0
 
 var _tiers: Array = []
 var _list: VBoxContainer
-var _foot: VBoxContainer
+var _foot: VBoxContainer    # the picked route's details, scrolling
+var _go: VBoxContainer      # its Drive button, always on screen
 var _note: VBoxContainer   # the loose-road tyre line, under the list: the list gives up its height, DRIVE stays on screen
 var _tier_row: Control
 var _body: VBoxContainer
@@ -34,7 +35,7 @@ func _ready() -> void:
 	if not _tiers.has(tier):
 		tier = GameState.active_car().tier if _tiers.has(GameState.active_car().tier) else str(_tiers[-1])
 	var cols := UiWidgets.columns(_body, SIDE_W)
-	cols[1].add_child(_weekly_card(p))
+	cols[0].add_child(_weekly_card(p))
 	if _tiers.size() > 1:
 		_tier_row = UiWidgets.segmented(_tiers.map(func(t: String) -> String: return "Tier %s" % t if _tiers.size() < 4 else t), _tiers.find(tier), func(i: int) -> void:
 			tier = str(_tiers[i])
@@ -53,11 +54,25 @@ func _ready() -> void:
 	scroll.add_child(_list)
 	_note = VBoxContainer.new()
 	cols[0].add_child(_note)
+	var card := UiWidgets.panel()   # the picked route
+	card.name = "Route"
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols[1].add_child(card)
+	var side := VBoxContainer.new()
+	side.add_theme_constant_override("separation", 14)
+	card.add_child(side)
+	var details := ScrollContainer.new()
+	details.name = "Details"
+	details.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	details.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side.add_child(details)
+	UiWidgets.prepare_scroll(details)
 	_foot = VBoxContainer.new()
-	_foot.add_theme_constant_override("separation", 16)
-	_foot.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_foot.alignment = BoxContainer.ALIGNMENT_END
-	cols[1].add_child(_foot)
+	_foot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_foot.add_theme_constant_override("separation", 14)
+	details.add_child(_foot)
+	_go = VBoxContainer.new()
+	side.add_child(_go)
 	_render()
 
 
@@ -68,7 +83,7 @@ static func left_text(s: int) -> String:
 
 func _weekly_card(p: Profile) -> Control:
 	var w := Boards.weekly(int(Time.get_unix_time_from_system()))
-	var card := UiWidgets.panel(UiTheme.GOLD)
+	var card := UiWidgets.sign_panel("brown")
 	card.name = "Weekly"
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
@@ -77,8 +92,8 @@ func _weekly_card(p: Profile) -> Control:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 4)
 	row.add_child(col)
-	col.add_child(UiWidgets.label("This week, %s" % left_text(w.left_s), 28, &"Bold", UiTheme.GOLD))
-	var t := UiWidgets.label(route_name(w.route), 48, &"Heading")
+	col.add_child(UiWidgets.label("This week, %s" % left_text(w.left_s), 30, &"Bold"))
+	var t := UiWidgets.label(route_name(w.route), 42, &"Heading")
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(t)
 	var c := Boards.config()
@@ -88,11 +103,11 @@ func _weekly_card(p: Profile) -> Control:
 		line += ". Pays %d Gold, %d more for gold." % [int(c.weekly_gold), int(c.weekly_medal_gold)]
 	else:
 		line += ". Yours: %s%s." % [UiWidgets._num(int(had.value)) if w.drift else TimeTrialRule.time_text(float(had.value)), (", " + str(Objectives.MEDALS[int(had.medal)])) if int(had.medal) > 0 else ""]
-	var l := UiWidgets.label(line, 28)
+	var l := UiWidgets.label(line, 30)
 	l.name = "WeeklyLine"
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(l)
-	var b := UiWidgets.button("DRIVE", "gold", UiTheme.BTN_SECONDARY, 32)
+	var b := UiWidgets.button("Drive", "secondary", UiTheme.BTN_SECONDARY, 36)
 	b.name = "DriveWeekly"
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(func() -> void: drive.emit({"route": w.route, "tier": w.tier, "car": w.car, "ghost": "none", "weekly": w}))
@@ -126,7 +141,7 @@ static func reference_car(t: String) -> CarStats:
 
 
 func _render() -> void:
-	for box: Control in [_list, _note, _foot]:
+	for box: Control in [_list, _note, _foot, _go]:
 		for ch in box.get_children():
 			box.remove_child(ch)
 			ch.queue_free()
@@ -158,7 +173,7 @@ func _row(p: Profile, b: Dictionary) -> Control:
 	pc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTheme.ORANGE if on else UiTheme.PANEL
+	sb.bg_color = UiTheme.WHITE if on else UiTheme.PANEL
 	sb.set_corner_radius_all(UiTheme.RADIUS)
 	sb.content_margin_left = 28
 	sb.content_margin_right = 28
@@ -175,8 +190,8 @@ func _row(p: Profile, b: Dictionary) -> Control:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 0)
 	row.add_child(col)
-	col.add_child(UiWidgets.label(route_name(b.route), 32, &"Heading", ink))
-	col.add_child(UiWidgets.label(str(MapPack.definition(str(b.route).get_slice(":", 0)).name), 28, &"", ink))
+	col.add_child(UiWidgets.label(route_name(b.route), 34, &"Heading", ink))
+	col.add_child(UiWidgets.label(str(MapPack.definition(str(b.route).get_slice(":", 0)).name), 30, &"", ink))
 	var best := Boards.best(p, b.id)
 	var text := "No time yet"
 	if float(best.get("time", 0.0)) > 0.0:
@@ -193,36 +208,47 @@ func _fill_foot(p: Profile) -> void:
 	var board := Boards.id_of(route, tier)
 	var times := Boards.medals(board)
 	var have := int(Boards.best(p, board).get("medal", 0))
+	var mine := float(Boards.best(p, board).get("time", 0.0))
+	var title := UiWidgets.label(route_name(route), 56, &"Heading")
+	title.name = "RouteName"
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_foot.add_child(title)
 	if not times.is_empty():
-		var parts: Array[String] = []
-		for m: String in ["bronze", "silver", "gold"] + (["line"] if have >= 3 else []):
-			parts.append("%s %s" % [m.capitalize(), TimeTrialRule.time_text(float(times[m]))])
-		var l := UiWidgets.label("   ".join(parts), 28, &"Bold", UiTheme.GOLD)
-		l.name = "MedalTimes"
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_foot.add_child(l)
+		var medals := HBoxContainer.new()
+		medals.name = "MedalTimes"
+		medals.add_theme_constant_override("separation", 12)
+		_foot.add_child(medals)
+		for m: String in ["gold", "silver", "bronze"] + (["line"] if have >= 3 else []):
+			medals.add_child(_medal_box(m, float(times[m]), mine))
+	var against := UiWidgets.label("Race against", 34, &"Bold")
+	_foot.add_child(against)
+	var seg := UiWidgets.segmented(GHOST_NAMES, ghost, func(i: int) -> void: ghost = i, 30)
+	seg.name = "Ghost"
+	_foot.add_child(seg)
 	var list := cars(p, tier, route)
 	_car = _car % list.size()
 	var c: Dictionary = list[_car]
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
+	row.add_theme_constant_override("separation", 16)
 	_foot.add_child(row)
 	var pic := ArtCard.car_picture(Config.car(c.car))
-	pic.custom_minimum_size = Vector2(240, 150)
+	pic.custom_minimum_size = Vector2(200, 112)
 	row.add_child(pic)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 0)
 	row.add_child(col)
-	col.add_child(UiWidgets.label(Config.car(c.car).display_name, 32, &"Heading"))
+	col.add_child(UiWidgets.label(Config.car(c.car).display_name, 36, &"Bold"))
 	var map := route.get_slice(":", 0)
 	var road := RoadTypes.route_road(map, route.get_slice(":", 1), str(MapPack.definition(map).get("surface", "asphalt")))
 	var tyre := Tyres.ranked_type(p, c.car, road, false)
-	col.add_child(UiWidgets.label("%sSport parts for everyone%s" % ["Loaner, " if c.loaner else "", ", on Off-road" if tyre == "offroad" else ""], 28, &"Muted"))
+	var parts := UiWidgets.label("%sSport parts for everyone%s" % ["Loaner, " if c.loaner else "", ", on Off-road" if tyre == "offroad" else ""], 30, &"Muted")
+	parts.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(parts)
 	if list.size() > 1:
-		var ch := UiWidgets.button("CHANGE", "secondary", UiTheme.BTN_SECONDARY, 28)
+		var ch := UiWidgets.button("Change", "secondary", UiTheme.BTN_SECONDARY, 34)
 		ch.name = "ChangeCar"
 		ch.pressed.connect(func() -> void:
 			_car += 1
@@ -231,18 +257,35 @@ func _fill_foot(p: Profile) -> void:
 	var loose := UiWidgets.loose_row(c.car, road, _render)
 	if loose != null:
 		_note.add_child(loose)
-	var grow := HBoxContainer.new()
-	grow.add_theme_constant_override("separation", 20)
-	_foot.add_child(grow)
-	grow.add_child(UiWidgets.label("Ghost", 32, &"Bold"))
-	var seg := UiWidgets.segmented(GHOST_NAMES, ghost, func(i: int) -> void: ghost = i, 28)
-	seg.name = "Ghost"
-	seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grow.add_child(seg)
-	var b := UiWidgets.button("DRIVE", "primary", UiTheme.BTN_PRIMARY, 48)
+	var b := UiWidgets.button("Drive", "primary", UiTheme.BTN_SECONDARY, 48, "up")
 	b.name = "Drive"
 	b.pressed.connect(func() -> void: drive.emit({"route": route, "tier": tier, "car": c.car, "ghost": GHOSTS[ghost], "weekly": {}}))
-	_foot.add_child(b)
+	_go.add_child(b)
+
+
+## One medal's time, and whether the player's best has it or how far away it is.
+func _medal_box(medal: String, time: float, mine: float) -> Control:
+	var box := PanelContainer.new()
+	box.name = "Medal_%s" % medal
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTheme.PANEL_LIGHT
+	sb.set_corner_radius_all(14)
+	sb.set_content_margin_all(10)
+	box.add_theme_stylebox_override("panel", sb)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	box.add_child(col)
+	var note := ""
+	if mine > 0.0:
+		note = "Beaten" if mine <= time else "%.1f s away" % (mine - time)
+	for part: Array in [[medal.capitalize(), 30, &"Muted", UiTheme.TEXT], [TimeTrialRule.time_text(time), 36, &"Bold", UiTheme.TEXT], [note, 30, &"", UiTheme.OK if note == "Beaten" else UiTheme.TEXT]]:
+		if part[0] == "":
+			continue
+		var l := UiWidgets.label(part[0], part[1], part[2], part[3])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(l)
+	return box
 
 
 ## Arguments for RaceDirector.setup.

@@ -15,7 +15,7 @@ Branch `fix-phases`. No push, no merge. One commit per step.
 | B3 Race HUD | done | this commit | HUD draw calls on Low: before 43/44/49 (avg 45.3), after 46/39/49 (avg 44.7); HUD, control, curve and police tests pass; bot circuit 0 script errors | phone: button places, label size, countdown sign |
 | B4 Cars | done | this commit | garage and car shop on one screen; car details rebuilt; still picture rendered over 3 frames (fixes a torn car, old bug); makers 5/5, touch scroll 10/10, small fixes 4/4, shop 14/14, hub 10/10, tips and onboarding 8/8, screen smoke 0 script errors | 3 UI audit failures are from before B4 (Online contrast, Time trial height), fixed in B6; phone: car list scroll |
 | B5 Workshop | done | this commit | 8 tabs in two groups, mockup cards; shop 14/14, touch scroll, decals, hub and tips tests pass (85/88 with the audit); screen smoke of the Workshop tabs 0 script errors | 3 UI audit failures from before (Online, Time trial), fixed in B6; phone: Setup sliders |
-| B6 Events and driver | todo | | | |
+| B6 Events and driver | done | this commit | quick race, story map, PR prompt, events tiles, daily, time trial, online, driver room and trophies redrawn; test_trophies, audit, driver_look, hub_info, touch scroll, onboarding, screen anim, online pass (57/57); campaign, story, quest, king, landscape, audit pass (47/47); screen smoke 0 script errors. Tests changed on purpose: event_select (one screen, no map view), tandem (More tab), touch_scroll (map cards), trophies (tabs, not folding groups), audit (Trophies and Daily screens) | phone: story pins and quick race map cards are comfortable to tap |
 | B7 Settings and after race | todo | | | |
 | B8 Clean-up | todo | | | |
 | C1 Full GUT | todo | | | |
@@ -37,6 +37,7 @@ Branch `fix-phases`. No push, no merge. One commit per step.
 - Race HUD: rival labels are kept (at most two; the mockup has none). Radio lines have no portrait. The Police Pursuit tools, heat and hunted list keep their old behaviour in the new style. The countdown has no 3-2-1-Go chips (mockup preview controls). The pause card shows the route name, not a place tag for time trials.
 - Garage: the filter row also has the four category and six maker icon chips. "Details" and the photo button sit above the picture, not on it. Part slots, paint and the garage-room chooser are on the car details screen.
 - Workshop: the old Workshop menu room is gone; the sign opens the Parts tab, as in the mockup. Tyre, kit and roulette prices keep both Drift Dollars and Gold (the mockup shows one), tyre cards keep the grip on all six road types, the decal zones stay one bar (not chips) and saved sets keep their actions under the cards.
+- Events and driver: Quick race has a third tab, More, for the special runs. Tier Kings, Test drive, Lessons and Online sit in a second row under the six Events tiles. The story map keeps its row of stops in place of the chapter line. The Driver room has no "Parts fitted" total (the Workshop shows it) and no Settings button (the gear is in the menu bar). Trophies has one tab per trophy group, not the mockup's four. Online keeps its own four tabs.
 
 ## Not built (listed as open)
 

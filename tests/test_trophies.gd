@@ -70,12 +70,12 @@ func test_the_rank_pays_and_opens_a_look() -> void:
 func test_the_cabinet_builds_fast() -> void:
 	var p := GameState.profile
 	GameState.profile = Profile.new_game(1)
-	for g in Trophies.groups():
-		TrophyCabinet._open[g] = true
-	var t0 := Time.get_ticks_msec()
-	var c := TrophyCabinet.new()
-	add_child_autofree(c)
-	assert_lt(Time.get_ticks_msec() - t0, 200, "every group open")
-	assert_eq(c.find_children("Trophy_*", "PanelContainer", true, false).size() >= 53, true)
-	TrophyCabinet._open.clear()
+	var rows := 0
+	for view in TrophyCabinet.views().filter(func(v: String) -> bool: return v != TrophyCabinet.NEAR):
+		var t0 := Time.get_ticks_msec()
+		var c := TrophyCabinet.new(view)
+		add_child_autofree(c)
+		assert_lt(Time.get_ticks_msec() - t0, 200, view)
+		rows += c.find_children("Trophy_*", "PanelContainer", true, false).size()
+	assert_eq(rows, (Trophies.config().trophies as Array).size(), "every trophy is on one tab")
 	GameState.profile = p
