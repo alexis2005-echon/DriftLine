@@ -22,7 +22,7 @@ Branch `fix-phases`. No push, no merge. One commit per step.
 | C2 Fix failures | done | this commit | all failed files pass on rerun. Test changes, each for a rule changed on purpose: tyre price 170 (A4 F purse); reference field now absent from every script (A5); gutter riding test turns the pays-off skip off (A2); rev blocks white (B3, fixed in B8). Test bug: map life cache kept tracks built on Low | rivals take almost no gutters since A2's rule; it follows the review text and A2's rival target, so left as is |
 | C3 Soak and economy | done | this commit | AI soak all routes laps=2: PASS, 0 stuck, 0 DNF, 0 script errors. Economy first failed tier A (3.5 races per car); A gate 30 to 24, S 32 to 31: every tier 14.4-17.8, first S car wait 124 (103/103 level tests pass) | 3 gates tried (25/32, 24/31, 26/32), all passed; 24/31 had the shortest waits |
 | C4 Bot races and smoke | done | this commit | circuit, sprint, tutorial bot races 0 script errors; screen smoke all 60 screens 0 errors. Pursuit threw 'Out of bounds' every tick (B3 rival labels read a field pursuit never fills): fixed, rerun 0 errors | - |
-| C5 Final GUT | todo | | | |
+| C5 Final GUT | done | this commit | 134 scripts, 813/813 pass | - |
 | D1 Version | todo | | | |
 | D2 Export | todo | | | |
 | D3 Check APK | todo | | | |
