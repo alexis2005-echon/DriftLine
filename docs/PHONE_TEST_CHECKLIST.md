@@ -2,7 +2,7 @@
 
 Phones: Nubia Neo 5 5G (N) and Tecno Spark 20 (T). Most important first. Tick each box per phone.
 
-APK: `apk/DRIFTLINE-0.9.5-debug.apk`
+APK: `apk/DRIFTLINE-0.9.5.apk`
 
 ## 1. Install, first start, old save
 
