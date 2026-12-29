@@ -22,7 +22,7 @@ static func pages() -> Array:
 	return (config().chapters as Array) + [config().encore]
 
 
-## True for a rematch: page 7 has no King to unlock, no plate and does not count for the 144 stars.
+## True for a rematch: page 7 has no King to unlock, no plate and does not count for the story stars.
 static func is_encore(id: String) -> bool:
 	return chapter_no(id) == (config().chapters as Array).size() + 1
 
@@ -87,6 +87,14 @@ static func total_stars(p: Profile) -> int:
 	return n
 
 
+## Every star the six chapters hold.
+static func max_stars() -> int:
+	var n := 0
+	for ch: Dictionary in config().chapters:
+		n += (ch.events as Array).size() * 3
+	return n
+
+
 static func chapter_open(p: Profile, no: int) -> bool:
 	return no == 1 or cleared(p, king_id(no - 1))
 
@@ -142,14 +150,20 @@ static func best_paying(p: Profile, eco: Dictionary) -> Dictionary:
 
 
 ## The event CONTINUE STORY names: the first open one not cleared yet; if the King still wants stars, the first event with
-## one left to win. "" when the whole story is done.
+## one left to win. An event added later never pulls a player back past a King already beaten: it waits until the rest is
+## done. "" when the whole story is done.
 static func next_event(p: Profile) -> String:
 	var fallback := ""
+	var later := ""
 	for no in range(1, (config().chapters as Array).size() + 1):
 		if not chapter_open(p, no):
 			break
 		for e: Dictionary in config().chapters[no - 1].events:
 			if cleared(p, e.id):
+				continue
+			if e.get("extra", false) and cleared(p, king_id(no)):
+				if later == "" and locked(p, e.id) == "":
+					later = str(e.id)
 				continue
 			if locked(p, e.id) == "":
 				return e.id
@@ -157,7 +171,7 @@ static func next_event(p: Profile) -> String:
 				for f: Dictionary in config().chapters[no - 1].events:
 					if locked(p, f.id) == "" and bits(p, f.id) != ALL:
 						return f.id
-	return fallback
+	return fallback if fallback != "" else later
 
 
 ## The chapter the map opens on.

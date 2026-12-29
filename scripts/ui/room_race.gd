@@ -270,7 +270,7 @@ func _story_button(p: Profile) -> Button:
 	if id != "":
 		var e := Campaign.event(id)
 		tags.add_child(UiWidgets.chip(str(e.type).capitalize(), UiTheme.INK, UiTheme.WHITE, 30, "cop" if str(e.type) == "pursuit" else "flag"))
-	var stars := UiWidgets.label("%d / 144 stars" % Campaign.total_stars(p), 30, &"Bold")
+	var stars := UiWidgets.label("%d / %d stars" % [Campaign.total_stars(p), Campaign.max_stars()], 30, &"Bold")
 	stars.name = "Stars"
 	stars.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tags.add_child(stars)

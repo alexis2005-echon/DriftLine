@@ -57,6 +57,15 @@
     "1-7_before": [
       ["nita", "A full grid. Dex is watching this one. Behave."]
     ],
+    "1-8_before": [
+      ["nita", "Out past the silos. Long road, three cars, no neighbours to wake."]
+    ],
+    "1-9_before": [
+      ["nita", "The fair lent us Main Street. Judges by the gates. Look busy."]
+    ],
+    "1-10_before": [
+      ["nita", "Up the stream, against the clock. Just you and the frogs."]
+    ],
     "1-K_before": [
       ["nita", "That's him. He waves at everyone. Don't wave back."],
       ["dex", "Cute car! My aunt had one. Want a head start?"],
@@ -105,6 +114,15 @@
     ],
     "2-7_before": [
       ["mara", "Harvest night. Everybody races. Nobody sleeps."]
+    ],
+    "2-8_before": [
+      ["mara", "Feed for the goats. They do not wait. Neither does the clock."]
+    ],
+    "2-9_before": [
+      ["mara", "One long lap under the trees. The leaves do not forgive."]
+    ],
+    "2-10_before": [
+      ["jace", "Docks. Me, you and some strangers. I have been practising. A bit."]
     ],
     "2-K_before": [
       ["nita", "Hear that? She never lifts."],
@@ -156,6 +174,15 @@
     "3-7_before": [
       ["silas", "In my day we ran this with one lamp. You have two. Lucky."]
     ],
+    "3-8_before": [
+      ["silas", "The ferry is late. Cones are not. Show me patience with a kart."]
+    ],
+    "3-9_before": [
+      ["silas", "The headland at night. The sea is on one side. Stay off it."]
+    ],
+    "3-10_before": [
+      ["nita", "Upland road, one run. Silas timed it once. He will not say what."]
+    ],
     "3-K_before": [
       ["nita", "The old man keeps the lighthouse. And the record."],
       ["silas", "I raced Orin here once. The tide was out. So was my luck."],
@@ -199,6 +226,15 @@
     "4-7_before": [
       ["nita", "The expressway, at night, against five cars. Ada calls it a permit."]
     ],
+    "4-8_before": [
+      ["ada", "The night crews need lifts. The port does not do buses."]
+    ],
+    "4-9_before": [
+      ["ada", "Four suspects loose in the port. Containers are not exits."]
+    ],
+    "4-10_before": [
+      ["ada", "The old quarter. Narrow, pretty and patrolled. Behave twice."]
+    ],
     "4-K_before": [
       ["nita", "You worked for her. Now you race her."],
       ["ada", "Off duty. From the docks to the palace I am not police."],
@@ -241,6 +277,15 @@
     ],
     "5-7_before": [
       ["nita", "Ridge, night, five cars. I will be here. With my eyes shut."]
+    ],
+    "5-8_before": [
+      ["jace", "Up the pass. No king, no crowd. Just us and a few strangers."]
+    ],
+    "5-9_before": [
+      ["ines", "Four cars are running on the ridge. It is long. Be patient."]
+    ],
+    "5-10_before": [
+      ["ines", "Switchbacks. Every one is a question. Answer them calmly."]
     ],
     "5-K_before": [
       ["nita", "She read the notes for Orin. She knows this road by heart."],
@@ -291,6 +336,15 @@
     ],
     "6-7_before": [
       ["dex", "One race, all five of us, no plates. Just because we can!"]
+    ],
+    "6-8_before": [
+      ["orin", "The harbour, end to end. One lap is enough to know you."]
+    ],
+    "6-9_before": [
+      ["dex", "Judge again! I brought my own clipboard. It's a pizza box."]
+    ],
+    "6-10_before": [
+      ["orin", "A quiet road and a clock. No one to beat but the number."]
     ],
     "6-K_before": [
       ["nita", "This is it. The one he never lost."],
@@ -346,6 +400,15 @@
       ["start", "nita", "Six cars, one road. Pick your moment."],
       ["final", "nita", "Final lap. Dex just put his sandwich down."]
     ],
+    "1-8": [
+      ["start", "nita", "Long straights. Save the sliding for the corners."]
+    ],
+    "1-9": [
+      ["start", "nita", "Slide through the gates. The pumpkin man is watching."]
+    ],
+    "1-10": [
+      ["start", "nita", "It climbs all the way. Don't lift."]
+    ],
     "1-K": [
       ["start", "dex", "See you in a minute, friend!"],
       ["final", "dex", "Huh. You're still there."]
@@ -376,6 +439,18 @@
     "2-7": [
       ["start", "nita", "Your lights are your eyes now."],
       ["final", "mara", "Last lap. Then soup."]
+    ],
+    "2-8": [
+      ["start", "mara", "Easy on the sacks."],
+      ["final", "mara", "The goats can smell you."]
+    ],
+    "2-9": [
+      ["start", "mara", "Six cars. Few places to pass."],
+      ["final", "mara", "Out of the woods. Now go."]
+    ],
+    "2-10": [
+      ["start", "jace", "Mind the containers. I will not."],
+      ["final", "jace", "Still here? Rude."]
     ],
     "2-K": [
       ["start", "mara", "Go."],
@@ -408,6 +483,16 @@
       ["start", "silas", "Turn your lamps off and nobody knows where you are. Even you."],
       ["final", "silas", "I can see you from up here. Come on."]
     ],
+    "3-8": [
+      ["start", "silas", "Slide round them. Cones remember being hit."]
+    ],
+    "3-9": [
+      ["start", "silas", "Three laps. The tide can wait."],
+      ["final", "silas", "Last lap. Breathe out."]
+    ],
+    "3-10": [
+      ["start", "nita", "One run. Make it tidy."]
+    ],
     "3-K": [
       ["start", "silas", "This reminds me of the storm of ninety-one."],
       ["final", "silas", "Oh, you are quick. I forgot what I was saying."]
@@ -438,6 +523,17 @@
     "4-7": [
       ["start", "nita", "They see your lights, you see theirs. Fair."],
       ["final", "nita", "Over the bridge and home. You can sleep after this."]
+    ],
+    "4-8": [
+      ["start", "ada", "Three fares. Receipts for all of them, please."]
+    ],
+    "4-9": [
+      ["start", "ada", "Four of them. Follow the lights."],
+      ["final", "ada", "Nearly there. I have the forms ready."]
+    ],
+    "4-10": [
+      ["start", "ada", "Patrols are out. I cannot unsee you."],
+      ["final", "ada", "Last lap. Smile at the officer."]
     ],
     "4-K": [
       ["start", "ada", "Begin."],
@@ -470,6 +566,17 @@
       ["start", "nita", "If you see stars below you, turn."],
       ["final", "nita", "Last lap. I opened one eye."]
     ],
+    "5-8": [
+      ["start", "jace", "I learned this road for you. Feel special."]
+    ],
+    "5-9": [
+      ["start", "ines", "Four of them. The mountain will tire them."],
+      ["final", "ines", "Close it off."]
+    ],
+    "5-10": [
+      ["start", "ines", "Brake once, turn once."],
+      ["final", "ines", "The last bends are the honest ones."]
+    ],
     "5-K": [
       ["start", "ines", "Corner one. Go."],
       ["final", "ines", "You are faster than he was."]
@@ -500,6 +607,16 @@
     "6-7": [
       ["start", "silas", "Ha! Look at us. Five old fools and you."],
       ["final", "mara", "Long straight. No mercy."]
+    ],
+    "6-8": [
+      ["start", "orin", "A long lap. Spend it well."],
+      ["final", "orin", "Keep your line."]
+    ],
+    "6-9": [
+      ["start", "dex", "Wow me! Or at least wake Mara."]
+    ],
+    "6-10": [
+      ["start", "orin", "No rivals. No excuses."]
     ],
     "6-K": [
       ["start", "orin", "Show me."],

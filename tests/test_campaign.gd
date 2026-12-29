@@ -34,9 +34,10 @@ func _win(id: String, more: Dictionary = {}) -> Dictionary:
 		"time_left_s": 90.0, "spill_pct": 0.0, "fares": 3, "points": 99999, "route": Campaign.event(id).route, "tier": Campaign.chapter(id).tier}.merged(more, true))
 
 
-func test_48_events_fit_the_maps_the_cars_and_the_rules() -> void:
+func test_66_events_fit_the_maps_the_cars_and_the_rules() -> void:
 	var evs := _events()
-	assert_eq(evs.size(), 48)
+	assert_eq(evs.size(), 66)
+	assert_eq(Campaign.max_stars(), 198)
 	for e: Dictionary in evs:
 		var tier := str(Campaign.chapter(e.id).tier)
 		var def := MapPack.definition(str(e.route).get_slice(":", 0))
@@ -72,7 +73,7 @@ func test_48_events_fit_the_maps_the_cars_and_the_rules() -> void:
 
 func test_the_kings_ask_for_what_the_rule_says() -> void:
 	for ch: Dictionary in cfg.chapters:
-		var k: Dictionary = ch.events[7]
+		var k: Dictionary = ch.events[-1]
 		assert_true(k.king)
 		assert_eq(int(k.pr), PrRules.king_need(ch.tier, Config.roster, -1, int(Config.quests.king_pr_gap), Campaign.king_pick(ch.tier)), "%s: run the ratings and campaign.json together" % k.id)
 	assert_eq(PrRules.boss("D", Config.roster, -1, Campaign.king_pick("D")).display_name, "Falke", "Mara keeps her car")
@@ -89,10 +90,30 @@ func test_events_open_one_by_one_and_nobody_gets_stuck() -> void:
 	assert_eq(Campaign.locked(p, "1-K"), "Needs 5 more stars")
 	p.campaign.stars["1-6"] = 1
 	p.campaign.stars["1-7"] = 1
-	assert_eq(Campaign.next_event(p), "1-1", "the King wants stars: back to an event with some left")
+	assert_eq(Campaign.next_event(p), "1-8", "three events still to clear")
 	for n in range(1, 3):
 		p.campaign.stars["1-%d" % n] = 7
-	assert_eq([Campaign.locked(p, "1-K"), Campaign.next_event(p)], ["", "1-K"])
+	assert_eq([Campaign.locked(p, "1-K"), Campaign.next_event(p)], ["", "1-8"], "Dex is open; CONTINUE still names them first")
+	for n in range(8, 11):
+		p.campaign.stars["1-%d" % n] = 1
+	assert_eq(Campaign.next_event(p), "1-K")
+
+
+## The events added later stand before the King but never pull a player who has beaten him back to them.
+func test_a_new_event_does_not_pull_a_player_back_past_a_beaten_king() -> void:
+	var p := Profile.new_game(1)
+	for e: Dictionary in cfg.chapters[0].events:
+		if not e.get("extra", false):
+			p.campaign.stars[e.id] = 7
+	assert_eq(Campaign.next_event(p), "2-1", "chapter 1 was finished before 1-8 existed")
+	assert_eq(Campaign.locked(p, "1-8"), "", "and 1-8 is there to drive")
+	p.campaign.stars.erase("1-K")
+	assert_eq(Campaign.next_event(p), "1-8", "with Dex still to beat it comes first")
+	for ch: Dictionary in cfg.chapters:
+		for e: Dictionary in ch.events:
+			if not e.get("extra", false):
+				p.campaign.stars[e.id] = 7
+	assert_eq(Campaign.next_event(p), "1-8", "everything else done: the new ones are next")
 
 
 func test_each_star_pays_once() -> void:

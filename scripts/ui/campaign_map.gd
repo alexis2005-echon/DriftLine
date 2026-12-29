@@ -389,7 +389,8 @@ class Stop:
 			box.set_border_width_all(6)
 		draw_style_box(box, Rect2(Vector2.ZERO, size))
 		CampaignMap.paint_mark(self, Vector2(size.x * 0.5, size.y * 0.38), _e, _number, CampaignMap.ink_of(_e, on))
-		CampaignMap.paint_stars(self, Vector2(size.x * 0.5, size.y - 34.0), Campaign.bits(GameState.profile, id), 14.0)
+		# Eleven stops share the row: on a narrow screen the stars shrink to stay inside their own.
+		CampaignMap.paint_stars(self, Vector2(size.x * 0.5, size.y - 34.0), Campaign.bits(GameState.profile, id), minf(14.0, size.x / 7.4))
 
 
 ## The picked event's map with a pin at the start of each of the chapter's events on it.

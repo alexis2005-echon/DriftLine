@@ -49,8 +49,8 @@ func test_low_spill_needs_a_delivery_and_a_double_condition_needs_both() -> void
 	for ch: Dictionary in Campaign.config().chapters.slice(0, 5):
 		for e: Dictionary in ch.events:
 			p.campaign.stars[e.id] = 7
-	assert_eq(StatReader.value(p, "campaign.stars"), 120.0)
-	assert_false(Trophies.met(p, Trophies.by_id("line_reunited")), "120 stars but five plates")
+	assert_eq(StatReader.value(p, "campaign.stars"), 165.0)
+	assert_false(Trophies.met(p, Trophies.by_id("line_reunited")), "stars enough but five plates")
 	p.campaign.stars["6-K"] = 1
 	assert_true(Trophies.met(p, Trophies.by_id("line_reunited")))
 

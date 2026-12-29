@@ -23,7 +23,7 @@
     {"id": "rival_jace", "name": "Old Friends", "tier": "silver", "group": "Campaign", "how": "Beat Jace in all 4 duels", "stat": "campaign.jace_wins", "op": ">=", "target": 4},
     {"id": "stars_48", "name": "Bright Start", "tier": "bronze", "group": "Campaign", "how": "Win 48 story stars", "stat": "campaign.stars", "op": ">=", "target": 48},
     {"id": "stars_96", "name": "Constellation", "tier": "silver", "group": "Campaign", "how": "Win 96 story stars", "stat": "campaign.stars", "op": ">=", "target": 96},
-    {"id": "stars_144", "name": "Whole Sky", "tier": "gold", "group": "Campaign", "how": "Win all 144 story stars", "stat": "campaign.stars", "op": ">=", "target": 144},
+    {"id": "stars_144", "name": "Whole Sky", "tier": "gold", "group": "Campaign", "how": "Win all 198 story stars", "stat": "campaign.stars", "op": ">=", "target": 198},
     {"id": "line_reunited", "name": "The Line Reunited", "tier": "platinum", "group": "Campaign", "how": "All six plates and 120 stars", "stat": "campaign.stars", "op": ">=", "target": 120, "also": ["campaign.plates", 6]},
     {"id": "drift_50k", "name": "Tyre Bill", "tier": "bronze", "group": "Drift", "how": "Score 50,000 drift points in total", "stat": "drift.total", "op": ">=", "target": 50000},
     {"id": "drift_500k", "name": "Smoke Season", "tier": "silver", "group": "Drift", "how": "Score 500,000 in total", "stat": "drift.total", "op": ">=", "target": 500000},
