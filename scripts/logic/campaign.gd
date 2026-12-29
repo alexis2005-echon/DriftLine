@@ -96,11 +96,13 @@ static func max_stars() -> int:
 
 
 static func chapter_open(p: Profile, no: int) -> bool:
-	return no == 1 or cleared(p, king_id(no - 1))
+	return UnlockAll.on() or no == 1 or cleared(p, king_id(no - 1))
 
 
 ## "" when the event can be driven, else what is missing, in words for the player.
 static func locked(p: Profile, id: String) -> String:
+	if UnlockAll.on():
+		return ""
 	var no := chapter_no(id)
 	if not chapter_open(p, no):
 		return "Beat %s first" % speaker_name(str(config().chapters[no - 2].king))

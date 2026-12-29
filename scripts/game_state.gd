@@ -26,6 +26,7 @@ func load_or_new() -> void:
 		print("GameState: save source = %s" % load_source)
 	if profile.notice == "tt_cleared" and save_path == SAVE_PATH:
 		_delete_ghosts()
+	_unlock_all()
 	loaded.emit()
 	var me := Economy.claim_daily(profile, daily_day(), Config.economy)
 	if me.claimed:
@@ -47,6 +48,13 @@ func _delete_ghosts() -> void:
 	for f: String in dir.get_files():
 		if f.ends_with(".dlg"):
 			dir.remove(f)
+
+
+## The "DriftLine Unlocked" test build fills the profile at every start.
+func _unlock_all() -> void:
+	if UnlockAll.on():
+		UnlockAll.apply(profile)
+		SaveSystem.save(profile, save_path)
 
 
 func save() -> void:
@@ -155,6 +163,7 @@ func mark_scene(id: String) -> void:
 
 func reset_progress() -> void:
 	profile = Profile.new_game(int(Config.economy.get("starter_car_id", 1)))
+	_unlock_all()
 	loaded.emit()
 	save()
 
