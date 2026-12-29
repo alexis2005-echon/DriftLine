@@ -2,10 +2,10 @@ extends Node
 ## GDM-18: the reference time of every time trial board, and its medal ghost. The driver is the scripted player (arrows,
 ## handbrake and brake, like a person), in the middle car of the tier with spec parts: best of 3 laps on a circuit, one run on a
 ## sprint. "stock" is the same for the tier's weakest car without parts, for the story's time events. Run it again after a
-## change of physics, cars, parts or roads; it takes a few minutes. board=<map:route> redoes one route,
-## missing=1 only drives the boards there is no time for yet and leaves the others alone. Part 0 and 1 can run side by side.
-##   godot --headless --path . res://tools/gen_medal_times.tscn -- [part=0|1]
-## Two parts write time_trial_boards.0.json and .1.json; run it once more with merge=1.
+## change of physics, cars, parts or roads; it takes about half an hour split in 6. board=<map:route> redoes one route,
+## missing=1 only drives the boards there is no time for yet and leaves the others alone. Parts can run side by side.
+##   godot --headless --path . res://tools/gen_medal_times.tscn -- [part=0..5 of=6]
+## Parts write time_trial_boards.<part>.json; run it once more with merge=1 of=6.
 
 const ScriptedPlayer := preload("res://tests/soak/scripted_player.gd")
 const DT := 1.0 / 60.0
@@ -18,10 +18,13 @@ func _ready() -> void:
 
 func _run() -> void:
 	var part := -1
+	var of := 2
 	var only := ""   # board=suburban:hilltop_loop redoes one route into the finished file
 	var merge := false
 	var missing := false
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("of="):
+			of = int(a.substr(3))
 		if a.begins_with("part="):
 			part = int(a.substr(5))
 		if a.begins_with("board="):
@@ -31,7 +34,7 @@ func _run() -> void:
 	var config := Config
 	var out := {}
 	if merge:
-		for i in 2:
+		for i in of:
 			out.merge(JsonData.load_file(OUT % ".%d" % i).boards)
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(OUT % ".%d" % i))
 	else:
@@ -43,7 +46,7 @@ func _run() -> void:
 			n += 1
 			if only != "" and route != only:
 				continue
-			if part >= 0 and n % 2 != part:
+			if part >= 0 and n % of != part:
 				continue
 			var track := Track.new()
 			track.load_from(TrackGen.track_data(route), false, true)
@@ -57,9 +60,11 @@ func _run() -> void:
 				others.sort_custom(func(a: CarStats, b: CarStats) -> bool: return absi(a.performance_rating - car.performance_rating) < absi(b.performance_rating - car.performance_rating))
 				var weak := PrRules.weakest(tier, config.roster, 0)
 				var ref := {"time": 0.0}
-				for c: CarStats in [car] + others:   # the script misses a checkpoint now and then: the car next to it drives instead
-					car = c
-					ref = _quickest(Ruleset.spec_car(c, config.parts), track, config, 3)
+				for c: CarStats in [car] + others.slice(0, 3):   # the script misses a checkpoint now and then: a car next to it drives instead
+					var got := _quickest(Ruleset.spec_car(c, config.parts), track, config, 3)
+					if got.time > 0.0 and (ref.time == 0.0 or got.time < ref.time):
+						ref = got
+						car = c
 					if ref.time > 0.0 and ref.time < before:
 						break
 				before = ref.time
