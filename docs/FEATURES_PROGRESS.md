@@ -10,9 +10,9 @@ docs/DRIFTLINE_Game_Review.md. No list of the 18 events exists; they are designe
 | --- | --- | --- | --- | --- |
 | 1 Off-road slowdown by terrain | done | this commit | cap per map: pavement 85%, loose 80%, grass 70%, rock 65%, sand 60%; off-road tyres lose 40% of it; test_offroad and test_gutters 11/11 | how it feels: phone |
 | 2 Low quality draw calls (limit 100) and triangles (limit 120,000) | part done | this commit | triangles max 122k before the fog change, City 119k after (was 173k), Closed Circuit 112k (was 190k); draw calls 118 to 157, about 44 of them HUD | draw calls still over 100; Low fog ends 20 m closer: check on the phone |
-| 3 Pursuit start film, one start place, rolling start | todo | | | |
-| 4 Takedown and arrest films, police side | todo | | | |
-| 5 Takedown and arrest films, chased player | todo | | | |
+| 3 Pursuit start film, one start place, rolling start | done | next commit | 7.8 s film, frames checked; police now start on the suspect's road with 90 m run-up (was another road); no 3-2-1 | phone |
+| 4 Takedown and arrest films, police side | done | next commit | frames checked; test_chase_scenes 8/8; Back now skips a film | phone |
+| 5 Takedown and arrest films, chased player | part done | next commit | arrest before the results, tested; also fixed: a race never paused on focus loss | rival taken down by a patrol in a circuit race has no arrest; chased frames not looked at |
 | 6 Lessons: gutters, blind attack, cops | todo | | | |
 | 7 Menu tour (Workshop and Garage) | todo | | | |
 | 8 18 story events | todo | | | |

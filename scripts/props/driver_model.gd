@@ -227,6 +227,19 @@ static func _face(k: LowPoly, kind: int) -> void:
 	k.box(Vector3(0.022, 0.006, 0.008), Vector3(0, 0.147, -0.121), DARK)
 
 
+## The arrest's poses, each held still: "hands_up", "behind" (back) and "hold" (an arm out, to the one beside).
+func pose(kind: String) -> void:
+	for i in _arms.size():
+		var s := -1.0 if i == 0 else 1.0
+		match kind:
+			"hands_up":
+				_arms[i].rotation = Vector3(PI * 0.92, 0.0, s * 0.3)
+			"behind":
+				_arms[i].rotation = Vector3(-0.55, 0.0, -s * 0.22)
+			"hold":
+				_arms[i].rotation = Vector3(1.15 if i == 0 else 0.0, 0.0, s * 0.12)
+
+
 ## Breathing, looking about, shifting weight. Stands still with Reduced motion.
 func tick(dt: float, still: bool) -> void:
 	if still:

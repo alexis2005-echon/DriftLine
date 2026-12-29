@@ -411,6 +411,26 @@ func tail_energy() -> float:
 
 
 ## ENV-10: headlamps, beams and the idle tail lights on or off. They fade there in tick_lights().
+## Chase films: tyre or engine smoke on demand.
+func film_smoke(on: bool) -> void:
+	if _smoke == null:
+		if not on:
+			return
+		_build_smoke()
+		_smoke.amount = maxi(smoke_max, 1)
+	_smoke.emitting = on
+
+
+## A police car's light bar, flashing or dark.
+func set_siren(on: bool) -> void:
+	if not police or _bar_a == null:
+		return
+	set_process(on)
+	if not on:
+		_bar_a.emission_energy_multiplier = 0.2
+		_bar_b.emission_energy_multiplier = 0.2
+
+
 func set_lights(on: bool) -> void:
 	_lit = on
 	if _snap_lights:

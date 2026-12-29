@@ -842,6 +842,7 @@ func _load_race(screen: String, again: Callable, title: String, setup_args: Arra
 			_director.restart_in_place()   # the same run again at once
 		else:
 			_again = true
+			RaceDirector.skip_start_film = true
 			again.call_deferred())
 	_director.request_menu.connect(func() -> void: call_deferred("_after_drive"))
 	_director.warm_up(true)

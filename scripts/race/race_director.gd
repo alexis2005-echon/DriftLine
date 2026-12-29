@@ -8,7 +8,7 @@ signal request_retry
 signal request_menu
 signal lineup_ready(rows: Array)   # GDM-27: early in setup(), for the loading screen
 
-enum State { COUNTDOWN, RACING, FINISHED }
+enum State { COUNTDOWN, RACING, FINISHED, FILM }   # FILM: a chase film is on and the race stands still
 
 var _screens: RaceScreens = RaceScreens.new(self)   # CODE-01
 var _fx: RaceFeedback = RaceFeedback.new(self)   # CODE-01
@@ -41,6 +41,13 @@ var _lit_rivals: Array = []
 var _offer_30 := false
 
 var state := State.COUNTDOWN
+static var skip_start_film := false   # set by a restart: the pursuit start is not shown twice in a row
+var chase_film: ChaseFilm             # the film on screen, null = none
+var _hunt_seed := 0                   # one start place per pursuit, however often the cars are placed
+var _down_seen := {}                  # suspect index -> true once its takedown has been handled
+var _last_down := -1                  # the suspect taken down last
+var _arrested := false
+var _before_film := State.COUNTDOWN
 var countdown := 0.0
 var race_time := 0.0
 var lap_start := 0.0
@@ -532,7 +539,108 @@ func season_key(event: Dictionary) -> String:
 ## The countdown (or the free drive) starts.
 func begin() -> void:
 	_running = true
+	var again := skip_start_film
+	skip_start_film = false
+	if _pursuit and films_on() and not again and not rivals.is_empty():
+		var p: Dictionary = PoliceRules.config().pursuit
+		_play_chase_film(func(film: ChaseFilm) -> void:
+			film.start(player, rivals, track.main if chase else rivals[0].ai.route, float(p.roll_police_mps), float(p.roll_suspect_mps)), _begin_countdown)
+		return
 	_begin_countdown()
+
+
+# --- the chase films (pursuit start, takedown, arrest) ----------------------------------------------------------------
+
+func films_on() -> bool:
+	return hold and not bot_enabled and bool(Prefs.get_s("race_intros"))   # hold: main runs this race, with its screens
+
+
+## Every car a chase film may have to hide.
+func film_cars() -> Array[CarController]:
+	var out := _all_cars()
+	if police != null:
+		out.append_array(police.cars)
+	return out
+
+
+## Stops the race and clears the screen for a chase film, then puts both back.
+func film_stage(on: bool) -> void:
+	hud.visible = not on
+	overlay.visible = not on and DebugOverlay.wanted()
+	if road_traffic != null:
+		road_traffic.show_cars(not on)
+	if on:
+		_before_film = state
+		state = State.FILM
+		Engine.time_scale = 1.0
+		return
+	state = _before_film
+	chase_film = null
+	cam.apply_config(Config.physics.get("camera", {}))   # snaps behind the car
+	cam.make_current()
+
+
+func _play_chase_film(stage: Callable, then: Callable) -> void:
+	chase_film = ChaseFilm.new(self)
+	add_child(chase_film)
+	chase_film.finished.connect(func() -> void: then.call(), CONNECT_ONE_SHOT)
+	stage.call(chase_film)
+
+
+## How a suspect's driver looks: always the same for the same one.
+func _suspect_look(i: int) -> Dictionary:
+	return DriverLook.checked({"skin": (i * 2 + 1) % 6, "hair": (i + 1) % 6, "hair_color": i % 4, "top": (i + 1) % 3, "top_color": (i * 3 + 2) % 8, "legs_color": i % 6})
+
+
+## A suspect just went down: its takedown, and the arrest too when nobody is left. True while a film is on.
+func _takedown_film(open: int) -> bool:
+	for i in rivals.size():
+		if not suspect_down(i) or _down_seen.has(i):
+			continue
+		_down_seen[i] = true
+		_last_down = i
+		if not films_on():
+			continue
+		var last := open == 0 if chase else _down_count() == rivals.size()
+		_arrested = last
+		var others: Array = []
+		_play_chase_film(func(film: ChaseFilm) -> void:
+			film.takedown(rivals[i], player, last, last, _suspect_look(i), false, others), func() -> void:
+			if last:
+				_finish_pursuit(true))
+		return true
+	return false
+
+
+## The player's car is at no health with the police on it: the takedown and arrest, before the results. False when this
+## was an ordinary wreck or films are off.
+func _arrest_player() -> bool:
+	if police == null or _pursuit or _scripted or not films_on():
+		return false
+	var hunter: CarController = null
+	var near := INF
+	for i in police.cars.size():
+		if police.active(i) and police.cars[i].model.pos.distance_to(player.model.pos) < near:
+			near = police.cars[i].model.pos.distance_to(player.model.pos)
+			hunter = police.cars[i]
+	if not ChaseScenes.taken_down(player.sim.last_hurt, near):
+		return false
+	_play_chase_film(func(film: ChaseFilm) -> void:
+		film.takedown(player, hunter, true, true, DriverLook.checked(GameState.profile.driver_look), true), _wrecked)
+	return true
+
+
+## A chase with police ends rolling: no 3-2-1.
+func _go() -> void:
+	state = State.RACING
+	player.frozen = false
+	for c in rivals:
+		c.frozen = false
+	hud.banner("GO!", 0.8)
+	AudioManager.sfx("countdown_go")
+	_record(true)
+	_records._radio("start")
+	Telemetry.event("race_start", {"mode": mode_id, "track": track.track_id, "car": player.car_id, "tier": _tier, "quest": str(_quest.get("id", ""))})
 
 
 # --- GDM-28 films before the race -----------------------------------------------------------------------------
@@ -887,11 +995,12 @@ func _place_pursuit() -> void:
 	finish_time.clear()
 	time_left = float(cfg.get("time_limit_s", 150.0))
 	if hunt:
-		var hunt_seed := int(Config.ai.get("seed", 1)) if bot_enabled else randi()
+		if _hunt_seed == 0:
+			_hunt_seed = int(Config.ai.get("seed", 1)) if bot_enabled else randi() | 1
 		player.sim.free_roam = true
 		for i in rivals.size():
 			var way := SuspectRoute.new()
-			way.setup(track.map_def, hunt_seed + i)
+			way.setup(track.map_def, _hunt_seed + i)
 			var at := way.start_spots(float(p.start_m), float(p.start_spread_m))
 			if i == 0:
 				player.place(at.police)
@@ -950,6 +1059,15 @@ func _begin_countdown() -> void:
 	if _free:
 		state = State.RACING
 		return
+	if _pursuit:   # both cars are already moving
+		var p: Dictionary = PoliceRules.config().pursuit
+		for c: CarController in _all_cars():
+			var speed := float(p.roll_police_mps if c == player else p.roll_suspect_mps)
+			c.model.vel = Vector2(sin(c.model.heading), -cos(c.model.heading)) * speed
+		if controls:
+			controls.set_centre()
+		_go()
+		return
 	state = State.COUNTDOWN
 	countdown = float(Config.modes.get("countdown_s", 3.0))
 	_last_count = -1
@@ -992,15 +1110,7 @@ func _physics_process(dt: float) -> void:
 			if countdown <= 0.0:
 				if controls:
 					controls.set_centre()   # tilt: the way the phone is held now is straight ahead
-				state = State.RACING
-				player.frozen = false
-				for c in rivals:
-					c.frozen = false
-				hud.banner("GO!", 0.8)
-				AudioManager.sfx("countdown_go")
-				_record(true)
-				_records._radio("start")
-				Telemetry.event("race_start", {"mode": mode_id, "track": track.track_id, "car": player.car_id, "tier": _tier, "quest": str(_quest.get("id", ""))})
+				_go()
 		State.RACING:
 			_tick_racing(dt)
 
@@ -1051,6 +1161,8 @@ func _tick_racing(dt: float) -> void:
 	if player.sim.surface_name == "dirt":
 		_dirt_points += player.sim.last_points
 	_fx._feedback(dt)
+	if player.sim.is_out() and state == State.RACING and _out_t == 0.0 and _arrest_player():
+		return   # the takedown film replaces the roll to a stop
 	if player.sim.is_out() and state == State.RACING:
 		_out_t += dt
 		if _out_t >= float(CarHealth.config().out_results_after_s):
@@ -1709,6 +1821,8 @@ func _tick_pursuit(dt: float) -> void:
 			gone[i] = true
 			continue
 		open += int(not suspect_down(i))
+	if _takedown_film(open):
+		return
 	var target := maxi(tools.target() if tools != null else 0, 0)
 	var at := rivals[target].model.pos
 	hud.set_suspect(rivals[target], not suspect_out(target))
@@ -1754,6 +1868,12 @@ func _warn_own(h: RoadHazard) -> void:
 
 
 func _finish_pursuit(busted: bool) -> void:
+	# some went down and the rest got away: one arrest, for the last one taken down
+	if busted and chase and _last_down >= 0 and not _arrested and films_on() and not player.sim.is_out():
+		_arrested = true
+		_play_chase_film(func(film: ChaseFilm) -> void:
+			film.arrest(rivals[_last_down], _suspect_look(_last_down)), _finish_pursuit.bind(true))
+		return
 	state = State.FINISHED
 	_event_done()
 	player.sim.scorer.break_chain()
@@ -2074,6 +2194,9 @@ func go_back() -> void:
 		if not _replay.step_back():
 			close_replay()
 		return
+	if chase_film != null and _pause_menu == null:   # GDM-28 rule 6: Back does what SKIP does
+		chase_film.skip()
+		return
 	if _pause_menu and _pause_menu.close_settings():
 		return
 	toggle_pause()
@@ -2086,7 +2209,7 @@ func toggle_pause_off() -> void:
 
 ## The app went to the background (a call, the home button): a race or its countdown waits under the pause menu.
 func pause_for_focus_loss() -> void:
-	if not hold and state != State.FINISHED and _pause_menu == null and not get_tree().paused:
+	if _running and state != State.FINISHED and _pause_menu == null and not get_tree().paused:
 		toggle_pause()
 
 

@@ -258,7 +258,7 @@ func _tab_display() -> void:
 	_name(v, "Camera", "The camera button in a race switches it too")
 	_options(v, CameraRig.VIEWS.map(func(id: String) -> String: return CameraRig.NAMES[id]), CameraRig.VIEWS.find(str(Prefs.get_s("camera_view"))), ["camera_view"],
 		func(i: int) -> void: Prefs.set_s("camera_view", CameraRig.VIEWS[i]), 3)
-	_toggle(card, "Race and chase films", "A short film of the grid before a race", "race_intros")
+	_toggle(card, "Race and chase films", "Short films before a race and when a chase ends", "race_intros")
 	_toggle(card, "Story films", "Off: the story is told on cards", "cutscenes")
 
 

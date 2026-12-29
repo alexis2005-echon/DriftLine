@@ -90,6 +90,7 @@ var smack_points := 0          # light things that have paid points this race
 var smack_hits := 0            # soft, light and heavy things knocked down
 var smack_event := ""          # "soft" | "light" | "points" (light, and it paid) | "heavy"; the race reads and clears it
 var smack_last := ""           # the kit of the last thing knocked down (its sound)
+var last_hurt := ""            # the kind of contact that damaged the car last
 var _smack_clock := 0.0
 var _loss_at := PackedFloat32Array()    # the last speed losses to soft and light things: when, and how much
 var _loss := PackedFloat32Array()
@@ -100,6 +101,7 @@ var _loss_i := 0
 func hurt(kind: String, speed_mps: float = 0.0, rammed: bool = true, floor_hp: float = 0.0) -> void:
 	if health == null:
 		return
+	last_hurt = kind
 	health.take(kind, speed_mps, rammed, floor_hp)
 	model.damage = health.slow()
 

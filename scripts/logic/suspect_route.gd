@@ -6,6 +6,7 @@ extends RefCounted
 
 const LEGS := 3              # the road it is on and two more
 const KEEP_BACK_M := 40.0    # of the road just left, kept behind the car
+const RUN_UP_M := 90.0       # road behind the police at the start: the start film drives it up to its place
 
 var legs: Array = []         # [road, direction], the first one is the road it is on
 var used := {}               # road -> true
@@ -53,33 +54,25 @@ static func length_of(line: PackedVector2Array) -> float:
 	return out
 
 
-## Where to begin: the suspect on a random road and the police about start_m away on another one, facing it.
+## Where to begin: both on one road, the police about start_m behind the suspect, so that the suspect drives past it.
 ## Returns {"suspect": {pos, heading, road, dir}, "police": {pos, heading}}.
 func start_spots(start_m: float, spread_m: float) -> Dictionary:
-	for attempt in 80:
-		var k := rng.randi() % _lines.size()
-		if length_of(_lines[k]) < 70.0:
-			continue
-		var dir := 1 if rng.randf() < 0.5 else -1
-		var line := piece([k, dir])
-		var at := _along(line, 30.0)
-		var spots: Array = []
-		for o in _lines.size():
-			if o == k:
-				continue
-			var other := _lines[o]
-			for i in range(2, other.size() - 2):
-				var d := other[i].distance_to(at.pos)
-				if absf(d - start_m) <= spread_m:
-					var way := (other[i + 2] - other[i - 2]).normalized()
-					if way.dot(at.pos - other[i]) < 0.0:
-						way = -way
-					spots.append({"pos": other[i], "heading": atan2(way.x, -way.y)})
-		if spots.is_empty():
-			continue
-		return {"suspect": {"pos": at.pos, "heading": at.heading, "road": k, "dir": dir}, "police": spots[rng.randi() % spots.size()]}
-	var fall := _along(_lines[0], 30.0)   # a tiny map: the police behind it on the same road
-	return {"suspect": {"pos": fall.pos, "heading": fall.heading, "road": 0, "dir": 1}, "police": _along(_lines[0], 0.0)}
+	var long: Array = []
+	var longest := 0
+	for k in _lines.size():
+		if length_of(_lines[k]) >= start_m + spread_m + RUN_UP_M + 10.0:
+			long.append(k)
+		if length_of(_lines[k]) > length_of(_lines[longest]):
+			longest = k
+	var k: int = long[rng.randi() % long.size()] if not long.is_empty() else longest
+	var dir := 1 if rng.randf() < 0.5 else -1
+	var line := piece([k, dir])
+	var length := length_of(line)
+	var apart := minf(start_m + rng.randf_range(-spread_m, spread_m), length - 20.0)
+	var least := apart + clampf(length - apart - 10.0, 10.0, RUN_UP_M)
+	var metres := rng.randf_range(least, maxf(length - 10.0, least))
+	var at := _along(line, metres)
+	return {"suspect": {"pos": at.pos, "heading": at.heading, "road": k, "dir": dir}, "police": _along(line, maxf(metres - apart, 0.0))}
 
 
 static func _along(line: PackedVector2Array, metres: float) -> Dictionary:

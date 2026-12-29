@@ -8,12 +8,43 @@ func _route(map: String, seed_value: int) -> SuspectRoute:
 	return r
 
 
-func test_start_is_about_120_m_away_on_another_road() -> void:
+## Both start on one road, the police behind, so that the suspect drives past them (the pursuit start film).
+func test_the_police_start_behind_the_suspect_on_its_road() -> void:
 	for map: String in ["city", "suburban"]:
 		for i in 20:
 			var r := _route(map, i)
 			var at := r.start_spots(120.0, 20.0)
-			assert_between((at.police.pos as Vector2).distance_to(at.suspect.pos), 99.0, 141.0, "%s %d" % [map, i])
+			var line := r.piece([int(at.suspect.road), int(at.suspect.dir)])
+			var police: Vector2 = at.police.pos
+			var off := INF
+			for k in range(1, line.size()):
+				off = minf(off, police.distance_to(Geometry2D.get_closest_point_to_segment(police, line[k - 1], line[k])))
+			assert_lt(off, 1.0, "%s %d: on the suspect's road" % [map, i])
+			var ahead := Vector2(sin(at.police.heading), -cos(at.police.heading)).dot((at.suspect.pos as Vector2) - police)
+			assert_between(police.distance_to(at.suspect.pos), 40.0, 141.0, "%s %d" % [map, i])
+			assert_gt(ahead, -20.0, "%s %d: facing the suspect" % [map, i])
+
+
+## The start film drives the police car up to its place, so there has to be road behind it.
+func test_the_police_have_road_behind_them_for_the_start_film() -> void:
+	var p: Dictionary = PoliceRules.config().pursuit
+	var need := ChaseScenes.police_run(ChaseScenes.start_length(), false, float(p.roll_police_mps))
+	for map: String in ["city", "suburban"]:
+		for i in 40:
+			var r := _route(map, i)
+			var at := r.start_spots(float(p.start_m), float(p.start_spread_m))
+			var line := r.piece([int(at.suspect.road), int(at.suspect.dir)])
+			var police: Vector2 = at.police.pos
+			var gone := 0.0
+			var behind := 0.0
+			var off := INF
+			for k in range(1, line.size()):
+				var q := Geometry2D.get_closest_point_to_segment(police, line[k - 1], line[k])
+				if police.distance_to(q) < off:
+					off = police.distance_to(q)
+					behind = gone + line[k - 1].distance_to(q)
+				gone += line[k - 1].distance_to(line[k])
+			assert_gt(behind, need, "%s %d: road behind the police" % [map, i])
 
 
 func test_it_drives_on_and_uses_many_roads() -> void:

@@ -59,8 +59,6 @@ static func lines(f: Dictionary) -> Array:
 
 ## The film before a race of this mode, "" for none.
 static func intro(mode_id: String, night: bool) -> String:
-	if mode_id == "pursuit":
-		return "race_pursuit"
 	if mode_id == "circuit" or mode_id == "sprint":
 		return "race_night" if night else "race_day"
 	return ""
