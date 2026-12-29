@@ -103,12 +103,15 @@ func _build_header(hdr: HBoxContainer) -> void:
 	_groups = UiWidgets.segmented(GROUPS.map(func(g: Array) -> String: return g[0]), _group(), func(i: int) -> void:
 		_pick_tab(str(GROUPS[i][1][0])))
 	_groups.name = "Groups"
+	for k in GROUPS.size():
+		(_groups.get_child(0).get_child(k) as Button).name = "Side_%d" % k
 	_groups.custom_minimum_size.x = 660
 	hdr.add_child(_groups)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(gap)
 	_wallet = HBoxContainer.new()
+	_wallet.name = "WalletRow"
 	_wallet.add_theme_constant_override("separation", 12)
 	hdr.add_child(_wallet)
 
@@ -638,6 +641,7 @@ func _render_roulette(p: Profile) -> void:
 	_wheel.tick.connect(func() -> void: AudioManager.sfx("roulette_tick", 1.0 + randf() * 0.2))
 	_wheel_box.add_child(_wheel)
 	var pity := _card()
+	pity.name = "Pity"
 	var pcol := VBoxContainer.new()
 	pcol.add_theme_constant_override("separation", 12)
 	pity.add_child(pcol)

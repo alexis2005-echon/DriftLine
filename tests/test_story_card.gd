@@ -24,6 +24,7 @@ func test_the_card_before_a_race_gives_way_to_the_repair_window() -> void:
 	p.tutorial_done = true
 	p.damage[str(p.active_car)] = 40.0
 	Story.mark(p, "ch1_open")
+	Story.mark(p, Ftue.COURSE_OFFERED)   # already asked about the lessons: that question would hold the window back
 	var main: Node = load("res://scripts/main.gd").new()
 	add_child(main)
 	await wait_process_frames(5)   # the splash builds the hub a frame or two after boot

@@ -13,8 +13,8 @@ docs/DRIFTLINE_Game_Review.md. No list of the 18 events exists; they are designe
 | 3 Pursuit start film, one start place, rolling start | done | 405a9b5 | 7.8 s film, frames checked; police now start on the suspect's road with 90 m run-up (was another road); no 3-2-1 | phone |
 | 4 Takedown and arrest films, police side | done | 405a9b5 | frames checked; test_chase_scenes 8/8; Back now skips a film | phone |
 | 5 Takedown and arrest films, chased player | part done | 405a9b5 | arrest before the results, tested; also fixed: a race never paused on focus loss | rival taken down by a patrol in a circuit race has no arrest; chased frames not looked at |
-| 6 Lessons: gutters, blind attack, cops | done | next commit | card and driving view checked; test_lessons 13/13; reward moved to the end of the course | not played by hand; difficulty: phone |
-| 7 Menu tour (Workshop and Garage) | todo | | | |
+| 6 Lessons: gutters, blind attack, cops | done | 168b65d | card and driving view checked; test_lessons 13/13; reward moved to the end of the course | not played by hand; difficulty: phone |
+| 7 Menu tour (Workshop and Garage) | done | this commit | 49 steps, one picture per step looked at; test_shop_tour 4/4 (full tour spends nothing, restart resumes, old players none) | not tapped through on a phone |
 | 8 18 story events | todo | | | |
 | 9 Full tests, AI soak, economy sim, screen smoke | todo | | | |
 

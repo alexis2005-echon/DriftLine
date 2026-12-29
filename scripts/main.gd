@@ -33,6 +33,8 @@ var _director: RaceDirector
 var _screen := ""
 var _mode := ""
 var _lesson_queue: Array = []   # SYS-04: the driving lessons still to come in this sitting
+var _lessons_again := false     # they are being taken again: the tour follows, and nothing of it is remembered
+var _tour: ShopTour             # SYS-04: the tour of the Workshop and Garage, over whatever screen it is on
 var _car := -1
 var _event: Dictionary = {}
 var _fade: ColorRect
@@ -201,6 +203,8 @@ func _notification(what: int) -> void:
 	if _splash:
 		_splash.skip()   # never quits the app
 		return
+	if _tour != null:   # SYS-04: the tour has no way out but through
+		return
 	if _film != null and _loading == null:
 		_film.skip()
 		return
@@ -293,6 +297,8 @@ func _show_hub(tab: String) -> void:
 	add_child(_hub)
 	_hub.open.connect(_on_hub_open)
 	_show_toast()
+	if _tour == null and ShopTour.pending(GameState.profile):
+		_start_tour.call_deferred()
 	if GameState.profile.notice == "tt_cleared":
 		GameState.profile.notice = ""
 		GameState.save()
@@ -907,12 +913,17 @@ func _after_tutorial() -> void:
 	if on and not _lesson_queue.is_empty():
 		_go(_start_lesson.bind(str(_lesson_queue[0])))
 	else:
+		var tour_again := on and _lessons_again and _director.lesson != null
 		_lesson_queue.clear()
+		_lessons_again = false
 		_go(_show_hub.bind("race"))
+		if tour_again:
+			_start_tour.call_deferred(true)
 
 
 ## The driving lessons from the first one not yet done (all of them when they are only being taken again).
 func _start_course(again: bool = false) -> void:
+	_lessons_again = again
 	_lesson_queue = LessonRule.ids().filter(func(id: String) -> bool: return again or not Story.seen(GameState.profile, Ftue.lesson_mark(id)))
 	if _lesson_queue.is_empty():
 		_show_hub("race")
@@ -939,7 +950,25 @@ func _offer_lessons() -> void:
 			"Try them now", "Not now", func() -> void: _go(_start_course.bind(true)))
 
 
+## Over the hub, on the screen the next step is on.
+func _start_tour(again: bool = false) -> void:
+	if _tour != null or OS.get_cmdline_user_args().has("bot=1"):
+		return
+	HubScreen._guide_seen = true   # the tour shows the way; the small guide would sit under it
+	if _hub != null:
+		_hub.close_guide()
+	_tour = ShopTour.new(again)
+	add_child(_tour)
+	_tour.finished.connect(func() -> void: _tour = null)
+	var at := ShopTour.screen_of(_tour.steps, _tour.i)
+	if at == "garage" and _hub != null:
+		_hub.show_room("garage")
+	elif at.begins_with("shop:"):
+		_show_shop(at.get_slice(":", 1))
+
+
 func _start_tutorial() -> void:
+	_lessons_again = GameState.profile.tutorial_done
 	_lesson_queue = LessonRule.ids()
 	_mode = "tutorial"
 	var t: Dictionary = Config.tutorial
