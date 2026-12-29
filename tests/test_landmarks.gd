@@ -11,6 +11,7 @@ func before_all() -> void:
 	_props = JsonData.load_file("res://data/props.json")
 	_lm = JsonData.load_file("res://data/landmarks.json")
 	_life = JsonData.load_file("res://data/life.json")
+	Config.physics.get_or_add("perf", {})["prop_density"] = 1.0   # tracks are cached: an earlier file may have left Low set
 
 
 func after_all() -> void:

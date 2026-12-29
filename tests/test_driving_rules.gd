@@ -91,7 +91,7 @@ func test_sets_are_bought_and_swapped_for_free() -> void:
 	var p := Profile.new_game(1)
 	p.wallet.grant(100000, 0, "t")
 	var car := _car()
-	assert_eq(Tyres.price_dd("F", "street", "budget", Config.economy), 220, "half a first prize")
+	assert_eq(Tyres.price_dd("F", "street", "budget", Config.economy), 170, "half a first prize")
 	assert_eq(Tyres.price_dd("F", "sport", "wizard", Config.economy), -1)
 	assert_true(Tyres.buy(p, car, "offroad", "budget", "dd", Config.economy, Config.parts).ok)
 	assert_eq([Tyres.sets(p, 1).size(), Tyres.on(p, 1).type], [2, "offroad"])

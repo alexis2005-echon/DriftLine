@@ -30,3 +30,4 @@ Tunables: data/gutters.json
 ## Implementation notes
 - Files: scripts/logic/gutter_finder.gd, gutter_set.gd, scripts/maps/gutter_mesh.gd, road_surface.gd, scripts/track.gd, tests/test_gutters.gd.
 - The channel is drawn 0.16 m deep, not 0.24 m: the ground under the road allows no more.
+- Since SYS-03 3a, a rival skips a gutter whose safe speed is under 85% of its speed. Rivals plan corners faster than that, so they now take very few gutters (a probe run: none on downtown_loop and leaf_fall at any tier).

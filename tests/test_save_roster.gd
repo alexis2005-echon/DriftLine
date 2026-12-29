@@ -1,6 +1,8 @@
 extends GutTest
 ## SYS-01 save system, CAR-01 mapping, CAR-04 reference-field rule. Pure logic + temp files in user://.
 
+const DEV_FIELD := "design_reference_dev_only"   # the real-car notes; no shipped file may hold the field
+
 const PATH := "user://test_save.json"
 
 
@@ -94,9 +96,9 @@ func test_dev_reference_field_is_never_loaded_or_shipped_in_game_files() -> void
 			assert_false(str(prop.name).contains("design_reference"), "CarStats has no reference property")
 	var hits: Array[String] = []
 	for dir in ["res://scripts", "res://scenes"]:
-		_scan(dir, CarDb.DEV_FIELD, hits)
-	assert_eq(hits.size(), 1, "only the loader names the field: %s" % str(hits))
-	assert_true(hits.size() == 1 and hits[0] == "res://scripts/logic/car_db.gd")
+		_scan(dir, DEV_FIELD, hits)
+	assert_eq(hits, [] as Array[String], "no shipped script or scene names the field")
+	assert_false(FileAccess.get_file_as_string("res://data/cars.json").contains(DEV_FIELD), "nor does the roster data")
 
 
 func _scan(dir: String, needle: String, hits: Array[String]) -> void:

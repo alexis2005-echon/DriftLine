@@ -187,6 +187,7 @@ func test_a_rival_takes_gutters_and_does_not_get_stuck() -> void:
 		ai.configure(Config.ai, "S", 5, sim.model.top_speed)
 		ai.race_on(t.road_width)
 		ai.gutter_share = 1.0
+		ai.set("_gutter_keep", 0.0)   # goes for every gutter: the "only when it pays" skip (SYS-03 3a) is off here
 		ai.mistake_per_s = 0.0
 		var slot: Dictionary = t.grid_pose(0)
 		sim.place(slot.pos, slot.heading)
