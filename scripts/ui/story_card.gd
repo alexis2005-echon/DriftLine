@@ -43,10 +43,12 @@ func _ready() -> void:
 	tap.pressed.connect(next)
 	add_child(tap)
 	var inset := SafeArea.insets(get_viewport())
+	_art.left = inset.x
+	var beside := Bust.unit(get_viewport().get_visible_rect().size) * 300.0   # the words stand to the right of the portrait
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_theme_constant_override("margin_left", 48 + int(inset.x))
+	margin.add_theme_constant_override("margin_left", int(beside + inset.x))
 	margin.add_theme_constant_override("margin_right", 48 + int(inset.z))
 	margin.add_theme_constant_override("margin_top", 40 + int(inset.y))
 	margin.add_theme_constant_override("margin_bottom", 56 + int(inset.w))
@@ -136,6 +138,7 @@ class Bust:
 
 	var who := "nita"
 	var tint := Color.WHITE
+	var left := 0.0   # the safe area on the left
 	var slide := 0.0:
 		set(v):
 			slide = v
@@ -149,13 +152,23 @@ class Bust:
 		tint = color
 		queue_redraw()
 
+	## Pixels per drawing unit on a landscape screen: most of the height, never more than a third of the width.
+	static func unit(screen: Vector2) -> float:
+		return minf(screen.y * 0.85 / 420.0, screen.x / 3.0 / 300.0)
+
+	## Where the bust is drawn, bun to the foot of the jacket: standing on the bottom left. Drawn in units 300 wide and 420 tall.
+	func figure() -> Rect2:
+		var u := unit(size)
+		var o := Vector2(left, size.y - 420.0 * u)
+		return Rect2(o + Vector2(10, -2) * u, Vector2(280, 422) * u)
+
 	func _draw() -> void:
 		var look: Array = LOOKS.get(who, LOOKS.nita)
 		var back := tint.darkened(0.55)
 		draw_rect(Rect2(Vector2.ZERO, size), back)
 		draw_colored_polygon(PackedVector2Array([Vector2(0, size.y * 0.62), Vector2(size.x, size.y * 0.2), Vector2(size.x, size.y), Vector2(0, size.y)]), tint.darkened(0.7))
-		var u := size.x / 300.0 * 1.12
-		var o := Vector2(size.x * (0.5 + slide * 0.5) - 150.0 * u, size.y * 0.66 - 320.0 * u)
+		var u := unit(size)
+		var o := Vector2(left - slide * (left + 300.0 * u), size.y - 420.0 * u)   # comes in from the left edge
 		var skin := Color.html(look[0])
 		var hair := Color.html(look[1])
 		var shape := func(pts: Array, c: Color) -> void:

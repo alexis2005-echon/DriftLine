@@ -382,7 +382,10 @@ func _open_story(id: String, choice: Dictionary) -> void:
 		_before = ids
 		_start_story(id, choice)
 	else:
-		_play_scenes(ids, _start_story.bind(id, choice))
+		_play_scenes(ids, func() -> void:
+			if _card != null:   # a repair or tyre window cannot open while a card is up (GameDialog.hold): back to the map first
+				_show_story(id)
+			_start_story(id, choice))
 
 
 ## How it all began (once), then the guided race. First launch, and the tutorial from Settings or the hub.
