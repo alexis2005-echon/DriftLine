@@ -45,7 +45,7 @@ func test_songs_and_sounds_are_in_the_build() -> void:
 				assert_false(preset.contains(str(m.file)), "%s is not left out of the export" % m.file)
 		for s: Dictionary in f.shots:
 			for x: Array in s.get("sfx", []):
-				assert_true(ResourceLoader.exists("res://assets/audio/cutscene/%s.wav" % x[1]) or ResourceLoader.exists("res://assets/audio/%s.wav" % x[1]), str(x[1]))
+				assert_ne(CutscenePlayer.sfx_path(str(x[1])), "", str(x[1]))
 
 
 func test_a_race_gives_its_cars_back_after_a_film() -> void:

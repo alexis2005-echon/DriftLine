@@ -1015,10 +1015,19 @@ func _update_post(s: Dictionary, rt: float) -> void:
 
 # --- sound -----------------------------------------------------------------------------------------------------------------
 
+## The file of a film sound: the film's own first, then the game's, in whatever format it has.
+static func sfx_path(sound: String) -> String:
+	for stem: String in ["res://assets/audio/cutscene/%s" % sound, "res://assets/audio/%s" % sound]:
+		for ext: String in [".ogg", ".wav"]:
+			if ResourceLoader.exists(stem + ext):
+				return stem + ext
+	return ""
+
+
 func sfx(sound: String, db: float = 0.0, pitch: float = 1.0) -> void:
-	var path := "res://assets/audio/cutscene/%s.wav" % sound
-	if not ResourceLoader.exists(path):
-		path = "res://assets/audio/%s.wav" % sound
+	var path := sfx_path(sound)
+	if path == "":
+		return
 	var p := _sfx[_sfx_i]
 	_sfx_i = (_sfx_i + 1) % _sfx.size()
 	p.stream = load(path)
