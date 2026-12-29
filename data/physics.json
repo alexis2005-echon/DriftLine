@@ -53,13 +53,17 @@
   "gearbox": {
     "_note": "Tables go none, Budget, Sport, Pro, Drift Wizard (the Transmission part). gear_ends: the share of top speed each gear ends at, by number of gears; up at its end, down down_share of top speed below its start. Thrust = accel x (end of gear 1 / end of this gear)^factor_power x torque (by revs in the gear, [revs, share] points). electric_torque is by share of top speed. Drag grows with speed squared and equals the thrust exactly at top speed. An upshift keeps shift_thrust of the push for shift_s; thrust_mult on every car with gears makes up for it. No upshift while drifting or braking. Electric cars have one gear and no thrust_mult. shift_rpm_frac: revs right after a shift.",
     "gears": [5, 5, 6, 6, 7],
-    "shift_s": [0.28, 0.23, 0.17, 0.11, 0.06],
+    "shift_s": [0.28, 0.24, 0.15, 0.1, 0.06],
     "top_bonus": [0.0, 0.012, 0.024, 0.039, 0.06],
     "shift_thrust": 0.35,
     "thrust_mult": 1.16,
     "down_share": 0.03,
     "shift_rpm_frac": 0.45,
-    "gear_ends": {"5": [0.22, 0.39, 0.58, 0.79, 1.0], "6": [0.19, 0.33, 0.48, 0.64, 0.81, 1.0], "7": [0.17, 0.29, 0.42, 0.55, 0.70, 0.85, 1.0]},
+    "gear_ends": {
+      "5": [0.22, 0.39, 0.58, 0.79, 1.0],
+      "6": [0.22, 0.37, 0.53, 0.68, 0.83, 1.0],
+      "7": [0.22, 0.34, 0.46, 0.59, 0.72, 0.86, 1.0]
+    },
     "factor_power": 0.6,
     "torque": [[0.0, 0.7], [0.35, 0.9], [0.65, 1.0], [0.85, 0.95], [1.0, 0.8]],
     "electric_torque": [[0.0, 1.0], [0.3, 0.75], [0.6, 0.52], [1.0, 0.36]]
@@ -75,8 +79,8 @@
     "_note": "Full at the start, one tap is one shot, never refilled in a race. top_mult on top speed and thrust_mps2 extra while it burns; under slow_mps (40 km/h) only slow_share of the thrust. The car's own boost stat (shown as Nitrous) scales the thrust.",
     "shots": [0, 2, 2, 3, 4],
     "length_s": [0.0, 2.0, 2.5, 2.75, 3.0],
-    "top_mult": [1.0, 1.1, 1.12, 1.14, 1.17],
-    "thrust_mps2": [0.0, 2.5, 3.0, 3.5, 4.0],
+    "top_mult": [1.0, 1.07, 1.08, 1.095, 1.115],
+    "thrust_mps2": [0.0, 1.15, 1.35, 1.6, 2.1],
     "slow_mps": 11.111,
     "slow_share": 0.5,
     "flash_s": 0.3

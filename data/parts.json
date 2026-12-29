@@ -14,7 +14,7 @@
   "tier_info": {
     "budget": { "name": "Budget Meal",  "bonus": 4,  "brake_mps2": 16.0, "shop_level": 1,  "shop": true },
     "sport":  { "name": "Sport",        "bonus": 8,  "brake_mps2": 17.5, "shop_level": 8,  "shop": true },
-    "pro":    { "name": "Pro",          "bonus": 13, "brake_mps2": 20.0, "shop_level": 18, "shop": true },
+    "pro":    { "name": "Pro",          "bonus": 12, "brake_mps2": 20.0, "shop_level": 18, "shop": true },
     "wizard": { "name": "Drift Wizard", "bonus": 20, "brake_mps2": 22.5, "shop_level": 0,  "shop": false }
   },
   "price_dd": {

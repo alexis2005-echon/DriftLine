@@ -56,9 +56,19 @@ def main():
     slowest = {t: min(pace[c["id"]] for c in cars if c["tier"] == t) for t in base}
     slowest["F"] = pace[STARTER]   # the starter keeps 115; a slower F car shares that floor
     same = {}   # equal stats and category: equal PR
+    rated = {}
     for c in cars:
         key = (c["tier"], c["category"], tuple(c["stats"].values()))
-        pr = same.setdefault(key, base[c["tier"]] + FIRST + max(0, round((pace[c["id"]] - slowest[c["tier"]]) * PER_MPS_TIER.get(c["tier"], PER_MPS))))
+        rated[c["id"]] = same.setdefault(key, base[c["tier"]] + FIRST + max(0, round((pace[c["id"]] - slowest[c["tier"]]) * PER_MPS_TIER.get(c["tier"], PER_MPS))))
+    # the test driver is noisy (a point of handling can cost it a corner): a car at least as good in every stat as another
+    # of its tier and kind never rates lower
+    for _ in cars:
+        for a in cars:
+            for o in cars:
+                if a["tier"] == o["tier"] and a["category"] == o["category"] and all(a["stats"][k] >= o["stats"][k] for k in a["stats"]):
+                    rated[a["id"]] = max(rated[a["id"]], rated[o["id"]])
+    for c in cars:
+        pr = rated[c["id"]]
         print("%-2s %-12s %6.2f m/s  PR %3d -> %3d" % (c["tier"], c["name"], pace[c["id"]], c["performance_rating"], pr))
         pattern = r'("id": *%d,.*?"performance_rating": *)\d+' % c["id"]
         text, n = re.subn(pattern, lambda m: m.group(1) + str(pr), text, count=1, flags=re.S)

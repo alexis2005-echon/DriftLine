@@ -34,7 +34,7 @@ func _set_of(tier: String) -> Dictionary:
 func test_a_full_part_set_moves_pr_enough_to_matter() -> void:
 	var car: CarStats = Config.car(1)
 	assert_eq(Parts.apply(car, _set_of("sport"), parts).pr_bonus, 24)
-	assert_eq(Parts.apply(car, _set_of("pro"), parts).pr_bonus, 39)
+	assert_eq(Parts.apply(car, _set_of("pro"), parts).pr_bonus, 36)
 
 
 func test_every_tier_can_reach_its_king_with_parts_and_has_a_loaner() -> void:
@@ -56,7 +56,7 @@ func test_a_weak_car_is_refused_and_offered_the_loaner() -> void:
 	var p := Profile.new_game(1)
 	var v := Quests.vehicle_ok(p, _king("F"))
 	assert_false(v.ok)
-	assert_eq([v.need_pr, v.have_pr], [120, 115])
+	assert_eq([v.need_pr, v.have_pr], [128, 115])
 	assert_eq(v.loaner.display_name, "Precinct")
 	assert_eq(v.loaner.turbo_tier, 2, "a loaner has a Sport Turbo")
 	assert_false(Quests.vehicle_ok(p, _king("D")).ok, "another tier")
@@ -65,7 +65,7 @@ func test_a_weak_car_is_refused_and_offered_the_loaner() -> void:
 	p.active_car = kit.id
 	assert_false(Quests.vehicle_ok(p, _king("F")).ok)
 	p.installed[str(kit.id)] = _set_of("sport")
-	assert_true(Quests.vehicle_ok(p, _king("F")).ok, "115 + the Sport set passes 120")
+	assert_true(Quests.vehicle_ok(p, _king("F")).ok, "115 + the Sport set passes 128")
 
 
 func test_tier_events_ask_for_the_weakest_stock_car_of_the_tier() -> void:

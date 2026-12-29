@@ -24,6 +24,8 @@ func _init() -> void:
 	var roster: Array[CarStats] = CarDb.load_file("res://data/cars.json").roster
 	var sets: Array = [["stock", {}]]
 	var cars: Array = roster
+	if _args.has("ids"):   # ids=67,68: only these (merge their lines into an earlier full run)
+		cars = roster.filter(func(c: CarStats) -> bool: return str(c.id) in str(_args.ids).split(","))
 	if _args.has("parts"):   # what each part is worth: a few cars of different kinds, one slot at a time and full sets
 		cars = roster.filter(func(c: CarStats) -> bool: return c.id in [1, 2, 4, 6, 8, 11, 14, 19, 22, 27, 30, 36, 40, 46, 50, 57, 60, 65, 68])
 		for tier: String in ["budget", "sport", "pro", "wizard"]:

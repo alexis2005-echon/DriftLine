@@ -12,7 +12,7 @@
         {"id": "1-5", "title": "Neighbourhood Watch", "type": "pursuit", "route": "suburban:pursuit", "suspects": 1, "goals": [{"type": "bust", "n": 1}, {"type": "time_left", "n": 45}, {"type": "time_left", "n": 75}], "pr": 115},
         {"id": "1-6", "title": "Against the Clock", "type": "time", "route": "suburban:hilltop_loop", "goals": [{"type": "medal", "n": 1}, {"type": "medal", "n": 2}, {"type": "medal", "n": 3}], "params": {"timed_laps": 2}, "pr": 115},
         {"id": "1-7", "title": "Full Grid", "type": "race", "route": "suburban:hilltop_loop", "laps": 3, "rivals": 5, "goals": [{"type": "place", "n": 3}, {"type": "win"}, {"type": "clean"}], "pr": 120},
-        {"id": "1-K", "title": "Dex Domingo", "type": "duel", "who": "Dex", "route": "suburban:hilltop_loop", "laps": 2, "rivals": 1, "goals": [{"type": "win", "who": "Dex"}, {"type": "drift", "n": 5400}, {"type": "no_wall"}], "king": true, "pr": 120}
+        {"id": "1-K", "title": "Dex Domingo", "type": "duel", "who": "Dex", "route": "suburban:hilltop_loop", "laps": 2, "rivals": 1, "goals": [{"type": "win", "who": "Dex"}, {"type": "drift", "n": 5400}, {"type": "no_wall"}], "king": true, "pr": 128}
       ] },
     { "tier": "D", "name": "Dust", "map": "dirt_rally", "king": "mara", "king_car": 14, "plate": "Plate Two", "color": "#C98A4B",
       "events": [
@@ -23,7 +23,7 @@
         {"id": "2-5", "title": "Jace Again", "type": "duel", "who": "Jace", "route": "dirt_rally:dirt_rally_loop", "laps": 2, "rivals": 1, "goals": [{"type": "win", "who": "Jace"}, {"type": "combo", "n": 4}, {"type": "drift", "n": 18000}], "pr": 227},
         {"id": "2-6", "title": "Dirt Clock", "type": "time", "route": "dirt_rally:dirt_rally_loop", "goals": [{"type": "medal", "n": 1}, {"type": "medal", "n": 2}, {"type": "medal", "n": 3}], "params": {"timed_laps": 2}, "pr": 215},
         {"id": "2-7", "title": "Harvest Night", "type": "race", "route": "dirt_rally:dirt_rally_loop", "laps": 3, "rivals": 5, "goals": [{"type": "place", "n": 3}, {"type": "win"}, {"type": "no_respawn"}], "night": true, "pr": 229},
-        {"id": "2-K", "title": "Mara Quill", "type": "duel", "who": "Mara", "route": "dirt_rally:dirt_rally_loop", "laps": 3, "rivals": 1, "goals": [{"type": "win", "who": "Mara"}, {"type": "drift", "n": 27000}, {"type": "no_wall"}], "king": true, "pr": 229}
+        {"id": "2-K", "title": "Mara Quill", "type": "duel", "who": "Mara", "route": "dirt_rally:dirt_rally_loop", "laps": 3, "rivals": 1, "goals": [{"type": "win", "who": "Mara"}, {"type": "drift", "n": 27000}, {"type": "no_wall"}], "king": true, "pr": 235}
       ] },
     { "tier": "C", "name": "Salt Air", "map": "coastal", "king": "silas", "plate": "Plate Three", "color": "#2E8F9E",
       "events": [
@@ -34,7 +34,7 @@
         {"id": "3-5", "title": "Tide Clock", "type": "time", "route": "coastal:coastal_run", "goals": [{"type": "medal", "n": 1}, {"type": "medal", "n": 2}, {"type": "medal", "n": 3}], "params": {"timed_laps": 1}, "pr": 315},
         {"id": "3-6", "title": "Two Up", "type": "duel", "who": "Jace", "route": "suburban:pond_run", "rivals": 1, "goals": [{"type": "win", "who": "Jace"}, {"type": "combo", "n": 4}, {"type": "drift", "n": 3000}], "night": true, "pr": 323},
         {"id": "3-7", "title": "Lighthouse Run", "type": "race", "route": "coastal:coastal_run", "rivals": 3, "police": 1, "goals": [{"type": "place", "n": 2}, {"type": "win"}, {"type": "clean"}], "night": true, "pr": 327},
-        {"id": "3-K", "title": "Silas Reef", "type": "duel", "who": "Silas", "route": "coastal:coastal_run", "rivals": 1, "goals": [{"type": "win", "who": "Silas"}, {"type": "drift", "n": 6000}, {"type": "no_wall"}], "king": true, "pr": 328}
+        {"id": "3-K", "title": "Silas Reef", "type": "duel", "who": "Silas", "route": "coastal:coastal_run", "rivals": 1, "goals": [{"type": "win", "who": "Silas"}, {"type": "drift", "n": 6000}, {"type": "no_wall"}], "king": true, "pr": 340}
       ] },
     { "tier": "B", "name": "City Lights", "map": "city", "king": "ada", "plate": "Plate Four", "color": "#3C4FD0",
       "events": [
@@ -45,7 +45,7 @@
         {"id": "4-5", "title": "Judged Streets", "type": "zones", "route": "city:riverside_loop", "goals": [{"type": "medal", "n": 1}, {"type": "medal", "n": 2}, {"type": "medal", "n": 3}], "params": {"zone_fracs": [0.1, 0.3, 0.5, 0.7, 0.88], "zone_len_m": 110, "time_limit_s": 145, "thresholds": {"bronze": 1200, "silver": 3000, "gold": 5400}}, "pr": 415},
         {"id": "4-6", "title": "Bayline Clock", "type": "time", "route": "midnight_bayline:bayline_loop", "goals": [{"type": "medal", "n": 1}, {"type": "medal", "n": 2}, {"type": "medal", "n": 3}], "params": {"timed_laps": 1}, "pr": 415, "night": true},
         {"id": "4-7", "title": "Rush Hour", "type": "race", "route": "midnight_bayline:bayline_loop", "laps": 1, "rivals": 5, "police": 2, "goals": [{"type": "place", "n": 3}, {"type": "win"}, {"type": "clean"}], "night": true, "pr": 436},
-        {"id": "4-K", "title": "Ada Vale", "type": "duel", "who": "Ada", "route": "midnight_bayline:midnight_run", "rivals": 1, "goals": [{"type": "win", "who": "Ada"}, {"type": "drift", "n": 7200}, {"type": "no_wall"}], "night": true, "king": true, "pr": 437}
+        {"id": "4-K", "title": "Ada Vale", "type": "duel", "who": "Ada", "route": "midnight_bayline:midnight_run", "rivals": 1, "goals": [{"type": "win", "who": "Ada"}, {"type": "drift", "n": 7200}, {"type": "no_wall"}], "night": true, "king": true, "pr": 455}
       ] },
     { "tier": "A", "name": "Thin Air", "map": "mountain_pass", "king": "ines", "plate": "Plate Five", "color": "#B9C7DA",
       "events": [
@@ -56,7 +56,7 @@
         {"id": "5-5", "title": "Runaway", "type": "pursuit", "route": "maple_switchbacks:leaf_fall", "suspects": 4, "goals": [{"type": "bust", "n": 1}, {"type": "bust", "n": 3}, {"type": "bust", "n": 4}], "pr": 515},
         {"id": "5-6", "title": "Lantern Clock", "type": "time", "route": "maple_switchbacks:lantern_climb", "goals": [{"type": "medal", "n": 1}, {"type": "medal", "n": 2}, {"type": "medal", "n": 3}], "params": {"timed_laps": 1}, "pr": 515},
         {"id": "5-7", "title": "Headlights", "type": "race", "route": "mountain_pass:ridge_loop", "laps": 4, "rivals": 5, "police": 3, "goals": [{"type": "place", "n": 3}, {"type": "win"}, {"type": "no_respawn"}], "night": true, "pr": 533},
-        {"id": "5-K", "title": "Ines Calder", "type": "touge", "who": "Ines", "route": "maple_switchbacks:leaf_fall", "rivals": 1, "goals": [{"type": "win", "who": "Ines"}, {"type": "drift", "n": 51000}, {"type": "no_wall"}], "king": true, "pr": 532}
+        {"id": "5-K", "title": "Ines Calder", "type": "touge", "who": "Ines", "route": "maple_switchbacks:leaf_fall", "rivals": 1, "goals": [{"type": "win", "who": "Ines"}, {"type": "drift", "n": 51000}, {"type": "no_wall"}], "king": true, "pr": 547}
       ] },
     { "tier": "S", "name": "The Line", "map": "closed_circuit", "king": "orin", "plate": "Plate Six", "color": "#C9A227",
       "events": [
@@ -67,7 +67,7 @@
         {"id": "6-5", "title": "Lockdown", "type": "pursuit", "route": "city:downtown_loop", "laps": 2, "suspects": 4, "goals": [{"type": "bust", "n": 1}, {"type": "bust", "n": 3}, {"type": "bust", "n": 4}], "night": true, "pr": 615},
         {"id": "6-6", "title": "Grand Clock", "type": "time", "route": "closed_circuit:grand_circuit", "goals": [{"type": "medal", "n": 1}, {"type": "medal", "n": 2}, {"type": "medal", "n": 3}], "params": {"timed_laps": 2}, "pr": 615},
         {"id": "6-7", "title": "Table of Kings", "type": "race", "route": "pinewood_ring:full_ring", "laps": 1, "rivals": 5, "goals": [{"type": "place", "n": 3}, {"type": "win"}, {"type": "clean"}], "cast": ["Dex", "Mara", "Silas", "Ada", "Ines"], "pr": 648},
-        {"id": "6-K", "title": "Orin Kade", "type": "duel", "who": "Orin", "route": "closed_circuit:grand_circuit", "laps": 3, "rivals": 1, "goals": [{"type": "win", "who": "Orin"}, {"type": "drift", "n": 27000}, {"type": "no_wall"}], "night": true, "king": true, "pr": 649}
+        {"id": "6-K", "title": "Orin Kade", "type": "duel", "who": "Orin", "route": "closed_circuit:grand_circuit", "laps": 3, "rivals": 1, "goals": [{"type": "win", "who": "Orin"}, {"type": "drift", "n": 27000}, {"type": "no_wall"}], "night": true, "king": true, "pr": 668}
       ] }
   ],
   "encore": { "tier": "S", "name": "Rematch Night", "map": "pinewood_ring", "color": "#FF7A5C",

@@ -21,7 +21,7 @@ func _starter() -> CarStats:
 func test_part_stats_apply_on_top_of_base() -> void:
 	var c := _starter()
 	var upgraded := Parts.apply(c, {"engine": "pro", "turbo": "wizard", "brakes": "budget", "transmission": "sport", "nitrous": "pro"}, parts)
-	assert_eq(upgraded.acceleration, c.acceleration + 13.0, "Pro Engine = base + 13")
+	assert_eq(upgraded.acceleration, c.acceleration + 12.0, "Pro Engine = base + 12")
 	assert_eq([upgraded.braking, upgraded.brake_mps2], [c.braking + 4.0, 16.0], "Budget brakes")
 	assert_eq([upgraded.top_speed, upgraded.boost], [c.top_speed, c.boost], "the new slots add no stat points")
 	assert_eq([upgraded.turbo_tier, upgraded.gearbox_tier, upgraded.nitrous_tier], [4, 2, 3])

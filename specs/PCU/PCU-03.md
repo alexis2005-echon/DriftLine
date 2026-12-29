@@ -16,7 +16,7 @@ Tunables: data/parts.json, data/physics.json, data/tyres.json.
 
 ## Acceptance
 - GIVEN a Pro Transmission
-  THEN 6 gears, 0.11 s shifts, +3.9% top speed
+  THEN 6 gears, 0.10 s shifts, +3.9% top speed
 - GIVEN an old save with a fitted Turbo
   THEN the car has that Turbo and a Nitrous of the same quality
 

@@ -94,3 +94,13 @@ func test_the_starter_keeps_its_pr_and_equal_cars_are_equal() -> void:
 func test_the_kings_drive_the_fastest_car_of_their_tier() -> void:
 	var names: Array = Config.tiers.order.map(func(t: String) -> String: return PrRules.boss(t, Config.roster, -1).display_name)
 	assert_eq(names, ["Kitsune", "Falke", "Lanze", "Rennwolf", "Argent", "Nordlys"])
+
+
+## GameReview A3: a dearer car of a tier is better than every cheaper one in at least one stat.
+func test_no_car_is_a_worse_buy_than_a_cheaper_car_of_its_tier() -> void:
+	for a: CarStats in Config.roster:
+		for b: CarStats in Config.roster:
+			if a.tier == b.tier and b.price_dd < a.price_dd:
+				var better: bool = a.acceleration > b.acceleration or a.top_speed > b.top_speed or a.handling > b.handling \
+						or a.grip > b.grip or a.boost > b.boost
+				assert_true(better, "%s is no better than the cheaper %s" % [a.display_name, b.display_name])
