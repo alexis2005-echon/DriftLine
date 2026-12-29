@@ -42,6 +42,7 @@ var respawns := 0
 var respawn_reason := ""     # set when the car should be put back on the road (the player waits for a fade)
 var auto_respawn := false    # AI cars respawn at once
 var grip_mu := 1.0           # the surface's grip under the car right now
+var offroad_top := 1.0       # share of top speed the ground under the car allows (1 on the road)
 var free_roam := false       # a hunt: drive anywhere; only water, the map edge or being stuck puts the car back
 var racing := true           # false during the countdown / after the finish: no stuck timer
 
@@ -229,6 +230,8 @@ func update_roads() -> void:
 	road_lat = best_lat
 	surface_name = track.road_surface if best_lat <= hw else "dirt"
 	surface = Surface.lookup(_surfaces, surface_name)
+	var shoulder := float((_surfaces.get("offroad", {}) as Dictionary).get("margin_m", 0.0))
+	offroad_top = Surface.offroad_top(_surfaces, track.map_id, _offroad) if best_lat > hw + shoulder else 1.0
 	var mu := float(surface.get("mu", 1.0))
 	grip_mu = mu
 	var g := 1.0 if weather_cfg.is_empty() else Weather.grip(weather_cfg, weather, mu)
@@ -315,6 +318,16 @@ func lend_nitrous(tier: int) -> void:
 	model.set_nitrous(tier)
 
 
+## Ground off the road slows a car that is faster than it allows, down to the cap and no further.
+func _offroad_pass(dt: float) -> void:
+	if offroad_top >= 1.0:
+		return
+	var cap := model.top_speed * offroad_top
+	var spd := model.speed()
+	if spd > cap:
+		model.vel *= maxf(1.0 - float(_surfaces.offroad.drag) * dt, cap / spd)
+
+
 ## True when the car, going straight on for ai_lookahead.seconds, would end up inside a wall.
 func _wall_ahead(spd: float) -> bool:
 	if _walls.is_empty() or track.terrain == null or spd < 8.0:
@@ -364,6 +377,7 @@ func _step(p_steer: float, p_handbrake: bool, throttle: float, brake: float, fir
 			model.step(p_steer, p_handbrake, throttle, brake, nitrous.is_active() and boost_on and not reverse, surface, dt, reverse)
 		if flat_left > 0.0 and model.speed() > model.top_speed * float(flat_cfg.top):   # cut tyres drag the car down to a share of its top speed
 			model.vel *= maxf(1.0 - float(flat_cfg.drag) * dt, 0.0)
+		_offroad_pass(dt)
 	steer = model.steer
 	best_speed = maxf(best_speed, model.speed())
 	_air_pass(dt)

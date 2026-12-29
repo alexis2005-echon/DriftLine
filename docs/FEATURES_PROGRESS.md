@@ -1,0 +1,23 @@
+# Five features left out of 0.9.4
+
+Branch fix-phases. One commit per step, no push, no merge. Full GUT runs once before and once after.
+The uncommitted sound and police radio work found on 30 Dec was committed first (d5e492c), as asked.
+
+Sources: docs/DRIFTLINE_Chase_Tutorial_Plan.pdf (its recommended answers are used for all eight questions),
+docs/DRIFTLINE_Game_Review.md. No list of the 18 events exists; they are designed here (3 per chapter).
+
+| Step | Status | Commit | Result | Open |
+| --- | --- | --- | --- | --- |
+| 1 Off-road slowdown by terrain | done | this commit | cap per map: pavement 85%, loose 80%, grass 70%, rock 65%, sand 60%; off-road tyres lose 40% of it; test_offroad and test_gutters 11/11 | how it feels: phone |
+| 2 Low quality draw calls (limit 100) and triangles (limit 120,000) | todo | | | |
+| 3 Pursuit start film, one start place, rolling start | todo | | | |
+| 4 Takedown and arrest films, police side | todo | | | |
+| 5 Takedown and arrest films, chased player | todo | | | |
+| 6 Lessons: gutters, blind attack, cops | todo | | | |
+| 7 Menu tour (Workshop and Garage) | todo | | | |
+| 8 18 story events | todo | | | |
+| 9 Full tests, AI soak, economy sim, screen smoke | todo | | | |
+
+## Note for the next APK
+new_sounds/ (76 MB of source sounds, with import files) is inside the project folder and would be exported.
+Leave it out in export_presets.cfg before exporting.

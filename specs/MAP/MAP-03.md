@@ -23,3 +23,6 @@ Tunables: data/surfaces.json
 (none)
 
 - Built (Phase 7): dirt dust and gravel spray emitters, capped by dust_max / gravel_max in data/settings.json.
+
+## Off-road slowdown
+- Off the road (past a 1 m shoulder) the ground also caps speed: pavement 85% of the car's top speed, loose dirt 80%, grass 70%, rock 65%, sand 60%, set per map in data/surfaces.json "offroad". A faster car is dragged down to the cap. Off-road tyres lose 40% of that slowdown. AI cars follow the same rule.

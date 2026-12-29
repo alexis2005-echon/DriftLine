@@ -3,5 +3,20 @@
   "surfaces": {
     "asphalt": { "mu": 1.0,  "drift_enter_deg": 5.5, "drift_exit_deg": 3.5 },
     "dirt":    { "mu": 0.75, "drift_enter_deg": 4.5, "drift_exit_deg": 3.0 }
+  },
+  "offroad": {
+    "_comment": "Off the road, by what lies there: the share of top speed a car keeps (1 = no slowdown). margin_m is the shoulder that costs nothing. A faster car loses drag (share per second) until it is at the cap. Off-road tyres lose only tyre_share of the slowdown.",
+    "margin_m": 1.0,
+    "drag": 1.4,
+    "tyre_share": 0.4,
+    "default": "grass",
+    "kinds": { "pavement": 0.85, "loose": 0.8, "grass": 0.7, "rock": 0.65, "sand": 0.6 },
+    "maps": {
+      "city": "pavement", "midnight_bayline": "pavement", "ironhook_port": "pavement",
+      "suburban": "grass", "prairie_junction": "grass", "closed_circuit": "grass", "pinewood_ring": "grass",
+      "coastal": "sand",
+      "mountain_pass": "rock", "patchwork_ridge": "rock", "maple_switchbacks": "rock",
+      "dirt_rally": "loose"
+    }
   }
 }
