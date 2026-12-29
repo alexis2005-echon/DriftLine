@@ -77,7 +77,7 @@ func test_a_wall_hit_shows_slowed_as_the_tag_only() -> void:
 	assert_false(src.contains("hud.popup(\"SLOWED\""), "no SLOWED popup on top of the tag")
 
 
-## The bar, the slot, the map, the curve arrow, the score, the speed and the buttons each have their own place.
+## The bar, the slot, the map, the corner sign, the score, the speed and the buttons each have their own place.
 func test_nothing_on_the_hud_covers_anything_else() -> void:
 	var bad: Array[String] = []
 	for text_scale: float in [1.0, 1.2]:
@@ -88,11 +88,12 @@ func test_nothing_on_the_hud_covers_anything_else() -> void:
 				var hud := await _hud(size, left)
 				hud.set_process(false)   # SLOWED is short: hold it on screen
 				_fill(hud)
+				hud._arrow.show_note({"side": -1, "severity": 3, "dist": 888.0})
 				await wait_frames(3)
 				var l := hud._controls.layout
 				var boxes := {"bar": hud._bar.get_global_rect(), "slot": hud._slot.get_global_rect(), "map": hud._right.get_global_rect(),
-					"arrow": Rect2(hud._arrow.get_global_rect().get_center() - Vector2(116, 116), Vector2(232, 232)), "score": hud._combo.get_global_rect(),
-					"speed": hud._gauge.get_global_rect(), "left": l.left, "right": l.right, "handbrake": l.handbrake, "brake": l.brake,
+					"sign": hud._arrow.sign_rect(), "score": hud._combo.get_global_rect(),
+					"speed": hud._gauge.get_global_rect(), "left": l.left, "right": l.right, "handbrake": l.handbrake, "handbrake2": l.handbrake2, "brake": l.brake,
 					"nitro": l.nitro, "lights": l.lights}
 				var keys := boxes.keys()
 				for i in keys.size():
@@ -147,4 +148,30 @@ func test_the_hud_and_the_fingers_share_one_layout() -> void:
 	hud.use_input(input)
 	hud.apply_handedness(true)
 	assert_same(input.layout, hud._controls.layout)
-	assert_lt(input.layout.lights.get_center().x, VIEW.x * 0.5)
+	assert_gt(input.layout.lights.get_center().x, VIEW.x * 0.5)
+
+
+## Three rivals ahead: the nearest one gets the card and the one that sees you gets the other label; none is on the sign.
+func test_with_three_rivals_ahead_two_get_a_label_and_the_corner_sign_stays_clear() -> void:
+	var gaps := [14.0, 5.0, 9.0]
+	assert_eq(RaceHud.pick_tags(gaps, [true, false, false], 45.0, 20.0), {"card": 1, "sight": 0}, "the one that sees you")
+	assert_eq(RaceHud.pick_tags(gaps, [false, false, false], 45.0, 20.0), {"card": 1, "sight": 1}, "nobody sees you: the nearest says Lost you")
+	assert_eq(RaceHud.pick_tags(gaps, [true, true, true], 45.0, 0.0), {"card": 1, "sight": -1}, "by day there is no sight label")
+	assert_eq(RaceHud.pick_tags([-4.0, 60.0, -1.0], [true, true, true], 45.0, 20.0), {"card": -1, "sight": -1}, "behind or far away: none")
+	var hud := await _hud(VIEW, false)
+	hud.set_process(false)
+	var at := Vector2(600, 500)
+	hud.set_rival({"id": "1", "name": "Ines"}, -1.0, at)
+	hud.set_sight(RaceHud.SIGHT_SEES, at, "Rafi")
+	await wait_frames(1)
+	hud.set_sight(RaceHud.SIGHT_SEES, at, "Rafi")
+	assert_eq([hud._rival.visible, hud._sight.visible, hud._sight_text.text], [true, true, "Rafi: Sees you"])
+	assert_false(hud._rival.get_global_rect().intersects(hud._sight.get_global_rect()), "the two labels do not cover each other")
+	hud.set_sight(RaceHud.SIGHT_LOST, at, "Ines", true)
+	assert_eq([hud._sight.visible, hud._rival_state.text], [false, "Lost you"], "the same rival: one label says both")
+	hud._arrow.show_note({"side": 1, "severity": 2, "dist": 80.0})
+	var sign := hud._arrow.sign_rect()
+	hud.set_rival({"id": "1", "name": "Ines"}, -1.0, sign.get_center() + Vector2(0, 40))
+	assert_false(hud._rival.visible, "a label on the corner sign is hidden")
+	hud.set_sight(RaceHud.SIGHT_SEES, sign.get_center(), "Rafi")
+	assert_false(hud._sight.visible)

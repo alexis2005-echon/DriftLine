@@ -884,6 +884,11 @@ func update_tag(cam: Camera3D, player_pos: Vector2, player_heading: float, alway
 	_tag.pixel_size = tag_pixel_size(vfov)
 
 
+## The name on this car's tag, for the HUD label that stands in for it.
+func tag_text() -> String:
+	return "" if _tag == null else _tag.text
+
+
 ## On screen and in front of the player, whoever draws the name.
 func tag_shown() -> bool:
 	return _tag != null and _tag_alpha > 0.3

@@ -1,7 +1,7 @@
 class_name TouchControls
 extends Control
-## GDM-03 / UI-02 the race buttons: two steering arrows, the handbrake and the brake, the see-through nitro button with
-## its ring of shots, headlights, the pursuit tools. Only the picture: the fingers are read by RaceInput through the same
+## GDM-03 / UI-02 the race buttons: two steering arrows, two Slide buttons (the handbrake) and the brake, the nitro button
+## with its ring of shots, headlights, the pursuit tools. Only the picture: the fingers are read by RaceInput through the same
 ## ControlLayout. Redraws only when something on it changes.
 
 var layout := ControlLayout.new()
@@ -20,7 +20,7 @@ var _mirrored := false
 var _tools: Array = []             # GDM-32 per tool: how many are left
 var _tool_wait := 0.0              # 0..1 of the pause between two calls
 var _tool_busy := -1               # the tool that is out now
-var _boxes := {}                   # colour -> StyleBoxFlat
+var _boxes := {}                   # [face, ring] -> StyleBoxFlat
 var _wheel_angle := 0.0
 var _wheel_at := Vector2.ZERO
 var _a := 1.0                      # how clear the item being drawn is (the HUD editor's visibility)
@@ -100,55 +100,69 @@ func _draw() -> void:
 		return   # not fitted to a screen yet
 	if layout.type == "tap":
 		_see("steer")
-		_arrow(layout.left, _steer < 0.0)
-		_arrow(layout.right, _steer > 0.0)
+		_square(layout.left, _steer < 0.0, UiTheme.HUD_PLATE)
+		_see("steer_right")
+		_square(layout.right, _steer > 0.0, UiTheme.HUD_PLATE)
 	elif layout.type == "wheel":
 		_see("steer")
 		_wheel_picture()
-	_see("handbrake")
-	_disc(layout.handbrake, 0.0, UiTheme.TEXT if _handbrake else UiTheme.ORANGE_LIP)
-	_disc(layout.handbrake, _edge() * 2.0, UiTheme.GOLD if _handbrake else UiTheme.ORANGE)
-	_see("brake")
-	_disc(layout.brake, 0.0, UiTheme.TEXT if _brake else UiTheme.WARN_DEEP)
-	_disc(layout.brake, _edge() * 2.0, UiTheme.GOLD if _brake else UiTheme.WARN)
-	if layout.lights_shown:   # gold with a lit lamp when on; dark with a struck-through lamp when off
-		_see("lights")
-		_disc(layout.lights, 0.0, UiTheme.GOLD_LIP if lights_on else UiTheme.CYAN_TEXT)
-		_disc(layout.lights, _edge(), UiTheme.GOLD if lights_on else UiTheme.INK)
 	_see("tools")
 	for i in _tools.size():
 		var ok := int(_tools[i]) > 0 and _tool_wait <= 0.0
-		_disc(layout.tools[i], 0.0, UiTheme.TEXT if ok or i == _tool_busy else UiTheme.HUD_EDGE)
-		_disc(layout.tools[i], _edge(), UiTheme.ALERT_BLUE if ok else (UiTheme.GOLD if i == _tool_busy else UiTheme.INK))
+		_square(layout.tools[i], i == _tool_busy, UiTheme.BLUE if ok else UiTheme.HUD_PLATE)
+	for pair: Array in _slides():
+		_see(pair[0])
+		_disc(pair[1], 0.0, UiTheme.WHITE if _handbrake else UiTheme.YELLOW)
+		_disc(pair[1], _edge(), UiTheme.INK)
+		_disc(pair[1], _edge() * 2.0, UiTheme.WHITE if _handbrake else UiTheme.YELLOW)
+	_see("brake")
+	_disc(layout.brake, 0.0, UiTheme.RED)
+	_disc(layout.brake, _edge(), UiTheme.WHITE)
+	_disc(layout.brake, _edge() * 2.0, UiTheme.RED.lerp(UiTheme.WHITE, 0.45 if _brake else 0.0))
+	if layout.lights_shown:   # a white button with the lamp when on; a dark one with a struck-through lamp when off
+		_see("lights")
+		_disc(layout.lights, 0.0, UiTheme.WHITE)
+		if not lights_on:
+			_disc(layout.lights, _edge(), UiTheme.HUD_PLATE)
 	if layout.nitro_shown:
 		_see("nitro")
 		_nitro_ring()
 	if layout.type == "tap":
+		var share := float(_cfg.get("arrow_icon", 0.42))
 		_see("steer")
-		_icon("arrow_left", layout.left, float(_cfg.get("arrow_icon", 0.6)), UiTheme.INK if _steer < 0.0 else UiTheme.TEXT)
-		_icon("arrow_right", layout.right, float(_cfg.get("arrow_icon", 0.6)), UiTheme.INK if _steer > 0.0 else UiTheme.TEXT)
-	_see("handbrake")
-	_icon("handbrake", Rect2(layout.handbrake.position - Vector2(0.0, layout.handbrake.size.x * 0.12), layout.handbrake.size), float(_cfg.get("handbrake_icon", 0.42)), UiTheme.INK)
+		_icon("left", layout.left, share, UiTheme.INK if _steer < 0.0 else UiTheme.WHITE)
+		_see("steer_right")
+		_icon("right", layout.right, share, UiTheme.INK if _steer > 0.0 else UiTheme.WHITE)
+	for pair: Array in _slides():
+		_see(pair[0])
+		_icon("hb", _lifted(pair[1]), float(_cfg.get("handbrake_icon", 0.4)), UiTheme.INK)
 	if layout.nitro_shown:
 		_see("nitro")
-		var share := float(_cfg.get("nitro_icon", 0.5))
-		for off: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-			_icon("nitro", Rect2(layout.nitro.position + off * _edge(), layout.nitro.size), share, UiTheme.INK)
-		_icon("nitro", layout.nitro, share, UiTheme.GOLD if _left > 0 or _firing else UiTheme.TEXT)
+		_icon("nos", layout.nitro, float(_cfg.get("nitro_icon", 0.44)), UiTheme.YELLOW if _left > 0 or _firing else UiTheme.WHITE)
 	if layout.lights_shown:
 		_see("lights")
-		_icon("headlight" if lights_on else "headlight_off", layout.lights, float(_cfg.get("lights_icon", 0.6)), UiTheme.INK if lights_on else UiTheme.CYAN_TEXT)
+		_icon("light" if lights_on else "loff", layout.lights, float(_cfg.get("lights_icon", 0.56)), UiTheme.INK if lights_on else UiTheme.WHITE)
 	_see("tools")
 	for i in _tools.size():
 		var gone := int(_tools[i]) <= 0 and i != _tool_busy
-		_icon(["tool_spikes", "tool_block", "tool_chopper"][i], layout.tools[i], 0.58, UiTheme.HUD_EDGE if gone else (UiTheme.INK if i == _tool_busy else UiTheme.TEXT))
+		_icon(["spike", "block", "heli"][i], layout.tools[i], 0.55, UiTheme.MUTED if gone else (UiTheme.INK if i == _tool_busy else UiTheme.WHITE))
 	for i in _tools.size():
 		_tool_count(layout.tools[i], int(_tools[i]))
-	_see("handbrake")
-	_word(layout.handbrake, "HANDBRAKE", 0.24)
+	for pair: Array in _slides():
+		_see(pair[0])
+		_word(pair[1], "Slide", 0.3, UiTheme.INK)
 	_see("brake")
-	_word(layout.brake, "BRAKE", 0.08)
+	_word(layout.brake, "Brake", 0.08, UiTheme.WHITE)
 	_a = 1.0
+
+
+func _slides() -> Array:
+	return [["handbrake", layout.handbrake], ["handbrake2", layout.handbrake2]]
+
+
+## The Slide icon stands a little above the middle, over its word.
+func _lifted(box: Rect2) -> Rect2:
+	return Rect2(box.position - Vector2(0.0, box.size.x * 0.13), box.size)
 
 
 func _see(item: String) -> void:
@@ -159,28 +173,29 @@ func _faint(c: Color) -> Color:
 	return UiTheme.faded(c, c.a * _a)
 
 
-## A ring with three spokes, turned as far as the thumb has turned it.
+## A dark disc with a white ring and three spokes, turned as far as the thumb has turned it.
 func _wheel_picture() -> void:
 	var box := layout.wheel
 	if _wheel_at != Vector2.ZERO:
 		box.position = _wheel_at - box.size * 0.5
 	var c := box.get_center()
 	var r := box.size.x * 0.5
-	draw_arc(c, r * 0.86, 0.0, TAU, 64, _faint(UiTheme.HUD_GLASS), r * 0.28, true)
-	draw_arc(c, r - _edge() * 0.5, 0.0, TAU, 64, _faint(UiTheme.CYAN), _edge(), true)
+	_disc(box, 0.0, UiTheme.HUD_PLATE)
+	draw_arc(c, r * 0.82, 0.0, TAU, 64, _faint(UiTheme.WHITE), r * 0.2, true)
 	var turn := deg_to_rad(_wheel_angle)
 	for a: float in [0.0, PI * 0.5, PI]:
-		draw_line(c, c + Vector2.from_angle(a + turn) * r * 0.74, _faint(UiTheme.TEXT), _edge() * 2.0, true)
-	draw_circle(c, r * 0.18, _faint(UiTheme.CYAN))
-	draw_circle(c + Vector2.from_angle(turn - PI * 0.5) * r * 0.86, _edge() * 2.0, _faint(UiTheme.GOLD))   # where "up" is
+		draw_line(c, c + Vector2.from_angle(a + turn) * r * 0.74, _faint(UiTheme.WHITE), r * 0.18, true)
+	draw_circle(c, r * 0.18, _faint(UiTheme.WHITE))
+	draw_circle(c + Vector2.from_angle(turn - PI * 0.5) * r * 0.82, _edge() * 1.6, _faint(UiTheme.YELLOW))   # where "up" is
 
 
 func _edge() -> float:
 	return float(_cfg.get("edge_px", 5.0))
 
 
-func _arrow(box: Rect2, held: bool) -> void:
-	draw_style_box(_box(_faint(UiTheme.CYAN if held else UiTheme.HUD_GLASS)), box)
+## A square button: a dark face with a white ring, white while it is held.
+func _square(box: Rect2, held: bool, face: Color) -> void:
+	draw_style_box(_box(_faint(UiTheme.WHITE if held else face), _faint(UiTheme.WHITE)), box)
 
 
 func _disc(box: Rect2, inset: float, color: Color) -> void:
@@ -188,40 +203,37 @@ func _disc(box: Rect2, inset: float, color: Color) -> void:
 
 
 ## drop: how far under the middle the word stands, as a share of the button.
-func _word(box: Rect2, word: String, drop: float) -> void:
+func _word(box: Rect2, word: String, drop: float, color: Color) -> void:
 	var font := UiTheme.head_font()
-	var fsz := UiTheme.fs(32)
+	var fsz := UiTheme.fs(34)
 	var want := box.size.x * 0.8   # large text: the word stays inside the button
 	fsz = mini(fsz, int(fsz * want / font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x))
 	var tw := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
-	draw_string(font, box.get_center() + Vector2(-tw * 0.5, box.size.x * drop), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, _faint(UiTheme.INK))
+	draw_string(font, box.get_center() + Vector2(-tw * 0.5, box.size.x * drop), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, _faint(color))
 
 
 ## How many are left, and the pause as a ring that runs out.
 func _tool_count(box: Rect2, left: int) -> void:
 	if _tool_wait > 0.0 and left > 0:
-		draw_arc(box.get_center(), box.size.x * 0.5 - _edge(), -PI * 0.5, -PI * 0.5 + TAU * _tool_wait, 48, _faint(UiTheme.GOLD), _edge() * 1.6, true)
+		draw_arc(box.get_center(), box.size.x * 0.5 - _edge() * 2.0, -PI * 0.5, -PI * 0.5 + TAU * _tool_wait, 48, _faint(UiTheme.YELLOW), _edge() * 1.6, true)
 	var font := UiTheme.head_font()
-	var fsz := UiTheme.fs(32)
-	var at := box.position + Vector2(box.size.x * 0.84, box.size.y * 0.98)
-	draw_string_outline(font, at, str(left), HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, 12, _faint(UiTheme.INK))
-	draw_string(font, at, str(left), HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, _faint(UiTheme.TEXT if left > 0 else UiTheme.CYAN_TEXT))
+	var fsz := UiTheme.fs(30)
+	var at := box.position + Vector2(box.size.x * 0.78, box.size.y * 0.2)
+	draw_string_outline(font, at, str(left), HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, 14, _faint(UiTheme.INK))
+	draw_string(font, at, str(left), HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, _faint(UiTheme.WHITE if left > 0 else UiTheme.MUTED))
 
 
-## No disc behind it: a ring with a dark edge, so the road shows through and it still reads on any road. One piece per
-## shot, clockwise from the top; a fired piece goes dark.
+## A dark disc, and round it one piece of ring per shot, clockwise from the top; a fired piece goes grey.
 func _nitro_ring() -> void:
 	var n := layout.nitro.get_center()
 	var ring := float(_cfg.get("ring_px", 18.0))
-	var r := layout.nitro.size.x * 0.5 - ring * 0.5 - _edge()
-	if _firing:
-		_disc(layout.nitro, ring, UiTheme.faded(UiTheme.GOLD, 0.35))
-	_ring_mesh.arc(n, r, 0.0, TAU, 64, _faint(UiTheme.faded(UiTheme.INK, 0.55)), ring + _edge() * 2.0)
+	var r := layout.nitro.size.x * 0.5 - ring * 0.5
+	_disc(layout.nitro, ring, UiTheme.faded(UiTheme.YELLOW, 0.5) if _firing else UiTheme.HUD_PLATE)
 	var piece := TAU / maxi(_shots, 1)
 	var gap := 0.0 if _shots < 2 else float(_cfg.get("ring_gap_rad", 0.14))
 	for i in _shots:
 		var from := -PI * 0.5 + piece * i + gap * 0.5
-		var color := UiTheme.WARN if _empty_flash else (UiTheme.CYAN if i < _left else UiTheme.HUD_TRACK)
+		var color := UiTheme.RED if _empty_flash else (UiTheme.YELLOW if i < _left else UiTheme.LINE)
 		_ring_mesh.arc(n, r, from, from + piece - gap, 24, _faint(color), ring)
 	_ring_mesh.flush(self)   # the whole ring in one draw call
 
@@ -231,10 +243,13 @@ func _icon(icon_name: String, box: Rect2, share: float, color: Color) -> void:
 	draw_texture_rect(UiTheme.icon(icon_name), Rect2(box.get_center() - Vector2(px, px) * 0.5, Vector2(px, px)), false, _faint(color))
 
 
-func _box(fill: Color) -> StyleBoxFlat:
-	if not _boxes.has(fill):
+func _box(fill: Color, ring: Color) -> StyleBoxFlat:
+	var key := [fill, ring]
+	if not _boxes.has(key):
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = fill
-		sb.set_corner_radius_all(UiTheme.RADIUS_CARD * 2)
-		_boxes[fill] = sb
-	return _boxes[fill]
+		sb.border_color = ring
+		sb.set_border_width_all(int(_edge()))
+		sb.set_corner_radius_all(26)
+		_boxes[key] = sb
+	return _boxes[key]

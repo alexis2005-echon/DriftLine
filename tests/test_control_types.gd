@@ -103,7 +103,8 @@ func test_tilt_has_no_arrows_and_the_brake_on_the_left() -> void:
 	var l := input.layout
 	l.type = "tilt"
 	l.fit(Vector2(2340, 1080), Vector4.ZERO, Config.feedback.controls)
-	assert_eq(l.button_at(l.left.get_center() if not l.brake.has_point(l.left.get_center()) else l.right.end), ControlLayout.NONE)
+	for arrow: Rect2 in [l.left, l.right]:   # a Slide button or the brake stands there now, never an arrow
+		assert_false(l.button_at(arrow.get_center()) in [ControlLayout.LEFT, ControlLayout.RIGHT])
 	assert_lt(l.brake.get_center().x, 1170.0)
 	assert_eq(l.button_at(l.brake.get_center()), ControlLayout.BRAKE)
 

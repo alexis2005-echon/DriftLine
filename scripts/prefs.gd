@@ -40,10 +40,22 @@ func quality() -> Dictionary:
 
 func _on_profile_loaded() -> void:
 	GameState.profile.settings = Settings.sanitize(GameState.profile.settings, cfg())
+	_reset_old_layouts(GameState.profile.settings)
 	_measuring = not GameState.profile.first_run_measured and DisplayServer.get_name() != "headless"
 	_measure_t = 0.0
 	_measure_frames = 0
 	apply_all()
+
+
+## The race buttons have new default places (layouts_v 2): a layout saved before them is dropped once, and the menu says
+## so once.
+static func _reset_old_layouts(s: Dictionary) -> void:
+	if int(s.get("layouts_v", 0)) >= 2:
+		return
+	if not (s.get("layouts", {}) as Dictionary).is_empty():
+		s["layouts"] = {}
+		s["layouts_notice"] = true
+	s["layouts_v"] = 2
 
 
 func _on_config_reloaded() -> void:

@@ -1,8 +1,9 @@
 class_name RaceHud
 extends CanvasLayer
-## Race HUD (UI-02, UI-03, UI-22), landscape. Top left: one see-through bar (place, laps or distance, time, pause) with the
-## message slot under it, which shows one thing at a time. Top right: the map without a background. In the middle: the
-## curve arrow and the drift score over the road. At the bottom: the race buttons, with the speed between the thumbs. Built inside the OS safe area. The race buttons are
+## Race HUD (UI-02, UI-03, UI-22), landscape. Top left: one plate (place, laps or distance, time, pause) with the message
+## slot under it, which shows one road-sign cue at a time. Top right: the map on a plate, the camera button and the game
+## time. Top centre: the corner sign, with the drift score under it. At the bottom: the race buttons, with the speed between
+## the thumbs. Over the road at most two rival labels. Built inside the OS safe area. The race buttons are
 ## pictures (TouchControls) whose fingers RaceInput reads, so no Control in the bottom 35% may take a touch; only the pause
 ## button in the bar is a Button.
 
@@ -13,11 +14,14 @@ signal view_pressed
 const SIGHT_NONE := 0      # GDM-15: what the nearest rival ahead knows about the player
 const SIGHT_SEES := 1
 const SIGHT_LOST := 2
-const MAP_W := 326
-const MAP_H := 280
-const BAR_W := 860             # the bar and the slot under it: the middle of the screen stays free
-const SLOT_H := 152
+const MAP_W := 300
+const MAP_H := 250
+const BAR_W := 750             # the bar and the slot under it: the middle of the screen stays free
+const BAR_H := 136
+const SLOT_H := 124
 const ROW_GAP := 26
+const EDGE := 28               # from the screen edge, past the safe area
+const SCORE_TOP := 200         # under the corner sign
 const TOTAL_S := 2.0       # the drift total stays this long after a drift
 
 var left_handed := false         # pause, map and headlight side
@@ -25,7 +29,6 @@ var left_handed := false         # pause, map and headlight side
 var _root: Control
 var _col: VBoxContainer
 var _bar: PanelContainer
-var _dividers: Array[ColorRect] = []
 var _bar_row: HBoxContainer
 var _cells: HBoxContainer       # everything in the bar but the pause button
 var _place: Label               # place, or the time left in Pursuit
@@ -35,6 +38,7 @@ var _mid: Label
 var _mid_right: Label
 var _mid_bar: SegBar
 var _escape: SegBar
+var _escape_row: HBoxContainer
 var _time: Label                # race time, or the gap in Pursuit
 var _penalty: Label
 var _pause: Button
@@ -46,13 +50,16 @@ var _wanted := {}               # slot message -> does it want to show
 var _info: Label                # quest and test drive text
 var _right: VBoxContainer
 var _map: MiniMap
+var _map_plate: PanelContainer
 var _chip_time: Label           # ENV-10
 var _view: Button
 var _alert: PanelContainer        # GDM-31: roadblock, spikes, heat: the most urgent message
 var _alert_text: Label
+var _alert_icon: TextureRect
 var _alert_left := 0.0
 var _mark: SuspectMark            # pursuit: the health over the suspect, or the way to it
 var _hunted: Label                # race pursuit: who is still driving
+var _hunted_plate: PanelContainer
 var _heat: PanelContainer         # three blue and red lamps under the message slot
 var _heat_lamps: Array[TextureRect] = []
 var _heat_n := 0
@@ -65,6 +72,11 @@ var _notes := CurveNotes.new()
 var _track: Track
 var _arrow_on := false
 var _centre: VBoxContainer
+var _tags: HBoxContainer       # tandem: same angle, same line
+var _pen: PanelContainer        # the run of a touge, while there is no cue
+var _pen_text: Label
+var _cues := {}                 # tone -> its sign box, built once
+var _inset := Vector4.ZERO
 var _score: Label
 var _total: PanelContainer
 var _total_text: Label
@@ -91,6 +103,7 @@ var _slowed_left := 0.0
 var _slip_chip: PanelContainer   # GDM-19
 var _slip_bar: SegBar
 var _slip_word: Label
+var _slip_icon: TextureRect
 var _controls: TouchControls   # GDM-03 race buttons
 var _sight: PanelContainer     # "Sees you" / "Lost you" over the nearest rival ahead
 var _sight_text: Label
@@ -102,6 +115,9 @@ var _rival_icon: TextureRect
 var _rival_type: Label
 var _rival_bar: SegBar
 var _rival_id := ""
+var _rival_state: Label
+var _rival_compact := false
+var _sight_on_card := false
 var _hidden: PanelContainer
 var _hidden_text: Label
 var _hidden_left := 0.0
@@ -124,14 +140,15 @@ func _ready() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
-	var inset := SafeArea.insets(get_viewport())
+	_inset = SafeArea.insets(get_viewport())
+	var inset := _inset
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_theme_constant_override("margin_left", 32 + int(inset.x))
-	margin.add_theme_constant_override("margin_right", 32 + int(inset.z))
-	margin.add_theme_constant_override("margin_top", 24 + int(inset.y))
-	margin.add_theme_constant_override("margin_bottom", 16 + int(inset.w))
+	margin.add_theme_constant_override("margin_left", EDGE + int(inset.x))
+	margin.add_theme_constant_override("margin_right", EDGE + int(inset.z))
+	margin.add_theme_constant_override("margin_top", EDGE + int(inset.y))
+	margin.add_theme_constant_override("margin_bottom", EDGE + int(inset.w))
 	_root.add_child(margin)
 	# --- two columns: the bar and the message slot | the map
 	_row = HBoxContainer.new()
@@ -141,7 +158,7 @@ func _ready() -> void:
 	_col = VBoxContainer.new()
 	_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_col.add_theme_constant_override("separation", ROW_GAP)
+	_col.add_theme_constant_override("separation", 16)
 	_row.add_child(_col)
 	_make_bar()
 	_make_hint()
@@ -162,48 +179,62 @@ func _ready() -> void:
 	_right.add_theme_constant_override("separation", 10)
 	_right.size_flags_vertical = Control.SIZE_SHRINK_BEGIN   # the race buttons come right under it
 	_row.add_child(_right)
+	_map_plate = _pill(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 18)
+	_map_plate.add_theme_stylebox_override("panel", UiTheme.sign_box(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 3, 0, 18, 12, 12))
+	_map_plate.visible = true
+	_map_plate.custom_minimum_size = Vector2(MAP_W, MAP_H)
+	_right.add_child(_map_plate)
 	_map = MiniMap.new()
 	_map.bare = true
-	_map.custom_minimum_size = Vector2(MAP_W, MAP_H)
-	_right.add_child(_map)
+	_map.custom_minimum_size = Vector2(MAP_W - 24, MAP_H - 24)   # it scales its roads to this
+	_map_plate.add_child(_map)
 	_corner = HBoxContainer.new()
 	_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_corner.alignment = BoxContainer.ALIGNMENT_CENTER
 	_corner.add_theme_constant_override("separation", 16)
 	_right.add_child(_corner)
-	_chip_time = _clock(_corner)
-	_chip_time.get_parent().size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_view = UiWidgets.icon_btn("camera")   # GDM-34
+	_view.custom_minimum_size = Vector2(112, 112)
 	_view.pressed.connect(func() -> void: view_pressed.emit())
 	_corner.add_child(_view)
+	_chip_time = _clock(_corner)
+	_chip_time.get_parent().size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_hunted_plate = _pill(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 18)
+	_hunted = UiWidgets.label("", 32, &"Bold")
+	_hunted.visible = false
+	_hunted_plate.add_child(_hunted)
+	_right.add_child(_hunted_plate)
 
-	# --- over the road: the curve arrow, then the drift score and combo
+	# --- over the road, top centre: the corner sign, then the drift score and combo under it
 	_arrow = CurveArrow.new()
 	_arrow.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_arrow.offset_top = inset.y + 24.0
-	_arrow.offset_bottom = _arrow.offset_top + CurveArrow.SIZE_PX
+	_arrow.offset_top = inset.y + EDGE
+	_arrow.offset_bottom = _arrow.offset_top + CurveArrow.HEIGHT
 	_root.add_child(_arrow)
 	_mark = SuspectMark.new()
 	_mark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_mark)
-	_hunted = UiWidgets.label("", 32, &"Bold")
-	_hunted.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-	_hunted.offset_left = 48.0
-	_hunted.offset_top = -200.0
-	_hunted.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hunted.visible = false
-	_root.add_child(_hunted)
 	_centre = VBoxContainer.new()
 	_centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_centre.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_centre.offset_top = inset.y + EDGE + SCORE_TOP
 	_centre.add_theme_constant_override("separation", 4)
-	_col.add_child(_centre)   # at the left, under the message slot: never over the road
-	_score = _label(_centre, 64, HORIZONTAL_ALIGNMENT_LEFT)
+	_root.add_child(_centre)
+	_tags = HBoxContainer.new()
+	_tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tags.alignment = BoxContainer.ALIGNMENT_CENTER
+	_tags.add_theme_constant_override("separation", 12)
+	_tags.visible = false
+	for word: String in ["Same angle", "Same line"]:
+		_tags.add_child(UiWidgets.chip(word, UiTheme.WHITE, UiTheme.OK_FILL, 30, "check"))
+	_centre.add_child(_tags)
+	_score = _label(_centre, 100, HORIZONTAL_ALIGNMENT_CENTER)
 	_score.theme_type_variation = &"Hero"
-	_score.add_theme_color_override("font_color", UiTheme.GOLD)
+	_score.add_theme_color_override("font_color", UiTheme.WHITE)
 	_combo = _make_combo()
 	_centre.add_child(_combo)
 	_total = _pill(UiTheme.MAP_BG, UiTheme.MAP_BG, UiTheme.RADIUS_CARD)
-	_total.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_total.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_total_text = UiWidgets.label("", 32, &"Bold")
 	_total.add_child(_total_text)
 	_centre.add_child(_total)
@@ -236,29 +267,28 @@ func _ready() -> void:
 		_root.add_child(ic)
 		_pop_icons.append(ic)
 
-	_big = Label.new()
-	_big.set_anchors_preset(Control.PRESET_CENTER)
+	_big = Label.new()   # the countdown, on a green sign
+	_big.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_big.offset_top = inset.y + EDGE + 170.0
 	_big.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_big.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_big.add_theme_font_size_override("font_size", UiTheme.fs(120))
-	_outline(_big)
+	_big.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_big.custom_minimum_size = Vector2(380, 330)
+	_big.theme_type_variation = &"Hero"
+	_big.add_theme_stylebox_override("normal", UiTheme.sign_box(UiTheme.GREEN, UiTheme.WHITE, 4, 7, 22, 60, 20))
 	_big.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_big.visible = false
 	_root.add_child(_big)
 	apply_handedness(left_handed)
 	_refresh_slot()
 	_root.theme = UiTheme.get_theme()
 
 
-## Place | laps or distance | time | pause, on one see-through strip in the top corner.
+## Place | laps or distance and time over its bar | pause, on one plate in the top corner.
 func _make_bar() -> void:
 	_bar = PanelContainer.new()
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTheme.HUD_GLASS
-	sb.set_corner_radius_all(UiTheme.RADIUS_CARD)
-	sb.set_content_margin_all(8)
-	_bar.add_theme_stylebox_override("panel", sb)
+	_bar.add_theme_stylebox_override("panel", UiTheme.sign_box(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 3, 0, 18, 14, 8))
 	_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN   # only the pause button until there is something to show
 	_col.add_child(_bar)
 	_bar_row = HBoxContainer.new()
@@ -268,27 +298,24 @@ func _make_bar() -> void:
 	_cells = HBoxContainer.new()
 	_cells.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cells.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_cells.add_theme_constant_override("separation", 28)
+	_cells.add_theme_constant_override("separation", 22)
 	_cells.visible = false
 	_bar_row.add_child(_cells)
 
 	var pl := HBoxContainer.new()
 	pl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pl.add_theme_constant_override("separation", 4)
+	pl.add_theme_constant_override("separation", 8)
 	_cells.add_child(pl)
-	_bar.draw.connect(_draw_dividers)
-	_cells.sort_children.connect(_bar.queue_redraw, CONNECT_DEFERRED)
-	_cells.visibility_changed.connect(_bar.queue_redraw)
 	var pad := Control.new()
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad.custom_minimum_size = Vector2(12, 0)
+	pad.custom_minimum_size = Vector2(4, 0)
 	pl.add_child(pad)
-	_place = UiWidgets.label("", 96, &"Heading")
+	_place = UiWidgets.label("", 84, &"Heading")
 	_place.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_place.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pl.add_child(_place)
-	_place_sub = UiWidgets.label("", 48, &"Heading")
-	_place_of = UiWidgets.label("", 32, &"Bold", UiTheme.MUTED)
+	_place_sub = UiWidgets.label("", 42, &"Heading")
+	_place_of = UiWidgets.label("", 30, &"Bold", UiTheme.MUTED)
 	var small := VBoxContainer.new()
 	small.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	small.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -297,80 +324,68 @@ func _make_bar() -> void:
 	small.add_child(_place_of)
 	pl.add_child(small)
 
-	_cells.add_child(_divider())
 	var mid := VBoxContainer.new()
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
-	mid.add_theme_constant_override("separation", 10)
+	mid.add_theme_constant_override("separation", 8)
 	_cells.add_child(mid)
 	var words := HBoxContainer.new()
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_theme_constant_override("separation", 12)
 	mid.add_child(words)
 	_mid = UiWidgets.label("", 32, &"Bold")
 	_mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_mid.clip_text = true   # a long line never widens the bar
+	_mid.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	words.add_child(_mid)
 	_mid_right = UiWidgets.label("", 32, &"Bold")
+	_mid_right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.add_child(_mid_right)
+	_penalty = UiWidgets.label("", 30, &"Bold", UiTheme.WARN_TEXT)
+	_penalty.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_penalty.visible = false
+	words.add_child(_penalty)
+	_time = UiWidgets.label("", 36, &"Heading")
+	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	words.add_child(_time)
 	_mid_bar = SegBar.new(20)
 	mid.add_child(_mid_bar)
+	_escape_row = HBoxContainer.new()
+	_escape_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_escape_row.add_theme_constant_override("separation", 10)
+	_escape_row.visible = false
+	mid.add_child(_escape_row)
+	_escape_row.add_child(UiWidgets.label("Escape", 30, &"Bold"))
 	_escape = SegBar.new(10)
 	_escape.color = UiTheme.BAR_ESCAPE
-	_escape.visible = false
-	mid.add_child(_escape)
-
-	_cells.add_child(_divider())
-	var tm := VBoxContainer.new()
-	tm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tm.alignment = BoxContainer.ALIGNMENT_CENTER
-	tm.custom_minimum_size = Vector2(190, 0)   # the bar does not shift as the digits change
-	tm.add_theme_constant_override("separation", -8)
-	_cells.add_child(tm)
-	_time = UiWidgets.label("", 48, &"Heading")
-	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tm.add_child(_time)
-	_penalty = UiWidgets.label("", 32, &"Bold", UiTheme.WARN_TEXT)
-	_penalty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_penalty.visible = false
-	tm.add_child(_penalty)
+	_escape.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_escape.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_escape_row.add_child(_escape)
 
 	_pause = UiWidgets.icon_btn("pause")
 	_pause.pressed.connect(func() -> void: pause_pressed.emit())
 	_bar_row.add_child(_pause)
 
 
-func _divider() -> ColorRect:
-	var c := ColorRect.new()
-	c.color = UiTheme.HUD_TRACK
-	c.custom_minimum_size = Vector2(4, 72)
-	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.self_modulate.a = 0.0   # keeps its place; _draw_dividers paints it
-	_dividers.append(c)
-	return c
-
-
-func _draw_dividers() -> void:
-	var back := _bar.get_global_transform().affine_inverse()
-	for d in _dividers:
-		if d.is_visible_in_tree():
-			_bar.draw_rect(back * d.get_global_rect(), d.color)
-
-
 ## Tutorial hint strip with SKIP, under the bar. It pushes the slot and the map down.
 func _make_hint() -> void:
 	_hint_panel = PanelContainer.new()
 	_hint_panel.visible = false
+	_hint_panel.add_theme_stylebox_override("panel", _cue("black"))
+	_hint_panel.custom_minimum_size = Vector2(BAR_W, 0)
+	_hint_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_col.add_child(_hint_panel)
 	var hrow := HBoxContainer.new()
 	_hint_panel.add_child(hrow)
 	_hint = Label.new()
 	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.add_theme_font_size_override("font_size", UiTheme.fs(34))
+	_hint.add_theme_font_size_override("font_size", UiTheme.fs(36))
 	hrow.add_child(_hint)
 	_skip = Button.new()
-	_skip.text = "SKIP"
+	_skip.text = "Skip"
 	_skip.focus_mode = Control.FOCUS_NONE
 	_skip.add_theme_font_size_override("font_size", UiTheme.fs(32))
 	_skip.pressed.connect(func() -> void: skip_pressed.emit())
@@ -378,10 +393,11 @@ func _make_hint() -> void:
 
 
 func _clock(parent: Control) -> Label:
-	var pc := _pill(UiTheme.HUD_GLASS, UiTheme.HUD_GLASS, UiTheme.RADIUS)
+	var pc := _pill(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 18)
+	pc.add_theme_stylebox_override("panel", UiTheme.sign_box(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 3, 0, 18, 22, 12))
 	pc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	parent.add_child(pc)
-	var l := UiWidgets.label("", 28, &"Bold")
+	var l := UiWidgets.label("", 30, &"Bold")
 	pc.add_child(l)
 	return l
 
@@ -400,71 +416,101 @@ func _icon_rect(icon_name: String, tint: Color, px: int) -> TextureRect:
 
 # --- the message slot: one message at a time, the most urgent first -------------------------------------------
 
-## The messages in the slot, most urgent first: checkpoint and lap banner, HIDDEN, SLOWED, slipstream, steering hint.
+## The messages in the slot, most urgent first: police alert, checkpoint and lap banner, lost, slowed, slipstream, steering
+## hint, radio and, last, the touge run. Each is a road sign: red you lose something, green progress, yellow act now, blue
+## police, black the rest.
 func _make_messages() -> void:
-	_alert = _message(UiTheme.WARN)
-	_alert_text = UiWidgets.label("", 40, &"Heading")
+	_alert = _message("red")
+	_alert_icon = _cue_icon(_alert, "warn")
+	_alert_text = _cue_text(_alert, "", 40)
 	_alert_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_alert_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_alert_text.add_theme_constant_override("line_spacing", -10)
-	_alert.get_child(0).add_child(_alert_text)
-	_banner = _message(UiTheme.checkpoint_color())
+	_banner = _message("green")
 	var brow := _banner.get_child(0) as HBoxContainer
-	_banner_icon = _icon_rect("check", UiTheme.TEXT, 56)
-	brow.add_child(_banner_icon)
-	_banner_text = UiWidgets.label("", 48, &"Heading")
+	_banner_icon = _cue_icon(_banner, "check")
+	_banner_text = _cue_text(_banner, "", 40)
 	_banner_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_banner_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_banner_text.add_theme_constant_override("line_spacing", -12)
-	brow.add_child(_banner_text)
-	_banner_sub = UiWidgets.label("", 32, &"Bold")
+	_banner_sub = UiWidgets.label("", 34, &"Bold")
 	brow.add_child(_banner_sub)
 
-	_hidden = _message(UiTheme.CYAN_TEXT)
-	_hidden_text = UiWidgets.label("HIDDEN", 48, &"Heading")
-	_hidden.get_child(0).add_child(_hidden_text)
+	_hidden = _message("blue")
+	_cue_icon(_hidden, "loff")
+	_hidden_text = _cue_text(_hidden, "Rival lost sight of you", 40)
 
-	_slowed = _message(UiTheme.WARN)   # a triangle and the word, so it never relies on colour
-	_slowed.get_child(0).add_child(_icon_rect("tri", UiTheme.penalty_color(), 56))
-	_slowed.get_child(0).add_child(UiWidgets.label("SLOWED", 48, &"Heading", UiTheme.penalty_color()))
+	_slowed = _message("red")   # the sign's colour is never alone: a triangle and the word
+	_cue_icon(_slowed, "tri")
+	_cue_text(_slowed, "Slowed", 40)
 
-	_slip_chip = _message(UiTheme.HUD_GLASS)   # GDM-19: the word and a fill bar
-	var box := VBoxContainer.new()
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 12)
-	_slip_chip.get_child(0).add_child(box)
-	_slip_word = UiWidgets.label("SLIPSTREAM", 32, &"Bold", UiTheme.CYAN_TEXT)
-	box.add_child(_slip_word)
+	_slip_chip = _message("black")   # GDM-19: the word and a fill bar
+	_slip_icon = _cue_icon(_slip_chip, "up")
+	_slip_word = _cue_text(_slip_chip, "Slipstream", 40)
+	_slip_word.size_flags_horizontal = Control.SIZE_FILL
 	_slip_bar = SegBar.new(20)
-	_slip_bar.color = UiTheme.CYAN_TEXT
-	box.add_child(_slip_bar)
+	_slip_bar.color = UiTheme.YELLOW
+	_slip_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_slip_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_slip_chip.get_child(0).add_child(_slip_bar)
 
-	_steer_hint = _message(UiTheme.HUD_GLASS)
-	var hint := UiWidgets.label("Hold an arrow to steer\nHold HANDBRAKE to drift", 32, &"Bold")
+	_steer_hint = _message("black")
+	var hint := _cue_text(_steer_hint, "Hold an arrow to steer\nHold Slide to drift", 34)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_steer_hint.get_child(0).add_child(hint)
 
-	_radio = _message(UiTheme.HUD_GLASS)
+	_radio = _message("black")
 	var words := VBoxContainer.new()
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.add_theme_constant_override("separation", 0)
 	_radio.get_child(0).add_child(words)
-	_radio_who = UiWidgets.label("", 28, &"Bold")
+	_radio_who = UiWidgets.label("", 30, &"Bold")
 	words.add_child(_radio_who)
-	_radio_text = UiWidgets.label("", 28, &"Bold")
+	_radio_text = UiWidgets.label("", 30, &"Bold")
 	_radio_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_radio_text.add_theme_constant_override("line_spacing", -4)
 	words.add_child(_radio_text)
 
+	_pen = _message("black")
+	_pen_text = _cue_text(_pen, "", 34)
+
+
+func _cue_icon(message: PanelContainer, icon_name: String) -> TextureRect:
+	var ic := _icon_rect(icon_name, UiTheme.WHITE, 52)
+	message.get_child(0).add_child(ic)
+	return ic
+
+
+func _cue_text(message: PanelContainer, text: String, size: int) -> Label:
+	var l := UiWidgets.label(text, size, &"Heading")
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	message.get_child(0).add_child(l)
+	return l
+
+
+## The sign of one tone, built once.
+func _cue(tone: String) -> StyleBox:
+	if not _cues.has(tone):
+		var fill: Color = {"red": UiTheme.CUE_RED, "green": UiTheme.GREEN, "blue": UiTheme.BLUE, "yellow": UiTheme.YELLOW, "black": UiTheme.MAP_BG}[tone]
+		_cues[tone] = UiTheme.sign_box(fill, UiTheme.INK, 4, 5, 18, 26, 6) if tone == "yellow" else UiTheme.sign_box(fill, UiTheme.WHITE, 4, 0, 18, 26, 6)
+	return _cues[tone]
+
+
+## A message's sign, and the ink or white its words and picture need on it.
+func _tone(message: PanelContainer, tone: String) -> void:
+	message.add_theme_stylebox_override("panel", _cue(tone))
+	var ink := UiTheme.INK if tone == "yellow" else UiTheme.WHITE
+	for c: Node in message.get_child(0).get_children():
+		if c is Label:
+			(c as Label).add_theme_color_override("font_color", ink)
+		elif c is TextureRect:
+			(c as TextureRect).modulate = ink
+
 
 ## An empty message that fills the slot; its content goes in the row inside it.
-func _message(edge: Color) -> PanelContainer:
-	var pc := _pill(UiTheme.MAP_BG, edge, UiTheme.RADIUS_CARD)
+func _message(tone: String) -> PanelContainer:
+	var pc := _pill(UiTheme.MAP_BG, UiTheme.MAP_BG, 18)
+	pc.add_theme_stylebox_override("panel", _cue(tone))
 	pc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -506,57 +552,35 @@ func set_time(text: String) -> void:
 
 ## Screen rectangle of the mini-map (the pause menu keeps it visible).
 func minimap_rect() -> Rect2:
-	return _map.get_global_rect() if _map != null else Rect2()
+	return _map_plate.get_global_rect() if _map_plate != null else Rect2()
 
 
-## The combo pill: an xN badge in the combo cue colour, the word COMBO over a 5-step meter, so the count never relies on
-## colour. Two lines, so it fits between the side columns of the top row at every text size.
+## The combo: a yellow xN tag beside a 5-step meter, so the count never relies on colour.
 func _make_combo() -> PanelContainer:
 	var pc := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTheme.MAP_BG
-	sb.border_color = UiTheme.combo_color()
-	sb.set_border_width_all(4)
-	sb.set_corner_radius_all(40)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 28
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
-	pc.add_theme_stylebox_override("panel", sb)
-	pc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	pc.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	pc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.visible = false
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
+	row.add_theme_constant_override("separation", 14)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(row)
-	var badge := PanelContainer.new()
-	var bsb := StyleBoxFlat.new()
-	bsb.bg_color = UiTheme.combo_color()
-	bsb.set_corner_radius_all(30)
-	bsb.content_margin_left = 20
-	bsb.content_margin_right = 20
-	badge.add_theme_stylebox_override("panel", bsb)
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_combo_x = UiWidgets.label("x1", 36, &"Heading", UiTheme.INK)
-	badge.add_child(_combo_x)
+	var badge := UiWidgets.chip("x1", UiTheme.INK, UiTheme.YELLOW, 36)
+	_combo_x = badge.find_children("*", "Label", true, false)[0]
 	row.add_child(badge)
-	var word := VBoxContainer.new()
-	word.add_theme_constant_override("separation", 4)
-	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(word)
-	word.add_child(UiWidgets.label("COMBO", 28, &"Heading"))
 	var meter := HBoxContainer.new()
-	meter.add_theme_constant_override("separation", 6)
+	meter.add_theme_constant_override("separation", 4)
+	meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in 5:
 		var seg := ColorRect.new()
-		seg.custom_minimum_size = Vector2(24, 10)
-		seg.color = UiTheme.HUD_EDGE
+		seg.custom_minimum_size = Vector2(36, 22)
+		seg.color = UiTheme.SLOT
 		seg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		meter.add_child(seg)
 		_combo_steps.append(seg)
-	word.add_child(meter)
+	row.add_child(meter)
 	return pc
 
 
@@ -564,7 +588,7 @@ func _set_combo(n: int) -> void:
 	_combo.visible = n > 0
 	_combo_x.text = "x%d" % n
 	for i in _combo_steps.size():
-		_combo_steps[i].color = UiTheme.combo_color() if i < n else UiTheme.HUD_EDGE
+		_combo_steps[i].color = UiTheme.YELLOW if i < n else UiTheme.SLOT
 
 
 func _outlined(l: Label) -> Label:
@@ -584,21 +608,12 @@ func apply_handedness(left: bool) -> void:
 		return
 	_bar_row.move_child(_pause, 0 if left else -1)
 	_row.move_child(_right, 0 if left else -1)
-	for c: Control in [_bar, _slot_col]:
+	for c: Control in [_bar, _hint_panel, _slot_col]:
 		c.size_flags_horizontal = Control.SIZE_SHRINK_END if left else Control.SIZE_SHRINK_BEGIN
 	_place_controls()
 
 
-## The drift score stays at the left, clear of the road; a left-handed layout has buttons there, so it moves in.
-func _place_score() -> void:
-	_centre.custom_minimum_size.x = BAR_W
-	var side := Control.SIZE_SHRINK_END if left_handed else Control.SIZE_SHRINK_BEGIN   # mirrored with the bar
-	for c: Control in [_centre, _score, _combo, _total]:
-		c.size_flags_horizontal = side
-
-
 func _place_controls() -> void:
-	_place_score()
 	_controls.fit(left_handed)
 	var l := _controls.layout
 	var box: Rect2 = l.defaults.get("gauge", l.gauge)
@@ -609,10 +624,10 @@ func _place_controls() -> void:
 	_gauge.modulate.a = float(l.visibility.get("gauge", 1.0))
 	# the map stays in its column; the player's own place is a move and a scale of the picture
 	var m := l.map.size.x / maxf(l.map_default.size.x, 1.0)
-	_map.offset_transform_enabled = l.map != l.map_default
-	_map.offset_transform_position = l.map.get_center() - l.map_default.get_center()
-	_map.offset_transform_scale = Vector2(m, m)
-	_map.modulate.a = float(l.visibility.get("map", 1.0))
+	_map_plate.offset_transform_enabled = l.map != l.map_default
+	_map_plate.offset_transform_position = l.map.get_center() - l.map_default.get_center()
+	_map_plate.offset_transform_scale = Vector2(m, m)
+	_map_plate.modulate.a = float(l.visibility.get("map", 1.0))
 
 
 ## The control type and the player's own layout for it (Controls and Parts pages 2 and 3).
@@ -633,20 +648,42 @@ func use_input(input: RaceInput) -> void:
 	input.layout = _controls.layout
 
 
-## GDM-15: the tag over a rival. Display only.
+## The two rivals that get a label over the road: the nearest one ahead, and the one that sees the player (the nearest
+## ahead while none does, which reads "Lost you"). gaps: metres ahead along the road, 0 or less is behind. sight_m is 0
+## while the lamps rule is off. -1 = none.
+static func pick_tags(gaps: Array, sees: Array, card_m: float, sight_m: float) -> Dictionary:
+	var out := {"card": -1, "sight": -1}
+	var seer := -1
+	for i in gaps.size():
+		var g := float(gaps[i])
+		if g <= 0.0:
+			continue
+		if g <= card_m and (out.card < 0 or g < float(gaps[out.card])):
+			out.card = i
+		if g <= sight_m:
+			if out.sight < 0 or g < float(gaps[out.sight]):
+				out.sight = i
+			if bool(sees[i]) and (seer < 0 or g < float(gaps[seer])):
+				seer = i
+	if seer >= 0:
+		out.sight = seer
+	return out
+
+
+## GDM-15: the label over the rival that sees the player or has lost them. Display only.
 func _make_sight() -> void:
-	_sight = _pill(UiTheme.GOLD, UiTheme.GOLD, 32)
-	_sight_text = UiWidgets.label("", 32, &"Heading", UiTheme.INK)
+	_sight = _pill(UiTheme.YELLOW, UiTheme.INK, 9)
+	_sight_text = UiWidgets.label("", 30, &"Heading", UiTheme.INK)
 	_sight.add_child(_sight_text)
 	_root.add_child(_sight)
 	_make_rival()
 
 
 func _make_rival() -> void:
-	_rival = _pill(UiTheme.faded(UiTheme.BG, 0.8), UiTheme.faded(UiTheme.LINE, 0.8), UiTheme.RADIUS)
+	_rival = _pill(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 14)
 	var sb := _rival.get_theme_stylebox("panel") as StyleBoxFlat
 	sb.content_margin_left = 10
-	sb.set_border_width_all(2)
+	sb.set_border_width_all(3)
 	_root.add_child(_rival)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -665,34 +702,51 @@ func _make_rival() -> void:
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_theme_constant_override("separation", 8)
 	col.add_child(line)
-	_rival_icon = UiWidgets.icon_rect("", UiTheme.GOLD, 32)
+	_rival_icon = UiWidgets.icon_rect("", UiTheme.YELLOW, 32)
 	line.add_child(_rival_icon)
-	_rival_type = UiWidgets.label("", 28, &"Bold", UiTheme.GOLD)
+	_rival_type = UiWidgets.label("", 30, &"Bold", UiTheme.YELLOW)
 	line.add_child(_rival_type)
 	_rival_bar = SegBar.new()
 	_rival_bar.custom_minimum_size = Vector2(0, 14)
 	_rival_bar.color = UiTheme.WARN
 	col.add_child(_rival_bar)
+	_rival_state = UiWidgets.label("", 30, &"Bold")
+	_rival_state.visible = false
+	col.add_child(_rival_state)
 
 
-## who: a driver of data/rivals.json, {} hides it. pressure 0..1, below 0 for a rival that has none. at: the point over the car.
-func set_rival(who: Dictionary, pressure: float, at: Vector2) -> void:
+## who: {"id", "name"} and, for a driver of data/rivals.json, "type"; {} hides it. pressure 0..1, below 0 for a rival that
+## has none. at: the point over the car. compact: only the name.
+func set_rival(who: Dictionary, pressure: float, at: Vector2, compact: bool = false) -> void:
 	_rival.visible = not who.is_empty()
 	if who.is_empty():
 		_rival_id = ""
 		return
-	if _rival_id != who.id:
-		_rival_id = who.id
-		var type := Rivals.type_of(who.type)
-		_rival_face.texture = Rivals.portrait(who.id)
+	var key := "%s %s" % [who.get("id", ""), who.name]
+	compact = compact or not who.has("type")
+	if _rival_id != key or compact != _rival_compact:
+		_rival_id = key
+		_rival_compact = compact
 		_rival_name.text = who.name
-		_rival_icon.texture = UiTheme.icon(type.icon)
-		_rival_type.text = "Grudge %d, %s" % [who.grudge, type.name] if who.has("grudge") else str(type.name)
-		_rival_bar.visible = pressure >= 0.0
+		_rival_face.visible = not compact
+		_rival_icon.get_parent().visible = not compact
+		_rival_bar.visible = not compact and pressure >= 0.0
+		if not compact:
+			var type := Rivals.type_of(who.type)
+			_rival_face.texture = Rivals.portrait(who.id)
+			_rival_icon.texture = UiTheme.icon(type.icon)
+			_rival_type.text = "Grudge %d, %s" % [who.grudge, type.name] if who.has("grudge") else str(type.name)
 		_rival.reset_size()
 	_rival_bar.set_progress(maxf(pressure, 0.0))
-	var room := (_root.size - _rival.size).max(Vector2.ZERO)
-	_rival.position = (at - Vector2(_rival.size.x * 0.5, _rival.size.y)).clamp(Vector2.ZERO, room)
+	_place_label(_rival, at)
+
+
+## Over the car, on the screen, and never on the corner sign: a label that would touch it is hidden.
+func _place_label(label: Control, at: Vector2) -> void:
+	var room := (_root.size - label.size).max(Vector2.ZERO)
+	label.position = (at - Vector2(label.size.x * 0.5, label.size.y)).clamp(Vector2.ZERO, room)
+	var sign := _arrow.sign_rect()
+	label.visible = not (sign.has_area() and Rect2(label.position, label.size).intersects(sign.grow(6.0)))
 
 
 func _pill(bg: Color, edge: Color, radius: int) -> PanelContainer:
@@ -724,22 +778,21 @@ func alert_line() -> String:
 ## GDM-31: one line about the police, ONB-01: or a tip. tone: "red" (act now), "gold", "blue".
 func alert(text: String, tone: String, seconds: float) -> void:
 	_alert_text.text = text
-	var sb := _alert.get_theme_stylebox("panel") as StyleBoxFlat
-	sb.bg_color = {"red": UiTheme.ALERT_RED, "gold": UiTheme.ALERT_GOLD, "blue": UiTheme.ALERT_BLUE}[tone]
-	sb.border_color = {"red": UiTheme.TEXT, "gold": UiTheme.GOLD, "blue": UiTheme.TEXT}[tone]
+	_alert_icon.visible = tone != "blue"
+	_tone(_alert, "yellow" if tone == "gold" else tone)
 	_alert_left = seconds
 	_want(_alert, true)
 
 
 func set_police(cars: Array[CarController]) -> void:
 	_map.police = cars
-	_heat = _pill(UiTheme.HUD_GLASS, UiTheme.HUD_GLASS, UiTheme.RADIUS)
-	_heat.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_heat = _pill(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 18)
+	_heat.size_flags_horizontal = Control.SIZE_SHRINK_END if left_handed else Control.SIZE_SHRINK_BEGIN
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)
 	_heat.add_child(row)
-	row.add_child(UiWidgets.label("HEAT", 28, &"Bold"))
+	row.add_child(UiWidgets.label("Heat", 32, &"Bold"))
 	for i in 3:
 		var l := _icon_rect("disc", UiTheme.HUD_EDGE, 34)
 		row.add_child(l)
@@ -802,9 +855,15 @@ func set_around(left: float, right: float, police: float) -> void:
 			t.offset_bottom = 48.0
 			_root.add_child(t)
 			_beside.append(t)
-		_behind = _pill(UiTheme.MAP_BG, UiTheme.CYAN_TEXT, UiTheme.RADIUS)
-		_behind_text = UiWidgets.label("", 28, &"Bold")
-		_behind.add_child(_behind_text)
+		_behind = _pill(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 18)
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override("separation", 8)
+		_behind.add_child(row)
+		row.add_child(_icon_rect("cop", UiTheme.WHITE, 48))
+		_behind_text = UiWidgets.label("", 30, &"Bold")
+		_behind_text.add_theme_constant_override("line_spacing", -8)
+		row.add_child(_behind_text)
 		_root.add_child(_behind)
 		UiTheme.finalize(_behind)
 	for k in 2:
@@ -813,17 +872,19 @@ func set_around(left: float, right: float, police: float) -> void:
 		_beside[k].modulate.a = clampf(1.3 - d / 12.0, 0.35, 1.0)
 	_behind.visible = police >= 0.0
 	if police >= 0.0:
-		_behind_text.text = "Police %d m" % roundi(police)
+		_behind_text.text = "%d m\nbehind" % roundi(police)
 		_behind.reset_size()
-		_behind.position = Vector2((_root.size.x - _behind.size.x) * 0.5, _controls.layout.gauge.position.y - _behind.size.y - 8.0)
+		var g := _controls.layout.gauge   # beside the speed, on the side of the throttle hand
+		_behind.position = Vector2(g.position.x - _behind.size.x - 15.0 if left_handed else g.end.x + 15.0, g.end.y - _behind.size.y)
 
 
 func set_headlights(shown: bool, on: bool) -> void:
 	_controls.set_headlights(shown, on)
 
 
-## state: SIGHT_*. at: the screen point above the rival. Words carry the meaning; the colour only repeats it.
-func set_sight(state: int, at: Vector2) -> void:
+## state: SIGHT_*. at: the screen point above the rival. who: its name. on_card: it is the rival the card is on, so the card
+## says it. Words carry the meaning; the colour only repeats it.
+func set_sight(state: int, at: Vector2, who: String = "", on_card: bool = false) -> void:
 	if state != _sight_state:
 		if state == SIGHT_LOST:
 			_want(_hidden, true)
@@ -831,22 +892,34 @@ func set_sight(state: int, at: Vector2) -> void:
 		elif state == SIGHT_SEES:
 			_want(_hidden, false)
 		_sight_state = state
-		_sight.visible = state != SIGHT_NONE
 		if state != SIGHT_NONE:
-			_sight_text.text = "Sees you" if state == SIGHT_SEES else "Lost you"
 			var sb := _sight.get_theme_stylebox("panel") as StyleBoxFlat
-			sb.bg_color = UiTheme.GOLD if state == SIGHT_SEES else UiTheme.CYAN_TEXT
-			sb.border_color = sb.bg_color
-			_sight.reset_size()
-	if state != SIGHT_NONE:
-		var room := (_root.size - _sight.size).max(Vector2.ZERO)
-		at.y -= _rival.size.y + 8.0 if _rival.visible else 0.0
-		_sight.position = (at - Vector2(_sight.size.x * 0.5, _sight.size.y)).clamp(Vector2.ZERO, room)
+			sb.bg_color = UiTheme.YELLOW if state == SIGHT_SEES else UiTheme.WHITE
+	var word := "" if state == SIGHT_NONE else ("Sees you" if state == SIGHT_SEES else "Lost you")
+	_sight_on_card = on_card and state != SIGHT_NONE
+	if _rival_state.text != (word if _sight_on_card else ""):
+		_rival_state.text = word if _sight_on_card else ""
+		_rival_state.visible = _sight_on_card
+		_rival.reset_size()
+	_sight.visible = state != SIGHT_NONE and not _sight_on_card
+	if not _sight.visible:
+		return
+	var text := word if who == "" else "%s: %s" % [who, word]
+	if _sight_text.text != text:
+		_sight_text.text = text
+		_sight.reset_size()
+	if _rival.visible and Rect2(_rival.position, _rival.size).intersects(Rect2(at - Vector2(_sight.size.x * 0.5, _sight.size.y), _sight.size)):
+		at.y = _rival.position.y - 8.0
+	_place_label(_sight, at)
 
 
 ## s: the charge 0..1. sling: the slingshot 0..1, shown as its own word while it pulls.
 func set_slipstream(s: float, sling: float = 0.0) -> void:
-	_slip_word.text = "SLINGSHOT" if sling > 0.0 else "SLIPSTREAM"
+	var slung := sling > 0.0
+	if slung != (_slip_word.text != "Slipstream"):
+		_slip_word.text = "Slingshot! Pull out now" if slung else "Slipstream"
+		_tone(_slip_chip, "yellow" if slung else "black")
+		_slip_bar.visible = not slung
 	_slip_bar.set_progress(sling if sling > 0.0 else s)
 	_want(_slip_chip, s > 0.0 or sling > 0.0)
 
@@ -885,7 +958,7 @@ func _process(dt: float) -> void:
 	if _banner_left > 0.0:
 		_banner_left -= dt
 		if _banner_left <= 0.0:
-			_big.text = ""
+			_set_big("")
 			_want(_banner, false)
 	if _hint_left > 0.0 and _car != null and not _pursuit:
 		_hint_left -= dt
@@ -972,19 +1045,17 @@ func _draw_popups() -> void:
 			ic.visible = false
 			continue
 		var pose := _pool.pose(i, UiTheme.reduced_motion)
-		var at := _centre.global_position - _root.global_position
-		var tw := l.get_minimum_size().x * float(pose.scale)
 		var isz := clampf(l.size.y * 0.8, 48.0, 90.0) * float(pose.scale)
 		l.size = l.get_minimum_size()
-		var x := at.x + BAR_W - l.size.x if left_handed else at.x + isz + 16.0
-		l.position = Vector2(x, at.y + 60.0 + float_px + float(i) * 8.0 - float(pose.rise) * float_px)
-		l.pivot_offset = Vector2(0.0, l.size.y * 0.5)
+		var base := _inset.y + EDGE + SCORE_TOP + 170.0
+		l.position = Vector2((_root.size.x - l.size.x) * 0.5, base + float_px + float(i) * 8.0 - float(pose.rise) * float_px)
+		l.pivot_offset = l.size * 0.5
 		l.scale = Vector2.ONE * float(pose.scale)
 		l.modulate.a = float(pose.alpha)
 		l.visible = true
 		# the shape sits to the left of the text
 		ic.size = Vector2(isz, isz)
-		ic.position = Vector2(l.position.x - isz - 16.0, l.position.y + (l.size.y - isz) * 0.5)
+		ic.position = Vector2((_root.size.x - l.size.x * float(pose.scale)) * 0.5 - isz - 16.0, l.position.y + (l.size.y - isz) * 0.5)
 		ic.modulate.a = float(pose.alpha)
 		ic.visible = true
 
@@ -997,14 +1068,23 @@ func set_text(t: String) -> void:
 
 func set_pursuit(on: bool) -> void:
 	_pursuit = on
-	_escape.visible = on
+	_escape_row.visible = on
 	_mid_bar.color = UiTheme.BAR_BUST if on else UiTheme.GOLD
 
 
 ## Persistent big text (countdown). Empty string clears it unless a banner is showing.
 func show_big(text: String) -> void:
 	if _banner_left <= 0.0:
-		_big.text = text
+		_set_big(text)
+
+
+func _set_big(text: String) -> void:
+	_big.visible = text != ""
+	if _big.text == text:
+		return
+	_big.text = text
+	_big.add_theme_font_size_override("font_size", UiTheme.fs(200 if text.length() <= 3 else 96))
+	_big.reset_size()
 
 
 func banner(text: String, seconds: float = 1.2, color: Color = UiTheme.TEXT) -> void:
@@ -1017,14 +1097,12 @@ func banner(text: String, seconds: float = 1.2, color: Color = UiTheme.TEXT) -> 
 	_banner_text.text = head
 	_banner_sub.text = sub
 	var checkpoint := head.begins_with("CHECKPOINT") and not head.contains("MISSED")
-	_banner_icon.texture = UiTheme.icon("check" if checkpoint else ("tri" if head.contains("WRONG") or head.contains("MISSED") or head.contains("NOT COUNTED") else "flag"))
-	var edge := UiTheme.checkpoint_color() if checkpoint else (UiTheme.penalty_color() if _banner_icon.texture == UiTheme.icon("tri") else UiTheme.combo_color())
-	_banner_icon.modulate = edge
-	var sb := _banner.get_theme_stylebox("panel") as StyleBoxFlat
-	sb.border_color = edge
+	var lost := head.contains("WRONG") or head.contains("MISSED") or head.contains("NOT COUNTED") or (head.begins_with("-") and color == UiTheme.WARN_TEXT)
+	_banner_icon.texture = UiTheme.icon("check" if checkpoint else ("redo" if head.contains("WRONG") else ("tri" if lost else "flag")))
+	_tone(_banner, "red" if lost else "green")
 	_banner_sub.visible = sub != ""
 	_want(_banner, true)
-	_big.text = ""
+	_set_big("")
 	_banner_left = seconds
 
 
@@ -1042,14 +1120,13 @@ func radio(who: Dictionary, text: String) -> void:
 ## GDM-18: the bar of a run against the clock: the lap, its time and the next medal.
 func update_trial(lap: int, laps: int, time_s: float, goal: String, done: float, to_go_m: float) -> void:
 	_show_cells()
-	_place.add_theme_font_size_override("font_size", UiTheme.fs(48))
+	_place.add_theme_font_size_override("font_size", UiTheme.fs(56))
 	_place.text = TimeTrialRule.time_text(time_s)
 	_place_sub.text = ""
 	_place_of.text = ""
 	_mid.text = "Lap %d of %d" % [lap, laps] if laps > 0 else "%d m to go" % (ceili(maxf(to_go_m, 0.0) / 10.0) * 10)
 	_mid_bar.set_progress(done)
 	_time.text = goal
-	_time.add_theme_font_size_override("font_size", UiTheme.fs(32))
 
 
 ## GDM-30. margin: + = the player is ahead (m). The bar fills towards the gap that wins at once: red when that is the rival.
@@ -1059,11 +1136,12 @@ func update_touge(run: int, leads: bool, margin: float, win_gap: float, to_go_m:
 	_place.text = TougeRules.signed(margin)
 	_place_sub.text = ""
 	_place_of.text = ""
-	_mid.text = "Run %d. %s" % [run + 1, "Keep %s behind" % rival if leads else "Catch %s" % rival]
+	_mid.text = "Keep %s behind" % rival if leads else "Catch %s" % rival
+	_pen_text.text = "Run %d" % (run + 1)
+	_want(_pen, true)
 	_mid_bar.color = UiTheme.GREEN if margin >= 0.0 else (UiTheme.WARN if margin < -win_gap * 0.5 else UiTheme.GOLD)
 	_mid_bar.set_progress(absf(margin) / win_gap)
-	_time.add_theme_font_size_override("font_size", UiTheme.fs(32))
-	_time.text = "%d m to go" % (ceili(maxf(to_go_m, 0.0) / 10.0) * 10)
+	_time.text = "%d m" % (ceili(maxf(to_go_m, 0.0) / 10.0) * 10)
 
 
 ## Big Rework page 11: the score, the multiplier, and how close, at what angle and on what line the player follows.
@@ -1073,17 +1151,20 @@ func update_tandem(points: int, mult: int, gap: float, angle_ok: bool, line_ok: 
 	_place.text = UiWidgets._num(points)
 	_place_sub.text = ""
 	_place_of.text = ""
-	_mid.text = "%s  %d m%s%s" % [lead.to_upper(), roundi(gap), "  SAME ANGLE" if angle_ok else "", "  SAME LINE" if line_ok else ""]
+	_mid.text = "%s, %d m" % [lead.capitalize(), roundi(gap)]
+	_tags.visible = angle_ok or line_ok
+	_tags.get_child(0).visible = angle_ok
+	_tags.get_child(1).visible = line_ok
 	_mid_bar.color = UiTheme.GREEN if close >= 1.0 else (UiTheme.GOLD if close > 0.0 else UiTheme.WARN)
 	_mid_bar.set_progress(close)
-	_time.add_theme_font_size_override("font_size", UiTheme.fs(32))
-	_time.text = "x%d  %d m to go" % [mult, ceili(maxf(to_go_m, 0.0) / 10.0) * 10]
+	_mid_right.text = "%d m left" % (ceili(maxf(to_go_m, 0.0) / 10.0) * 10)
+	_time.text = "x%d" % mult
 
 
 ## GDM-29. combo_share: how much of the combo's time is left. gate: how much of the stretch to the next gate is done.
 func update_highway(clock: float, points: int, combo: int, combo_share: float, gate: float, gate_m: float) -> void:
 	_show_cells()
-	_place.add_theme_font_size_override("font_size", UiTheme.fs(96))
+	_place.add_theme_font_size_override("font_size", UiTheme.fs(84))
 	_place.add_theme_color_override("font_color", UiTheme.TEXT if clock > 5.0 else UiTheme.WARN_TEXT)
 	_place.text = str(ceili(clock))
 	_place_sub.text = "s"
@@ -1105,12 +1186,13 @@ func _near_combo(combo: int, share: float) -> void:
 	if _near == null:
 		if combo <= 0:
 			return
-		_near = _message(UiTheme.GOLD)
+		_near = _message("black")
+		_slot.move_child(_near, _pen.get_index())
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_theme_constant_override("separation", 20)
 		_near.add_child(row)
-		_near_x = UiWidgets.label("", 48, &"Heading", UiTheme.GOLD)
+		_near_x = UiWidgets.label("", 48, &"Heading", UiTheme.YELLOW)
 		row.add_child(_near_x)
 		_near_bar = SegBar.new(16)
 		_near_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1175,14 +1257,14 @@ func update_chase(taken: int, names: Array, to_go_m: float) -> void:
 	_mid.text = "Taken down"
 	_mid_right.text = ""
 	_mid_bar.set_progress(float(taken) / maxf(names.size(), 1.0))
-	_escape.visible = false
-	_time.add_theme_font_size_override("font_size", UiTheme.fs(32))
-	_time.text = "%.1f km to go" % (to_go_m / 1000.0)
+	_escape_row.visible = false
+	_time.text = "%.1f km" % (to_go_m / 1000.0)
 	var lines: Array[String] = []
 	for n: Array in names:
 		lines.append("%s  down" % n[0] if n[1] else str(n[0]))
 	_hunted.text = "\n".join(lines)
 	_hunted.visible = true
+	_hunted_plate.visible = true
 
 
 ## Big Rework page 10, the cargo run: boxes on board, how close one is to going over, the way left and the clock.
@@ -1194,16 +1276,16 @@ func update_cargo(on_board: int, total: int, danger: float, drop_m: float, time_
 	_mid_right.text = "%d m" % int(drop_m)
 	_mid_bar.color = UiTheme.GREEN if danger < 0.4 else (UiTheme.GOLD if danger < 0.75 else UiTheme.WARN)
 	_mid_bar.set_progress(danger)
-	_escape.visible = false
+	_escape_row.visible = false
 	_time.text = fmt_time(maxf(time_left, 0.0))
 
 
 ## Big Rework page 2, the hunt: the clock, the suspect's health (it never refills) and how close it is to getting away.
 func update_pursuit(time_left: float, health: float, health_max: float, escape: float, dist: float) -> void:
 	_show_cells()
-	_place.add_theme_font_size_override("font_size", UiTheme.fs(48))
+	_place.add_theme_font_size_override("font_size", UiTheme.fs(56))
 	_place.text = fmt_time(time_left)
-	_mid.text = "Takedown"
+	_mid.text = "Suspect health"
 	_mid_right.text = "%d" % ceili(health)
 	_mid_bar.set_progress(clampf(health / maxf(health_max, 1.0), 0.0, 1.0))
 	_escape.set_progress(escape)
@@ -1213,7 +1295,7 @@ func update_pursuit(time_left: float, health: float, health_max: float, escape: 
 func _show_cells() -> void:
 	if not _cells.visible:
 		_cells.visible = true
-		_bar.custom_minimum_size.x = BAR_W
+		_bar.custom_minimum_size = Vector2(BAR_W, BAR_H)
 
 
 static func fmt_time(s: float) -> String:

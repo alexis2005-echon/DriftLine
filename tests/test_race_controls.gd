@@ -37,7 +37,7 @@ func _right(c: RaceInput) -> Vector2:
 
 
 func _boxes(l: ControlLayout) -> Array[Rect2]:
-	var out: Array[Rect2] = [l.left, l.right, l.handbrake, l.brake, l.nitro, l.lights, l.gauge]
+	var out: Array[Rect2] = [l.left, l.right, l.handbrake, l.handbrake2, l.brake, l.nitro, l.lights, l.gauge]
 	out.append_array(l.tools)
 	return out
 
@@ -48,13 +48,15 @@ func test_the_landscape_layout_fits_and_nothing_covers_anything() -> void:
 		var l := ControlLayout.new()
 		l.fit(view, INSET, Config.feedback.controls)
 		var mid := safe.get_center().x
-		assert_lt(l.right.end.x, mid, "both arrows on the left, under one thumb")
-		assert_lt(l.left.end.x, l.right.position.x)
-		assert_gt(l.brake.position.x, mid, "brake and handbrake on the right")
-		assert_lt(l.brake.end.x, l.handbrake.position.x, "brake left of the handbrake")
-		assert_gt(l.handbrake.size.x, l.brake.size.x, "the handbrake is the large one")
-		assert_lt(l.nitro.end.y, l.handbrake.position.y, "nitro above both")
-		assert_almost_eq(l.lights.get_center().y, l.nitro.get_center().y, 0.1, "headlights beside nitro")
+		assert_lt(l.left.end.x, l.handbrake2.position.x, "an arrow in the left corner, a Slide button inside it")
+		assert_lt(l.handbrake.end.x, l.right.position.x, "and the same on the right")
+		assert_lt(l.handbrake2.end.x, mid)
+		assert_gt(l.handbrake.position.x, mid)
+		assert_gt(l.brake.position.x, mid, "brake on the right")
+		assert_lt(l.brake.end.y, l.handbrake.position.y, "above the Slide button")
+		assert_gt(l.handbrake.size.x, l.brake.size.x, "the Slide button is the large one")
+		assert_lt(l.nitro.end.y, l.gauge.position.y, "nitro over the speed")
+		assert_lt(l.lights.get_center().x, mid, "headlights on the steering side")
 		for t: Rect2 in l.tools:
 			assert_lt(t.end.y, l.left.position.y, "tools in a row above the steering")
 			assert_almost_eq(t.position.y, l.tools[0].position.y, 0.1)
@@ -72,7 +74,7 @@ func test_left_handed_players_get_the_mirror_image() -> void:
 	var b := ControlLayout.new()
 	a.fit(VIEW, Vector4.ZERO, Config.feedback.controls)
 	b.fit(VIEW, Vector4.ZERO, Config.feedback.controls, true)
-	for pair: Array in [[a.handbrake, b.handbrake], [a.brake, b.brake], [a.nitro, b.nitro], [a.lights, b.lights], [a.left, b.right], [a.right, b.left]]:
+	for pair: Array in [[a.handbrake, b.handbrake2], [a.handbrake2, b.handbrake], [a.brake, b.brake], [a.nitro, b.nitro], [a.lights, b.lights], [a.left, b.right], [a.right, b.left]]:
 		assert_almost_eq(pair[0].get_center().x + pair[1].get_center().x, VIEW.x, 0.1)
 		assert_almost_eq(pair[0].get_center().y, pair[1].get_center().y, 0.1)
 	assert_lt(b.left.end.x, b.right.position.x, "the left arrow stays on the left")

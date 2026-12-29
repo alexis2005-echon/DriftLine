@@ -292,6 +292,10 @@ func _show_hub(tab: String) -> void:
 		GameState.save()
 		GameDialog.open({"kind": "notice", "title": "New driving, fresh boards", "yes": "OK",
 			"lines": ["Cars now speed up at the rate the speedometer shows. Your old best times and ghosts were cleared.", "Your medals stay."]})
+	elif bool(Prefs.get_s("layouts_notice")):
+		Prefs.set_s("layouts_notice", false)
+		GameDialog.open({"kind": "notice", "title": "New button places", "yes": "OK",
+			"lines": ["The race buttons moved, so your saved layout was reset.", "Change it in Settings, Driving."]})
 
 
 ## GDM-24: the cars of the King just beaten.

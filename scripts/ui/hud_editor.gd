@@ -9,7 +9,7 @@ extends CanvasLayer
 signal closed
 signal test_drive
 
-const NAMES := {"steer": "Steering", "handbrake": "Handbrake", "brake": "Brake", "nitro": "Nitro", "lights": "Headlights",
+const NAMES := {"steer": "Left arrow / wheel", "steer_right": "Right arrow", "handbrake": "Slide, right", "handbrake2": "Slide, left", "brake": "Brake", "nitro": "Nitro", "lights": "Headlights",
 	"tools": "Police tools", "gauge": "Speedometer", "map": "Map"}
 const GRAB_PX := 12.0
 
@@ -46,9 +46,9 @@ func _ready() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(bg)
-	_map = UiWidgets.panel()
+	_map = UiWidgets.plate()
 	_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var word := UiWidgets.label("MAP", 48, &"Heading")
+	var word := UiWidgets.label("Map", 48, &"Heading")
 	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_map.add_child(word)
@@ -178,7 +178,7 @@ func _draw_marks() -> void:
 	for item in l.problems():
 		_marks.draw_rect(l.rect_of(item), UiTheme.WARN, false, 6.0)
 	if selected != "":
-		_marks.draw_rect(l.rect_of(selected).grow(8.0), UiTheme.GOLD, false, 3.0)
+		_marks.draw_rect(l.rect_of(selected).grow(8.0), UiTheme.WHITE, false, 5.0)
 
 
 ## The item under p; the smallest one when two lie over each other, so a covered button can still be picked up.

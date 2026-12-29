@@ -76,11 +76,14 @@ func test_a_layout_that_does_not_fit_gives_the_standard_one() -> void:
 	assert_true(a.problems().has("gauge"), "outside the safe area")
 
 
-func test_the_arrows_move_and_scale_together() -> void:
+func test_each_arrow_moves_and_scales_on_its_own() -> void:
 	var l := _layout("tap", SCREENS[1])
-	var gap := l.right.position.x - l.left.end.x
+	var other := l.right
 	l.set_rect("steer", Rect2(l.rect_of("steer").position, l.rect_of("steer").size * 1.2))
-	assert_almost_eq(l.right.position.x - l.left.end.x, gap * 1.2, 0.01)
+	assert_eq(l.right, other, "they sit in opposite corners")
+	l.set_rect("steer_right", Rect2(l.right.position, l.right.size * 0.8))
+	assert_almost_eq(l.right.size.x, other.size.x * 0.8, 0.01)
+	assert_false(_layout("wheel", SCREENS[1]).present().has("steer_right"))
 
 
 func test_editor_saves_only_a_clean_layout() -> void:

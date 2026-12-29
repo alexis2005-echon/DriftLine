@@ -1168,21 +1168,25 @@ func _tick_tips(dt: float) -> void:
 		hud.alert(Tips.take(GameState.profile, id), "blue", 4.0)
 
 
-## GDM-15: "Sees you" / "Lost you" over the nearest rival ahead.
+## The rivals that get a label over the road now (RaceHud.pick_tags).
+func _rival_pick() -> Dictionary:
+	var gaps: Array[float] = []
+	var sees: Array[bool] = []
+	var lamps := _can_blind and lamps_lit
+	for i in rivals.size():
+		gaps.append(_field.gap(0, i + 1))
+		sees.append(lamps and _field.sees(i + 1, 0, rivals[i].ai.craft.side_len_m))
+	return RaceHud.pick_tags(gaps, sees, float(Rivals.config().tag_range_m), float(Config.ai.get("night", {}).get("tag_range_m", 20.0)) if lamps else 0.0)
+
+
+## GDM-15: "Sees you" / "Lost you" on the label of the rival that sees the player, else of the nearest one ahead.
 func _tick_sight() -> void:
-	var best := -1
-	if _can_blind and lamps_lit:
-		var near := float(Config.ai.get("night", {}).get("tag_range_m", 20.0))
-		for i in rivals.size():
-			var g := _field.gap(0, i + 1)
-			if g > 0.0 and g <= near:
-				near = g
-				best = i
+	var best: int = _rival_pick().sight
 	if best >= 0:
 		var at := rivals[best].global_position + Vector3(0.0, float(Config.feedback.get("headlights", {}).get("tag_height_m", 2.8)), 0.0)
 		if not cam.is_position_behind(at):
 			var state := RaceHud.SIGHT_SEES if _field.sees(best + 1, 0, rivals[best].ai.craft.side_len_m) else RaceHud.SIGHT_LOST
-			hud.set_sight(state, cam.unproject_position(at))
+			hud.set_sight(state, cam.unproject_position(at), rivals[best].tag_text(), best == _card_i)
 			return
 	hud.set_sight(RaceHud.SIGHT_NONE, Vector2.ZERO)
 
@@ -1199,29 +1203,28 @@ func _tick_car_view() -> void:
 	_tick_around()
 
 
-## GDM-27: a new nearest rival ahead shows its driver and type on the HUD for card_s, a Nervous one as long as it feels the
-## pressure. After that, and for the others, only the name.
+## GDM-27: the nearest rival ahead shows its driver and type on the HUD for card_s, a Nervous one as long as it feels the
+## pressure. After that only the name. The HUD draws every label over a rival, so the cars' own name tags stay off.
 func _tick_rival_card() -> void:
 	var best := -1
-	var near := float(Rivals.config().tag_range_m)
 	if state == State.RACING:
-		for i in _cast.size():
-			var rel := rivals[i].model.pos - player.model.pos
-			if rel.length() < near and rivals[i].driver_name == _cast[i].name and rivals[i].tag_shown():
-				near = rel.length()
-				best = i
+		best = _rival_pick().card
+	if best >= 0 and not rivals[best].tag_shown():
+		best = -1
 	if best != _card_i:
 		_card_i = best
 		_card_s = 0.0
 	_card_s += get_physics_process_delta_time()
-	if best >= 0 and _card_s > float(Rivals.config().card_s) and rivals[best].ai.pressure < 0.05:
-		best = -1
-	for i in _cast.size():
-		rivals[i].tag_on_hud = i == best
+	for c in rivals:
+		c.tag_on_hud = true
 	if best < 0:
 		hud.set_rival({}, 0.0, Vector2.ZERO)
-	else:
-		hud.set_rival(_cast[best], rivals[best].ai.pressure if rivals[best].ai.feels_pressure else -1.0, cam.unproject_position(rivals[best].tag_point()))
+		return
+	var who: Dictionary = _cast[best] if best < _cast.size() else {}
+	if str(who.get("name", "")) != rivals[best].driver_name or who.is_empty():
+		who = {"id": str(best), "name": rivals[best].tag_text()}
+	hud.set_rival(who, rivals[best].ai.pressure if rivals[best].ai.feels_pressure else -1.0, cam.unproject_position(rivals[best].tag_point()),
+		_card_s > float(Rivals.config().card_s) and rivals[best].ai.pressure < 0.05)
 
 
 ## GDM-19, before the player's own step. Rivals are the only lead cars (suspects in Pursuit): traffic is not one, and
@@ -2206,7 +2209,7 @@ func _finish_tutorial() -> void:
 		lines.append("You skipped the tutorial.")
 		lines.append("Every event is open to you.")
 	else:
-		lines.append("You can steer, drift on the handbrake and fire nitro.")
+		lines.append("You can steer, drift with Slide and fire nitro.")
 		lines.append("")
 		if r.granted:
 			lines.append("REWARD: +%d Drift Dollars" % r.dd)

@@ -12,7 +12,7 @@ Branch `fix-phases`. No push, no merge. One commit per step.
 | A5 Non-visual fixes | done | this commit | far poles thin; suspect text fixed; focus loss pauses; tutorial never silent; real names moved to tools/; developer overlay debug-only; specs GDM-03/32, ENV-08 match data | music with no written source: menu_03, pursuit_01, race_03 to race_06; race_director PERF_FAIL still compares with 400k |
 | B1 Foundation | done | this commit | test_ui_theme 12/12, screen smoke 0 script errors; 90 icons; Overpass from google/fonts | old colour names kept as aliases and Lilita One/Rubik still on disk until B8 |
 | B2 First start and shell | done | this commit | screen smoke 15/15 screens 0 script errors; hub, story card and large-text room checks pass | UI audit still fails on Online (contrast) and Time trial (8 px tall at large text): redrawn in B6 |
-| B3 Race HUD | todo | | | |
+| B3 Race HUD | done | this commit | HUD draw calls on Low: before 43/44/49 (avg 45.3), after 46/39/49 (avg 44.7); HUD, control, curve and police tests pass; bot circuit 0 script errors | phone: button places, label size, countdown sign |
 | B4 Cars | todo | | | |
 | B5 Workshop | todo | | | |
 | B6 Events and driver | todo | | | |
@@ -34,6 +34,7 @@ Branch `fix-phases`. No push, no merge. One commit per step.
 - Kept from the old game: filled star icon; the text size "Small" cannot go below 30 px; the OK fill is darkened to #187a4f (colour-blind fills too) for 4.5:1 contrast.
 - Main menu: a level and next-tier card (the dock's level ring had no place), the new-player hint line, and a 3D stage instead of the painted car picture.
 - Splash keeps the animated icon-to-wordmark intro (its first frame matches the Android splash icon). Story portraits are drawn shapes; there is no painted art. Line-up cards show the rival's car, not a PR.
+- Race HUD: rival labels are kept (at most two; the mockup has none). Radio lines have no portrait. The Police Pursuit tools, heat and hunted list keep their old behaviour in the new style. The countdown has no 3-2-1-Go chips (mockup preview controls). The pause card shows the route name, not a place tag for time trials.
 
 ## Not built (listed as open)
 

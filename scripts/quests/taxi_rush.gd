@@ -71,7 +71,7 @@ func _finish() -> void:
 func hud_text() -> String:
 	if _fare >= _fare_count():
 		return "TAXI"
-	var task := ("TO DROP-OFF  %s" % fmt(_fare_left)) if _carrying else "PICK UP (handbrake to slow down)"
+	var task := ("TO DROP-OFF  %s" % fmt(_fare_left)) if _carrying else "PICK UP (Slide to slow down)"
 	return "TAXI  fare %d/%d\n%s\nGAP %d m\nTIPS %d" % [_fare + 1, _fare_count(), task, int(player_pos().distance_to(_target)), roundi(_tips_points / float(params.tip_points_per_dd))]
 
 

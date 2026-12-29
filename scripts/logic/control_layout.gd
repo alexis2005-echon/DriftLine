@@ -3,14 +3,15 @@ extends RefCounted
 ## GDM-03 where the race buttons sit, landscape. One object is shared by the HUD (draws them) and RaceInput (reads the
 ## fingers), so a picture and its touch area can never disagree. Sizes are fractions of a unit, the safe area's height on a
 ## 19.5:9 or wider screen: data/feedback.json -> controls.
-## Both arrows are bottom left, under one thumb. The handbrake is bottom right with the brake to its left, the nitro above
-## both and the headlights beside it. The pursuit tools are a row above the steering. The speed stands bottom centre.
-## Left-handed players get the mirror image; the left arrow stays left of the right one.
+## The Expressway layout: an arrow in each bottom corner, a Slide button (the handbrake) beside each, the brake above the
+## right one, the nitro over the speed in the middle, the headlights above the left Slide and the pursuit tools above the
+## left arrow. Left-handed players get the mirror image; the left arrow stays left of the right one.
 
 enum {NONE, LEFT, RIGHT, HANDBRAKE, NITRO, LIGHTS, SPIKES, BLOCK, CHOPPER, BRAKE, WHEEL}
 
-## What the HUD editor moves (Controls and Parts page 3). "steer" is the arrows or the wheel; tilt has neither.
-const ITEMS: Array[String] = ["steer", "handbrake", "brake", "nitro", "lights", "tools", "gauge", "map"]
+## What the HUD editor moves (Controls and Parts page 3). "steer" is the left arrow or the wheel, "steer_right" the right
+## arrow; tilt has neither. "handbrake" is the Slide button on the right, "handbrake2" the one on the left.
+const ITEMS: Array[String] = ["steer", "steer_right", "handbrake", "handbrake2", "brake", "nitro", "lights", "tools", "gauge", "map"]
 ## The corners and the top and bottom edge middles of the safe area. No side middles: the thumbs' buttons are stacked from
 ## the bottom, and holding one from the middle would pull the stack apart on another screen shape.
 const ANCHORS: Array[Vector2] = [Vector2(0, 0), Vector2(0.5, 0), Vector2(1, 0), Vector2(0, 1), Vector2(0.5, 1), Vector2(1, 1)]
@@ -20,6 +21,7 @@ const BASE_ASPECT := 1080.0 / 2340.0   # a narrower screen is taller in canvas u
 var left := Rect2()           # the two arrows
 var right := Rect2()
 var handbrake := Rect2()      # the round buttons are circles inside these squares
+var handbrake2 := Rect2()     # the second Slide button, under the other thumb
 var brake := Rect2()
 var nitro := Rect2()
 var lights := Rect2()
@@ -52,40 +54,48 @@ func fit(view: Vector2, inset: Vector4, cfg: Dictionary, mirrored: bool = false)
 	var margin := float(cfg.margin) * u
 	var gap := float(cfg.gap) * u
 	var floor_y := safe.end.y - margin
+	var west := safe.position.x + margin
+	var east := safe.end.x - margin
 	_slop = float(cfg.touch_slop) * u
 	var arrow := Vector2(float(cfg.arrow_width), float(cfg.arrow_height)) * u
-	left = Rect2(Vector2(safe.position.x + margin, floor_y - arrow.y), arrow)
-	right = Rect2(Vector2(left.end.x + float(cfg.arrow_gap) * u, left.position.y), arrow)
+	left = Rect2(Vector2(west, floor_y - arrow.y), arrow)
+	right = Rect2(Vector2(east - arrow.x, floor_y - arrow.y), arrow)
 	var hb := float(cfg.handbrake) * u
-	handbrake = Rect2(safe.end.x - margin - hb, floor_y - hb, hb, hb)
-	var br := float(cfg.brake) * u
-	brake = Rect2(handbrake.position.x - gap - br, floor_y - br, br, br)
-	var ni := float(cfg.nitro) * u
-	nitro = Rect2((brake.position.x + handbrake.end.x - ni) * 0.5, handbrake.position.y - gap - ni, ni, ni)
-	var li := float(cfg.lights) * u
-	lights = Rect2(nitro.position.x - gap - li, nitro.get_center().y - li * 0.5, li, li)
 	var wd := float(cfg.wheel) * u
-	wheel = Rect2(safe.position.x + margin, floor_y - wd, wd, wd)
+	wheel = Rect2(west, floor_y - wd, wd, wd)
+	# the two Slide buttons stand inside the arrows, outside the wheel, or in the corners when there is nothing there
+	var near_left := float(cfg.handbrake_in) if type == "tap" else (float(cfg.wheel_handbrake_in) if type == "wheel" else 0.0)
+	var near_right := float(cfg.handbrake_in) if type == "tap" else 0.0
+	handbrake2 = Rect2(west + near_left * u, floor_y - hb, hb, hb)
+	handbrake = Rect2(east - near_right * u - hb, floor_y - hb, hb, hb)
+	var br := float(cfg.brake) * u
+	brake = Rect2(east - float(cfg.brake_in) * u - br, floor_y - float(cfg.brake_up) * u - br, br, br)
 	if type == "tilt":   # the left thumb is free: the brake moves there
-		brake = Rect2(safe.position.x + margin, floor_y - br, br, br)
-	var row_y := left.position.y - gap * 2.0 - li
-	if type == "wheel":
-		row_y = wheel.position.y - gap - li
-	elif type == "tilt":
-		row_y = brake.position.y - gap - li
+		brake = Rect2(west + float(cfg.tilt_brake_in) * u, floor_y - br, br, br)
+	var li := float(cfg.lights) * u
+	var li_in := float(cfg.lights_in) if type == "tap" else (float(cfg.wheel_lights_in) if type == "wheel" else float(cfg.tilt_lights_in))
+	lights = Rect2(west + li_in * u, floor_y - float(cfg.brake_up) * u - li, li, li)
+	var tool := float(cfg.tool) * u
+	var row_up := float(cfg.tools_up) if type == "tap" else (float(cfg.wheel_tools_up) if type == "wheel" else float(cfg.brake_up))
+	var tools_in := float(cfg.tilt_tools_in) if type == "tilt" else 0.0
 	for i in 3:
-		tools[i] = Rect2(left.position.x + (li + gap) * i, row_y, li, li)
-	# the map's place is under the race bar's right end (RaceHud's margins and map size)
+		tools[i] = Rect2(west + tools_in * u + (tool + gap) * i, floor_y - row_up * u - tool, tool, tool)
+	# the map's place is in the top corner (RaceHud's margins and map plate)
 	map = Rect2(safe.end.x - float(cfg.map_right_px) - float(cfg.map_w_px), safe.position.y + float(cfg.map_top_px), float(cfg.map_w_px), float(cfg.map_h_px))
-	var gw := float(cfg.gauge_width) * u
-	var gh := float(cfg.gauge_height) * u
-	gauge = Rect2(safe.get_center().x - gw * 0.5, floor_y - gh, gw, gh)
+	# the speed plate keeps its size in pixels, so its type never shrinks with the buttons
+	var gs := Vector2(float(cfg.gauge_w_px), float(cfg.gauge_h_px))
+	gauge = Rect2(Vector2(safe.get_center().x - gs.x * 0.5, floor_y - gs.y), gs)
+	# the nitro stands over the speed; on a narrow screen the buttons shrink but the plate does not, so it moves up
+	var ni := float(cfg.nitro) * u
+	nitro = Rect2(safe.get_center().x - ni * 0.5, minf(floor_y - float(cfg.nitro_up) * u, gauge.position.y - gap) - ni, ni, ni)
 	if mirrored:
 		var axis := safe.position.x * 2.0 + safe.size.x
 		var was_left := left
 		left = _mirror(right, axis)
 		right = _mirror(was_left, axis)
-		handbrake = _mirror(handbrake, axis)
+		var was_hb := handbrake
+		handbrake = _mirror(handbrake2, axis)
+		handbrake2 = _mirror(was_hb, axis)
 		brake = _mirror(brake, axis)
 		nitro = _mirror(nitro, axis)
 		lights = _mirror(lights, axis)
@@ -105,13 +115,17 @@ func present() -> Array[String]:
 	var out := ITEMS.duplicate()
 	if type == "tilt":
 		out.erase("steer")
+	if type != "tap":
+		out.erase("steer_right")
 	return out
 
 
 func rect_of(item: String) -> Rect2:
 	match item:
-		"steer": return wheel if type == "wheel" else left.merge(right)
+		"steer": return wheel if type == "wheel" else left
+		"steer_right": return right
 		"handbrake": return handbrake
+		"handbrake2": return handbrake2
 		"brake": return brake
 		"nitro": return nitro
 		"lights": return lights
@@ -134,9 +148,10 @@ func set_rect(item: String, to: Rect2) -> void:
 			if type == "wheel":
 				wheel = to
 			else:
-				left = move.call(left)
-				right = move.call(right)
+				left = to
+		"steer_right": right = to
 		"handbrake": handbrake = to
+		"handbrake2": handbrake2 = to
 		"brake": brake = to
 		"nitro": nitro = to
 		"lights": lights = to
@@ -188,10 +203,13 @@ func mirror_all() -> void:
 	var was_left := left
 	left = _mirror(right, axis)
 	right = _mirror(was_left, axis)
+	var was_hb := handbrake
+	handbrake = _mirror(handbrake2, axis)
+	handbrake2 = _mirror(was_hb, axis)
 	var row := tools.duplicate()
 	for i in 3:
 		tools[i] = _mirror(row[2 - i], axis)
-	for item: String in ["handbrake", "brake", "nitro", "lights", "gauge", "map"]:
+	for item: String in ["brake", "nitro", "lights", "gauge", "map"]:
 		set_rect(item, _mirror(rect_of(item), axis))
 	wheel = _mirror(wheel, axis)
 
@@ -202,7 +220,7 @@ func _apply_custom() -> void:
 	visibility = {}
 	if custom.is_empty():
 		return
-	var kept := [left, right, wheel, handbrake, brake, nitro, lights, tools.duplicate(), gauge, map]
+	var kept := [left, right, wheel, handbrake, brake, nitro, lights, tools.duplicate(), gauge, map, handbrake2]
 	for item in present():
 		var c: Variant = custom.get(item)
 		if not (c is Dictionary and c.has_all(["a", "x", "y", "s"])):
@@ -224,12 +242,13 @@ func _apply_custom() -> void:
 	tools.assign(kept[7])
 	gauge = kept[8]
 	map = kept[9]
+	handbrake2 = kept[10]
 	visibility = {}
 
 
 ## The button under a point, with a little room around each one for the thumb.
 func button_at(p: Vector2) -> int:
-	if _on_circle(handbrake, p):
+	if _on_circle(handbrake, p) or _on_circle(handbrake2, p):
 		return HANDBRAKE
 	if _on_circle(brake, p):
 		return BRAKE

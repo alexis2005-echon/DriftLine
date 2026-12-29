@@ -10,9 +10,9 @@ const TIPS: Array[String] = [
 	"Finish without a wall hit or a bump for a clean race bonus.",
 	"In a pursuit, slams, spikes and roadblocks empty a suspect's health. Empty means busted.",
 	"A Nitrous part gives a few shots per race. Keep one for the last straight.",
-	"Steering alone never drifts. Hold the handbrake to slide.",
-	"Let go of the handbrake when the car points down the road.",
-	"Switch arrows while you hold the handbrake to keep the combo going.",
+	"Steering alone never drifts. Hold Slide to drift.",
+	"Let go of Slide when the car points down the road.",
+	"Switch arrows while you hold Slide to keep the combo going.",
 ]
 const FADE_S := 0.18
 

@@ -1,8 +1,8 @@
 class_name PauseMenu
 extends CanvasLayer
-## Pause (UI mockup, screen 10; also opened by the Android back button during a race): the race behind is darkened to 78%, a
-## large route map shows the player, rivals and the start line, an info line gives route, lap, place and time, then RESUME
-## (primary), Restart and Settings, and Quit to menu in the warning colour. SETTINGS opens the settings screen on top and
+## Pause (also opened by the Android back button during a race): the race behind is darkened, a card shows the route name,
+## place, a large map with the player, rivals and the start line, and lap and time; beside it "Paused" with Resume
+## (primary), Restart, Settings and, in the danger colour, Quit to menu. SETTINGS opens the settings screen on top and
 ## returns here. Works while the tree is paused. DEV TOOLS only shows when the developer overlay setting is on.
 ## The race sets `track`, `player`, `rivals` and `info` ({route, lap, laps, place, time}) before adding it.
 
@@ -12,7 +12,7 @@ signal quit
 signal dev_tools
 signal set_centre        # tilt steering: hold the phone level, then tap
 
-const SIDE_W := 900.0
+const SIDE_W := 720.0
 
 var map_rect := Rect2()          # kept for older callers; the map now sits inside the panel
 var track: Track
@@ -45,77 +45,83 @@ func _ready() -> void:
 	margin.add_theme_constant_override("margin_bottom", 40 + int(inset.w))
 	add_child(margin)
 	_box = margin
-	var split := HBoxContainer.new()   # the map on the left, the buttons beside it
-	split.add_theme_constant_override("separation", 48)
+	var split := HBoxContainer.new()   # the race on a card at the left, the buttons beside it
+	split.add_theme_constant_override("separation", 60)
 	margin.add_child(split)
-	var box := VBoxContainer.new()
-	box.name = "Side"
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.custom_minimum_size = Vector2(SIDE_W, 0)
-	box.add_theme_constant_override("separation", 36)
-	var t := UiWidgets.label("PAUSED", 96, &"Hero")
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(t)
-	var panel := UiWidgets.panel()
+	var panel := UiWidgets.panel(null, true)
 	panel.name = "Map"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var pcol := VBoxContainer.new()
-	pcol.alignment = BoxContainer.ALIGNMENT_CENTER
-	pcol.add_theme_constant_override("separation", 24)
+	pcol.add_theme_constant_override("separation", 20)
 	panel.add_child(pcol)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 20)
+	pcol.add_child(head)
+	var title := UiWidgets.label(str(info.get("route", "")), 56, &"Heading")
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	head.add_child(title)
+	if int(info.get("place", 0)) > 0:
+		var tag := UiWidgets.chip("%d%s" % [int(info.place), RaceHud.ordinal(int(info.place))], UiTheme.INK, UiTheme.WHITE, 32)
+		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(tag)
 	var mp := MiniMap.new()
 	mp.bare = true
 	mp.names = true
-	mp.custom_minimum_size = Vector2(900, 760)
+	mp.custom_minimum_size = Vector2(900, 600)
 	mp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	mp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pcol.add_child(mp)
 	if track != null and player != null:
 		mp.suspects = suspects
 		mp.suspect_color = UiTheme.SUSPECT if suspects else UiTheme.MUTED
 		mp.target = target
 		mp.bind(track, player, rivals)
-	var irow := HBoxContainer.new()
-	irow.alignment = BoxContainer.ALIGNMENT_CENTER
-	irow.add_theme_constant_override("separation", 32)
-	pcol.add_child(irow)
 	if not info.is_empty():
-		irow.add_child(UiWidgets.label(str(info.get("route", "")), 32, &"Bold"))
-		if int(info.get("laps", 0)) > 0:
-			irow.add_child(UiWidgets.label("Lap %d/%d" % [int(info.lap), int(info.laps)], 32, &"Muted"))
-		if int(info.get("place", 0)) > 0:
-			irow.add_child(UiWidgets.label("%d%s" % [int(info.place), RaceHud.ordinal(int(info.place))], 32, &"Muted"))
-		irow.add_child(UiWidgets.label(RaceHud.fmt_time(float(info.get("time", 0.0))), 32, &"Bold", UiTheme.CYAN_TEXT))
+		var irow := HBoxContainer.new()
+		pcol.add_child(irow)
+		var lap := UiWidgets.label("Lap %d of %d" % [int(info.lap), int(info.laps)] if int(info.get("laps", 0)) > 0 else "", 36, &"Bold")
+		lap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		irow.add_child(lap)
+		irow.add_child(UiWidgets.label(RaceHud.fmt_time(float(info.get("time", 0.0))), 36, &"Heading"))
 	split.add_child(panel)
+	var box := VBoxContainer.new()
+	box.name = "Side"
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.custom_minimum_size = Vector2(SIDE_W, 0)
+	box.add_theme_constant_override("separation", 24)
 	split.add_child(box)
-	var res := UiWidgets.button("RESUME", "primary", UiTheme.BTN_PRIMARY, 48)
+	box.add_child(UiWidgets.label("Paused", 96, &"Hero"))
+	var res := UiWidgets.button("Resume", "primary", UiTheme.BTN_PRIMARY, 48, "play")
 	res.pressed.connect(func() -> void: resume.emit())
 	box.add_child(res)
-	if Steering.usable(str(Prefs.get_s("control_type"))) == "tilt":
-		var sc := UiWidgets.button("Set centre", "secondary", UiTheme.BTN_SECONDARY, 32)
-		sc.name = "SetCentre"
-		sc.pressed.connect(func() -> void:
-			set_centre.emit()
-			sc.text = "Centre set")
-		box.add_child(sc)
+	var rs := UiWidgets.button("Restart", "secondary", UiTheme.BTN_SECONDARY, 36, "redo")
+	rs.pressed.connect(func() -> void: retry.emit())
+	box.add_child(rs)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
 	box.add_child(row)
-	var rs := UiWidgets.button("Restart", "secondary", UiTheme.BTN_SECONDARY, 32)
-	rs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rs.pressed.connect(func() -> void: retry.emit())
-	row.add_child(rs)
-	var st := UiWidgets.button("Settings", "secondary", UiTheme.BTN_SECONDARY, 32, "gear")
+	var st := UiWidgets.button("Settings", "secondary", UiTheme.BTN_SECONDARY, 36, "gear")
 	st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	st.pressed.connect(func() -> void: _open_settings())
 	row.add_child(st)
+	if Steering.usable(str(Prefs.get_s("control_type"))) == "tilt":
+		var sc := UiWidgets.button("Set centre", "secondary", UiTheme.BTN_SECONDARY, 36)
+		sc.name = "SetCentre"
+		sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.pressed.connect(func() -> void:
+			set_centre.emit()
+			sc.text = "Centre set")
+		row.add_child(sc)
 	if OS.is_debug_build() and bool(Prefs.get_s("dev_overlay")):
-		var dv := UiWidgets.button("DEV TOOLS (FPS, TUNE)", "secondary", UiTheme.BTN_SECONDARY, 28)
+		var dv := UiWidgets.button("DEV TOOLS (FPS, TUNE)", "secondary", UiTheme.BTN_SECONDARY, 30)
 		dv.pressed.connect(func() -> void: dev_tools.emit())
 		box.add_child(dv)
-	var q := UiWidgets.button("Quit to menu", "secondary", UiTheme.BTN_SECONDARY, 32)
-	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		q.add_theme_color_override(c, UiTheme.WARN_TEXT)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 16)
+	box.add_child(gap)
+	var q := UiWidgets.button("Quit to menu", "danger", UiTheme.BTN_SECONDARY, 36)
 	q.pressed.connect(func() -> void: quit.emit())
 	box.add_child(q)
 	margin.theme = UiTheme.get_theme()

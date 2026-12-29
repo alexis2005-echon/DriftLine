@@ -316,7 +316,7 @@ func test_pause_has_resume_restart_settings_and_quit() -> void:
 			stack.append(c)
 		if n is Button:
 			names.append((n as Button).text.strip_edges())
-	for want in ["RESUME", "Restart", "Settings", "Quit to menu"]:
+	for want in ["Resume", "Restart", "Settings", "Quit to menu"]:
 		assert_true(names.has(want), want)
 
 

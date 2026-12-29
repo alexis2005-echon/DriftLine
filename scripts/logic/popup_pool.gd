@@ -38,23 +38,23 @@ static func style(kind: String, colorblind: bool = false) -> Dictionary:
 		var cb: Dictionary = UiTheme.cb_palette()
 		match kind:
 			"PERFECT":
-				return {"size": 48, "color": cb.perfect, "penalty": false}
+				return {"size": 56, "color": cb.perfect, "penalty": false}
 			"GREAT":
-				return {"size": 32, "color": cb.great, "penalty": false}
+				return {"size": 34, "color": cb.great, "penalty": false}
 			"SLOWED", "BUMP", "LEAVES", "HIT":
-				return {"size": 32, "color": cb.penalty, "penalty": true}
+				return {"size": 34, "color": cb.penalty, "penalty": true}
 	match kind:
 		"PERFECT", "NEAR MISS":
-			return {"size": 48, "color": UiTheme.GOLD, "penalty": false}
+			return {"size": 56, "color": UiTheme.GOLD, "penalty": false}
 		"GREAT":
-			return {"size": 32, "color": UiTheme.CYAN_TEXT, "penalty": false}
+			return {"size": 34, "color": UiTheme.CYAN_TEXT, "penalty": false}
 		"SMACK":
-			return {"size": 32, "color": UiTheme.GOLD, "penalty": false}
+			return {"size": 34, "color": UiTheme.GOLD, "penalty": false}
 		"GUTTER":
-			return {"size": 32, "color": UiTheme.CYAN_TEXT, "penalty": false}
+			return {"size": 34, "color": UiTheme.CYAN_TEXT, "penalty": false}
 		"SLOWED", "BUMP", "LEAVES", "HIT":
-			return {"size": 32, "color": UiTheme.WARN_TEXT, "penalty": true}
-	return {"size": 28, "color": UiTheme.TEXT, "penalty": false}
+			return {"size": 34, "color": UiTheme.WARN_TEXT, "penalty": true}
+	return {"size": 30, "color": UiTheme.TEXT, "penalty": false}
 
 
 ## The shape that comes with a popup kind (colour is never the only carrier): burst, diamond or a triangle with "!".

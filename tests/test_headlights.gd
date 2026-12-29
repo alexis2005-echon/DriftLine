@@ -208,10 +208,10 @@ func test_the_button_shows_only_with_lamps_lit_and_changes_side_for_left_handed_
 	hud.set_headlights(true, true)
 	assert_eq(l.button_at(l.lights.get_center()), ControlLayout.LIGHTS)
 	var half := hud.get_viewport().get_visible_rect().size.x * 0.5
-	assert_gt(l.lights.get_center().x, half, "beside the nitro")
-	assert_lt(l.lights.end.y, l.handbrake.position.y, "above the handbrake")
+	assert_lt(l.lights.get_center().x, half, "on the steering thumb's side")
+	assert_lt(l.lights.end.y, l.handbrake2.position.y, "above the Slide button")
 	hud.apply_handedness(true)
-	assert_lt(l.lights.get_center().x, half)
+	assert_gt(l.lights.get_center().x, half)
 	assert_lt(l.lights.end.y, l.handbrake.position.y)
 
 
@@ -223,7 +223,7 @@ func test_the_tag_and_the_banner_say_it_in_words() -> void:
 	hud.set_sight(RaceHud.SIGHT_LOST, Vector2(500, 600))
 	assert_eq(hud._sight_text.text, "Lost you")
 	assert_true(hud._sight.visible)
-	assert_eq(hud._hidden_text.text, "HIDDEN")
+	assert_eq(hud._hidden_text.text, "Rival lost sight of you")
 	assert_true(hud._hidden.visible, "banner when it loses the player")
 	hud.set_sight(RaceHud.SIGHT_NONE, Vector2.ZERO)
 	assert_false(hud._sight.visible)

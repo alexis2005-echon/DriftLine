@@ -29,6 +29,8 @@
     "tilt_dead": 1,
     "tilt_reverse": false,
     "layouts": {},
+    "layouts_v": 0,
+    "layouts_notice": false,
     "telemetry_consent": false,
     "dev_overlay": false,
   "antialiasing": true,
@@ -54,6 +56,7 @@
     "wheel_angle": [45, 150],
     "tilt_angle": [10, 35],
     "tilt_dead": [0, 6],
+    "layouts_v": [0, 99],
     "text_size": [
       0,
       2

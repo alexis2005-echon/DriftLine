@@ -3,7 +3,7 @@
   "brake": "Hold BRAKE to slow down. Keep holding it once stopped to reverse.",
   "tyres": "Drifting wears tyres: past 60% worn they lose grip. Off-road tyres suit dirt and gravel.",
   "damage": "Damage slows your car: -5% at 50 health, -10% at 30, -15% at 10.",
-  "gutter": "Gutter run: extra speed through the corner. Steer away or use HANDBRAKE to get out.",
+  "gutter": "Gutter run: extra speed through the corner. Steer away or use Slide to get out.",
   "blind": "Night race: switch your headlights off behind a rival and it can lose sight of you.",
   "pr_gate": "PR is your car's rating. Events need a minimum: fit parts or buy a faster car.",
   "parts": "Six part slots: engine, transmission, suspension, brakes, turbo and nitrous raise your PR.",
