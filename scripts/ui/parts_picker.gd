@@ -88,9 +88,7 @@ func _fill_inventory(col: VBoxContainer) -> void:
 	var p := GameState.profile
 	var all := spares(p, Config.parts)
 	if all.is_empty() and p.spare_tyres.is_empty():
-		var none := ShopScreen._wrapped("No spare parts yet. Parts from packages and the roulette are kept here, and so are the parts you take off a car.", 32, &"Bold")
-		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(none)
+		col.add_child(UiWidgets.state_card("box", "Empty", "No spare parts", "Parts from packages and the roulette wait here, and so do the parts you take off a car."))
 		return
 	var note := ShopScreen._wrapped("Fit puts a part on the %s." % Config.car(_shop.car_id()).display_name, 28, &"Muted")
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -120,37 +118,49 @@ func _fill_tiers(col: VBoxContainer, slot: String) -> void:
 	row.add_theme_constant_override("separation", 20)
 	col.add_child(row)
 	for tier: String in cfg.tiers:
-		if not Parts.is_shop_tier(tier, cfg):
-			continue
+		var sold := Parts.is_shop_tier(tier, cfg)
 		var better := improves(p, car.id, slot, tier, cfg)
-		var gate := PartsShop.shop_level(p, car.id, tier, cfg)
+		var gate := PartsShop.shop_level(p, car.id, tier, cfg) if sold else 0
 		var card := PanelContainer.new()
 		card.name = "Tier_%s" % tier
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.size_flags_stretch_ratio = 1.0
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = UiTheme.INK
+		sb.bg_color = UiTheme.CARD
 		sb.set_corner_radius_all(UiTheme.RADIUS_CARD)
 		sb.set_content_margin_all(20)
+		sb.border_color = UiTheme.WHITE
+		sb.set_border_width_all(6 if PartsShop.installed_tier(p, car.id, slot) == tier else 0)
 		card.add_theme_stylebox_override("panel", sb)
 		row.add_child(card)
 		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 16)
+		v.add_theme_constant_override("separation", 14)
 		card.add_child(v)
-		var pill := _shop._tier_pill(tier, str(cfg.tier_info[tier].name).to_upper())
-		pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		v.add_child(pill)
-		var what := ShopScreen._wrapped(_effect(car, slot, tier), 28, &"Bold")
+		var title := UiWidgets.label(str(cfg.tier_info[tier].name), 36, &"Heading")
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(title)
+		var said := _effect(car, slot, tier)
+		if Parts.is_stat_slot(slot, cfg):   # the stat's name on its own line, so the numbers never break
+			said = said.replace("%s " % cfg.slot_info[slot].label, "%s\n" % cfg.slot_info[slot].label)
+		var what := ShopScreen._wrapped(said, 30, &"Bold")
 		what.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		what.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		what.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		what.custom_minimum_size = Vector2(380, 130)
+		what.custom_minimum_size = Vector2(230, 130)
 		v.add_child(what)
-		if not better or p.level < gate:
+		if Parts.is_stat_slot(slot, cfg):
+			var pv := Parts.preview(car, PartsShop.installed_on(p, car.id), slot, tier, cfg)
+			v.add_child(UiWidgets.bar(float(pv.after) / 100.0, UiTheme.GOLD, 20))
+		if not sold or not better or p.level < gate:
 			var why := "Unlocks at Lv %d" % gate
-			if not better:
-				why = "On the car" if PartsShop.installed_tier(p, car.id, slot) == tier else "Yours is better"
-			var off := UiWidgets.button(why, "secondary", UiTheme.BTN_SECONDARY, 32)
+			if PartsShop.installed_tier(p, car.id, slot) == tier:
+				why = "On the car"
+			elif not sold:
+				why = "Roulette only"
+			elif not better:
+				why = "Yours is better"
+			var off := UiWidgets.button(why, "lock", UiTheme.BTN_SECONDARY, 30)
+			off.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			off.disabled = true
 			v.add_child(off)
 			continue
@@ -158,8 +168,8 @@ func _fill_tiers(col: VBoxContainer, slot: String) -> void:
 			var price := Parts.price_dd(car.tier, tier, cfg) if cur == "dd" else Parts.price_gold(car.tier, tier, cfg)
 			v.add_child(_shop._price_button("Buy_%s_%s_%s" % [slot, tier, cur], price, cur == "gold", func() -> void:
 				_close()
-				_shop._ask_part(slot, tier, cur)))
-	var last := UiWidgets.label("Drift Wizard parts are only won on the roulette.", 28, &"Muted")
+				_shop._ask_part(slot, tier, cur), false))
+	var last := UiWidgets.label("Drift Wizard parts are only won on the roulette.", 30, &"Muted")
 	last.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(last)
 

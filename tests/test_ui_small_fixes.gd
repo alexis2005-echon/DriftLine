@@ -1,5 +1,5 @@
 extends GutTest
-## Small menu fixes: the 28 px text step, the Hub's roulette wheel, the garage strip's real cars and the quest lock line.
+## Small menu fixes: the smallest text step, the Workshop sign, the garage list's real cars and the quest lock line.
 
 
 func _show(screen: Node) -> Node:
@@ -13,14 +13,13 @@ func test_no_menu_text_is_smaller_than_28_px_on_the_wide_layout_except_captions(
 	assert_false(UiTheme.SCALE.has(22))
 
 
-func test_the_hub_roulette_wheel_fits_its_card() -> void:
+func test_the_workshop_sign_opens_the_workshop_screen() -> void:
 	var hub := HubScreen.new()
-	hub.room = "shop"
 	await _show(hub)
-	var card := hub.find_child("Roulette", true, false) as Control
-	var wheel: RouletteWheel = card.find_children("*", "RouletteWheel", true, false)[0]
-	assert_true(card.get_global_rect().encloses(wheel.get_global_rect()), "wheel %s in card %s" % [wheel.get_global_rect(), card.get_global_rect()])
-	assert_almost_eq(wheel.size.y, 340.0, 0.5)
+	watch_signals(hub)
+	(hub.gantry.buttons["shop"] as Button).pressed.emit()
+	assert_signal_emitted_with_parameters(hub, "open", ["shop", {}])
+	assert_eq(hub.room, "race", "the menu stays where it was, so Back returns there")
 
 
 func test_the_garage_list_shows_real_cars_and_adds_them_a_few_per_frame() -> void:

@@ -150,8 +150,6 @@ static func _make_room(id: String) -> HubRoom:
 	match id:
 		"garage":
 			return RoomGarage.new()
-		"shop":
-			return RoomShop.new()
 		"events":
 			return RoomEvents.new()
 		"driver":
@@ -173,7 +171,9 @@ func badges() -> Dictionary:
 
 
 func _on_tab(id: String) -> void:
-	if id != room:
+	if id == "shop":   # the Workshop is its own screen, not a room of the menu
+		open.emit("shop", {})
+	elif id != room:
 		show_room(id)
 
 

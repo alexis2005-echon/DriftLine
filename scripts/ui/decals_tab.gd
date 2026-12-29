@@ -6,7 +6,7 @@ extends RefCounted
 
 const TILE_H := 184
 const COLUMNS := 4
-const PLACE_NAMES := {"door": "Doors", "quarter": "Quarters", "hood": "Hood", "windshield": "Wind-\nshield", "rear_window": "Rear\nwindow", "rear_bumper": "Rear\nbumper"}
+const PLACE_NAMES := {"door": "Doors", "quarter": "Quarters", "hood": "Hood", "windshield": "Wind-\nshield", "rear_window": "Rear\nwindow", "rear_bumper": "Bumper"}
 const MODES := ["choose", "adjust", "sets"]
 const MODE_NAMES := ["Choose", "Adjust", "Saved sets"]
 const SLIDERS := [["size", "Size", 0.4, 1.7, 0.05], ["along", "Along", -1.0, 1.0, 0.05], ["up", "Up", -1.0, 1.0, 0.05], ["turn", "Turn", -45.0, 45.0, 1.0]]

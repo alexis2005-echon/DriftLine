@@ -2,13 +2,13 @@ extends Node
 ## Renders each menu screen for a few frames so Movie Maker (or a person) can look at it. It runs as a scene so the
 ## autoloads exist. Use with a renderer (not --headless):
 ##   godot --path . --write-movie shots/s.png --fixed-fps 30 --quit-after 400 res://tests/smoke/screen_smoke.tscn
-## screens=room_shop,room_garage,room_race,room_events,room_driver,events,garage,shop,quests,settings,results selects some of them; each shows for 20 frames.
+## screens=shop_kits,room_garage,room_race,room_events,room_driver,events,garage,shop,quests,settings,results selects some of them; each shows for 20 frames.
 
 const FRAMES := 20
 
 
 func _ready() -> void:
-	var want := ["room_shop", "room_garage", "room_race", "room_events", "room_driver", "events", "garage", "shop", "quests", "settings", "results", "splash", "picker", "story_card", "loading"]
+	var want := ["shop_parts", "shop_tyres", "shop_kits", "shop_roulette", "room_garage", "room_race", "room_events", "room_driver", "events", "garage", "shop", "quests", "settings", "results", "splash", "picker", "story_card", "loading"]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("screens="):
 			want = a.substr(8).split(",")
@@ -28,7 +28,7 @@ func _ready() -> void:
 
 func _make(name: String) -> Node:
 	match name:
-		"room_shop", "room_garage", "room_race", "room_events", "room_driver":
+		"room_garage", "room_race", "room_events", "room_driver":
 			var hub := HubScreen.new()
 			hub.room = name.trim_prefix("room_")
 			return hub
@@ -78,4 +78,8 @@ func _make(name: String) -> Node:
 			var sh2 := ShopScreen.new()
 			sh2._tab = "customize"
 			return sh2
+	if name.begins_with("shop_"):   # one tab of the Workshop
+		var tab := ShopScreen.new()
+		tab.start_tab = name.trim_prefix("shop_")
+		return tab
 	return null

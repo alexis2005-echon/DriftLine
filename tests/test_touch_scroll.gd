@@ -212,11 +212,11 @@ func test_a_drag_in_the_quest_list_scrolls_it_and_starts_nothing() -> void:
 func test_a_drag_in_a_shop_list_scrolls_it_and_buys_nothing() -> void:
 	_rich()
 	var s := ShopScreen.new()
-	s.start_tab = "upgrades"
+	s.start_tab = "tyres"   # the list that is longer than the screen
 	_open(s)
 	await wait_frames(4)
-	var buy := _shown(s.find_children("Upgrade_*", "Button", true, false))
-	assert_not_null(buy, "an upgrade button on screen")
+	var buy := _shown(s.find_children("BuyTyre_*", "Button", true, false))
+	assert_not_null(buy, "a buy button on screen")
 	var sc := _scroll_of(buy)
 	var dd: int = GameState.profile.wallet.dd
 	var n := _presses(buy)
@@ -245,10 +245,10 @@ func test_the_hub_garage_scrolls_from_a_car_card() -> void:
 func test_the_shop_list_keeps_its_place_after_a_purchase() -> void:
 	_rich()
 	var s := ShopScreen.new()
-	s.start_tab = "upgrades"
+	s.start_tab = "tyres"
 	_open(s)
 	await wait_frames(4)
-	var buy := _shown(s.find_children("Upgrade_*", "Button", true, false))
+	var buy := _shown(s.find_children("BuyTyre_*", "Button", true, false))
 	var sc := _scroll_of(buy)
 	sc.scroll_vertical = 120
 	await wait_frames(2)
