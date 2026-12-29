@@ -16,10 +16,10 @@ func _init(text: String) -> void:
 	margin.grow_vertical = Control.GROW_DIRECTION_BOTH
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(margin)
-	var pc := UiWidgets.panel(UiTheme.CYAN_TEXT, true)
+	var pc := UiWidgets.white_panel()
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(pc)
-	var line := UiWidgets.label(text, 32, &"Bold")
+	var line := UiWidgets.label(text, 34, &"Bold", UiTheme.INK)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pc.add_child(line)

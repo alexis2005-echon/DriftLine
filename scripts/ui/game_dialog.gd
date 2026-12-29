@@ -170,6 +170,7 @@ func _ready() -> void:
 	root.add_child(center)
 	var panel := UiWidgets.panel()
 	panel.name = "Window"
+	panel.theme_type_variation = &"DialogPanel"
 	panel.custom_minimum_size.x = WIDTH
 	center.add_child(panel)
 	var col := VBoxContainer.new()

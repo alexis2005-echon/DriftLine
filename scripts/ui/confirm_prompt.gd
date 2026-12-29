@@ -61,6 +61,7 @@ func _build(owner: Node, title: String, text: String, yes: String, no: String) -
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	margin.add_child(box)
 	var panel := UiWidgets.panel()
+	panel.theme_type_variation = &"DialogPanel"
 	box.add_child(panel)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 32)

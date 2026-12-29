@@ -21,8 +21,9 @@ static func label(text: String, size: int = 32, variation: StringName = &"", col
 	return l
 
 
-## A lip button. kind: primary (orange) | secondary | gold. height 144 for the main action, 128 otherwise.
-static func button(text: String, kind: String = "secondary", height: int = UiTheme.BTN_SECONDARY, font: int = 32, icon_name: String = "") -> Button:
+## A button. kind: primary (yellow, the one next action) | secondary | gold | danger (you lose something) | sel | lock.
+## height 148 for the big one, 112 otherwise.
+static func button(text: String, kind: String = "secondary", height: int = UiTheme.BTN_SECONDARY, font: int = 36, icon_name: String = "") -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
@@ -31,6 +32,12 @@ static func button(text: String, kind: String = "secondary", height: int = UiThe
 			b.theme_type_variation = &"PrimaryButton"
 		"gold":
 			b.theme_type_variation = &"GoldButton"
+		"danger":
+			b.theme_type_variation = &"DangerButton"
+		"sel":
+			b.theme_type_variation = &"SelButton"
+		"lock":
+			b.theme_type_variation = &"LockButton"
 	b.custom_minimum_size = Vector2(0, height)
 	b.add_theme_font_size_override("font_size", UiTheme.fs(font))
 	if icon_name != "":
@@ -46,7 +53,7 @@ static func icon_button(text: String, icon_name: String, font_size: int = 28) ->
 	return button(text, "secondary", UiTheme.BTN_SECONDARY, font_size, icon_name)
 
 
-## A 128 x 128 icon button (back, pause, settings).
+## A 112 x 112 icon button (back, pause, settings).
 static func icon_btn(icon_name: String, tint: Color = UiTheme.TEXT) -> Button:
 	var b := Button.new()
 	b.theme_type_variation = &"IconButton"
@@ -62,16 +69,14 @@ static func icon_btn(icon_name: String, tint: Color = UiTheme.TEXT) -> Button:
 	return b
 
 
-## A rounded chip with text (tier range, length, mode): 64 px tall, fully rounded. fg is the text colour.
+## A small tag with text (tier range, length, mode): 64 px tall. fg is the text colour.
 static func chip(text: String, fg: Color = UiTheme.TEXT, bg: Color = UiTheme.PANEL_LIGHT, size: int = 32, icon_name: String = "") -> PanelContainer:
 	var pc := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
-	sb.border_color = UiTheme.LINE
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(UiTheme.CHIP_H / 2)
-	sb.content_margin_left = 24
-	sb.content_margin_right = 24
+	sb.set_corner_radius_all(9)
+	sb.content_margin_left = 18
+	sb.content_margin_right = 18
 	sb.content_margin_top = 4
 	sb.content_margin_bottom = 4
 	pc.add_theme_stylebox_override("panel", sb)
@@ -96,7 +101,7 @@ static func chip(text: String, fg: Color = UiTheme.TEXT, bg: Color = UiTheme.PAN
 	return pc
 
 
-## A tappable filter chip (128 px tall, toggle). on = orange.
+## A tappable filter chip (100 px tall, toggle). on = white.
 static func chip_button(text: String, on: bool, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -110,14 +115,12 @@ static func chip_button(text: String, on: bool, cb: Callable) -> Button:
 	return b
 
 
-## A wallet / reward pill: coin plus value, 72 px tall. coin: "dd" | "au" | "" (no coin).
+## A wallet / reward pill: coin plus value, 88 px tall. coin: "dd" | "au" | "" (no coin).
 static func pill(value: String, coin: String = "dd", height: int = UiTheme.PILL_H, font: int = 32) -> PanelContainer:
 	var pc := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTheme.INK
-	sb.border_color = UiTheme.LINE
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(height / 2)
+	sb.bg_color = UiTheme.SLOT
+	sb.set_corner_radius_all(14)
 	sb.content_margin_left = 12 if coin != "" else 24
 	sb.content_margin_right = 24
 	sb.content_margin_top = 4
@@ -399,6 +402,74 @@ static func _cancel_press_on_drag(event: InputEvent, sc: ScrollContainer) -> voi
 		if (event as InputEventMouseMotion).global_position.distance_to(sc.get_meta(&"press_at")) > DEADZONE:
 			sc.remove_meta(&"press_at")
 			sc.propagate_notification(Control.NOTIFICATION_SCROLL_BEGIN)
+
+
+## A road sign panel. kind: green | blue | brown | grey | white.
+static func sign_panel(kind: String = "green") -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.theme_type_variation = StringName("Sign%sPanel" % _sign_name(kind))
+	return pc
+
+
+## A road sign that is a button. here = the white "you are here" sign.
+static func sign_button(text: String, kind: String = "green", icon_name: String = "", height: int = UiTheme.GANTRY_H) -> Button:
+	var b := button(text, "secondary", height, 36, icon_name)
+	b.theme_type_variation = StringName("Sign" + _sign_name(kind))
+	return b
+
+
+static func _sign_name(kind: String) -> String:
+	return "Here" if kind == "white" else kind.capitalize()
+
+
+## The overhead sign gantry: the menu bar. tabs: [[id, label, icon, sign kind, badge count], ...]; `on` is where the
+## player is (white). cb(id) on a tap. Extra widgets (wallet, settings) go to its right.
+static func gantry(tabs: Array, on: String, cb: Callable, right: Array = []) -> Gantry:
+	return Gantry.new(tabs, on, cb, right)
+
+
+## The plate the race HUD and lists over a picture sit on.
+static func plate() -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.theme_type_variation = &"PlatePanel"
+	return pc
+
+
+## A white note (toasts, the preview banner).
+static func white_panel() -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.theme_type_variation = &"WhitePanel"
+	return pc
+
+
+## The empty, locked, offline or error state: a card with an icon and a tag, a title, a line, and at most one button.
+static func state_card(icon_name: String, tag_text: String, title: String, sub: String = "", action: String = "", cb: Callable = Callable()) -> PanelContainer:
+	var pc := panel()
+	pc.name = "State"
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 14)
+	pc.add_child(col)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 18)
+	col.add_child(top)
+	top.add_child(icon_rect(icon_name, UiTheme.WHITE, 84))
+	var bad := tag_text == "Error"
+	var t := chip(tag_text, UiTheme.WHITE if bad else UiTheme.INK, UiTheme.red() if bad else UiTheme.WHITE, 30)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(t)
+	for part: Array in [[title, 42, &"Heading"], [sub, 34, &"Muted"]]:
+		if part[0] != "":
+			var l := label(part[0], part[1], part[2])
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			col.add_child(l)
+	if action != "":
+		var b := button(action)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		if cb.is_valid():
+			b.pressed.connect(cb)
+		col.add_child(b)
+	return pc
 
 
 ## The wallet pills (Drift Dollars, Gold) for a header.

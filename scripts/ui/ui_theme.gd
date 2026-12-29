@@ -1,55 +1,75 @@
 class_name UiTheme
 extends RefCounted
-## One shared look for every screen (UI mockup, ui-reference/DriftLine-UI-Mockup.html): Lilita One headings and buttons, Rubik
-## body, an 8 px grid, 14 px corners, chunky buttons with a "lip" that compresses on press, the shared palette and the type
-## scale below. Every size and colour a screen needs is a token here (tests/test_ui_theme.gd scans scripts/ui for literals).
+## One shared look for every screen: "Expressway", road signs (docs/ui-redesign/DriftLine_UI_Full_Redesign_Mockup.html):
+## Overpass, asphalt and card greys, green / blue / brown signs, a yellow plate for the one next action, white for what is
+## selected. Every size and colour a screen needs is a token here (tests/test_ui_theme.gd scans scripts/ui for literals).
 ## get_theme() returns the cached Theme; screens call UiTheme.setup(root) after building their controls.
-## Sizes in the mockup are real 1080-wide px: primary button 144, secondary 128, icon button 128, tappable chip 128.
+## Sizes are stage units, 1080 high: button 112 (148 for the big one), chip and segment 100, smallest text 30.
 
 # --- palette -----------------------------------------------------------------------------------------
-const INK := Color("#14202E")        # UI base, outlines, bars
-const ORANGE := Color("#FF7A1A")     # drift orange: primary buttons, score
-const ORANGE_LIP := Color("#B9520C") # the underside of a primary button
-const CYAN := Color("#1FA7D6")       # turbo cyan: boost, bars (fills and arcs only)
-const CYAN_TEXT := Color("#55C8F0")  # cyan for text
-const GOLD := Color("#FFD23F")       # rewards, active boost
-const GOLD_LIP := Color("#B38E12")
-const WARN := Color("#D8453A")       # warn red (fills and borders only)
-const WARN_TEXT := Color("#FF8A7E")  # warn red for text
-const WARN_DEEP := Color("#C0392B")  # badge red: white text on it is 5.4:1
-const GREEN := Color("#2E9E5B")      # go green (fills and borders only)
-const GREEN_DEEP := Color("#247A47")   # toggle ON: white text on it is 5.3:1
-const GREEN_TEXT := Color("#6FD69A") # green for text
-const TEXT := Color("#F4F7FB")
-const MUTED := Color("#A9B7C6")      # TEXT_MUTED: 7.6:1 on PANEL
-
-const BG := Color("#0E1722")         # BACKDROP
-const PANEL := Color("#1C2B3D")
-const PANEL_LIGHT := Color("#243649")  # PANEL_RAISED
-const LINE := Color("#34495F")       # borders and dividers
-const LIP := Color("#0A111A")        # the underside of a secondary button
+const ASPHALT := Color("#1c201f")    # the page
+const CARD := Color("#2a302e")
+const CARD2 := Color("#3b4340")
+const LINE := Color("#6a7571")
+const MUTED := Color("#c0cac6")
+const GREEN := Color("#0a6b4a")      # sign: race and events
+const BLUE := Color("#1a5fb4")       # sign: cars, services, police
+const BROWN := Color("#7b4a20")      # sign: story, quests, trials
+const GREY_SIGN := Color("#4a5451")  # sign: the driver
+const YELLOW := Color("#ffc60b")     # the one next action
+const INK := Color("#131615")
+const RED := Color("#c4202e")        # you lose something
+const RED_TEXT := Color("#ffa39b")
+const RED_INK := Color("#a51522")    # red words on a white button
+const OK := Color("#6fe0a6")
+const OK_FILL := Color("#187a4f")    # toggle ON: white text on it is over 4.5:1
+const SLOT := Color("#0f1211")       # the dark trough of bars, segments and coins
+const WHITE := Color("#ffffff")      # selected
+# colour-blind sets (.cb-d and .cb-t of the mockup): ok, ok fill, red, red text
+const CB_SETS := {
+	"deuteranopia": [Color("#7cc4ff"), Color("#2b6da3"), Color("#a8480a"), Color("#ffb36b")],
+	"protanopia": [Color("#7cc4ff"), Color("#2b6da3"), Color("#a8480a"), Color("#ffb36b")],
+	"tritanopia": [Color("#5fe0d0"), Color("#0b766a"), Color("#c4204e"), Color("#ffa0b8")],
+}
+# older names, still read by screens not yet redrawn (removed in the clean-up)
+const ORANGE := YELLOW
+const ORANGE_LIP := Color("#6b5200")
+const CYAN := Color("#3f86e0")       # boost, bars (fills and arcs only)
+const CYAN_TEXT := Color("#8cc8ff")
+const GOLD := YELLOW
+const GOLD_LIP := ORANGE_LIP
+const WARN := RED
+const WARN_TEXT := RED_TEXT
+const WARN_DEEP := RED
+const GREEN_DEEP := OK_FILL
+const GREEN_TEXT := OK
+const TEXT := WHITE
+const BG := ASPHALT
+const PANEL := CARD
+const PANEL_LIGHT := CARD2
+const LIP := SLOT
 const CHROME := Color("#E8EDF5")     # bright chrome: the name letters on a car's trunk
 
 # Screen and overlay tokens (so no screen needs a literal colour)
 const SCREEN_BG := BG
-const PREVIEW_BG := Color("#18293C")         # 3D preview backdrop (garage, shop)
-const PREVIEW_AMBIENT := Color("#CCD9F2")
-const DIM := Color(0.04, 0.067, 0.102, 0.78) # modal scrim (pause, results)
+const PREVIEW_BG := Color("#252b29")         # 3D preview backdrop (garage, shop)
+const PREVIEW_AMBIENT := Color("#d7dedb")
+const DIM := Color(0.047, 0.055, 0.051, 0.8) # modal scrim (pause, results)
 const SHADE_SOFT := Color(0.0, 0.0, 0.0, 0.25)
-const MAP_BG := Color(0.078, 0.125, 0.18, 0.86)   # HUD chips and mini-map backing
+const MAP_BG := Color(0.075, 0.086, 0.082, 0.9)   # HUD chips and mini-map backing
 const MAP_DIM := Color(0.55, 0.55, 0.6)   # the whole map behind a bright route (MAP-06)
-const HUD_GLASS := Color(0.078, 0.125, 0.18, 0.62)   # race HUD bar, message slot and arrows: the road shows through
-const HUD_TRACK := Color(0.957, 0.969, 0.984, 0.3)     # the empty part of a HUD bar or ring
-const HUD_EDGE := Color(1.0, 1.0, 1.0, 0.12)
-const PANEL_DARK := Color(0.05, 0.06, 0.09, 0.88)
+const HUD_GLASS := Color(0.075, 0.086, 0.082, 0.72)   # race HUD bar, message slot and arrows: the road shows through
+const HUD_TRACK := Color(1.0, 1.0, 1.0, 0.3)     # the empty part of a HUD bar or ring
+const HUD_EDGE := Color(1.0, 1.0, 1.0, 0.55)
+const PANEL_DARK := Color(0.075, 0.086, 0.082, 0.92)
 const FLASH := Color(1.0, 1.0, 1.0, 0.85)
 const LOCKED := Color(0.6, 0.6, 0.65)
 const LOCKED_CAR := Color(0.5, 0.5, 0.55)
-const LOCK_DIM := Color(0.055, 0.09, 0.133, 0.72)   # dim over a locked card
+const LOCK_DIM := Color(0.075, 0.086, 0.082, 0.72)   # dim over a locked card
 const NOTE := Color("#FFD966")
-const ROUTE_LINE := Color("#FF7A1A")
-const ROUTE_START := Color("#6FD69A")
-const ROUTE_END := Color("#55C8F0")
+const ROUTE_LINE := Color("#ffffff")
+const ROUTE_START := YELLOW
+const ROUTE_END := WHITE
 const BAR_BUST := Color("#FF4033")
 const POLICE_RED := Color("#FF4336")    # GDM-31: the light bar, on the map and in the heat lamps
 const POLICE_BLUE := Color("#4F9BFF")
@@ -75,13 +95,13 @@ const SLIP_INK := Color("#8E2347")
 
 # Hub (UI-13): room backgrounds (top, bottom), card fills and the Race room stage
 const STORY_MAP := Color(0.42, 0.45, 0.5)            # the home map behind a story chapter
-const STORY_INK := Color("#14202E")                    # eyes and glasses of the portraits
+const STORY_INK := INK                    # eyes and glasses of the portraits
 const TROPHY := {"bronze": Color("#E0A070"), "silver": Color("#D5DEE8"), "gold": Color("#FFD23F"), "platinum": Color("#9BE4E0")}
-const ROOM_GARAGE: Array[Color] = [Color("#127079"), Color("#0A3340")]
-const ROOM_SHOP: Array[Color] = [Color("#5B3FA6"), Color("#281A52")]
-const ROOM_EVENTS: Array[Color] = [Color("#B8432B"), Color("#4A1824")]
-const ROOM_DRIVER: Array[Color] = [Color("#1C7550"), Color("#0B322D")]
-const ROOM_SETTINGS: Array[Color] = [Color("#40566D"), Color("#17212D")]
+const ROOM_GARAGE: Array[Color] = [BLUE, ASPHALT]
+const ROOM_SHOP: Array[Color] = [BLUE, ASPHALT]
+const ROOM_EVENTS: Array[Color] = [GREEN, ASPHALT]
+const ROOM_DRIVER: Array[Color] = [GREY_SIGN, ASPHALT]
+const ROOM_SETTINGS: Array[Color] = [CARD2, ASPHALT]
 const CUE_BACKDROP := Color("#4A5563")        # settings: the race-cue preview panel
 const ROOM_STREAK := Color(1.0, 1.0, 1.0, 0.055)
 const KERB_LIGHT := Color("#F4F1EA")
@@ -96,8 +116,8 @@ const STAGE_SMOKE := Color(0.86, 0.9, 0.95, 0.42)
 
 # Tier colours (UI mockup): F grey, D green, C cyan, B violet, A orange, S gold. Tier letters always sit next to them.
 const TIERS := {
-	"F": Color("#9AA8B6"), "D": Color("#6FD69A"), "C": Color("#55C8F0"),
-	"B": Color("#B99BFF"), "A": Color("#FF9A4D"), "S": Color("#FFD23F"),
+	"F": Color("#c5cdc9"), "D": Color("#7fdca9"), "C": Color("#8cc8ff"),
+	"B": Color("#cdb2ff"), "A": Color("#ffb078"), "S": Color("#ffc60b"),
 }
 const TIERS_CB := {
 	"F": Color(0.62, 0.62, 0.62), "D": Color(0.0, 0.62, 0.45), "C": Color(0.0, 0.45, 0.70),
@@ -113,39 +133,43 @@ const CATEGORIES_CB := {
 }
 # UI-08 colour-blind cue palettes (combo, penalty, checkpoint, popup tiers). The words and shapes always come with them.
 const CB_PALETTES := {
-	"deuteranopia": {"combo": Color("#FFD23F"), "penalty": Color("#F29BFF"), "checkpoint": Color("#55C8F0"), "perfect": Color("#FFD23F"), "great": Color("#FFFFFF")},
-	"protanopia": {"combo": Color("#FFD23F"), "penalty": Color("#F29BFF"), "checkpoint": Color("#55C8F0"), "perfect": Color("#FFD23F"), "great": Color("#FFFFFF")},
-	"tritanopia": {"combo": Color("#FF9EC4"), "penalty": Color("#FF6B5E"), "checkpoint": Color("#4FD8C4"), "perfect": Color("#FF9EC4"), "great": Color("#FFFFFF")},
+	"deuteranopia": {"combo": YELLOW, "penalty": Color("#ffb36b"), "checkpoint": Color("#7cc4ff"), "perfect": YELLOW, "great": WHITE},
+	"protanopia": {"combo": YELLOW, "penalty": Color("#ffb36b"), "checkpoint": Color("#7cc4ff"), "perfect": YELLOW, "great": WHITE},
+	"tritanopia": {"combo": Color("#ffa0b8"), "penalty": Color("#ffa0b8"), "checkpoint": Color("#5fe0d0"), "perfect": Color("#ffa0b8"), "great": WHITE},
 }
 
 # --- type, spacing, shape ------------------------------------------------------------------------------
-const SCALE: Array[int] = [12, 16, 28, 32, 48, 96]   # type scale at 1080 px wide
-const MIN_TEXT := 12
+const SCALE: Array[int] = [30, 34, 36, 42, 56, 96]   # small, body, button, card title, heading, big numbers
+const MIN_TEXT := 30
 const HERO_PX := 170                                 # the place readout on the results screen (outside the scale on purpose)
 const GRID := 8
-const RADIUS := 14
-const RADIUS_CARD := 28                              # hub cards and dock tabs
+const RADIUS := 16
+const RADIUS_CARD := 20
+const RADIUS_SIGN := 22
 const DOCK_H := 192                                  # dock height, plus the bottom safe inset
 const OUTLINE := 2
-const LIP_PX := 12                                   # button underside
-const BTN_PRIMARY := 144
-const BTN_SECONDARY := 128
-const BTN_ICON := 128
+const BTN_PRIMARY := 148
+const BTN_SECONDARY := 112
+const BTN_ICON := 112
 const CHIP_H := 64
-const CHIP_TAP_H := 128
-const PILL_H := 72
-const PRESS_DROP := 10.0                             # button press: drop 10 px over 0.08 s, back over 0.12 s
+const CHIP_TAP_H := 100
+const PILL_H := 88
+const GANTRY_H := 136
+const PRESS_DROP := 4.0                              # button press: the plate dips and darkens
 const PRESS_DOWN_S := 0.08
 const PRESS_UP_S := 0.12
 
-const FONT_HEAD := "res://assets/fonts/LilitaOne-Regular.ttf"
-const FONT_BODY := "res://assets/fonts/Rubik-Variable.ttf"
+const FONT := "res://assets/fonts/Overpass-Variable.ttf"   # the one theme setting that picks the typeface
+const FONT_HEAD := FONT
+const FONT_BODY := FONT
 const WGHT := 2003265652                              # OpenType 'wght' axis tag
+const TNUM := 1953396077                              # OpenType 'tnum' feature tag: digits of one width
 const ICON_NAMES: Array[String] = ["gear", "car", "cart", "flag", "star", "lock", "pause", "bolt", "back", "check", "diamond", "tri", "burst",
 	"shop_tab", "garage_tab", "race_tab", "events_tab", "driver_tab", "engine", "drivetrain", "suspension", "tire", "package", "road", "muscle", "crown",
 	"driving_tab", "sound_tab", "display_tab", "access_tab", "more_tab", "side_left", "side_right",
 	"arrow_left", "arrow_right", "handbrake", "nitro",
-	"curve_easy", "curve_medium", "curve_tight", "curve_hairpin", "disc", "map_pin"]
+	"curve_easy", "curve_medium", "curve_tight", "curve_hairpin", "disc", "map_pin",
+	"cal", "wrench", "user", "next", "up", "x", "warn", "trophy", "cam", "play", "redo", "eng", "trans", "susp", "brake", "turbo", "nos", "tyre", "box", "slid", "spin", "kit", "paint", "rim", "decal", "light", "loff", "hb", "cop", "spike", "block", "heli", "radio", "net", "clock", "gift", "vol", "eye", "more", "rain", "sun", "house", "left", "right", "link", "taxi", "cone"]
 
 static var colorblind := false
 static var colorblind_type := "deuteranopia"   # deuteranopia | protanopia | tritanopia (UI-08)
@@ -153,6 +177,7 @@ static var text_scale := 1.0
 static var reduced_motion := false
 static var _theme: Theme
 static var _icons := {}
+static var _fonts := {}
 static var _knobs := {}
 
 
@@ -164,6 +189,22 @@ static func cb_palette() -> Dictionary:
 ## Cue colours that change with the colour-blind setting.
 static func combo_color() -> Color:
 	return cb_palette().combo if colorblind else GOLD
+
+
+static func ok_color() -> Color:
+	return CB_SETS[colorblind_type][0] if colorblind else OK
+
+
+static func ok_fill() -> Color:
+	return CB_SETS[colorblind_type][1] if colorblind else OK_FILL
+
+
+static func red() -> Color:
+	return CB_SETS[colorblind_type][2] if colorblind else RED
+
+
+static func red_text() -> Color:
+	return CB_SETS[colorblind_type][3] if colorblind else RED_TEXT
 
 
 static func penalty_color() -> Color:
@@ -201,16 +242,16 @@ static func category_color(cat: String) -> Color:
 	return (CATEGORIES_CB if colorblind else CATEGORIES).get(cat, TEXT)
 
 
-## Nearest step of the type scale (ties go to the smaller step).
+## Nearest step of the type scale (ties go to the larger step).
 static func snap(size: int) -> int:
 	var best: int = SCALE[0]
 	for s in SCALE:
-		if absi(s - size) < absi(best - size):
+		if absi(s - size) <= absi(best - size):
 			best = s
 	return best
 
 
-## Font size: snapped to the type scale, then the player's text-size step applied. Never below 12 px.
+## Font size: snapped to the type scale, then the player's text-size step applied. Never below MIN_TEXT.
 static func fs(size: int) -> int:
 	return maxi(roundi(snap(size) * text_scale), MIN_TEXT)
 
@@ -245,24 +286,20 @@ static func car_top() -> Texture2D:
 	return _icons["_car_top"]
 
 
-## Slider knob: a white disc with an orange ring, 72 px by default (the settings sliders use 84).
-static func knob(d: int = 72) -> Texture2D:
-	if not _knobs.has(d):
-		var img := Image.create(d, d, false, Image.FORMAT_RGBA8)
-		var c := Vector2(d * 0.5 - 0.5, d * 0.5 - 0.5)
-		var edge := d * 0.5 - 0.5
-		var ring := 6.5 if d <= 72 else 10.0
-		for y in d:
-			for x in d:
-				var r := Vector2(x, y).distance_to(c)
+## Slider knob: a white grip with an ink rim, 46 x 88 (the mockup's slider).
+static func knob(_d: int = 88) -> Texture2D:
+	if not _knobs.has("grip"):
+		var img := Image.create(54, 96, false, Image.FORMAT_RGBA8)
+		for y in 96:
+			for x in 54:
+				var edge := mini(mini(x, 53 - x), mini(y, 95 - y))
+				var corner := mini(x, 53 - x) + mini(y, 95 - y)
 				var col := Color(0, 0, 0, 0)
-				if r <= edge:
-					col = ORANGE if r > edge - ring else TEXT
-					if r > edge - 1.0:
-						col.a = 0.6
+				if corner >= 8:
+					col = WHITE if edge < 4 or edge >= 11 else INK
 				img.set_pixel(x, y, col)
-		_knobs[d] = ImageTexture.create_from_image(img)
-	return _knobs[d]
+		_knobs["grip"] = ImageTexture.create_from_image(img)
+	return _knobs["grip"]
 
 
 ## Viewport pixels per dp. dpi: screen dpi, window_w / vp_w: window and viewport width in pixels.
@@ -344,19 +381,20 @@ static func pulse(b: Control, restyle: bool = true) -> void:
 
 # --- theme building -------------------------------------------------------------------------------------
 
-## A rounded box. lip > 0 draws a hard coloured underside of that many px (the button "lip").
-static func _box(bg: Color, border: Color, border_w: int, radius: int = RADIUS, margin: int = 14, lip_color: Color = Color(0, 0, 0, 0), lip: int = 0) -> StyleBoxFlat:
+## A flat rounded box. border_w 0 = no edge.
+static func _box(bg: Color, border: Color, border_w: int, radius: int = RADIUS, margin: int = 14) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
 	s.border_color = border
 	s.set_border_width_all(border_w)
 	s.set_corner_radius_all(radius)
 	s.set_content_margin_all(margin)
-	if lip > 0:
-		s.shadow_color = lip_color
-		s.shadow_size = 1
-		s.shadow_offset = Vector2(0, lip)
 	return s
+
+
+## A road sign: fill, a ring inset from the edge.
+static func sign_box(fill: Color, ring: Color = WHITE, ring_w: int = 4, inset: int = 7, radius: int = RADIUS_SIGN, margin_h: int = 34, margin_v: int = 8) -> SignBox:
+	return SignBox.new().setup(fill, ring, ring_w, inset, radius, margin_h, margin_v)
 
 
 static func _load_font(path: String) -> Font:
@@ -367,23 +405,26 @@ static func _load_font(path: String) -> Font:
 	return ThemeDB.fallback_font
 
 
-static func _body_weight(w: int) -> Font:
-	var fv := FontVariation.new()
-	fv.base_font = _load_font(FONT_BODY)
-	fv.variation_opentype = {WGHT: w}
-	return fv
+static func _weight(w: int) -> Font:
+	if not _fonts.has(w):
+		var fv := FontVariation.new()
+		fv.base_font = _load_font(FONT)
+		fv.variation_opentype = {WGHT: w}
+		fv.opentype_features = {TNUM: 1}
+		_fonts[w] = fv
+	return _fonts[w]
 
 
 static func body_font() -> Font:
-	return _body_weight(500)
+	return _weight(600)
 
 
 static func bold_font() -> Font:
-	return _body_weight(700)
+	return _weight(700)
 
 
 static func head_font() -> Font:
-	return _load_font(FONT_HEAD)
+	return _weight(800)
 
 
 ## 2 px dark outline plus a soft drop shadow, for text drawn over art (hero text, HUD numbers).
@@ -396,119 +437,135 @@ static func _style_text(t: Theme, type: String) -> void:
 	t.set_constant("shadow_outline_size", type, OUTLINE * 2)
 
 
-## A button type: face colour, edge, lip colour, text colour.
-static func _button(t: Theme, type: String, face: Color, edge: Color, edge_w: int, lip_c: Color, text_c: Color, margin_h: int = 32) -> void:
-	var normal := _box(face, edge, edge_w, RADIUS, margin_h, lip_c, LIP_PX)
-	var hover := _box(face.lightened(0.06), edge, edge_w, RADIUS, margin_h, lip_c, LIP_PX)
-	var pressed := _box(face.darkened(0.04), edge, edge_w, RADIUS, margin_h, lip_c, 2)   # the lip shrinks while the face drops
-	var disabled := _box(face.darkened(0.45).lerp(PANEL, 0.4), LINE, edge_w, RADIUS, margin_h)
-	for st in [normal, hover, pressed, disabled]:
-		st.content_margin_top = 8
-		st.content_margin_bottom = 8
+static func _button_text(t: Theme, type: String, text_c: Color, off_c: Color, font: Font) -> void:
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color",
+			"icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
+		t.set_color(c, type, text_c)
+	t.set_color("font_disabled_color", type, off_c)
+	t.set_color("icon_disabled_color", type, off_c)
+	t.set_font("font", type, font)
+	t.set_font_size("font_size", type, 36)
+
+
+static func _button_boxes(t: Theme, type: String, normal: StyleBox, pressed: StyleBox, disabled: StyleBox) -> void:
 	t.set_stylebox("normal", type, normal)
-	t.set_stylebox("hover", type, hover)
+	t.set_stylebox("hover", type, normal)
 	t.set_stylebox("pressed", type, pressed)
 	t.set_stylebox("hover_pressed", type, pressed)
 	t.set_stylebox("disabled", type, disabled)
 	t.set_stylebox("focus", type, StyleBoxEmpty.new())
-	t.set_color("font_color", type, text_c)
-	t.set_color("font_hover_color", type, text_c)
-	t.set_color("font_pressed_color", type, text_c)
-	t.set_color("font_hover_pressed_color", type, text_c)
-	t.set_color("font_disabled_color", type, MUTED.darkened(0.25))
-	t.set_color("icon_normal_color", type, text_c)
-	t.set_color("icon_hover_color", type, text_c)
-	t.set_color("icon_pressed_color", type, text_c)
-	t.set_color("icon_disabled_color", type, MUTED.darkened(0.25))
-	t.set_font("font", type, head_font())
-	t.set_font_size("font_size", type, 32)
 
 
-## A flat toggle (chip or segment): off = plain, on = filled.
-static func _toggle_button(t: Theme, type: String, radius: int, off_bg: Color, on_bg: Color, off_text: Color, on_text: Color, underline: bool) -> void:
-	var off := _box(off_bg, LINE, 2 if radius > 30 else 0, radius, 24)
-	var on := _box(on_bg, ORANGE if radius > 30 else on_bg, 2 if radius > 30 else 0, radius, 24)
-	if underline:
-		on.border_color = ORANGE
-		on.border_width_bottom = 6
+## A plain button: face, edge; pressed = 22 % darker; disabled = faded into the page.
+static func _button(t: Theme, type: String, face: Color, edge: Color, edge_w: int, text_c: Color, margin_h: int = 34, radius: int = RADIUS) -> void:
+	_button_boxes(t, type, _box(face, edge, edge_w, radius, margin_h), _box(face.darkened(0.22), edge, edge_w, radius, margin_h),
+		_box(face.lerp(ASPHALT, 0.55), edge.lerp(ASPHALT, 0.55), edge_w, radius, margin_h))
+	_button_text(t, type, text_c, text_c.lerp(ASPHALT if face.get_luminance() > 0.5 else face, 0.35), head_font())
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var sb := t.get_stylebox(st, type) as StyleBoxFlat
+		sb.content_margin_top = 8
+		sb.content_margin_bottom = 8
+
+
+## A sign button (the yellow next action, the white-and-red loss, the gantry signs).
+static func _sign_button(t: Theme, type: String, face: Color, ring: Color, ring_w: int, inset: int, radius: int, text_c: Color) -> void:
+	_button_boxes(t, type, sign_box(face, ring, ring_w, inset, radius), sign_box(face.darkened(0.22), ring.darkened(0.22), ring_w, inset, radius),
+		sign_box(face.lerp(ASPHALT, 0.55), ring.lerp(ASPHALT, 0.55), ring_w, inset, radius))
+	_button_text(t, type, text_c, text_c.lerp(ASPHALT, 0.35), head_font())
+
+
+## A chip or segment: off = plain, on = white with ink words (white always means selected).
+static func _toggle_button(t: Theme, type: String, radius: int, off_bg: Color, margin_h: int = 28) -> void:
+	var off := _box(off_bg, LINE, 0, radius, margin_h)
+	var on := _box(WHITE, WHITE, 0, radius, margin_h)
 	for st in [off, on]:
 		st.content_margin_top = 4
 		st.content_margin_bottom = 4
-	t.set_stylebox("normal", type, off)
-	t.set_stylebox("hover", type, off)
-	t.set_stylebox("pressed", type, on)
-	t.set_stylebox("hover_pressed", type, on)
-	t.set_stylebox("disabled", type, off)
-	t.set_stylebox("focus", type, StyleBoxEmpty.new())
-	t.set_color("font_color", type, off_text)
-	t.set_color("font_hover_color", type, off_text)
-	t.set_color("font_pressed_color", type, on_text)
-	t.set_color("font_hover_pressed_color", type, on_text)
-	t.set_color("font_disabled_color", type, MUTED.darkened(0.25))
-	t.set_font("font", type, bold_font())
-	t.set_font_size("font_size", type, 32)
+	_button_boxes(t, type, off, on, off)
+	_button_text(t, type, WHITE, MUTED.darkened(0.25), bold_font())
+	for c in ["font_pressed_color", "font_hover_pressed_color", "icon_pressed_color", "icon_hover_pressed_color"]:
+		t.set_color(c, type, INK)
+	t.set_font_size("font_size", type, 34)
+
+
+static func _variation(t: Theme, type: StringName, base: StringName) -> void:
+	t.set_type_variation(type, base)
 
 
 static func _build() -> Theme:
 	var t := Theme.new()
 	var head := head_font()
 	t.default_font = body_font()
-	t.default_font_size = 32
-	# Buttons. The base type is the secondary button (raised panel colour, line edge, dark lip).
-	_button(t, "Button", PANEL_LIGHT, LINE, 3, LIP, TEXT)
-	t.set_type_variation("SecondaryButton", "Button")
-	t.set_type_variation("PrimaryButton", "Button")
-	_button(t, "PrimaryButton", ORANGE, ORANGE, 0, ORANGE_LIP, INK)
-	t.set_type_variation("GoldButton", "Button")
-	_button(t, "GoldButton", GOLD, GOLD, 0, GOLD_LIP, INK)
-	t.set_type_variation("IconButton", "Button")
-	_button(t, "IconButton", PANEL_LIGHT, LINE, 3, LIP, TEXT, 8)
-	t.set_type_variation("TileButton", "Button")
-	_button(t, "TileButton", PANEL, LINE, 3, LIP, TEXT, 28)
-	t.set_type_variation("ChipButton", "Button")
-	_toggle_button(t, "ChipButton", 64, PANEL_LIGHT, ORANGE, TEXT, INK, false)
-	t.set_type_variation("SegButton", "Button")
-	_toggle_button(t, "SegButton", 10, Color(0, 0, 0, 0), PANEL_LIGHT, MUTED, TEXT, true)
-	t.set_type_variation("OptButton", "Button")
-	_toggle_button(t, "OptButton", RADIUS, INK, ORANGE, TEXT, INK, false)
+	t.default_font_size = 34
+	# Buttons. The base type is the standard button (raised card colour, line edge).
+	_button(t, "Button", CARD2, LINE, 3, WHITE)
+	_variation(t, "SecondaryButton", "Button")
+	for type in ["PrimaryButton", "GoldButton"]:   # the one next action: yellow plate, ink ring
+		_variation(t, type, "Button")
+		_sign_button(t, type, YELLOW, INK, 4, 5, RADIUS, INK)
+	_variation(t, "DangerButton", "Button")
+	_sign_button(t, "DangerButton", WHITE, RED, 5, 5, RADIUS, RED_INK)
+	_variation(t, "SelButton", "Button")
+	_button(t, "SelButton", WHITE, WHITE, 0, INK)
+	_variation(t, "LockButton", "Button")
+	_button(t, "LockButton", CARD, CARD2, 3, MUTED)
+	_variation(t, "IconButton", "Button")
+	_button(t, "IconButton", CARD2, LINE, 3, WHITE, 8)
+	_variation(t, "TileButton", "Button")
+	_button(t, "TileButton", CARD, CARD, 0, WHITE, 28, RADIUS_CARD)
+	_variation(t, "ChipButton", "Button")
+	_toggle_button(t, "ChipButton", 50, CARD2)
+	_variation(t, "SegButton", "Button")
+	_toggle_button(t, "SegButton", 13, Color(0, 0, 0, 0), 20)
+	_variation(t, "OptButton", "Button")
+	_toggle_button(t, "OptButton", RADIUS, SLOT)
+	# Road signs: green (race and events), blue (cars and services), brown (story and quests), grey (driver), white (here)
+	for s: Array in [["SignGreen", GREEN, WHITE], ["SignBlue", BLUE, WHITE], ["SignBrown", BROWN, WHITE], ["SignGrey", GREY_SIGN, WHITE], ["SignHere", WHITE, INK]]:
+		_variation(t, s[0], "Button")
+		_sign_button(t, s[0], s[1], s[2], 4, 7, RADIUS_SIGN, INK if s[0] == "SignHere" else WHITE)
+		t.set_type_variation(str(s[0]) + "Panel", "PanelContainer")
+		t.set_stylebox("panel", str(s[0]) + "Panel", sign_box(s[1], s[2], 4, 7, RADIUS_SIGN, 34, 28))
 	# Labels
-	t.set_color("font_color", "Label", TEXT)
-	t.set_font_size("font_size", "Label", 32)
-	t.set_type_variation("Heading", "Label")
+	t.set_color("font_color", "Label", WHITE)
+	t.set_font_size("font_size", "Label", 34)
+	_variation(t, "Heading", "Label")
 	t.set_font("font", "Heading", head)
-	t.set_color("font_color", "Heading", TEXT)
-	t.set_type_variation("Hero", "Heading")
+	t.set_color("font_color", "Heading", WHITE)
+	_variation(t, "Hero", "Heading")
 	_style_text(t, "Hero")
-	t.set_type_variation("Muted", "Label")
+	_variation(t, "Muted", "Label")
 	t.set_color("font_color", "Muted", MUTED)
-	t.set_type_variation("Bold", "Label")
+	_variation(t, "Bold", "Label")
 	t.set_font("font", "Bold", bold_font())
-	t.set_color("font_color", "RichTextLabel", TEXT)
-	t.set_color("default_color", "RichTextLabel", TEXT)
-	# Panels: PANEL with a line edge; CardPanel and Tile are the raised variants
-	t.set_stylebox("panel", "PanelContainer", _box(PANEL, LINE, 3, RADIUS, 24))
-	t.set_stylebox("panel", "Panel", _box(PANEL, LINE, 3, RADIUS, 24))
-	t.set_type_variation("CardPanel", "PanelContainer")
-	t.set_stylebox("panel", "CardPanel", _box(PANEL_LIGHT, LINE, 3, RADIUS, 20))
-	t.set_type_variation("Tile", "PanelContainer")
-	t.set_stylebox("panel", "Tile", _box(PANEL, LINE, 3, RADIUS, 28, LIP, 10))
-	t.set_type_variation("InkPanel", "PanelContainer")
-	t.set_stylebox("panel", "InkPanel", _box(INK, LINE, 3, RADIUS, 8))
-	# Bars and sliders (track = INK with a line edge)
-	t.set_stylebox("background", "ProgressBar", _box(INK, LINE, 2, 12, 2))
-	t.set_stylebox("fill", "ProgressBar", _box(CYAN, CYAN, 0, 10, 2))
-	# the track height comes from the stylebox minimum size, so give it vertical content margin (about 28 px)
-	var trk := _box(INK, LINE, 2, 14, 0)
-	trk.content_margin_top = 12
-	trk.content_margin_bottom = 12
-	var fil := _box(ORANGE, ORANGE, 0, 14, 0)
-	fil.content_margin_top = 14
-	fil.content_margin_bottom = 14
+	t.set_color("font_color", "RichTextLabel", WHITE)
+	t.set_color("default_color", "RichTextLabel", WHITE)
+	# Panels: card, the dark trough, the HUD plate, the white note, the dialog window
+	var card := _box(CARD, CARD, 0, RADIUS_CARD, 24)
+	card.content_margin_left = 28
+	card.content_margin_right = 28
+	for type in ["PanelContainer", "Panel"]:
+		t.set_stylebox("panel", type, card)
+	for type: String in ["CardPanel", "Tile"]:
+		_variation(t, type, "PanelContainer")
+		t.set_stylebox("panel", type, card)
+	_variation(t, "InkPanel", "PanelContainer")
+	t.set_stylebox("panel", "InkPanel", _box(SLOT, SLOT, 0, 18, 6))
+	_variation(t, "PlatePanel", "PanelContainer")
+	t.set_stylebox("panel", "PlatePanel", _box(Color(INK, 0.9), Color(WHITE, 0.55), 3, 18, 18))
+	_variation(t, "WhitePanel", "PanelContainer")
+	t.set_stylebox("panel", "WhitePanel", _box(WHITE, WHITE, 0, 18, 24))
+	_variation(t, "DialogPanel", "PanelContainer")
+	t.set_stylebox("panel", "DialogPanel", sign_box(ASPHALT, WHITE, 4, 7, 28, 52, 44))
+	# Bars and sliders
+	t.set_stylebox("background", "ProgressBar", _box(SLOT, SLOT, 0, 6, 0))
+	t.set_stylebox("fill", "ProgressBar", _box(WHITE, WHITE, 0, 4, 0))
+	var trk := _box(SLOT, SLOT, 0, 9, 0)
+	trk.content_margin_top = 9
+	trk.content_margin_bottom = 9
 	t.set_stylebox("slider", "HSlider", trk)
-	t.set_stylebox("grabber_area", "HSlider", fil)
-	t.set_stylebox("grabber_area_highlight", "HSlider", fil)
-	t.set_icon("grabber", "HSlider", knob())
-	t.set_icon("grabber_highlight", "HSlider", knob())
-	t.set_icon("grabber_disabled", "HSlider", knob())
+	t.set_stylebox("grabber_area", "HSlider", StyleBoxEmpty.new())
+	t.set_stylebox("grabber_area_highlight", "HSlider", StyleBoxEmpty.new())
+	for g in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		t.set_icon(g, "HSlider", knob())
 	t.set_constant("center_grabber", "HSlider", 1)
 	return t

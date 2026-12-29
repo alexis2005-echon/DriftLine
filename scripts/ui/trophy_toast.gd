@@ -17,7 +17,7 @@ func _init(result: Dictionary) -> void:
 	margin.add_theme_constant_override("margin_left", 48)
 	margin.add_theme_constant_override("margin_right", 48)
 	add_child(margin)
-	var pc := UiWidgets.panel(UiTheme.GOLD, true)
+	var pc := UiWidgets.white_panel()
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(pc)
 	var row := HBoxContainer.new()
@@ -26,7 +26,7 @@ func _init(result: Dictionary) -> void:
 	pc.add_child(row)
 	var ic := TextureRect.new()
 	ic.texture = UiTheme.icon("crown")
-	ic.modulate = UiTheme.GOLD
+	ic.modulate = UiTheme.INK
 	ic.custom_minimum_size = Vector2(88, 88)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -37,10 +37,10 @@ func _init(result: Dictionary) -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 0)
 	row.add_child(col)
-	col.add_child(UiWidgets.label(name_text, 48, &"Heading"))
-	col.add_child(UiWidgets.label("+%s DD, +%d Gold" % [UiWidgets._num(int(result.dd)), int(result.gold)], 32, &"Bold", UiTheme.GOLD))
+	col.add_child(UiWidgets.label(name_text, 42, &"Heading", UiTheme.INK))
+	col.add_child(UiWidgets.label("+%s DD, +%d Gold" % [UiWidgets._num(int(result.dd)), int(result.gold)], 34, &"Bold", UiTheme.INK))
 	if int(result.rank) > int(result.rank_before):
-		col.add_child(UiWidgets.label("Driver Rank %d, %s" % [result.rank, Trophies.rank_info(result.rank).name], 32, &"Bold"))
+		col.add_child(UiWidgets.label("Driver Rank %d, %s" % [result.rank, Trophies.rank_info(result.rank).name], 34, &"Bold", UiTheme.INK))
 	margin.theme = UiTheme.get_theme()
 	UiTheme.finalize(margin)
 
