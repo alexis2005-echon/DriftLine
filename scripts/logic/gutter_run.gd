@@ -20,6 +20,19 @@ var _entry := 0.0       # speed on the way in; 0 = this ride gives none
 var _off := Vector2.ZERO   # what is left of the way from the car to its line
 
 
+## Seconds in the gutter being ridden, -1 when in none.
+func held() -> float:
+	return _time if active >= 0 else -1.0
+
+
+## A lesson after three missed tries: easier to get into.
+func ease() -> void:
+	_enter = _enter.duplicate()
+	_enter.min_kmh = 25.0
+	_enter.max_angle_deg = 20.0
+	_enter.wheel_window_m = 0.6
+
+
 func reset() -> void:
 	active = -1
 	event = ""

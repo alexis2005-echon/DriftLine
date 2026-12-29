@@ -15,6 +15,7 @@ var path: PathSamples
 var broken := false       # the light barrier has been driven through
 var born := 0.0           # race time
 var gone := INF
+var forgive := 0.0        # m less to hit: a lesson step that has been eased (SYS-04)
 var hit := {}             # cars the strip has already cut, or that broke the barrier
 var _at := Vector2.ZERO
 var _t := Vector2.UP
@@ -73,6 +74,7 @@ func lay(track: Track, p_path: PathSamples, p_s: float, p_side: int) -> void:
 	s = p_s
 	side = p_side
 	broken = false
+	forgive = 0.0
 	hit.clear()
 	_clock = 0.0
 	_at = path.pos_at_s(s)
@@ -181,7 +183,7 @@ func touch(sim: VehicleSim) -> String:
 	var across := rel.dot(_r)
 	if kind == SPIKES:
 		var b := PoliceRules.blocked(side, _half)
-		if hit.has(sim) or absf(along) > CAR_LEN or across < b.x - 0.6 or across > b.y + 0.6:
+		if hit.has(sim) or absf(along) > CAR_LEN or across < b.x - 0.6 + forgive or across > b.y + 0.6 - forgive:
 			return ""
 		hit[sim] = true
 		var c: Dictionary = PoliceRules.config().spikes
@@ -194,11 +196,11 @@ func touch(sim: VehicleSim) -> String:
 		var a: float = along - q[0]
 		var l: float = across - q[1]
 		var da: float = q[2] + CAR_LEN - absf(a)
-		var dl: float = q[3] + CAR_WID - absf(l)
+		var dl: float = q[3] + CAR_WID - forgive - absf(l)
 		if da > 0.0 and dl > 0.0:
 			var n := _r * signf(l) if dl < da else _t * signf(a)
 			return "wall" if sim.hit_solid(n, minf(da, dl), "block") else ""
-	if not broken and absf(along + 3.0) < CAR_LEN and across > _barrier.x - CAR_WID and across < _barrier.y + CAR_WID:
+	if not broken and absf(along + 3.0) < CAR_LEN and across > _barrier.x - CAR_WID + forgive and across < _barrier.y + CAR_WID - forgive:
 		break_barrier()
 		sim.model.vel *= 1.0 - float(PoliceRules.config().block.barrier_loss)
 		sim.note_wall()

@@ -43,6 +43,8 @@ var _offer_30 := false
 var state := State.COUNTDOWN
 static var skip_start_film := false   # set by a restart: the pursuit start is not shown twice in a row
 var chase_film: ChaseFilm             # the film on screen, null = none
+var lesson: LessonRun                 # SYS-04: the driving lesson this race is, null = none
+var lesson_done := false              # the tutorial or a lesson ran to its end (main goes on with the next one)
 var _hunt_seed := 0                   # one start place per pursuit, however often the cars are placed
 var _down_seen := {}                  # suspect index -> true once its takedown has been handled
 var _last_down := -1                  # the suspect taken down last
@@ -471,6 +473,12 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		police_radio = PoliceRadioPlayer.new()
 		add_child(police_radio)
 		police_radio.setup(self, "hunt" if hunt else ("chase" if chase else "chased"), _seed)
+	if ctx.get("kind", "") == "lesson":
+		lesson = LessonRun.new()
+		add_child(lesson)
+		lesson.setup(self, LessonRule.by_id(str(ctx.lesson)))
+		lesson.completed.connect(_finish_lesson)
+		hud.skip_pressed.connect(lesson.ask_skip)
 	if mode_id == "touge":
 		_touge = TougeRules.new()
 		_touge.setup(self, cfg)
@@ -486,7 +494,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 			hud.skip_pressed.connect(_ask_skip)
 	_fx._setup_feedback()
 	_apply_time()
-	if not (_free or _scripted or _pursuit):
+	if not (_free or _scripted or _pursuit or lesson != null):
 		_screens._update_hud()   # the bar is filled in before the countdown
 	_setup_weather()
 	if not hold:
@@ -647,7 +655,7 @@ func _go() -> void:
 
 ## The film that belongs to this race when the story has none: "" for quests, trials and test drives.
 func intro_film() -> String:
-	if _free or _scripted or _duel or rivals.is_empty() or bool(ctx.get("ranked", false)):
+	if _free or _scripted or _duel or lesson != null or rivals.is_empty() or bool(ctx.get("ranked", false)):
 		return ""
 	return Cutscenes.intro(mode_id, lamps_lit)
 
@@ -1201,6 +1209,10 @@ func _tick_racing(dt: float) -> void:
 		_tandem.tick(dt)
 	else:
 		_tick_race(dt)
+		if lesson != null and state == State.RACING:
+			lesson.tick(dt)
+			if state != State.RACING:
+				return
 	_car_collisions()
 	if hazards != null:
 		hazards.tick(race_time, _hazard_sims)
@@ -1216,14 +1228,17 @@ func _tick_racing(dt: float) -> void:
 		_record()
 		_best.tick(race_time, player.sim.last_points, player.model.speed())
 	_hud_acc += dt
-	if _hud_acc >= 0.1 and state == State.RACING:
+	if _hud_acc >= 0.1 and state == State.RACING and lesson == null:
 		_hud_acc = 0.0
 		_screens._update_hud()
 
 
 ## The player's car is at no health: the race is over and lost.
 func _wrecked() -> void:
-	if _scripted:
+	if lesson != null:
+		_out_t = 0.0
+		lesson.recover()
+	elif _scripted:
 		_finish_quest(false, "", ["Your car is wrecked."], 0)
 	elif _pursuit:
 		_finish_pursuit(false)
@@ -1283,12 +1298,17 @@ func _tick_tips(dt: float) -> void:
 	if _tip_wait > 0.0:
 		return
 	_tip_wait = 0.5
-	if bot_enabled or ctx.get("ranked", false) or str(_quest.get("id", "")) == "tutorial" or hud.alert_busy():
+	if bot_enabled or ctx.get("ranked", false) or str(_quest.get("id", "")) == "tutorial" or lesson != null or hud.alert_busy():
 		return
 	var id := Tips.race_due(GameState.profile, {"t": race_time, "health": player.sim.health.health if health_on else 100.0,
 		"gutter": player.sim.gutter.active >= 0, "blind": _can_blind and lamps_lit, "tyres": health_on})
 	if id != "":
 		hud.alert(Tips.take(GameState.profile, id), "blue", 4.0)
+
+
+## True while rival `i` has the player in view (GDM-15).
+func rival_sees(i: int) -> bool:
+	return _field_live and i + 1 < _field.count and _field.sees(i + 1, 0, rivals[i].ai.craft.side_len_m)
 
 
 ## The rivals that get a label over the road now (RaceHud.pick_tags).
@@ -1421,7 +1441,7 @@ func _tick_race(dt: float) -> void:
 
 
 func _player_event(ev: String) -> void:
-	if state != State.RACING:
+	if state != State.RACING or lesson != null and ev != "missed":   # a lesson has no laps to count
 		return
 	var rp := progress[0]
 	# the last stretch: the last lap, or on one long lap or run the last checkpoints
@@ -2194,6 +2214,8 @@ func go_back() -> void:
 		if not _replay.step_back():
 			close_replay()
 		return
+	if lesson != null and lesson.card != null:   # GOT IT is the way on
+		return
 	if chase_film != null and _pause_menu == null:   # GDM-28 rule 6: Back does what SKIP does
 		chase_film.skip()
 		return
@@ -2252,6 +2274,9 @@ func _ask_quit() -> void:
 	if _free:
 		title = "Leave the test drive?"
 		text = "You go back to where you came from."
+	elif lesson != null:
+		title = "Leave the lesson?"
+		text = "You go on with this lesson next time."
 	elif _rule is TutorialRule:
 		title = "Leave the tutorial?"
 		text = "You can start it again from the Events room."
@@ -2278,7 +2303,7 @@ func _ask_skip() -> void:
 	var rw: Dictionary = Config.tutorial.reward
 	var text := "You can still play every event."
 	if not GameState.profile.tutorial_done:
-		text = "You miss the reward for finishing it: %d Drift Dollars and a parts package. You can still play every event." % int(rw.dd)
+		text = "You miss the %d Drift Dollars for finishing. You still get the parts package, and every event is open." % int(rw.dd)
 	var was := AudioManager.is_race_paused()
 	AudioManager.set_race_paused(true)
 	ConfirmPrompt.ask(self, "Skip the tutorial?", text, "Skip it", "Keep learning", (_rule as TutorialRule).skip).closed.connect(
@@ -2343,6 +2368,7 @@ func _exit_tree() -> void:
 func _finish_tutorial() -> void:
 	state = State.FINISHED
 	var skipped := (_rule as TutorialRule).skipped
+	lesson_done = not skipped
 	var r: Dictionary
 	if bot_enabled:
 		r = Ftue.complete_tutorial(Profile.new_game(1), Config.tutorial, skipped)   # bot runs never touch the save
@@ -2355,19 +2381,41 @@ func _finish_tutorial() -> void:
 	else:
 		lines.append("You can steer, drift with Slide and fire nitro.")
 		lines.append("")
-		if r.granted:
-			lines.append("REWARD: +%d Drift Dollars" % r.dd)
-			lines.append("REWARD: %d Parts Package" % r.packages)
-		lines.append("")
-		lines.append("Next: open the SHOP and install your first upgrade.")
+		lines.append("Next: three short lessons, gutters, blind attack and the police.")
+	if skipped and r.granted:
+		lines.append("REWARD: %d Parts Package" % r.packages)
 	_screens._show_results("Tutorial skipped" if skipped else "Tutorial complete", lines)
+
+
+## A driving lesson is over: it is marked as done, and the last one pays the course reward. SKIP marks all of them.
+func _finish_lesson(skipped: bool) -> void:
+	if state == State.FINISHED:
+		return
+	state = State.FINISHED
+	lesson_done = not skipped
+	var p := Profile.new_game(1) if bot_enabled else GameState.profile   # bot runs never touch the save
+	for id: String in (LessonRule.ids() if skipped else [str(ctx.lesson)]):
+		Story.mark(p, Ftue.lesson_mark(id))
+	var lines: Array[String] = []
+	lines.append("You skipped the lessons." if skipped else "%s: done." % str(lesson.lesson.name))
+	if Ftue.next_lesson(p, LessonRule.ids()) == "":
+		var r := Ftue.finish_course(p, Config.tutorial, skipped)
+		if r.granted:
+			if int(r.dd) > 0:
+				lines.append("REWARD: +%d Drift Dollars" % r.dd)
+			lines.append("REWARD: %d Parts Package" % r.packages)
+	if not bot_enabled:
+		GameState.save()
+		Telemetry.event("lesson_done", {"lesson": str(ctx.lesson), "skipped": skipped})
+	hud.show_hint("")
+	_screens._show_results("Lessons skipped" if skipped else "Lesson complete", lines)
 
 
 # --- SYS-05 audio / haptics / VFX hooks -----------------------------------------------------
 
 ## Car-to-car contact between the player and every AI car, and between the AI cars themselves (CarCollision).
 func _car_collisions() -> void:
-	if rivals.is_empty() or state != State.RACING or _respawning:
+	if rivals.is_empty() and police == null or state != State.RACING or _respawning:
 		return
 	var cc: Dictionary = Config.physics.walls.collision
 	if police != null or _sims.size() != rivals.size() + 1:

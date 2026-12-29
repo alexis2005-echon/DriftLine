@@ -11,12 +11,16 @@ As a new player, a short guided race teaches me to steer, drift and fire the nit
 1. A scripted tutorial race on the starter car (Tsubame, Tier F Import) teaches, one hint at a time: steer with the arrows; hold the handbrake to drift; keep it going for combo; use the handbrake for a tight corner; tap nitro. Hints are short contextual text, never walls of text.
 2. Target: a new player finishes the tutorial in under 3 minutes (the plan says about 90 seconds of scripted race). The steps and their time budgets are in data/tutorial.json.
 3. The tutorial is skippable at any time and never repeats once finished or skipped (flag stored in the save).
-4. Finishing it pays one reward: a Parts Package and Drift Dollars. (Skipping pays nothing.)
+4. The course pays one reward, after the last driving lesson: a Parts Package and Drift Dollars. Skipping the racing steps or the lessons pays the package and no Drift Dollars.
 5. First 10 minutes: after the tutorial a single highlighted button guides the player to (a) install the first upgrade, then (b) race to earn Drift Dollars and buy the first extra car. One highlight at a time; it stops once done.
 6. (Plan, not built here) The scripted cold-open drift in a loaned S car, the Police Pursuit teaser and the Delivery Run quest unlock are later content steps.
-Tunables: data/tutorial.json
+Tunables: data/tutorial.json, data/lessons.json
 
 7. Before the first guided race the game asks once how the player steers (arrows, wheel, tilt); the hints match the answer (data/tutorial.json text, text_wheel, text_tilt).
+
+8. After the racing steps come three driving lessons on Prairie Junction, Main Street Loop: gutters (day), blind attack (night, one rival), chased by cops (day). Gutters and car health are on; damage and tyre wear are not saved. A lesson starts with a card and GOT IT.
+9. A lesson has no time limit. A step ends only when the player does it; after three failed tries it gets easier (slower rival or patrol, a wider gap, a gentler gutter) but never passes by itself. At 0 health the takedown and arrest play when the police did it, then the lesson goes on from the same step with a whole car.
+10. Each finished lesson is remembered (seen scenes of the profile, save format unchanged). A player who closes the game goes on with the first lesson not done. Players from before the lessons are offered them once and are never made to take them. A replay pays nothing.
 
 ## Acceptance
 - GIVEN a new player
@@ -25,6 +29,12 @@ Tunables: data/tutorial.json
   THEN it does not start again after a restart
 - GIVEN the tutorial reward
   THEN it is granted exactly once
+- GIVEN a lesson step and a player who does nothing
+  THEN the step does not pass
+
+## Implementation notes
+- Files: scripts/onboarding/lesson_rule.gd (pure), lesson_run.gd, lesson_card.gd; scripts/logic/ftue.gd; main.gd _start_course.
+- Tests: tests/test_lessons.gd, tests/test_onboarding.gd. Pictures: tools/lesson_shots.tscn.
 
 ## Open questions
-(none)
+- The lessons are not played through on a phone yet: how hard each step is can only be judged there.

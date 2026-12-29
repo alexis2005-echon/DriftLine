@@ -32,6 +32,7 @@ var _trial_setup: Dictionary = {}
 var _director: RaceDirector
 var _screen := ""
 var _mode := ""
+var _lesson_queue: Array = []   # SYS-04: the driving lessons still to come in this sitting
 var _car := -1
 var _event: Dictionary = {}
 var _fade: ColorRect
@@ -124,16 +125,18 @@ func _boot(args: PackedStringArray) -> void:
 		_show_online()
 	elif args.has("settings=1"):
 		_show_settings()
-	elif not GameState.profile.tutorial_done and args.is_empty():
-		_first_drive()   # first launch: the guided first race (skippable)
+	elif (not GameState.profile.tutorial_done or Ftue.course_pending(GameState.profile)) and args.is_empty():
+		_first_drive()   # first launch: the guided first race (skippable), or the lessons it left to do
 	else:
 		_show_hub("race")
+		if args.is_empty():
+			_offer_lessons()
 
 
 ## UI-18: the still first frame goes up, the hub is built behind it, then the clock starts. On a first launch there is no hub:
 ## the splash fades to ink and the tutorial loads under the fade layer (built earlier, its race would run unseen).
 func _play_splash(args: PackedStringArray) -> void:
-	var tutorial := args.is_empty() and not GameState.profile.tutorial_done
+	var tutorial := args.is_empty() and (not GameState.profile.tutorial_done or Ftue.course_pending(GameState.profile))
 	_hold_music = true
 	_splash = SplashScreen.new()
 	_splash.reduced = UiTheme.reduced_motion
@@ -430,6 +433,9 @@ func _open_story(id: String, choice: Dictionary) -> void:
 
 ## How it all began (once), then the guided race. First launch, and the tutorial from Settings or the hub.
 func _first_drive() -> void:
+	if Ftue.course_pending(GameState.profile):
+		_ask_controls(_start_course)
+		return
 	_play_scenes(["prologue", "prologue_garage"].filter(func(s: String) -> bool: return not Story.seen(GameState.profile, s)), _ask_controls.bind(_start_tutorial))
 
 
@@ -883,7 +889,7 @@ func _after_drive() -> void:
 	elif _mode == "quest":
 		_go(_show_quests)
 	elif _mode == "tutorial":
-		_go(_show_hub.bind("race"))
+		_after_tutorial()
 	else:
 		_go(_show_events)
 
@@ -893,7 +899,48 @@ func _start_quest(quest_id: String, loaner: int = -1) -> void:
 	_load_race("race", _start_quest.bind(quest_id, loaner), str(Quests.by_id(Config.quests, quest_id).get("title", "Quest")), ["quest", loaner, quest_id])
 
 
+## The racing tutorial or a lesson is over. Run to its end, the next lesson follows; left half way, the hub does.
+func _after_tutorial() -> void:
+	var on := _director != null and _director.lesson_done
+	if on and _director.lesson != null and not _lesson_queue.is_empty():
+		_lesson_queue.pop_front()
+	if on and not _lesson_queue.is_empty():
+		_go(_start_lesson.bind(str(_lesson_queue[0])))
+	else:
+		_lesson_queue.clear()
+		_go(_show_hub.bind("race"))
+
+
+## The driving lessons from the first one not yet done (all of them when they are only being taken again).
+func _start_course(again: bool = false) -> void:
+	_lesson_queue = LessonRule.ids().filter(func(id: String) -> bool: return again or not Story.seen(GameState.profile, Ftue.lesson_mark(id)))
+	if _lesson_queue.is_empty():
+		_show_hub("race")
+	else:
+		_start_lesson(str(_lesson_queue[0]))
+
+
+func _start_lesson(id: String) -> void:
+	_mode = "tutorial"
+	var cfg := LessonRule.config()
+	var l := LessonRule.by_id(id)
+	_load_race("race", _start_lesson.bind(id), str(l.name), ["circuit", int(cfg.car_id), {}, {"track": str(cfg.track), "tier": "F",
+		"ctx": {"kind": "lesson", "lesson": id, "rivals": int(l.rivals), "police": int(l.police), "night": bool(l.night), "laps": 99, "loaner": true}}])
+
+
+## A player from before the lessons hears of them once; nobody is made to take them.
+func _offer_lessons() -> void:
+	var p := GameState.profile
+	if not p.tutorial_done or Story.seen(p, Ftue.COURSE) or Story.seen(p, Ftue.COURSE_OFFERED) or OS.get_cmdline_user_args().has("bot=1"):
+		return
+	Story.mark(p, Ftue.COURSE_OFFERED)
+	GameState.save()
+	ConfirmPrompt.ask(self, "New driving lessons", "Gutters, blind attack and the police, in three short lessons. They are also part of the Tutorial in the Events room.",
+			"Try them now", "Not now", func() -> void: _go(_start_course.bind(true)))
+
+
 func _start_tutorial() -> void:
+	_lesson_queue = LessonRule.ids()
 	_mode = "tutorial"
 	var t: Dictionary = Config.tutorial
 	_load_race("race", _start_tutorial, "Tutorial", ["quest", -1, {"id": "tutorial", "title": "Tutorial", "mode": "tutorial", "vehicle": "starter",

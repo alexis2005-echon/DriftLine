@@ -1,0 +1,30 @@
+{
+  "_comment": "SYS-04 part 2: the driving lessons after the racing tutorial (docs/DRIFTLINE_Chase_Tutorial_Plan.pdf 4.2). No time limits: a step ends only when the player does it, and after three failed tries it gets easier. cond: ok (GOT IT), gutter_in, gutter_full (need = seconds in it), near (need = metres behind the rival), lost, pass_dark, lights_on, patrol (need = seconds, health = least health), spikes, block, finish.",
+  "track": "prairie_junction:main_street_loop",
+  "car_id": 1,
+  "lessons": [
+    { "id": "gutter", "no": 7, "name": "Gutters", "night": false, "rivals": 0, "police": 0,
+      "steps": [
+        { "cond": "ok", "text": "A gutter is the drain on the inside of a bend. Four yellow marks lead into it. Use it when you want to leave a bend faster." },
+        { "cond": "gutter_in", "text": "Follow the yellow marks. Put your inside wheels in the gutter at 40 km/h or more, straight along it." },
+        { "cond": "gutter_full", "need": 0.5, "text": "You are in! Stay in for the full bonus: 15% more speed. Do not steer away or pull the HANDBRAKE." },
+        { "cond": "ok", "text": "A bad angle costs a little speed. Too fast, and the bend throws you out. Each gutter gives its bonus once per pass." }
+      ] },
+    { "id": "blind", "no": 8, "name": "Blind attack", "night": true, "rivals": 1, "police": 0,
+      "steps": [
+        { "cond": "ok", "text": "Blind attack: at night, turn your headlights off so a rival loses sight of you. It gives NO speed boost, and you see less of the road too." },
+        { "cond": "near", "need": 20, "text": "Get within 20 m behind the rival. The tag shows that it sees you and blocks your line." },
+        { "cond": "lost", "text": "Tap the LIGHTS button. After one second the rival loses you." },
+        { "cond": "pass_dark", "text": "Now pass it. It does not know which side you will take." },
+        { "cond": "lights_on", "text": "Well done. Lights back ON, so you can see the road again." }
+      ] },
+    { "id": "cops", "no": 9, "name": "Chased by cops", "night": false, "rivals": 0, "police": 3,
+      "steps": [
+        { "cond": "ok", "text": "Cops can join a Circuit or Sprint. First a patrol car, then spike strips and a chopper, then roadblocks. The lamps show how hot it is." },
+        { "cond": "patrol", "need": 12, "health": 50, "text": "CAR is your health. Rams, walls, traffic, spikes and roadblocks take some. Low health slows you. At 0 you are taken down and arrested." },
+        { "cond": "spikes", "text": "Spike strip! Read which side is free and move over early. Spikes make you slow for 4 seconds." },
+        { "cond": "block", "text": "Roadblock! There is always a gap on one side. Brake a little and drive through it." },
+        { "cond": "finish", "text": "Cops never give up on the road. Reach the FINISH and you have escaped. Stay near a rival and they may chase the rival instead." }
+      ] }
+  ]
+}

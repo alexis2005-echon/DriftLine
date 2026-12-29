@@ -15,6 +15,7 @@ signal player_found
 var d: RaceDirector
 var cars: Array[CarController] = []
 var heat := 0
+var fixed_heat := -1              # 0..3: a lesson sets the heat and lays the tools itself; -1 = the race decides
 var most := 3
 var hazard: RoadHazard            # the one on the road, null = none
 var _pool := {}                   # kind -> RoadHazard, built at load and kept hidden
@@ -127,7 +128,7 @@ func _gap(a: CarController, b: CarController) -> float:
 func tick(dt: float) -> void:
 	var t := d.race_time
 	var before := heat
-	heat = PoliceRules.next_heat(heat, t, _since, _hit, d.last_lap(), most)
+	heat = fixed_heat if fixed_heat >= 0 else PoliceRules.next_heat(heat, t, _since, _hit, d.last_lap(), most)
 	_hit = false
 	if heat != before:
 		_since = t
@@ -215,6 +216,17 @@ func _patrol(i: int, dt: float) -> void:
 		_spawn(i)
 
 
+## Every patrol car off the road; they come back from behind.
+func clear_patrols() -> void:
+	for i in cars.size():
+		_on[i] = false
+		cars[i].visible = false
+		cars[i].frozen = true
+		cars[i].model.pos = Vector2(-9000.0 - 50.0 * i, -9000.0)
+		cars[i].sim.model.vel = Vector2.ZERO
+		_sirens[i].stop()
+
+
 ## Out of sight behind its target, at its speed. False when there is no road there.
 func _spawn(i: int) -> bool:
 	var m := d.track.main
@@ -267,7 +279,7 @@ func touched(a: int, b: int) -> void:
 func _tick_hazard(dt: float) -> void:
 	_pause -= dt
 	if hazard == null:
-		if heat >= 2 and _pause <= 0.0:
+		if heat >= 2 and _pause <= 0.0 and fixed_heat < 0:
 			_lay()
 		return
 	for i in d.progress.size():

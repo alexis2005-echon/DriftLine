@@ -15,7 +15,7 @@ func _police_heat(event: Dictionary) -> int:
 	for a in OS.get_cmdline_user_args():   # dev: police=3
 		if a.begins_with("police="):
 			return int(a.substr(7)) if d.mode_id in ["circuit", "sprint"] else 0
-	if not d.mode_id in ["circuit", "sprint"] or d._duel or d.rivals.is_empty():
+	if not d.mode_id in ["circuit", "sprint"] or d._duel or d.rivals.is_empty() and d.ctx.get("kind", "") != "lesson":
 		return 0
 	if not d.ctx.is_empty():
 		return int(d.ctx.get("police", 0))
@@ -29,7 +29,7 @@ func _police_heat(event: Dictionary) -> int:
 
 
 func _call_police(most: int) -> void:
-	var best: CarStats = Config.car(d.rivals[0].car_id)
+	var best: CarStats = Config.car(d.rivals[0].car_id if not d.rivals.is_empty() else d.player.car_id)
 	for r in d.rivals:   # as quick as the best rival
 		if Config.car(r.car_id).total_rating() > best.total_rating():
 			best = Config.car(r.car_id)
@@ -82,7 +82,7 @@ func _bring_hazards() -> void:
 	var set_data := MapSet.of(d.track.map_id)
 	if set_data.get("traffic", {}).get("forklift_crossings", []).is_empty() and set_data.get("crane_loads", []).is_empty() or not _traffic_wanted() \
 			or bool(d.ctx.get("ranked", false)) or d.ctx.get("king", false) or d._duel \
-			or str(d._quest.get("mode", "")) == "time_trial" or str(d._quest.get("id", "")) == "tutorial":
+			or str(d._quest.get("mode", "")) == "time_trial" or str(d._quest.get("id", "")) == "tutorial" or d.ctx.get("kind", "") == "lesson":
 		return
 	d.hazards = SetHazards.new()
 	d.add_child(d.hazards)
