@@ -33,3 +33,7 @@ Tunables: data/settings.json
 - Built: the PERF: line in RaceDirector now also pushes an error and prints PERF_FAIL at 150 draw calls or 400k primitives. The headless renderer reports 0, so it only bites on a run with a renderer.
 - Measured with the real renderer on a desktop GPU (AMD Radeon 610M, Vulkan Mobile), a bot race of about 10 s per map: draw calls and primitives at Medium: City 99 / 37k, Suburban 110 / 47k, Coastal 88 / 50k, Mountain Pass 104 / 52k, Dirt Rally 95 / 36k, Closed Circuit 95 / 52k. At High: City 121 / 109k, Suburban 138 / 166k, Coastal 108 / 158k, Mountain Pass 127 / 176k, Dirt Rally 115 / 139k, Closed Circuit 115 / 166k. All under 150 calls and 400k primitives; Suburban at High is closest.
 - Not done: the reference phone, the PERF60 run on it, the agreed screenshots and the tester rating. These need a device and people.
+
+## Low (limit 100 draw calls, 120,000 triangles)
+- Low builds the ground fine only in blocks of 8 cells under or beside paved ground and coarse elsewhere, in chunks half as wide; splits each road chunk into quarters; draws trees, houses and props in groups half as wide again; and ends scenery and fog at 200 m (was 220).
+- Measured with tools/perf_low.tscn on a desktop GPU, bot race, maximum of four moments, 12 tracks: triangles 55k to 122k before the fog change (City 173k and Closed Circuit 190k before this work). Draw calls 118 to 157, about 44 of them HUD: the limit of 100 is NOT met.

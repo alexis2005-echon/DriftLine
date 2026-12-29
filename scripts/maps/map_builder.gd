@@ -6,6 +6,7 @@ extends RefCounted
 ## keeps the flat look). Returns triangle statistics.
 
 const CHUNK_CELLS := 96           # terrain and water: wide chunks, because the chase camera looks far along them
+const BLOCK_CELLS := 8            # LOW: the ground is fine or coarse by blocks of this many cells (a divisor of the chunk)
 const MM_CELL := 256.0
 const LOD_CHUNK := 128.0          # trees and houses: chunk size (the maples have their own, data/props.json)
 const LOD_NEAR_M := 150.0
@@ -38,7 +39,13 @@ var _blocked := PackedByteArray()
 var _look: Dictionary = {}        # ENV-16: the season's tints; {} = as the maps were built
 var _placed: Array[Dictionary] = []
 var _fields: Array[Dictionary] = []   # crop polygons of the set file
+var _lod_chunk := LOD_CHUNK
 var _landmarks: Array[Dictionary] = []
+
+
+## LOW draws trees, houses and props in groups half as wide again: fewer draw calls, a few more triangles.
+func _group_scale() -> float:
+	return 1.5 if _step > 1 else 1.0
 
 
 static func build(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
@@ -55,6 +62,7 @@ func _run(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
 	var perf: Dictionary = physics.get("perf", {})
 	_far = float(perf.get("scenery_m", float(physics.get("camera", {}).get("far", 500.0)) + 60.0))
 	_step = int(perf.get("terrain_step", 1))
+	_lod_chunk = LOD_CHUNK * _group_scale()
 	_tree_density = float(JsonData.load_file("res://data/props.json").get("tree_mult", {}).get(str(def.id), 1.0))
 	_tree_keep = float(perf.get("tree_density", 1.0))
 	_maple_share = float(JsonData.load_file("res://data/props.json").get("maple_share", {}).get(str(def.id), 0.0))
@@ -216,61 +224,36 @@ func _build_terrain() -> void:
 	var cell := _terrain.cell_m
 	var areas := _load_areas()
 	var coarse := maxi(_step, 1)
-	var road_chunks := road_chunk_keys(_track.world_roads, CHUNK_CELLS * cell, _track.road_width) if coarse > 1 else {}
-	var cx_n := ceili(float(_terrain.cols) / CHUNK_CELLS)
-	var cz_n := ceili(float(_terrain.rows) / CHUNK_CELLS)
+	var fine := _fine_blocks(cell) if coarse > 1 else {}
+	var cells := CHUNK_CELLS / (2 if coarse > 1 else 1)   # LOW: smaller chunks, so that less of what is off screen is drawn
+	var span := cells / BLOCK_CELLS
+	var cx_n := ceili(float(_terrain.cols) / cells)
+	var cz_n := ceili(float(_terrain.rows) / cells)
 	for cz in cz_n:
 		for cx in cx_n:
 			if LoadPacer.due():
 				await LoadPacer.frame()
-			var step := 1 if road_chunks.has(Vector2i(cx, cz)) else coarse   # ground must not poke through a road
-			var c0 := cx * CHUNK_CELLS
-			var r0 := cz * CHUNK_CELLS
-			var c1 := mini(c0 + CHUNK_CELLS, _terrain.cols)
-			var r1 := mini(r0 + CHUNK_CELLS, _terrain.rows)
-			var nc := ceili(float(c1 - c0) / step)
-			var nr := ceili(float(r1 - r0) / step)
 			var verts := PackedVector3Array()
 			var norms := PackedVector3Array()
 			var cols_ := PackedColorArray()
 			var uvs := PackedVector2Array()
-			verts.resize((nc + 1) * (nr + 1))
-			norms.resize(verts.size())
-			cols_.resize(verts.size())
-			uvs.resize(verts.size())
-			var k := 0
-			for j in nr + 1:
-				var z := minf((r0 + j * step) * cell, _terrain.size_m.y - 0.01)
-				for i in nc + 1:
-					var x := minf((c0 + i * step) * cell, _terrain.size_m.x - 0.01)
-					var h := _terrain.height_at(x, z)
-					var e := cell * step
-					var n := Vector3(_terrain.height_at(x - e, z) - _terrain.height_at(x + e, z), 2.0 * e, _terrain.height_at(x, z - e) - _terrain.height_at(x, z + e)).normalized()
-					verts[k] = Vector3(x, h, z)
-					norms[k] = n
-					cols_[k] = _vertex_color(h, n.y, pal, x, z)
-					if not areas.is_empty():
-						var area := areas[(r0 + j * step) * (_terrain.cols + 1) + c0 + i * step] if r0 + j * step <= _terrain.rows and c0 + i * step <= _terrain.cols else 0
-						if area > 0 and h > _terrain.water_level + 0.6:
-							cols_[k] = cols_[k].lerp(_area_color(area, x, z), 0.85 * smoothstep(0.80, 0.92, n.y))
-					cols_[k] = Season.ground(cols_[k], _look, n.y if h > _terrain.water_level + 0.4 else 0.0)
-					uvs[k] = _detail_uv(h, n.y)
-					k += 1
 			var idx := PackedInt32Array()
-			idx.resize(nc * nr * 6)
-			var q := 0
-			for j in nr:
-				for i in nc:
-					var v00 := j * (nc + 1) + i
-					idx[q] = v00
-					idx[q + 1] = v00 + 1
-					idx[q + 2] = v00 + nc + 1
-					idx[q + 3] = v00 + 1
-					idx[q + 4] = v00 + nc + 2
-					idx[q + 5] = v00 + nc + 1
-					q += 6
-			if not road_chunks.is_empty():   # mixed steps: short skirts hide the cracks between neighbours
-				_add_skirt(verts, norms, cols_, uvs, idx, nc, nr)
+			if coarse == 1:
+				_ground_grid(Rect2i(cx * CHUNK_CELLS, cz * CHUNK_CELLS, CHUNK_CELLS, CHUNK_CELLS), 1, pal, areas, verts, norms, cols_, uvs, idx)
+			else:   # LOW: full detail only in the blocks a road runs through, the rest coarse, all in one mesh
+				for bz in span:
+					for bx in span:
+						var key := Vector2i(cx * span + bx, cz * span + bz)
+						if key.x * BLOCK_CELLS >= _terrain.cols or key.y * BLOCK_CELLS >= _terrain.rows:
+							continue
+						var edges := 0   # skirts hide the cracks where the two details meet: left, right, top, bottom
+						var side := 0
+						for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+							if fine.has(key + d) != fine.has(key):
+								edges |= 1 << side
+							side += 1
+						var rect := Rect2i(key.x * BLOCK_CELLS, key.y * BLOCK_CELLS, BLOCK_CELLS, BLOCK_CELLS)
+						_ground_grid(rect, 1 if fine.has(key) else coarse, pal, areas, verts, norms, cols_, uvs, idx, edges)
 			var arrays := []
 			arrays.resize(Mesh.ARRAY_MAX)
 			arrays[Mesh.ARRAY_VERTEX] = verts
@@ -283,11 +266,70 @@ func _build_terrain() -> void:
 			var mi := MeshInstance3D.new()
 			mi.mesh = mesh
 			mi.material_override = mat
-			mi.visibility_range_end = _ground_range()
+			mi.visibility_range_end = _ground_range(cells)
 			mi.visibility_range_end_margin = 20.0
 			_track.world_root.add_child(mi)
 			_stats.terrain_tris += idx.size() / 3
 			_stats.chunks += 1
+
+
+## One grid of the ground over `rect` (in terrain cells), every `step` cells, added to the arrays of a chunk's mesh.
+func _ground_grid(rect: Rect2i, step: int, pal: Dictionary, areas: PackedByteArray, verts: PackedVector3Array, norms: PackedVector3Array, cols_: PackedColorArray, uvs: PackedVector2Array, idx: PackedInt32Array, skirt_edges: int = 0) -> void:
+	var cell := _terrain.cell_m
+	var c0 := rect.position.x
+	var r0 := rect.position.y
+	var c1 := mini(rect.end.x, _terrain.cols)
+	var r1 := mini(rect.end.y, _terrain.rows)
+	var nc := ceili(float(c1 - c0) / step)
+	var nr := ceili(float(r1 - r0) / step)
+	var base := verts.size()
+	var k := base
+	verts.resize(base + (nc + 1) * (nr + 1))
+	norms.resize(verts.size())
+	cols_.resize(verts.size())
+	uvs.resize(verts.size())
+	for j in nr + 1:
+		var z := minf((r0 + j * step) * cell, _terrain.size_m.y - 0.01)
+		for i in nc + 1:
+			var x := minf((c0 + i * step) * cell, _terrain.size_m.x - 0.01)
+			var h := _terrain.height_at(x, z)
+			var e := cell * step
+			var n := Vector3(_terrain.height_at(x - e, z) - _terrain.height_at(x + e, z), 2.0 * e, _terrain.height_at(x, z - e) - _terrain.height_at(x, z + e)).normalized()
+			verts[k] = Vector3(x, h, z)
+			norms[k] = n
+			cols_[k] = _vertex_color(h, n.y, pal, x, z)
+			if not areas.is_empty():
+				var area := areas[(r0 + j * step) * (_terrain.cols + 1) + c0 + i * step] if r0 + j * step <= _terrain.rows and c0 + i * step <= _terrain.cols else 0
+				if area > 0 and h > _terrain.water_level + 0.6:
+					cols_[k] = cols_[k].lerp(_area_color(area, x, z), 0.85 * smoothstep(0.80, 0.92, n.y))
+			cols_[k] = Season.ground(cols_[k], _look, n.y if h > _terrain.water_level + 0.4 else 0.0)
+			uvs[k] = _detail_uv(h, n.y)
+			k += 1
+	for j in nr:
+		for i in nc:
+			var v00 := base + j * (nc + 1) + i
+			idx.append_array(PackedInt32Array([v00, v00 + 1, v00 + nc + 1, v00 + 1, v00 + nc + 2, v00 + nc + 1]))
+	if skirt_edges != 0:
+		_add_skirt(verts, norms, cols_, uvs, idx, nc, nr, base, skirt_edges)
+
+
+## The ground blocks that need every cell, so that none of it pokes through a road: under and beside the roads, and
+## under any other paved ground (junction aprons, side roads, parking lots).
+func _fine_blocks(cell: float) -> Dictionary:
+	var size := BLOCK_CELLS * cell
+	var keys := road_chunk_keys(_track.world_roads, size, _track.road_width)
+	if _track.surface == null:
+		return keys
+	for bz in ceili(float(_terrain.rows) / BLOCK_CELLS):
+		for bx in ceili(float(_terrain.cols) / BLOCK_CELLS):
+			var key := Vector2i(bx, bz)
+			if keys.has(key):
+				continue
+			for q in 25:
+				if _track.surface.distance((Vector2(key) + Vector2(q % 5, q / 5) * 0.25) * size) < 3.0:
+					keys[key] = true
+					break
+	return keys
 
 
 ## Terrain chunks a road runs through (or comes within its half width of).
@@ -305,26 +347,30 @@ static func road_chunk_keys(roads: Array, chunk_m: float, width: float) -> Dicti
 const SKIRT_M := 1.5
 
 
-## A strip hanging from the four edges of a chunk grid of nc x nr quads.
-static func _add_skirt(verts: PackedVector3Array, norms: PackedVector3Array, cols_: PackedColorArray, uvs: PackedVector2Array, idx: PackedInt32Array, nc: int, nr: int) -> void:
+## A strip hanging from the chosen edges of a grid of nc x nr quads whose first vertex is `from`. edges: bit 0 top,
+## 1 bottom, 2 left, 3 right.
+static func _add_skirt(verts: PackedVector3Array, norms: PackedVector3Array, cols_: PackedColorArray, uvs: PackedVector2Array, idx: PackedInt32Array, nc: int, nr: int, from: int = 0, edges: int = 15) -> void:
 	var w := nc + 1
+	var side := 0
 	for edge: Array in [[0, 1, nc], [nr * w, 1, nc], [0, w, nr], [nc, w, nr]]:   # first vertex, stride, segments
-		var base := verts.size()
-		for i in int(edge[2]) + 1:
-			var v := int(edge[0]) + i * int(edge[1])
-			verts.append(verts[v] + Vector3.DOWN * SKIRT_M)
-			norms.append(norms[v])
-			cols_.append(cols_[v])
-			uvs.append(uvs[v])
-		for i in int(edge[2]):
-			var a := int(edge[0]) + i * int(edge[1])
-			var b := a + int(edge[1])
-			idx.append_array(PackedInt32Array([a, b, base + i, b, base + i + 1, base + i]))
+		if edges & (1 << side):
+			var base := verts.size()
+			for i in int(edge[2]) + 1:
+				var v := from + int(edge[0]) + i * int(edge[1])
+				verts.append(verts[v] + Vector3.DOWN * SKIRT_M)
+				norms.append(norms[v])
+				cols_.append(cols_[v])
+				uvs.append(uvs[v])
+			for i in int(edge[2]):
+				var a := from + int(edge[0]) + i * int(edge[1])
+				var b := a + int(edge[1])
+				idx.append_array(PackedInt32Array([a, b, base + i, b, base + i + 1, base + i]))
+		side += 1
 
 
 ## Ranges are measured to a chunk's centre, so a wide chunk needs its half diagonal on top.
-func _ground_range() -> float:
-	return _far + CHUNK_CELLS * _terrain.cell_m * 0.36
+func _ground_range(cells: int = CHUNK_CELLS) -> float:
+	return _far + cells * _terrain.cell_m * 0.36
 
 
 # --- water --------------------------------------------------------------------------------
@@ -644,7 +690,7 @@ func _build_buildings() -> void:
 			var sideways := absf(sin(face)) > 0.5
 			var size := (city_meshes[shop] as Mesh).get_aabb().size
 			var sb := Basis(Vector3.UP, face) * Basis.from_scale(Vector3((d if sideways else w) * 0.94 / size.x, 1.0, (w if sideways else d) * 0.82 / size.z))
-			var ck := _chunk(cx, cz, LOD_CHUNK)
+			var ck := _chunk(cx, cz, _lod_chunk)
 			city_groups.get_or_add(shop, {}).get_or_add(ck, []).append({"t": Transform3D(sb, Vector3(cx, y0, cz)), "c": Color.WHITE})
 			far_city.get_or_add(ck, []).append({"t": Transform3D(Basis(Vector3.UP, face) * Basis.from_scale(Vector3((d if sideways else w) * 0.94, 7.2, (w if sideways else d) * 0.8)), Vector3(cx, y0 + 3.6, cz)), "c": Color(0.66, 0.5, 0.42)})
 			_stats.building_tris += PropKits.tris(shop)
@@ -671,7 +717,7 @@ func _build_buildings() -> void:
 				var cb := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(sx, sy, sz))
 				var cmid := cm.get_aabb().get_center()
 				var cat := Vector3(cx, y0, cz) - cb * Vector3(cmid.x, 0.0, cmid.z)
-				var ck := _chunk(cx, cz, LOD_CHUNK)
+				var ck := _chunk(cx, cz, _lod_chunk)
 				city_groups.get_or_add(kit_id, {}).get_or_add(ck, []).append({"t": Transform3D(cb, cat), "c": Color.WHITE})
 				far_city.get_or_add(ck, []).append({"t": Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(maxf(w, d), hgt, minf(w, d))), Vector3(cx, y0 + hgt * 0.5, cz)), "c": col})
 				_stats.building_tris += PropKits.tris(kit_id)
@@ -699,14 +745,14 @@ func _build_buildings() -> void:
 					var hb := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(sx, 1.0, sz))
 					var mid := house.get_aabb().get_center()
 					var at := Vector3(cx, y0, cz) - hb * Vector3(mid.x, 0.0, mid.z)
-					houses.get_or_add(_chunk(cx, cz, LOD_CHUNK), []).append({"t": Transform3D(hb, at), "c": Color.WHITE})
+					houses.get_or_add(_chunk(cx, cz, _lod_chunk), []).append({"t": Transform3D(hb, at), "c": Color.WHITE})
 					col = Color.html("#f6f2e8")
 					roof_col = Color.html("#d48976")
 					_stats.house_count += 1
 					_stats.building_tris += PropKits.tris("house_suburban")
 			var wall_groups := far_walls if is_house else walls
 			var roof_groups := far_roofs if is_house else roofs
-			var lod_key := _chunk(cx, cz, LOD_CHUNK) if is_house else key
+			var lod_key := _chunk(cx, cz, _lod_chunk) if is_house else key
 			wall_groups.get_or_add(lod_key, []).append({"t": Transform3D(Basis.from_scale(Vector3(w, hgt, d)) if is_nan(turn) else Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(maxf(w, d), hgt, minf(w, d))), Vector3(cx, y0 + hgt * 0.5, cz)), "c": col})
 			var basis := Basis.from_scale(Vector3(w * 1.15, 2.2, d * 1.15))
 			if not is_nan(turn):
@@ -726,16 +772,16 @@ func _build_buildings() -> void:
 		var env := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
 		var house_mat := EnvMaterials.prop(EnvPreset.lamp_glow(env))
 		_track.glow_mats.append(house_mat)
-		await _add_multimesh(house, houses, house_mat, Vector2(0.0, LOD_NEAR_M), LOD_CHUNK)
-		await _add_multimesh(_box_mesh(), far_walls, ViewRanges.debug_material("far_scenery", _building_material()), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
-		await _add_multimesh(_roof_mesh(), far_roofs, ViewRanges.debug_material("far_scenery", mat), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
+		await _add_multimesh(house, houses, house_mat, Vector2(0.0, LOD_NEAR_M), _lod_chunk)
+		await _add_multimesh(_box_mesh(), far_walls, ViewRanges.debug_material("far_scenery", _building_material()), Vector2(LOD_NEAR_M, -1.0), _lod_chunk)
+		await _add_multimesh(_roof_mesh(), far_roofs, ViewRanges.debug_material("far_scenery", mat), Vector2(LOD_NEAR_M, -1.0), _lod_chunk)
 	if not city_groups.is_empty():
 		var cenv := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
 		var city_mat := EnvMaterials.prop(EnvPreset.lamp_glow(cenv))
 		_track.glow_mats.append(city_mat)
 		for kit_id: String in city_groups:
-			await _add_multimesh(city_meshes[kit_id], city_groups[kit_id], city_mat, Vector2(0.0, CITY_LOD_NEAR_M), LOD_CHUNK)
-		await _add_multimesh(_box_mesh(), far_city, ViewRanges.debug_material("far_scenery", _building_material()), Vector2(CITY_LOD_NEAR_M, -1.0), LOD_CHUNK)
+			await _add_multimesh(city_meshes[kit_id], city_groups[kit_id], city_mat, Vector2(0.0, CITY_LOD_NEAR_M), _lod_chunk)
+		await _add_multimesh(_box_mesh(), far_city, ViewRanges.debug_material("far_scenery", _building_material()), Vector2(CITY_LOD_NEAR_M, -1.0), _lod_chunk)
 
 
 # --- trees -----------------------------------------------------------------------------------
@@ -813,7 +859,7 @@ func _plant(x: float, z: float, rng: RandomNumberGenerator, groups: Dictionary) 
 	if _maple_share > 0.0 and rng.randf() < _maple_share:   # in its own list: another shape and its own colours
 		_maples.get_or_add(_chunk(x, z, _maple_chunk), []).append({"t": Transform3D(basis, Vector3(x, h - 0.1, z)), "c": MAPLE[rng.randi() % MAPLE.size()]})
 		return true
-	groups.get_or_add(_chunk(x, z, LOD_CHUNK), []).append({"t": Transform3D(basis, Vector3(x, h - 0.1, z)), "c": tint})
+	groups.get_or_add(_chunk(x, z, _lod_chunk), []).append({"t": Transform3D(basis, Vector3(x, h - 0.1, z)), "c": tint})
 	return true
 
 
@@ -929,8 +975,8 @@ func _build_trees() -> void:
 	if _own_leaves() and bool(_look.get("bare", false)):
 		near = bare_tree()
 		far = near
-	await _add_multimesh(near, groups, _flat_material(), Vector2(0.0, LOD_NEAR_M), LOD_CHUNK)
-	await _add_multimesh(far, groups, ViewRanges.debug_material("far_scenery", _flat_material()), Vector2(LOD_NEAR_M, -1.0), LOD_CHUNK)
+	await _add_multimesh(near, groups, _flat_material(), Vector2(0.0, LOD_NEAR_M), _lod_chunk)
+	await _add_multimesh(far, groups, ViewRanges.debug_material("far_scenery", _flat_material()), Vector2(LOD_NEAR_M, -1.0), _lod_chunk)
 	if not _maples.is_empty():
 		# plus the margin, so maple_switch_m is the nearest the far shape can ever show
 		var rules: Dictionary = JsonData.load_file("res://data/props.json").rules
@@ -1026,7 +1072,7 @@ func _build_props() -> void:
 	if placed.is_empty():
 		return
 	var rules: Dictionary = cfg.rules
-	var chunk := float(rules.chunk_m)
+	var chunk := float(rules.chunk_m) * _group_scale()
 	var margin := float(rules.get("lod_margin_m", 6.0))
 	var swap := float(rules.lod_switch_m) + margin   # so the far shapes never show nearer than lod_switch_m
 	var cull := _far + chunk * 0.71   # the far boxes reach the fog (measured to the chunk middle): no pop in clear air

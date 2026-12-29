@@ -110,7 +110,7 @@
       "prop_density": 0.4,
       "grass_density": 0.0,
       "haze": false,
-      "opponent_detail_m": 40, "render_scale": 1.0, "max_draw_calls": 100, "max_tris": 120000, "scenery_m": 220, "container_detail_m": 40, "parked_m": 220, "smoke_total": 40, "rival_lamps": 0, "chopper_beam": false, "shadow_m": 60, "msaa": 2
+      "opponent_detail_m": 40, "render_scale": 1.0, "max_draw_calls": 100, "max_tris": 120000, "scenery_m": 200, "container_detail_m": 40, "parked_m": 200, "smoke_total": 40, "rival_lamps": 0, "chopper_beam": false, "shadow_m": 60, "msaa": 2
     },
     "medium": {
       "shadows": false,

@@ -15,7 +15,7 @@ func _use(quality: String) -> Dictionary:
 
 func test_each_preset_carries_its_budgets() -> void:
 	var want := {
-		"low": [1.0, 100, 120000, 220.0, 40.0, 40.0, 40, 0.0, 0, false],
+		"low": [1.0, 100, 120000, 200.0, 40.0, 40.0, 40, 0.0, 0, false],
 		"medium": [1.0, 150, 250000, 350.0, 70.0, 60.0, 90, 0.5, 0, false],
 		"high": [1.0, 200, 400000, 500.0, 120.0, 90.0, 160, 1.0, 1, true],
 	}

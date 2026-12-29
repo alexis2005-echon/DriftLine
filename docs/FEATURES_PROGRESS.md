@@ -9,7 +9,7 @@ docs/DRIFTLINE_Game_Review.md. No list of the 18 events exists; they are designe
 | Step | Status | Commit | Result | Open |
 | --- | --- | --- | --- | --- |
 | 1 Off-road slowdown by terrain | done | this commit | cap per map: pavement 85%, loose 80%, grass 70%, rock 65%, sand 60%; off-road tyres lose 40% of it; test_offroad and test_gutters 11/11 | how it feels: phone |
-| 2 Low quality draw calls (limit 100) and triangles (limit 120,000) | todo | | | |
+| 2 Low quality draw calls (limit 100) and triangles (limit 120,000) | part done | this commit | triangles max 122k before the fog change, City 119k after (was 173k), Closed Circuit 112k (was 190k); draw calls 118 to 157, about 44 of them HUD | draw calls still over 100; Low fog ends 20 m closer: check on the phone |
 | 3 Pursuit start film, one start place, rolling start | todo | | | |
 | 4 Takedown and arrest films, police side | todo | | | |
 | 5 Takedown and arrest films, chased player | todo | | | |

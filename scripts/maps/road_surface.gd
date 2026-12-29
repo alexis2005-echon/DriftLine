@@ -244,17 +244,66 @@ func build(track: Track, parent: Node3D, mat: Material, cfg: Dictionary, road: C
 		arrays[Mesh.ARRAY_TEX_UV] = uvs
 		arrays[Mesh.ARRAY_COLOR] = colors
 		arrays[Mesh.ARRAY_INDEX] = idx
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var mi := MeshInstance3D.new()
-		mi.name = "Surface_%d_%d" % [int(ch.at[0]), int(ch.at[1])]
-		mi.mesh = mesh
-		mi.material_override = mat
-		mi.position.y = Track.ROAD_LIFT
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if draw_m > 0.0:
-			mi.visibility_range_end = draw_m + chunk * 0.71
-		parent.add_child(mi)
+		# LOW: a chunk in four pieces, so that the camera can leave out the ones off screen
+		var low := int(Config.physics.get("perf", {}).get("terrain_step", 1)) > 1
+		var parts: Array = quarters(arrays, Vector2(ox + 8.0 + chunk * 0.5, oz + 8.0 + chunk * 0.5)) if low else [arrays]
+		for part in parts.size():
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parts[part])
+			var mi := MeshInstance3D.new()
+			mi.name = "Surface_%d_%d%s" % [int(ch.at[0]), int(ch.at[1]), "_%d" % part if low else ""]
+			mi.mesh = mesh
+			mi.material_override = mat
+			mi.position.y = Track.ROAD_LIFT
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if draw_m > 0.0:
+				mi.visibility_range_end = draw_m + chunk * (0.36 if low else 0.71)
+			parent.add_child(mi)
+
+
+## The triangles of `arrays` in up to four meshes, by the side of `mid` their centre lies on. Each gets its own vertices.
+static func quarters(arrays: Array, mid: Vector2) -> Array:
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var picks: Array = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	for t in range(0, idx.size(), 3):
+		var c := (verts[idx[t]] + verts[idx[t + 1]] + verts[idx[t + 2]]) / 3.0
+		var q := (1 if c.x > mid.x else 0) + (2 if c.z > mid.y else 0)
+		picks[q].append(idx[t])
+		picks[q].append(idx[t + 1])
+		picks[q].append(idx[t + 2])
+	var out: Array = []
+	for pick: PackedInt32Array in picks:
+		if pick.is_empty():
+			continue
+		var remap := {}
+		var at := PackedInt32Array()   # the old index of every new vertex
+		var new_idx := PackedInt32Array()
+		new_idx.resize(pick.size())
+		for i in pick.size():
+			var old := pick[i]
+			if not remap.has(old):
+				remap[old] = at.size()
+				at.append(old)
+			new_idx[i] = remap[old]
+		var part := []
+		part.resize(Mesh.ARRAY_MAX)
+		var v := PackedVector3Array()
+		var n := PackedVector3Array()
+		var uv := PackedVector2Array()
+		var col := PackedColorArray()
+		for old in at:
+			v.append(verts[old])
+			n.append(arrays[Mesh.ARRAY_NORMAL][old])
+			uv.append(arrays[Mesh.ARRAY_TEX_UV][old])
+			col.append(arrays[Mesh.ARRAY_COLOR][old])
+		part[Mesh.ARRAY_VERTEX] = v
+		part[Mesh.ARRAY_NORMAL] = n
+		part[Mesh.ARRAY_TEX_UV] = uv
+		part[Mesh.ARRAY_COLOR] = col
+		part[Mesh.ARRAY_INDEX] = new_idx
+		out.append(part)
+	return out
 
 
 ## The guardrail along the outside of the whole network (walled maps only): it follows every corner, lot and exit.
