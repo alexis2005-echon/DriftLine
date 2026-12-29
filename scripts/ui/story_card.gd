@@ -14,10 +14,12 @@ var _text: Label
 var _count: Label
 var _panel: PanelContainer
 var _ended := false
+var _id := ""
 
 
 func _init(scene_id: String) -> void:
 	layer = 45
+	_id = scene_id
 	_lines = Story.scene(scene_id)
 
 
@@ -61,10 +63,15 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(top)
-	_count = UiWidgets.label("", 32, &"Bold")
-	_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(_count)
-	var skip := UiWidgets.button("SKIP", "secondary", UiTheme.BTN_SECONDARY, 32)
+	var tag := UiWidgets.chip(title_of(_id), UiTheme.INK, UiTheme.WHITE, 34)
+	tag.name = "Scene"
+	tag.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(tag)
+	var room := Control.new()
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(room)
+	var skip := UiWidgets.button("Skip", "secondary", UiTheme.BTN_SECONDARY, 36)
 	skip.name = "Skip"
 	skip.custom_minimum_size.x = 220
 	skip.pressed.connect(end)
@@ -73,28 +80,54 @@ func _ready() -> void:
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(sp)
-	_panel = UiWidgets.panel()
+	_panel = UiWidgets.sign_panel("brown")
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.custom_minimum_size = Vector2(0, 420)
+	_panel.custom_minimum_size = Vector2(0, 440)
 	col.add_child(_panel)
 	var box := VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_constant_override("separation", 12)
+	box.add_theme_constant_override("separation", 28)
 	_panel.add_child(box)
-	_who = UiWidgets.label("", 48, &"Heading")
-	box.add_child(_who)
-	_role = UiWidgets.label("", 28, &"Muted")
-	box.add_child(_role)
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override("separation", 18)
+	box.add_child(head)
+	_who = UiWidgets.label("", 56, &"Heading")
+	head.add_child(_who)
+	var role := UiWidgets.chip("Mechanic", UiTheme.INK, UiTheme.WHITE, 30)
+	role.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_role = role.find_children("*", "Label", true, false)[0] as Label
+	head.add_child(role)
+	_count = UiWidgets.label("", 34, &"Bold")
+	_count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	head.add_child(_count)
 	_text = UiWidgets.label("", 48, &"Bold")
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	box.add_child(_text)
-	var hint := UiWidgets.label("Tap to go on", 28, &"Muted")
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	box.add_child(hint)
+	var foot := HBoxContainer.new()
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	box.add_child(foot)
+	var more := UiWidgets.button("Next", "primary", UiTheme.BTN_SECONDARY, 36, "next")
+	more.name = "NextLine"
+	more.custom_minimum_size.x = 260
+	more.pressed.connect(next)
+	foot.add_child(more)
 	UiTheme.finalize(margin)
 	_show()
+
+
+## The tag over a scene: what part of the story it is.
+static func title_of(scene_id: String) -> String:
+	if scene_id.begins_with("prologue"):
+		return "Prologue"
+	if scene_id.begins_with("ch"):
+		return "Chapter %d" % int(scene_id.substr(2))
+	var e: Dictionary = Campaign.event(scene_id.get_slice("_", 0)) if scene_id.contains("-") else {}
+	return "%s %s" % [e.id, e.title] if not e.is_empty() else "Story"
 
 
 func next() -> void:
@@ -118,7 +151,6 @@ func _show() -> void:
 	_count.text = "%d of %d" % [_at + 1, _lines.size()] if _lines.size() > 1 else ""
 	var same := _who.text == str(sp.name)
 	_who.text = str(sp.name)
-	_who.add_theme_color_override("font_color", UiTheme.readable(Color.html(str(sp.color))))
 	_role.text = str(sp.role)
 	_text.text = str(_lines[_at][1])
 	_art.show_speaker(who, Color.html(str(sp.color)))
@@ -164,9 +196,8 @@ class Bust:
 
 	func _draw() -> void:
 		var look: Array = LOOKS.get(who, LOOKS.nita)
-		var back := tint.darkened(0.55)
-		draw_rect(Rect2(Vector2.ZERO, size), back)
-		draw_colored_polygon(PackedVector2Array([Vector2(0, size.y * 0.62), Vector2(size.x, size.y * 0.2), Vector2(size.x, size.y), Vector2(0, size.y)]), tint.darkened(0.7))
+		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.BROWN)
+		draw_colored_polygon(PackedVector2Array([Vector2(0, size.y * 0.62), Vector2(size.x, size.y * 0.2), Vector2(size.x, size.y), Vector2(0, size.y)]), UiTheme.BROWN.darkened(0.35))
 		var u := unit(size)
 		var o := Vector2(left - slide * (left + 300.0 * u), size.y - 420.0 * u)   # comes in from the left edge
 		var skin := Color.html(look[0])

@@ -32,7 +32,7 @@ func _build() -> void:
 			box.remove_child(ch)
 			ch.queue_free()
 	var p := GameState.profile
-	_col.add_child(title_row("Shop", ""))
+	_col.add_child(title_row("Workshop", ""))
 	_col.add_child(UiWidgets.label("Parts, spins, kits and cars", 32, &"Bold"))
 	if not _opened.is_empty():
 		_col.add_child(_opened_row())

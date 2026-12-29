@@ -43,9 +43,9 @@ static func menu_target(step: String) -> Dictionary:
 static func hint_text(step: String) -> String:
 	match step:
 		"tutorial": return "New here? A short guided race teaches the controls."
-		"upgrade": return "Open the SHOP and install your first upgrade."
+		"upgrade": return "Open the Workshop and install your first upgrade."
 		"earn": return "Race an event to earn Drift Dollars for your next car."
-		"buy_car": return "You can afford a new car. Open the GARAGE and buy one."
+		"buy_car": return "You can afford a new car. Open the Garage and buy one."
 	return ""
 
 

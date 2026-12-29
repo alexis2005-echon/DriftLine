@@ -17,6 +17,9 @@ const TIPS: Array[String] = [
 const FADE_S := 0.18
 
 var title := ""
+var sub := ""             # where and how long, under the title
+var tier := ""            # the event's tier, on a shield
+var tags: Array = []      # [text, icon]: what is special about this race
 var share := 0.0          # where the build is
 var _shown := 0.0         # where the bar is
 var _bar: ProgressBar
@@ -38,7 +41,7 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 	var bg := ColorRect.new()
-	bg.color = UiTheme.BG
+	bg.color = UiTheme.ASPHALT
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(bg)
@@ -46,37 +49,76 @@ func _ready() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_theme_constant_override("margin_left", 96 + int(inset.x))
-	margin.add_theme_constant_override("margin_right", 96 + int(inset.z))
-	margin.add_theme_constant_override("margin_bottom", 64 + int(inset.w))
+	margin.add_theme_constant_override("margin_left", 44 + int(inset.x))
+	margin.add_theme_constant_override("margin_right", 44 + int(inset.z))
+	margin.add_theme_constant_override("margin_top", 36 + int(inset.y))
+	margin.add_theme_constant_override("margin_bottom", 36 + int(inset.w))
 	_root.add_child(margin)
 	var col := VBoxContainer.new()
-	col.alignment = BoxContainer.ALIGNMENT_END
-	col.add_theme_constant_override("separation", 28)
+	col.add_theme_constant_override("separation", 22)
 	margin.add_child(col)
-	var t := UiWidgets.label(title, 72, &"Hero")
-	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(t)
-	_lineup = GridContainer.new()   # two rivals beside each other on a landscape screen
+	col.add_child(_banner())
+	var gap := Control.new()
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(gap)
+	_lineup = GridContainer.new()   # one card per rival, side by side
 	_lineup.name = "Lineup"
-	_lineup.columns = 2
+	_lineup.columns = 5
 	_lineup.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lineup.add_theme_constant_override("h_separation", 16)
-	_lineup.add_theme_constant_override("v_separation", 16)
+	_lineup.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_lineup.add_theme_constant_override("h_separation", 18)
+	_lineup.add_theme_constant_override("v_separation", 18)
 	_lineup.visible = false
 	col.add_child(_lineup)
 	_root.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventScreenTouch and ev.pressed or ev is InputEventMouseButton and ev.pressed:
 			_tapped = true)
-	_stage = UiWidgets.label("Loading", 32, &"Bold", UiTheme.CYAN_TEXT)
-	col.add_child(_stage)
-	_bar = UiWidgets.bar(0.0, UiTheme.ORANGE, 24)
-	col.add_child(_bar)
-	var tip := UiWidgets.label(TIPS[randi() % TIPS.size()], 32, &"Muted")
+	var foot := HBoxContainer.new()
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.add_theme_constant_override("separation", 24)
+	col.add_child(foot)
+	var tip := UiWidgets.label("Tip: " + TIPS[randi() % TIPS.size()], 34, &"Bold")
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(tip)
+	tip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(tip)
+	_stage = UiWidgets.label("Loading", 34, &"Heading")
+	_stage.size_flags_vertical = Control.SIZE_SHRINK_END
+	foot.add_child(_stage)
+	_bar = UiWidgets.bar(0.0, UiTheme.YELLOW, 22)
+	col.add_child(_bar)
 	_root.theme = UiTheme.get_theme()
 	UiTheme.finalize(_root)
+
+
+## The green sign across the top: shield, event, road, and what is special.
+func _banner() -> Control:
+	var sign := UiWidgets.sign_panel("green")
+	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 24)
+	sign.add_child(row)
+	if tier != "":
+		var shield := UiWidgets.tier_badge(tier, 88)
+		shield.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(shield)
+	var names := VBoxContainer.new()
+	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(names)
+	var t := UiWidgets.label(title, 56, &"Heading")
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	names.add_child(t)
+	if sub != "":
+		var s := UiWidgets.label(sub, 34, &"Bold")
+		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		names.add_child(s)
+	for tag: Array in tags:
+		var chip := UiWidgets.chip(str(tag[0]), UiTheme.INK, UiTheme.WHITE, 30, str(tag[1]))
+		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(chip)
+	return sign
 
 
 func show_progress(p_share: float, text: String) -> void:
@@ -87,32 +129,42 @@ func show_progress(p_share: float, text: String) -> void:
 ## GDM-27: today's rivals: face, name, car, how they drive. rows: [{who, car}] from RaceDirector.lineup_ready.
 func show_lineup(rows: Array) -> void:
 	_lineup.visible = true
+	_lineup.columns = clampi(rows.size(), 1, 5)
 	for r: Dictionary in rows:
 		var type := Rivals.type_of(r.who.type)
 		var pc := UiWidgets.panel()
 		pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_lineup.add_child(pc)
-		var row := HBoxContainer.new()
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_constant_override("separation", 24)
-		pc.add_child(row)
-		var face := UiWidgets.icon_rect("", UiTheme.TEXT, 128)
+		var col := VBoxContainer.new()
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_theme_constant_override("separation", 6)
+		pc.add_child(col)
+		var face := UiWidgets.icon_rect("", UiTheme.WHITE, 128)
 		face.texture = Rivals.portrait(r.who.id)
-		row.add_child(face)
-		var mid := VBoxContainer.new()
-		mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		mid.alignment = BoxContainer.ALIGNMENT_CENTER
-		mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mid.add_theme_constant_override("separation", 2)
-		row.add_child(mid)
-		mid.add_child(UiWidgets.label(str(r.who.name), 48, &"Heading"))
-		mid.add_child(UiWidgets.label("%s, %s" % [type.name, r.car], 32, &"Bold", UiTheme.GOLD))
-		if r.who.has("grudge"):   # Big Rework page 11: what they remember
-			mid.add_child(UiWidgets.label("GRUDGE %d  \"%s\"" % [r.who.grudge, r.who.grudge_line], 28, &"Bold", UiTheme.GOLD))
-		else:
-			mid.add_child(UiWidgets.label(str(type.line), 28, &"Muted"))
-		row.add_child(UiWidgets.icon_rect(type.icon, UiTheme.GOLD, 72))
+		face.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		face.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		col.add_child(face)
+		var who := UiWidgets.label(str(r.who.name), 42, &"Heading")
+		who.clip_text = true
+		who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		col.add_child(who)
+		var kind := HBoxContainer.new()
+		kind.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		kind.add_theme_constant_override("separation", 10)
+		col.add_child(kind)
+		kind.add_child(UiWidgets.icon_rect(type.icon, UiTheme.YELLOW, 40))
+		kind.add_child(UiWidgets.label(str(type.name), 34, &"Bold", UiTheme.YELLOW))
+		var grudge: bool = r.who.has("grudge")   # Big Rework page 11: what they remember
+		for line: String in [str(r.car), "\"%s\"" % r.who.grudge_line if grudge else str(type.line)]:
+			var l := UiWidgets.label(line, 30, &"Muted")
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			col.add_child(l)
+		if grudge:
+			var mark := UiWidgets.chip("Grudge %d" % r.who.grudge, UiTheme.WHITE, UiTheme.RED, 30)
+			mark.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			col.add_child(mark)
 	UiTheme.finalize(_lineup)
 
 

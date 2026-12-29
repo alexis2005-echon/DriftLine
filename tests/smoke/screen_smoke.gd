@@ -8,7 +8,7 @@ const FRAMES := 20
 
 
 func _ready() -> void:
-	var want := ["room_shop", "room_garage", "room_race", "room_events", "room_driver", "events", "garage", "shop", "quests", "settings", "results"]
+	var want := ["room_shop", "room_garage", "room_race", "room_events", "room_driver", "events", "garage", "shop", "quests", "settings", "results", "splash", "picker", "story_card", "loading"]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("screens="):
 			want = a.substr(8).split(",")
@@ -17,7 +17,7 @@ func _ready() -> void:
 		if screen == null:
 			continue
 		add_child(screen)
-		for i in (FRAMES * 3 if name == "results" else FRAMES):
+		for i in (FRAMES * 3 if name in ["results", "splash"] else FRAMES):
 			await get_tree().process_frame
 		print("SCREEN %s shown" % name)
 		screen.queue_free()
@@ -32,6 +32,26 @@ func _make(name: String) -> Node:
 			var hub := HubScreen.new()
 			hub.room = name.trim_prefix("room_")
 			return hub
+		"splash":
+			var sp := SplashScreen.new()
+			sp.ready.connect(sp.begin)
+			return sp
+		"picker":
+			return ControlPicker.new()
+		"story_card":
+			return StoryCard.new("1-3_before")
+		"loading":
+			var ld := LoadingScreen.new()
+			ld.title = "1-7 Full Grid"
+			ld.sub = "Suburban, Meadow Loop. 3 laps"
+			ld.tier = "F"
+			ld.tags = [["Police", "cop"]]
+			ld.ready.connect(func() -> void:
+				var rows: Array = []
+				for who: Dictionary in Rivals.lineup(Config.ai.personality.archetypes.keys(), 5, 1):
+					rows.append({"who": who, "car": "Harbor Roadster"})
+				ld.show_lineup(rows))
+			return ld
 		"events":
 			return EventSelect.new()
 		"garage":

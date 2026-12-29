@@ -40,7 +40,7 @@ func test_badges_hide_at_zero_and_cap_at_nine_plus() -> void:
 
 func test_a_room_slides_in_from_the_side_of_its_tab() -> void:
 	assert_eq(HubInfo.slide_side("race", "events"), 1)
-	assert_eq(HubInfo.slide_side("race", "shop"), -1)
+	assert_eq(HubInfo.slide_side("shop", "race"), -1)
 
 
 func test_the_roster_lists_owned_then_buyable_then_locked_by_tier() -> void:

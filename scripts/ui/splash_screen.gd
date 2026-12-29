@@ -285,7 +285,7 @@ func _build() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
 	var bg := ColorRect.new()
-	bg.color = UiTheme.ORANGE
+	bg.color = UiTheme.GREEN
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(bg)
@@ -315,6 +315,19 @@ func _build() -> void:
 	car = _sprite(stage, "splash_car")
 	word = _sprite(canvas, "logo_wordmark")
 	word.centered = false
+	for spec: Array in [["Tagline", "Six stages. Six Kings. One line.", 42, Control.PRESET_TOP_WIDE, HORIZONTAL_ALIGNMENT_CENTER],
+			["Skip", "Tap to skip", 34, Control.PRESET_BOTTOM_WIDE, HORIZONTAL_ALIGNMENT_RIGHT]]:
+		var l := UiWidgets.label(spec[1], spec[2], &"Heading")
+		l.name = spec[0]
+		l.set_anchors_preset(spec[3])
+		l.offset_top = 40.0 if spec[0] == "Tagline" else -96.0
+		l.offset_bottom = l.offset_top + 60.0
+		l.offset_left = 44.0
+		l.offset_right = -44.0
+		l.horizontal_alignment = spec[4]
+		l.theme = UiTheme.get_theme()
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(l)
 	_ink = ColorRect.new()
 	_ink.color = UiTheme.INK
 	_ink.modulate.a = 0.0

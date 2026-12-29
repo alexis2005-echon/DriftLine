@@ -206,7 +206,9 @@ func _notification(what: int) -> void:
 		return
 	match _screen:
 		"hub":
-			if _hub.room == "race":
+			if _hub.dismiss_guide():
+				pass
+			elif _hub.room == "race":
 				ConfirmPrompt.ask(self, "Close DriftLine?", "Your progress is saved.", "Close the game", "Keep playing", get_tree().quit)
 			else:
 				_hub.show_room("race")
@@ -322,6 +324,8 @@ func _on_hub_open(target: String, args: Dictionary) -> void:
 			_go(_show_quests.bind(str(args.get("filter", ""))))
 		"story":
 			_go(_show_story.bind(str(args.get("event", ""))))
+		"next_event":
+			_start_next_event()
 		"trial":
 			_go(_show_trials)
 		"online":
@@ -341,6 +345,20 @@ func _on_hub_open(target: String, args: Dictionary) -> void:
 			_go(_first_drive)
 		"daily":
 			_ask_daily()
+
+
+## The main menu's Race button: straight into the next story event. A lent car is shown on the story map first, so is a
+## player with nothing left to drive.
+func _start_next_event() -> void:
+	var p := GameState.profile
+	var id := Campaign.next_event(p)
+	var choices: Array[Dictionary] = []
+	if id != "" and Campaign.locked(p, id) == "":
+		choices = Campaign.choices(p, Campaign.event(id))
+	if choices.is_empty() or choices[0].loaner:
+		_go(_show_story.bind(id))
+	else:
+		_go(_open_story.bind(id, choices[0]))
 
 
 ## Big Rework page 11: today's challenge, its car and the days in a row, then the race.
@@ -727,6 +745,27 @@ func _start(mode_id: String, car_id: int, event: Dictionary = {}) -> void:
 
 ## SYS-10: builds a race behind the loading screen, a little every frame. `again` is what a restart calls. A restart of the
 ## same event keeps the built track, so only the cars are made again.
+## What the loading sign says about the race about to be built: its road, laps, tier and anything special.
+func _describe(screen: LoadingScreen, setup_args: Array) -> void:
+	var event: Dictionary = setup_args[3] if setup_args.size() > 3 else {}
+	var ctx: Dictionary = event.get("ctx", {})
+	var spec := str(event.get("track", ""))
+	var map := spec.get_slice(":", 0)
+	if MapPack.exists(map):
+		var def := MapPack.definition(map)
+		var route := MapPack.route_def(def, spec.get_slice(":", 1))
+		screen.sub = str(def.name) if route.is_empty() else "%s, %s" % [def.name, route.name]
+		if int(event.get("laps", 0)) > 1:
+			screen.sub += ". %d laps" % int(event.laps)
+	screen.tier = str(event.get("tier", ""))
+	if screen.tier == "" and str(ctx.get("kind", "")) == "campaign":
+		screen.tier = str(Campaign.chapter(str(ctx.event_id)).get("tier", ""))
+	if ctx.get("night", false):
+		screen.tags.append(["Night", "light"])
+	if ctx.has("police"):
+		screen.tags.append(["Police", "cop"])
+
+
 func _load_race(screen: String, again: Callable, title: String, setup_args: Array, checked := false) -> void:
 	if _loading != null:
 		return
@@ -736,6 +775,7 @@ func _load_race(screen: String, again: Callable, title: String, setup_args: Arra
 	_again = false
 	_loading = LoadingScreen.new()
 	_loading.title = title
+	_describe(_loading, setup_args)
 	add_child(_loading)
 	var kept: Track = _director.release_track() if _director else null
 	var again_same := kept != null

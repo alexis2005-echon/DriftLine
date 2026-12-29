@@ -23,6 +23,7 @@ const RED_TEXT := Color("#ffa39b")
 const RED_INK := Color("#a51522")    # red words on a white button
 const OK := Color("#6fe0a6")
 const OK_FILL := Color("#187a4f")    # toggle ON: white text on it is over 4.5:1
+const DIMMED := Color(0.42, 0.42, 0.42)   # a sign the first menu guide leaves unlit
 const SLOT := Color("#0f1211")       # the dark trough of bars, segments and coins
 const WHITE := Color("#ffffff")      # selected
 # colour-blind sets (.cb-d and .cb-t of the mockup): ok, ok fill, red, red text
@@ -135,7 +136,7 @@ const CATEGORIES_CB := {
 const CB_PALETTES := {
 	"deuteranopia": {"combo": YELLOW, "penalty": Color("#ffb36b"), "checkpoint": Color("#7cc4ff"), "perfect": YELLOW, "great": WHITE},
 	"protanopia": {"combo": YELLOW, "penalty": Color("#ffb36b"), "checkpoint": Color("#7cc4ff"), "perfect": YELLOW, "great": WHITE},
-	"tritanopia": {"combo": Color("#ffa0b8"), "penalty": Color("#ffa0b8"), "checkpoint": Color("#5fe0d0"), "perfect": Color("#ffa0b8"), "great": WHITE},
+	"tritanopia": {"combo": Color("#ffa0b8"), "penalty": Color("#ff6b5e"), "checkpoint": Color("#5fe0d0"), "perfect": Color("#ffa0b8"), "great": WHITE},
 }
 
 # --- type, spacing, shape ------------------------------------------------------------------------------

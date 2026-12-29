@@ -2,7 +2,7 @@ class_name HubInfo
 extends RefCounted
 ## UI-13: the hub's pure rules (badges, next tier, last event). Read-only: it never changes the profile.
 
-const ROOMS: Array[String] = ["shop", "garage", "race", "events", "driver"]   # dock order, left to right
+const ROOMS: Array[String] = ["race", "events", "garage", "shop", "driver"]   # sign order, left to right
 const DEFAULT_MAP := "suburban"
 const DEFAULT_ROUTE := "hilltop_loop"
 

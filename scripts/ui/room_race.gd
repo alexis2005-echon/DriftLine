@@ -1,85 +1,72 @@
 class_name RoomRace
 extends HubRoom
-## UI-13, UI-09: the Race room: the hero stage on the left with the daily reward pill over it and the active car's name
-## under it; beside it the next tier, CONTINUE STORY and Quick race.
+## UI-13, UI-09: the main menu's Race page: the car on the left with its health and Change car; on the right the daily
+## challenge, Quick race, the next story event and the yellow Race button, which drives that event.
 
-const RACE_H := 176
-const STORY_H := 220
-const SIDE_W := 1040
+const SIDE_W := 760
+const RACE_H := 148
 
-var race_button: Button
+var race_button: Button      # Quick race
 var story_button: Button
+var go_button: Button        # the one next action
 
 
 func setup(owner_hub: HubScreen) -> void:
 	super.setup(owner_hub)
 	var p := GameState.profile
 
-	var hero := Control.new()
-	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(hero)
 	var stage := HubStage.new()
 	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hero.add_child(stage)
+	stage.shift = 2.4
+	add_child(stage)
 	stage.set_car(p.active_car)
-	hero.add_child(_shade())
+	add_child(_shade())
 
 	var margin := MarginContainer.new()
-	margin.anchor_left = 1.0
-	margin.anchor_right = 1.0
-	margin.anchor_bottom = 1.0
-	margin.offset_left = -SIDE_W
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_theme_constant_override("margin_left", HubScreen.PAD)
-	margin.add_theme_constant_override("margin_right", HubScreen.PAD)
-	margin.add_theme_constant_override("margin_top", int(hub.top_h()) + 8)
-	margin.add_theme_constant_override("margin_bottom", int(hub.bottom_h()) + 16)
+	margin.add_theme_constant_override("margin_left", HubScreen.PAD + int(hub._insets.x))
+	margin.add_theme_constant_override("margin_right", HubScreen.PAD + int(hub._insets.z))
+	margin.add_theme_constant_override("margin_top", int(hub.top_h()))
+	margin.add_theme_constant_override("margin_bottom", int(hub.bottom_h()))
 	add_child(margin)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 16)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(col)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 40)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(row)
 
-	# over the stage: the daily pill at the top, the car's name at the bottom
-	var over := MarginContainer.new()
-	over.anchor_right = 1.0
-	over.anchor_bottom = 1.0
-	over.offset_right = -SIDE_W
-	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	over.add_theme_constant_override("margin_left", HubScreen.PAD)
-	over.add_theme_constant_override("margin_right", HubScreen.PAD)
-	over.add_theme_constant_override("margin_top", int(hub.top_h()) + 8)
-	over.add_theme_constant_override("margin_bottom", int(hub.bottom_h()) + 16)
-	add_child(over)
-	var on_stage := VBoxContainer.new()
-	on_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	over.add_child(on_stage)
-	if GameState.daily_msg != "":
-		_daily(GameState.daily_msg)
-		GameState.daily_msg = ""   # once per claim
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 18)
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(left)
+	left.add_child(_tier_card(p))
 	if hub.guide_step != "done":
-		on_stage.add_child(_hint(Ftue.hint_text(hub.guide_step)))
+		left.add_child(_hint(Ftue.hint_text(hub.guide_step)))
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	on_stage.add_child(gap)
-	on_stage.add_child(_car_row(p.active_car))
-	var space := Control.new()
-	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(space)
-	col.add_child(_tier_card(p))
-	story_button = _story_button(p)
-	col.add_child(story_button)
-	race_button = _race_button(HubInfo.last_event(p.last_event))
-	col.add_child(race_button)
+	left.add_child(gap)
+	_car_rows(left, p.active_car)
 
-	# The hero is everything left of the column, down to the dock.
-	var fit := func() -> void:
-		hero.position = Vector2.ZERO
-		hero.size = Vector2(maxf(size.x - SIDE_W, 0.0), size.y - hub.bottom_h())
-	resized.connect(fit)
-	fit.call_deferred()
+	var right := VBoxContainer.new()
+	right.custom_minimum_size.x = SIDE_W
+	right.alignment = BoxContainer.ALIGNMENT_END
+	right.add_theme_constant_override("separation", 18)
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(right)
+	right.add_child(_daily_card())
+	race_button = _race_button(HubInfo.last_event(p.last_event))
+	right.add_child(race_button)
+	story_button = _story_button(p)
+	right.add_child(story_button)
+	go_button = UiWidgets.button("Race", "primary", RACE_H, 52, "up")
+	go_button.name = "Go"
+	go_button.pressed.connect(func() -> void: hub.open.emit("next_event", {}))
+	right.add_child(go_button)
+	if GameState.daily_msg != "":
+		_daily(GameState.daily_msg)
+		GameState.daily_msg = ""   # once per claim
 
 
 ## The new-player guide's one line.
@@ -92,15 +79,15 @@ func _hint(text: String) -> Control:
 	return pc
 
 
-## Darkens the stage under the top bar and fades it into the background under the car name.
+## Darkens the stage under the gantry and behind the car's name.
 func _shade() -> TextureRect:
-	var top := UiTheme.BG
+	var top := UiTheme.ASPHALT
 	top.a = 0.55
-	var clear := UiTheme.BG
+	var clear := UiTheme.ASPHALT
 	clear.a = 0.0
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.18, 0.62, 1.0])
-	g.colors = PackedColorArray([top, clear, clear, UiTheme.BG])
+	g.colors = PackedColorArray([top, clear, clear, UiTheme.ASPHALT])
 	var tex := GradientTexture2D.new()
 	tex.gradient = g
 	tex.fill_to = Vector2(0, 1)
@@ -121,54 +108,74 @@ func _daily(msg: String) -> void:
 	GameDialog.reward("Daily reward", [[parts[1].replace(" +", ", +") if parts.size() > 1 else "", "Day %s login" % day]])
 
 
-func _car_row(car_id: int) -> Control:
+## The shield and name of the active car, then its PR, nitrous, repair and Change car.
+func _car_rows(col: VBoxContainer, car_id: int) -> void:
 	var c := Config.car(car_id)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 12)
-	row.add_child(col)
-	col.add_child(UiWidgets.car_name(c, 48 if c.display_name.length() > 12 else 96, &"Hero"))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 18)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(head)
+	head.add_child(UiWidgets.tier_badge(c.tier, 88))
+	var name_l := UiWidgets.label(c.display_name, 56 if c.display_name.length() > 12 else 96, &"Hero")
+	name_l.name = "CarName"
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_l.clip_text = true
+	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	head.add_child(name_l)
 	var chips := HFlowContainer.new()
 	chips.add_theme_constant_override("h_separation", 12)
 	chips.add_theme_constant_override("v_separation", 12)
+	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(chips)
-	chips.add_child(UiWidgets.tier_badge(c.tier, 72))
-	chips.add_child(UiWidgets.pill("PR %d" % GameState.effective_car(car_id).total_rating(), ""))
-	var tank: int = GameState.effective_car(car_id).nitrous_tier
-	var text := "No Nitrous - no nitro"
-	if tank > 0:
-		text = "Nitrous: %d shots" % int(Config.physics.nitrous.shots[tank])
-	chips.add_child(UiWidgets.pill(text, ""))
-	var change := UiWidgets.button("Change", "secondary", 112, 32)
+	var car := GameState.effective_car(car_id)
+	chips.add_child(_centred(UiWidgets.chip("PR %d" % car.total_rating(), UiTheme.INK, UiTheme.WHITE)))
+	var tank: int = car.nitrous_tier
+	chips.add_child(_centred(UiWidgets.chip("No nitrous" if tank <= 0 else "Nitrous: %d shots" % int(Config.physics.nitrous.shots[tank]))))
+	var cost := CarHealth.repair_price(GameState.profile, c)
+	if cost > 0:
+		var fix := UiWidgets.button("Health %d. Repair" % roundi(CarHealth.health_of(GameState.profile, car_id)), "secondary", UiTheme.BTN_SECONDARY, 36, "wrench")
+		fix.name = "Repair"
+		fix.pressed.connect(_ask_repair.bind(car_id, cost))
+		chips.add_child(fix)
+	var change := UiWidgets.button("Change car", "secondary", UiTheme.BTN_SECONDARY, 36)
 	change.name = "Change"
-	change.custom_minimum_size.x = 150
-	change.size_flags_vertical = Control.SIZE_SHRINK_END
 	change.pressed.connect(func() -> void: hub.open.emit("car", {}))
-	row.add_child(change)
-	return row
+	chips.add_child(change)
 
 
+static func _centred(c: Control) -> Control:
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return c
+
+
+func _ask_repair(car_id: int, cost: int) -> void:
+	GameDialog.open({"kind": "repair", "title": "Repair the %s?" % Config.car(car_id).display_name, "car": car_id,
+		"lines": ["Health %d of 100." % roundi(CarHealth.health_of(GameState.profile, car_id))],
+		"yes": "Repair %s" % GameDialog.money("dd", cost), "no": "Not now",
+		"on_yes": func() -> void:
+			var r := GameState.repair_car(car_id)
+			if r.ok:
+				AudioManager.sfx("coin")
+				hub.show_room.call_deferred("race", false)
+			else:
+				GameDialog.funds("dd", int(r.need))})
+
+
+## The next driver tier and the XP bar; a tap opens the Driver page.
 func _tier_card(p: Profile) -> Control:
 	var card := PanelContainer.new()
 	card.name = "NextTier"
+	card.custom_minimum_size.x = 720
+	card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 16)
+	col.add_theme_constant_override("separation", 12)
 	card.add_child(col)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	col.add_child(row)
-	var l := UiWidgets.label(HubInfo.next_tier_line(p, Config.tiers), 32, &"Bold")
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	row.add_child(l)
-	var next := HubInfo.next_tier(p.level, Config.tiers, p.licences)
-	if not next.is_empty():
-		row.add_child(UiWidgets.tier_badge(str(next.tier), 72))
 	var cap := p.level >= Economy.level_cap(Config.economy)
 	var need := Economy.xp_to_next(p.level, Config.economy)
-	col.add_child(UiWidgets.bar(1.0 if cap else float(p.xp) / maxf(need, 1.0), UiTheme.GOLD, 28))
+	var l := UiWidgets.label("Level %d. %s" % [p.level, HubInfo.next_tier_line(p, Config.tiers)], 30, &"Bold")
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(l)
+	col.add_child(UiWidgets.bar(1.0 if cap else float(p.xp) / maxf(need, 1.0), UiTheme.YELLOW, 20))
 	var tap := Button.new()   # the whole card opens the tier ladder
 	tap.name = "Ladder"
 	tap.tooltip_text = "Driver"
@@ -180,38 +187,97 @@ func _tier_card(p: Profile) -> Control:
 	return card
 
 
-## The story's next event, or the map once everything is beaten.
+## A button of the right column: its content sits in a padded row over it and takes no touches.
+func _card(id: String, height: int, variation: StringName = &"SecondaryButton") -> Array:
+	var b := UiWidgets.button("", "secondary", height)
+	b.name = id
+	if variation != &"SecondaryButton":
+		b.theme_type_variation = variation
+	var pad := MarginContainer.new()
+	pad.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right"]:
+		pad.add_theme_constant_override("margin_" + side, 36)
+	b.add_child(pad)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_child(row)
+	return [b, row]
+
+
+## Two lines of text in a column that takes the row's width and trims what does not fit.
+func _lines(row: HBoxContainer, top: Array, bottom: Array) -> void:
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 4)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(col)
+	for line: Array in [top, bottom]:
+		var l := UiWidgets.label(line[1], line[2], line[3])
+		l.name = line[0]
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		col.add_child(l)
+
+
+func _daily_card() -> Button:
+	var day := GameState.daily_day()
+	var e := DailyChallenge.entry(day)
+	var streak := DailyChallenge.streak(GameState.profile, day)
+	var days := int(DailyChallenge.config().streak.days)
+	var at := posmod(streak - 1, days) + 1 if streak > 0 else 0
+	var made := _card("Daily", 130)
+	var row: HBoxContainer = made[1]
+	row.add_child(UiWidgets.icon_rect("cal", UiTheme.WHITE, 52))
+	_lines(row, ["Title", "Daily: %s" % e.title, 34, &"Bold"],
+		["Sub", "Done today" if DailyChallenge.done(GameState.profile, day) else ("Day %d of %d" % [at, days] if at > 0 else "Not done today"), 30, &"Muted"])
+	row.add_child(UiWidgets.icon_rect("next", UiTheme.WHITE, 52))
+	(made[0] as Button).pressed.connect(func() -> void: hub.open.emit("daily", {}))
+	return made[0]
+
+
+## The next story event, or the map once everything is beaten.
 func _story_button(p: Profile) -> Button:
 	var id := Campaign.next_event(p)
-	var b := UiWidgets.button("", "primary", STORY_H, 48)
-	b.name = "Story"
+	var made := _card("Story", 250, &"SignGreen")
+	var b: Button = made[0]
+	var row: HBoxContainer = made[1]
 	b.tooltip_text = "Continue the story"
 	b.pressed.connect(func() -> void: hub.open.emit("story", {"event": id}))
-	var title := UiWidgets.label("Continue story" if not p.campaign.stars.is_empty() else "Start the story", 48, &"Heading", UiTheme.INK)
-	title.position = Vector2(40, 34)
-	title.add_theme_font_size_override("font_size", UiTheme.fs(96) * 3 / 4)
-	b.add_child(title)
-	var sub := UiWidgets.label("%s %s" % [id, Campaign.event(id).title] if id != "" else "The Kings want a rematch", 32, &"Bold", UiTheme.INK)
-	sub.name = "NextEvent"
-	sub.anchor_right = 1.0
-	sub.offset_left = 40
-	sub.offset_right = -40
-	sub.offset_top = 132
-	sub.offset_bottom = 184
-	sub.clip_text = true
-	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	b.add_child(sub)
-	var stars := UiWidgets.label("%d / 144" % Campaign.total_stars(p), 48, &"Heading", UiTheme.INK)
-	stars.anchor_left = 1.0
-	stars.anchor_right = 1.0
-	stars.offset_left = -300
-	stars.offset_right = -40
-	stars.offset_top = 40
-	stars.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	b.add_child(stars)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 6)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(col)
+	var head := "Continue story" if not p.campaign.stars.is_empty() else "Start the story"
+	if id != "":
+		head = "Chapter %d. %s" % [Campaign.chapter_no(id), Campaign.chapter(id).name]
+	var lines: Array = [["Chapter", head, 30, &"Bold"],
+		["NextEvent", "%s %s" % [id, Campaign.event(id).title] if id != "" else "The Kings want a rematch", 56, &"Heading"]]
+	for line: Array in lines:
+		var l := UiWidgets.label(line[1], line[2], line[3])
+		l.name = line[0]
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		col.add_child(l)
+	var tags := HBoxContainer.new()
+	tags.add_theme_constant_override("separation", 14)
+	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(tags)
+	if id != "":
+		var e := Campaign.event(id)
+		tags.add_child(UiWidgets.chip(str(e.type).capitalize(), UiTheme.INK, UiTheme.WHITE, 30, "cop" if str(e.type) == "pursuit" else "flag"))
+	var stars := UiWidgets.label("%d / 144 stars" % Campaign.total_stars(p), 30, &"Bold")
+	stars.name = "Stars"
+	stars.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tags.add_child(stars)
 	return b
 
 
+## Quick race, on the last road driven.
 func _race_button(last: Dictionary) -> Button:
 	var def := MapPack.definition(str(last.map))
 	var routes := EventSelect.routes_of(def)
@@ -219,34 +285,18 @@ func _race_button(last: Dictionary) -> Button:
 	for r in routes:
 		if str(r.id) == str(last.route):
 			route = r
-	var b := UiWidgets.button("", "secondary", RACE_H, 48)
-	b.name = "Race"
-	b.tooltip_text = "Race"
+	var made := _card("Race", 140)
+	var b: Button = made[0]
+	var row: HBoxContainer = made[1]
+	b.tooltip_text = "Quick race"
 	b.pressed.connect(func() -> void: hub.open.emit("events", last))
-	var title := UiWidgets.label("Quick race", 48, &"Heading")   # direct children of the button, anchored by hand
-	title.position = Vector2(40, 28)
-	b.add_child(title)
-	var sub := UiWidgets.label("%s, %s" % [route.name, def.name], 32, &"Bold")
-	sub.name = "Route"
-	sub.anchor_right = 1.0
-	sub.offset_left = 40
-	sub.offset_right = -200
-	sub.offset_top = 98
-	sub.offset_bottom = 150
-	sub.clip_text = true
-	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	b.add_child(sub)
 	var mini := RouteMini.new()
 	mini.points = route.points_px
 	mini.closed = bool(route.closed)
-	mini.line_color = UiTheme.TEXT
-	mini.anchor_left = 1.0
-	mini.anchor_right = 1.0
-	mini.anchor_top = 0.5
-	mini.anchor_bottom = 0.5
-	mini.offset_left = -180
-	mini.offset_right = -40
-	mini.offset_top = -74
-	mini.offset_bottom = 66
-	b.add_child(mini)
+	mini.line_color = UiTheme.WHITE
+	mini.custom_minimum_size = Vector2(110, 96)
+	mini.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(mini)
+	_lines(row, ["Title", "Quick race", 34, &"Bold"], ["Route", "%s, %s" % [def.name, route.name], 30, &"Muted"])
+	row.add_child(UiWidgets.icon_rect("next", UiTheme.WHITE, 52))
 	return b

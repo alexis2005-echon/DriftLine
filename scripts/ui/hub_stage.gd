@@ -10,6 +10,7 @@ const HALF_ROAD := 3.4
 const BEND_AT := -45.0              # degrees
 const CAR_YAW := 0.65
 
+var shift := 0.0   # moves the car this many metres left of the middle: cards stand over the right of the menu
 var _world: Node3D
 var _car: Node3D
 var _puffs: Array[MeshInstance3D] = []
@@ -49,6 +50,7 @@ func _ready() -> void:
 	cam.position = Vector3(0, 4.4, 13.2)
 	vp.add_child(cam)
 	cam.look_at(Vector3(0, 0.6, 0), Vector3.UP)
+	cam.h_offset = shift
 	_world = Node3D.new()
 	vp.add_child(_world)
 	_build_road()
