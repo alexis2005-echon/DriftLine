@@ -111,6 +111,10 @@ var _line_margin := 2.5        # the line itself keeps further in than a pass ma
 var _line_limit := 4.5
 var _racer_cfg: Dictionary = {}
 var _racer_scale := 0.0
+var _plan_share := 0.0          # ai.json "racer": 0 = corner speed of grip only, 1 = all that a slide can hold
+var _plan_brake := 0.55         # share of the brake button's power a rival counts on
+var _plan_drift := 0.85         # share of the slide's turn rate it counts on
+var _gutter_keep := 0.85        # a gutter whose safe speed is under this share of the speed now is left alone
 var _personality: Dictionary = {}
 var _racecraft: Dictionary = {}
 var _tier := "F"
@@ -180,6 +184,10 @@ func configure(ai_cfg: Dictionary, tier: String, seed_value: int, p_top_speed: f
 	_racer_cfg = ai_cfg.get("racer", {})
 	# a better line is faster, so rivals have their own speed table; suspects, traffic and the bot keep `tiers`
 	_racer_scale = float(_racer_cfg.get("speed_scale", {}).get(tier, skill.get("speed_scale", 0.0))) - float(skill.get("speed_scale", 0.0))
+	_plan_share = float(_racer_cfg.get("plan_share", {}).get(tier, _plan_share))
+	_plan_brake = float(_racer_cfg.get("plan_brake", _plan_brake))
+	_plan_drift = float(_racer_cfg.get("plan_drift", _plan_drift))
+	_gutter_keep = float(_racer_cfg.get("gutter_keep", _gutter_keep))
 	_personality = ai_cfg.get("personality", {})
 	_racecraft = ai_cfg.get("racecraft", {})
 	_tier = tier
@@ -327,6 +335,10 @@ func _aim_gutter(model: CarModel, mu: float) -> void:
 		return
 	gutter_lat = float(best.lat)
 	_gutter_cap = sqrt(model.grip_lateral * mu * model.steer_strength * model.handling / maxf(float(best.tight), 0.001))
+	if racer and _gutter_cap < model.speed() * _gutter_keep:   # braking that hard costs more than the boost pays
+		gutter_lat = NAN
+		_gutter_cap = INF
+		_gutter_take = false
 
 
 ## Where to sit across the road at sample ti: the racing line plus this car's preference, the start lane, the cars
@@ -516,6 +528,22 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 	var free_speed := target_speed_for(kappa, mu * pow(wet, remap(clampf(wet, 0.65, 0.8), 0.65, 0.8, 0.5, 0.2)) * lerpf(1.0, model.handling, handling_use), allowance, top_speed * (1.0 - model.hill), scale * mult * corner_speed, g, straight_kappa)
 	if wet < 1.0:
 		free_speed = maxf(free_speed, 7.0)
+	if racer and is_nan(gutter_lat):   # plan by what a slide can hold, and brake only as late as each corner ahead needs
+		var wet_mu := mu * pow(wet, remap(clampf(wet, 0.65, 0.8), 0.65, 0.8, 0.5, 0.2))
+		var grip_mu := wet_mu * lerpf(1.0, model.handling, handling_use)
+		var decel := model.brake_power * _plan_brake * wet
+		var plan := top_speed * (1.0 - model.hill)
+		var j := 0
+		while j * route.ds < look + 20.0:
+			var k := absf(ks[route.wrap_i(idx + j)])
+			if k > straight_kappa:
+				var g_v := target_speed_for(k, grip_mu, allowance, INF, scale * corner_speed, g, straight_kappa)
+				var vc := lerpf(g_v, maxf(g_v, model.drift_rate(wet_mu) * _plan_drift / k), _plan_share)
+				plan = minf(plan, sqrt(vc * vc + 2.0 * decel * maxf(j * route.ds - spd * 0.2, 0.0)))
+			j += 1
+		if wet < 0.75 and kappa > straight_kappa:   # off its line on a wet road (see above)
+			plan = minf(plan, target_speed_for(kappa, grip_mu, allowance, INF, scale * corner_speed, g, straight_kappa))
+		free_speed = maxf(plan * mult, 7.0)
 	craft.pace = free_speed   # for the next tick's "am I faster than the car ahead"
 	target_speed = minf(minf(free_speed * craft.speed_mult, cap), minf(speed_limit, _gutter_cap))
 	if wide_exit_s > 0.0 and cap == INF:

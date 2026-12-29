@@ -11,6 +11,7 @@ As a player, I race rivals that drive like me, at a fair level, so races stay cl
 1. AI is matched by tier (PR in the full game) with limited rubber-banding so races stay close but fair (plan section 11).
 2. The AI follows the track racing line and uses the same car model and physics as the player, so it can slide and drift.
 3. Target speed = min(v_safe from look-ahead curvature, top speed) × tier skill scale; above it the AI brakes (scripts/logic/corner_speed.gd). Suspects and traffic do the same; the player's car never brakes by itself.
+3a. Rivals (racers) plan each corner between the grip speed and what a slide holds (`racer.plan_share`, per tier, 0.5) and brake only as late as the distance left allows (`plan_brake`, `plan_drift`). They skip a gutter whose safe speed is under `gutter_keep` (0.85) of their speed. The wall look-ahead is 0.2 s (data/walls.json `ai_lookahead`).
 4. Tier skill (data/ai.json): speed scale and mistake chance (a short moment of carrying extra speed).
 5. Rubber-banding changes target speed by at most ±8% within 80 m of the player and can be turned off in data/ai.json (rubber_band.enabled).
 6. Drift behaviour: the driver pulls the handbrake when the coming corner needs more turning than grip gives (`drift_need`), steers the slide along its line, and lets go when the nose points down the road (`drift_release_deg`, `drift_release_s`).

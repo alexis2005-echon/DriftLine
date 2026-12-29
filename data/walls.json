@@ -42,7 +42,7 @@
   "min_race_time_s": 3.0
  },
  "ai_lookahead": {
-  "seconds": 0.8,
+  "seconds": 0.2,
   "speed_mult": 0.7
  },
  "collision": {

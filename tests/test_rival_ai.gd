@@ -97,3 +97,27 @@ func test_catch_up_targets_are_spread_out_with_a_dead_zone() -> void:
 	assert_eq(AIDriver.catch_up_mult(30.0, 25.0, 12.0, 60.0, 0.05), 1.0, "close enough to its place")
 	assert_lt(AIDriver.catch_up_mult(100.0, 25.0, 12.0, 60.0, 0.05), 1.0, "too far ahead: slower")
 	assert_almost_eq(AIDriver.catch_up_mult(-200.0, 25.0, 12.0, 60.0, 0.05), 1.05, 0.0001, "capped")
+
+
+## GameReview A2: a rival plans a corner by what a slide can hold, not by grip alone.
+func test_a_rival_that_counts_on_its_slide_plans_no_slower_than_one_that_does_not() -> void:
+	assert_almost_eq(float(Config.physics.walls.ai_lookahead.seconds), 0.2, 0.001)
+	var t := _track("closed_circuit:closed_circuit_lap")
+	var grip := _driver(0)
+	var slide := _driver(0)
+	grip._plan_share = 0.0
+	slide._plan_share = 1.0
+	var sum := [0.0, 0.0]
+	for ai: AIDriver in [grip, slide]:
+		ai.rubber_enabled = false
+		ai.mistake_per_s = 0.0
+		ai.set_route(t.routes[0], t.main.points[0])
+	for i in range(0, t.main.count, 10):
+		var k := 0
+		for ai: AIDriver in [grip, slide]:
+			var m := CarModel.new()
+			m.pos = t.main.points[i]
+			ai.drive(m, 1.0, 9.81, 0.0, 0.05)
+			sum[k] += ai.target_speed
+			k += 1
+	assert_gt(sum[1], sum[0], "corner speeds come from the slide")

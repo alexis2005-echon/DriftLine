@@ -6,7 +6,7 @@ Branch `fix-phases`. No push, no merge. One commit per step.
 | --- | --- | --- | --- | --- |
 | 0 Story card work | done | 852c0de | | |
 | A1 AI route test | done | this commit | soak now builds walls; city:downtown_loop rival +24.1% before A2 |  |
-| A2 Rivals | todo | | | |
+| A2 Rivals | done | this commit | avg rival gap car 1 +6.8%, car 31 +8.3%, car 61 +6.0% (before +24% on city, car 1); 0 stuck, 0 DNF; wall hits 2+2 on coastal B/S | suburban hilltop_loop tier S rivals 9% faster than test driver (test driver is slow there: 40.6 s vs 38.4 s in tier B) |
 | A3 Parts and cars | todo | | | |
 | A4 Targets | todo | | | |
 | A5 Non-visual fixes | todo | | | |
