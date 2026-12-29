@@ -1,8 +1,8 @@
-# DriftLine 0.9.4 phone test
+# DriftLine 0.9.5 phone test
 
 Phones: Nubia Neo 5 5G (N) and Tecno Spark 20 (T). Most important first. Tick each box per phone.
 
-APK: `apk/DRIFTLINE-0.9.4-debug.apk`
+APK: `apk/DRIFTLINE-0.9.5-debug.apk`
 
 ## 1. Install, first start, old save
 
@@ -13,7 +13,7 @@ Install over the game already on the phone. **Do not uninstall first: uninstalli
 | Installs over the old version | | |
 | Green splash with the yellow car, then the menu; tap skips it | | |
 | Old save: same money, level, cars, parts, tyres, trophies | | |
-| Settings > More shows version 0.9.4 | | |
+| Settings > More shows version 0.9.5 | | |
 | A custom HUD layout from before was reset once, with a short notice | | |
 | On one phone only, if you can spare its save: a fresh install shows story, control picker, tutorial | | |
 
@@ -92,7 +92,7 @@ Read speed, position, corner sign, messages and rival labels at arm's length, ou
 - [ ] A phone call during a race: the game pauses, goes quiet, and resumes where it was.
 - [ ] Home button, then back into the game: still paused, nothing lost.
 
-## 8. Added after the 0.9.4 APK (needs a new APK)
+## 8. New in 0.9.5
 
 - [ ] Off the road the car slows, more on sand and rock than on pavement; off-road tyres lose less.
 - [ ] Low quality: the fog ends 20 m closer and nothing pops into view badly.

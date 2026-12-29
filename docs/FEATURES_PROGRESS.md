@@ -19,5 +19,5 @@ docs/DRIFTLINE_Game_Review.md. No list of the 18 events exists; they are designe
 | 9 Full tests, AI soak, economy sim, screen smoke | done | 0328ba6, this commit | full GUT 848: 847 pass, the one failure fixed and rerun; AI soak all routes laps=2 0 failures; hunt sim 0 stuck; economy sim all tiers 12.0 to 18.9 races per car; screen smoke and a dev bot run of all 18 new events: no script errors. Also fixed: since step 2, --script runs loaded tracks without road surfaces | the dev bot neither drifts nor stops for fares, so it does not prove the drift, zone, gymkhana or taxi goals can be met |
 
 ## Note for the next APK
-new_sounds/ (76 MB of source sounds, with import files) is inside the project folder and would be exported.
-Leave it out in export_presets.cfg before exporting.
+0.9.5 (versionCode 3) built as apk/DRIFTLINE-0.9.5-debug.apk, same signer as 0.9.4. new_sounds/ is now left out in
+export_presets.cfg (0.9.4 had shipped it, 9 MB).
