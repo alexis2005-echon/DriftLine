@@ -93,4 +93,4 @@ func test_the_starter_keeps_its_pr_and_equal_cars_are_equal() -> void:
 
 func test_the_kings_drive_the_fastest_car_of_their_tier() -> void:
 	var names: Array = Config.tiers.order.map(func(t: String) -> String: return PrRules.boss(t, Config.roster, -1).display_name)
-	assert_eq(names, ["Kitsune", "Falke", "Vespera", "Regalia", "Picador", "Fenghuang"])
+	assert_eq(names, ["Kitsune", "Falke", "Lanze", "Rennwolf", "Argent", "Nordlys"])

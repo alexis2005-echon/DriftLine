@@ -73,7 +73,7 @@ func test_a_short_tap_of_the_handbrake_keeps_the_slip_under_the_quest_limits() -
 
 func test_the_taxi_can_slow_down_for_its_passengers() -> void:
 	assert_true(_play("q_taxi_1", null, func(r: QuestRule, p: ScriptedPlayer) -> void:
-		p.slow_to = float(r.params.pickup_speed_mps) - 1.0 if not r._carrying and r.player_pos().distance_to(r._target) < 90.0 else 0.0).success)
+		p.slow_to = float(r.params.pickup_speed_mps) - 1.0 if not r._carrying and r.player_pos().distance_to(r._target) < 160.0 else 0.0).success)
 
 
 func test_drift_scores_are_within_reach() -> void:

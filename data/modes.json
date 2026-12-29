@@ -23,7 +23,7 @@
     "title": "POLICE PURSUIT",
     "track": "city:pursuit",
     "suspects": 1,
-    "time_limit_s": 150.0,
+    "time_limit_s": 195.0,
     "traffic": { "count": 5, "seed": 31 }
   },
   "touge": {
@@ -45,7 +45,7 @@
     "point_per_m": 1.0, "near_points": 100, "combo_max": 5, "combo_s": 4.0,
     "near_m": 3.4, "near_speed": 6.0, "touch_m": 2.1, "touch_len_m": 4.4, "touch_s": 3.0, "touch_slow": 0.3,
     "lanes_m": [-4.1, 0.0, 4.1], "traffic_speed": 13.0, "cars": 12, "row_m": 45.0, "row_s": 3.2, "first_row_m": 110.0, "appear_m": 160.0, "gone_m": 25.0, "two_share": 0.45,
-    "medals": { "F": [4000, 8500, 12000], "D": [3500, 6000, 9000], "C": [3000, 5500, 8800], "B": [3000, 5000, 9000], "A": [3000, 5200, 7600], "S": [3500, 5600, 9500] },
+    "medals": { "F": [4000, 5900, 11000], "D": [3500, 4900, 9000], "C": [3000, 4500, 8800], "B": [3000, 4500, 6800], "A": [3000, 4900, 7600], "S": [3500, 4400, 7200] },
     "pay": [0.0, 0.5, 0.7, 1.0], "xp": [0.3, 0.6, 0.8, 1.0]
   },
   "tandem": {

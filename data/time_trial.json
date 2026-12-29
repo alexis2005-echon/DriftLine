@@ -12,7 +12,7 @@
   "again_xp": 0.25,
   "weekly_gold": 15,
   "weekly_medal_gold": 10,
-  "weekly_drift": { "F": [4000, 10000, 20000], "D": [4000, 10000, 20000], "C": [3000, 7000, 14000], "B": [3000, 7000, 14000], "A": [3000, 7000, 14000], "S": [3000, 7000, 14000] },
+  "weekly_drift": { "F": [2400, 6000, 12000], "D": [2400, 6000, 12000], "C": [1800, 4200, 8400], "B": [1800, 4200, 8400], "A": [1800, 4200, 8400], "S": [1800, 4200, 8400] },
   "weekly": [
     ["coastal:coastal_run", "Hayate"], ["suburban:hilltop_loop", "Kitsune"], ["city:riverside_loop", "Umbra"], ["mountain_pass:ridge_loop", "Touge"],
     ["dirt_rally:quarry_loop", "Falke"], ["closed_circuit:closed_circuit_lap", "Brawler"], ["city:bridge_run", "Outlaw"], ["suburban:pond_loop", "Blackjack"],

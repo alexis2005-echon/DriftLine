@@ -126,3 +126,11 @@ func test_a_very_old_save_gets_every_field_and_keeps_what_it_had() -> void:
 	assert_eq(int(d.kit_tokens), 2, "each old part kit became a token")
 	assert_eq(d.owned_kits as Array, [])
 	assert_eq(d.equipped as Dictionary, {})
+
+
+## v14 -> v15: cars speed up slower, so the old best times go. Medals stay.
+func test_a_v14_save_loses_its_best_times_and_keeps_its_medals() -> void:
+	var old := {"tt": {"city:downtown_loop:F": {"time": 61.5, "hash": "x", "medal": 2}}}
+	var d := SaveSystem.migrate(old.duplicate(true), 14)
+	var e: Dictionary = d.tt["city:downtown_loop:F"]
+	assert_eq([float(e.time), int(e.medal), str(d.notice)], [0.0, 2, "tt_cleared"])

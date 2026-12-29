@@ -15,7 +15,9 @@ from pathlib import Path
 FIRST = 15        # every tier floor is its base + 15
 PER_MPS = 11      # real top speeds spread the tiers wider, so each m/s counts for less
 STARTER = 1       # car id
-PER_MPS_TIER = {"F": 19}   # tier F is bunched: it needs the wider scale for the starter to be too weak for Dex
+# With the speed match (accel.scale 0.15) cars differ less in pace, so each tier has its own scale: it keeps the PR range the
+# King bars and campaign.json were made for. F is the most bunched: the starter must stay too weak for Dex.
+PER_MPS_TIER = {"F": 37, "D": 19, "C": 23, "B": 15, "A": 12, "S": 15}
 CARS = Path(__file__).resolve().parent.parent / "data" / "cars.json"
 
 

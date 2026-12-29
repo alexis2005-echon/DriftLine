@@ -45,12 +45,12 @@
   },
   "drift_dd_divisor": {
     "_comment": "ECO-01: points per Drift Dollar, set so sim.drift_points_per_race pays about a quarter of the purse. drift_dd_cap_share is the most the drift bonus can ever pay, as a share of the purse.",
-    "F": 27.27,
-    "D": 23.33,
-    "C": 11.16,
-    "B": 8,
-    "A": 5.037,
-    "S": 3.226
+    "F": 14.544,
+    "D": 12.998,
+    "C": 4.557,
+    "B": 2.909,
+    "A": 1.852,
+    "S": 1.484
   },
   "drift_dd_cap_share": 0.5,
   "pursuit": {
@@ -105,12 +105,12 @@
     },
     "pursuit_bust_rate": 0.6,
     "drift_points_per_race": {
-      "F": 3000,
-      "D": 7000,
-      "C": 12000,
-      "B": 22000,
-      "A": 34000,
-      "S": 50000
+      "F": 1600,
+      "D": 3900,
+      "C": 4900,
+      "B": 8000,
+      "A": 12500,
+      "S": 23000
     },
     "damage_per_race": 20,
     "gold_car_every_races": 84,

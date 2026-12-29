@@ -285,7 +285,7 @@ func _show_hub(tab: String) -> void:
 		GameState.profile.notice = ""
 		GameState.save()
 		GameDialog.open({"kind": "notice", "title": "New driving, fresh boards", "yes": "OK",
-			"lines": ["Cars now have real top speeds, gears and pull. Your old best times and ghosts were cleared.", "Your medals stay."]})
+			"lines": ["Cars now speed up at the rate the speedometer shows. Your old best times and ghosts were cleared.", "Your medals stay."]})
 
 
 ## GDM-24: the cars of the King just beaten.
