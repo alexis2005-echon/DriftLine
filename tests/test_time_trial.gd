@@ -128,3 +128,10 @@ func test_a_ranked_race_ignores_the_tuning_panel_and_a_slow_phone_does_not_count
 	assert_eq([j.time_scale(), j.hitstop_active()], [1.0, false])
 	assert_eq(Ruleset.hash_of("city:bridge_run"), Ruleset.hash_of("city:quay_dash"))
 	assert_ne(Ruleset.hash_of("city:bridge_run"), Ruleset.hash_of("coastal:coastal_run"))
+
+
+## GameReview A4: the tier's reference run is never slower than the weakest stock car.
+func test_no_reference_is_slower_than_its_stock_time() -> void:
+	for id: String in Boards.refs():
+		var r: Dictionary = Boards.refs()[id]
+		assert_true(float(r.ref) <= float(r.stock) + 0.005, "%s: ref %.2f, stock %.2f" % [id, float(r.ref), float(r.stock)])

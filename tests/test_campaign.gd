@@ -99,9 +99,9 @@ func test_each_star_pays_once() -> void:
 	var p := Profile.new_game(1)
 	var e := Campaign.event("1-1")
 	var a := Campaign.finish(p, e, _win("1-1", {"place": 3, "drift_points": 0}), Config.economy, Config.tiers)
-	assert_eq([a.fresh, a.dd, a.xp], [1, 110, 60])
+	assert_eq([a.fresh, a.dd, a.xp], [1, 85, 60])
 	var b := Campaign.finish(p, e, _win("1-1", {"place": 2}), Config.economy, Config.tiers)
-	assert_eq([b.fresh, b.after, b.dd], [4, 5, 110], "star 3 on a later try, star 1 not again")
+	assert_eq([b.fresh, b.after, b.dd], [4, 5, 85], "star 3 on a later try, star 1 not again")
 	assert_eq(Campaign.finish(p, e, _win("1-1", {"place": 3}), Config.economy, Config.tiers).dd, 0)
 
 
@@ -174,3 +174,4 @@ func test_a_scene_plays_once_and_after_scenes_need_the_win() -> void:
 	assert_eq(Story.after(p, "1-K").size(), 0)
 	p.campaign.stars["1-K"] = 1
 	assert_eq(Story.after(p, "1-K"), ["1-K_after", "ch1_close"] as Array[String])
+

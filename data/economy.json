@@ -25,7 +25,7 @@
     "booster_mult": 2.0
   },
   "purse_dd": {
-    "F": 440,
+    "F": 340,
     "D": 1200,
     "C": 4300,
     "B": 11000,
@@ -45,7 +45,7 @@
   },
   "drift_dd_divisor": {
     "_comment": "ECO-01: points per Drift Dollar, set so sim.drift_points_per_race pays about a quarter of the purse. drift_dd_cap_share is the most the drift bonus can ever pay, as a share of the purse.",
-    "F": 14.544,
+    "F": 18.824,
     "D": 12.998,
     "C": 4.557,
     "B": 2.909,

@@ -110,13 +110,13 @@ func test_first_win_once_daily_reward_and_race_payout() -> void:
 	var ev := {"mode": "circuit", "track": "circuit_loop", "tier": "F", "place": 1, "points": 3000.0}
 	var a := Economy.race_award(p, ev, cfg)
 	var div: float = cfg.drift_dd_divisor.F
-	assert_eq(a.place_dd, 440)
+	assert_eq(a.place_dd, 340)
 	assert_eq(a.drift_dd, roundi(3000.0 / div), "drift bonus = points / tier divisor")
-	assert_eq(a.first_win_dd, roundi(440.0 * float(cfg.first_win_purse_mult)), "first win on a track: purse x multiplier")
+	assert_eq(a.first_win_dd, roundi(340.0 * float(cfg.first_win_purse_mult)), "first win on a track: purse x multiplier")
 	assert_gt(a.first_win_dd, 0)
 	assert_eq(Economy.race_award(p, ev, cfg).first_win_dd, 0, "only once per track")
 	var lose := Economy.race_award(p, {"mode": "circuit", "track": "other", "tier": "F", "place": 4, "points": 0.0}, cfg)
-	assert_eq(lose.place_dd, 132)
+	assert_eq(lose.place_dd, 102)
 	assert_eq(lose.first_win_dd, 0)
 	var d1 := Economy.claim_daily(p, 100, cfg)
 	assert_true(d1.claimed)

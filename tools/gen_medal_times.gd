@@ -64,6 +64,9 @@ func _run() -> void:
 						break
 				before = ref.time
 				var stock := _quickest(weak, track, config, 2)
+				if stock.time > 0.0 and (ref.time == 0.0 or stock.time < ref.time):   # the script fumbled the better car: never a reference slower than stock
+					ref = stock
+					car = weak
 				var id := Boards.id_of(route, tier)
 				out[id] = {"ref": snappedf(ref.time, 0.01), "stock": snappedf(stock.time, 0.01)}
 				GhostCodec.save(GhostCodec.path_of(id, "res://data/ghosts/"), GhostCodec.encode({"hash": "", "board": id, "car": car.id, "time": ref.time,
