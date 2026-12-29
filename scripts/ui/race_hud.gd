@@ -45,6 +45,7 @@ var _pause: Button
 var _row: HBoxContainer
 var _corner: HBoxContainer      # game time and view button, under the map
 var _slot_col: VBoxContainer
+var _score_row: HBoxContainer
 var _slot: Control
 var _wanted := {}               # slot message -> does it want to show
 var _info: Label                # quest and test drive text
@@ -162,6 +163,25 @@ func _ready() -> void:
 	_row.add_child(_col)
 	_make_bar()
 	_make_hint()
+	_score_row = HBoxContainer.new()
+	_score_row.name = "ScoreRow"
+	_score_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_score_row.add_theme_constant_override("separation", 18)
+	_score_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_col.add_child(_score_row)
+	_score = _label(_score_row, 56, HORIZONTAL_ALIGNMENT_LEFT)
+	_score.theme_type_variation = &"Hero"
+	_score.add_theme_color_override("font_color", UiTheme.WHITE)
+	_score.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_combo = _make_combo()
+	_combo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_score_row.add_child(_combo)
+	_total = _pill(UiTheme.MAP_BG, UiTheme.MAP_BG, UiTheme.RADIUS_CARD)
+	_total.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_total.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_total_text = UiWidgets.label("", 32, &"Bold")
+	_total.add_child(_total_text)
+	_score_row.add_child(_total)
 	_slot_col = VBoxContainer.new()
 	_slot_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_slot_col.custom_minimum_size = Vector2(BAR_W, 0)
@@ -228,16 +248,6 @@ func _ready() -> void:
 	for word: String in ["Same angle", "Same line"]:
 		_tags.add_child(UiWidgets.chip(word, UiTheme.WHITE, UiTheme.OK_FILL, 30, "check"))
 	_centre.add_child(_tags)
-	_score = _label(_centre, 100, HORIZONTAL_ALIGNMENT_CENTER)
-	_score.theme_type_variation = &"Hero"
-	_score.add_theme_color_override("font_color", UiTheme.WHITE)
-	_combo = _make_combo()
-	_centre.add_child(_combo)
-	_total = _pill(UiTheme.MAP_BG, UiTheme.MAP_BG, UiTheme.RADIUS_CARD)
-	_total.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_total_text = UiWidgets.label("", 32, &"Bold")
-	_total.add_child(_total_text)
-	_centre.add_child(_total)
 
 	# --- bottom: the race buttons and the speed between the thumbs (display only)
 	_controls = TouchControls.new()
@@ -608,7 +618,7 @@ func apply_handedness(left: bool) -> void:
 		return
 	_bar_row.move_child(_pause, 0 if left else -1)
 	_row.move_child(_right, 0 if left else -1)
-	for c: Control in [_bar, _hint_panel, _slot_col]:
+	for c: Control in [_bar, _hint_panel, _score_row, _slot_col]:
 		c.size_flags_horizontal = Control.SIZE_SHRINK_END if left else Control.SIZE_SHRINK_BEGIN
 	_place_controls()
 
@@ -1111,9 +1121,26 @@ func radio(who: Dictionary, text: String) -> void:
 	_radio_who.text = str(who.name)
 	_radio_who.add_theme_color_override("font_color", UiTheme.readable(Color.html(str(who.color))))
 	_radio_text.text = text
+	_radio.set_meta("police_radio", false)
 	_radio_left = 3.5
 	_hint_left = 0.0
 	_want(_steer_hint, false)
+	_want(_radio, true)
+
+
+func is_story_radio_showing() -> bool:
+	return _radio_left > 0.0 and _radio.get_meta("police_radio", false) == false
+
+
+## Police radio subtitle in the existing message slot (lowest priority, never covers the corner sign).
+func police_radio_line(speaker: String, text: String, duration_s: float) -> void:
+	if is_story_radio_showing():
+		return
+	_radio_who.text = speaker
+	_radio_who.add_theme_color_override("font_color", UiTheme.readable(UiTheme.BOOST_TEXT))
+	_radio_text.text = text
+	_radio.set_meta("police_radio", true)
+	_radio_left = maxf(duration_s, 1.5)
 	_want(_radio, true)
 
 

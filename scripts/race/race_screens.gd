@@ -82,6 +82,7 @@ func _show_results(title: String, lines: Array[String], data: Dictionary = {}) -
 		d.police.stop()
 	if d.tools != null:
 		d.tools.stop()
+	d._fx.stop_extra_audio()
 	d.hud.end_police()
 	var kept := d._keep_car(true)
 	if d.jump != null and d.jump.best > 0.0 and JumpRecord.on_route(d.track.map_id, d.track.track_id.get_slice(":", 1)):
@@ -108,7 +109,11 @@ func _show_results(title: String, lines: Array[String], data: Dictionary = {}) -
 		_take_picture()
 	AudioManager.engine_stop()
 	AudioManager.results_music()
-	AudioManager.sfx("finish" if d._levelup else "coin")
+	var lost := title.to_lower().contains("escaped") or title.to_lower().contains("not yet") or title.to_lower().contains("no medal") or title.begins_with("0 of ")
+	var place := int(data.get("place", 0))
+	if place > 3:
+		lost = true
+	AudioManager.sfx("results_lose" if lost else "results_win")
 	Haptics.pulse("reward")
 	r.retry.connect(func() -> void: d.request_retry.emit())
 	r.menu.connect(func() -> void: d.request_menu.emit())

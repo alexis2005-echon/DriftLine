@@ -4,6 +4,10 @@ extends Node3D
 ## nearest free suspect is on, well ahead of it; a suspect may see them in time. Hits and slams take the suspect's health (data/police.json -> pursuit).
 
 signal said(text: String, tone: String)
+signal tool_called(kind: String)
+signal tool_hit(i: int, kind: String)
+signal tool_dodged(kind: String)
+signal suspect_slammed(i: int, hp_frac: float)
 
 const SPIKES := 0
 const BLOCK := 1
@@ -22,6 +26,7 @@ var _air := 0.0
 var _who := 0                      # the suspect the hazard is meant for
 var _spots: Array = []             # per suspect: [its way, the open places on it]
 var _plan := ""                    # what that suspect does: "gap", "ram", "off" or "blind"
+var _hazard_hit := false
 var _slam: Array[float] = []
 var _rng := RandomNumberGenerator.new()
 var _c: Dictionary = {}
@@ -100,6 +105,7 @@ func call_tool(i: int) -> bool:
 		_air = float(_c.chopper_s)
 		chopper.arrive(d.rivals[who].global_position)
 		said.emit("Chopper on its way: no escape for %d s" % int(_air), "blue")
+		tool_called.emit("chopper")
 	else:
 		if hazard != null:
 			said.emit("Wait: one is still on the road", "blue")
@@ -114,6 +120,7 @@ func call_tool(i: int) -> bool:
 			return false
 		_lay(who, i, s)
 		said.emit("%s %d m ahead of the suspect" % [NAMES[i], roundi((s - _s(who)) / 10.0) * 10], "blue")
+		tool_called.emit(KEYS[i])
 	left[i] -= 1
 	used += 1
 	wait = float(_c.cooldown_s)
@@ -126,6 +133,7 @@ func _s(i: int) -> float:
 
 func _lay(who: int, i: int, s: float) -> void:
 	_who = who
+	_hazard_hit = false
 	hazard = _pool[i]
 	hazard.born = d.race_time
 	hazard.lay(d.track, d.rivals[who].ai.route, s, 1 if _rng.randf() < 0.5 else -1)
@@ -160,7 +168,9 @@ func _tick_hazard() -> void:
 		var what := hazard.touch(d.rivals[i].sim)
 		if what == "flat" or (what != "" and not hazard.hit.has(d.rivals[i].sim)):
 			hazard.hit[d.rivals[i].sim] = true
+			_hazard_hit = true
 			_score(i, float(_c.spikes if what == "flat" else _c.block), "Spikes hit!" if what == "flat" else "Roadblock hit!", float(_c.floor))
+			tool_hit.emit(i, hazard.kind)
 	var mine := hazard.touch(d.player.sim)
 	if mine != "":
 		d.hit_own_tool(mine)
@@ -168,9 +178,12 @@ func _tick_hazard() -> void:
 	var age := d.race_time - hazard.born
 	var passed := _plan == "off" or d.rivals[_who].model.pos.distance_to(at) > 60.0
 	if d.suspect_out(_who) or (age > 6.0 and d.player.model.pos.distance_to(at) > 45.0 and (passed or age > float(PoliceRules.config().give_up_s) + 5.0)):
+		if not _hazard_hit and not d.suspect_out(_who):
+			tool_dodged.emit(hazard.kind)
 		d.mark_gone(hazard)
 		hazard.stow()
 		hazard = null
+		_hazard_hit = false
 
 
 ## Hits count against the suspect's health and never break the drift combo. Tools stop at floor_hp: the last hit is a slam.
@@ -189,6 +202,10 @@ func slammed(i: int, closing: float) -> void:
 		return
 	_slam[i] = float(_c.slam_cooldown_s)
 	_score(i, float(_c.slam), "Slam!")
+	var h := d.rivals[i].sim.health
+	var max_hp := maxf(d.rivals[i].health_max, 1.0)
+	var frac := (h.health / max_hp) if h != null else 1.0
+	suspect_slammed.emit(i, frac)
 
 
 ## Suspects: round slow traffic, through the gap or into the roadblock. One that is taken down or home stops at the side.

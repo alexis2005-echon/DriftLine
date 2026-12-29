@@ -43,7 +43,8 @@ func test_the_port_builds_with_its_decks_and_signs() -> void:
 	var names := {}
 	for n in t.world_root.get_children():
 		names[String(n.name).rstrip("0123456789@")] = true
-	for want in ["Containers", "ContainersFar", "Deck", "DropStrip", "JumpSign", "Ramp"]:
+	for want in ["Containers", "Deck", "DropStrip", "JumpSign", "Ramp"]:
 		assert_true(t.world_root.find_children(want + "*", "", false, false).size() > 0 or names.has(want), want)
+	assert_eq(t.world_root.find_children("ContainersFar*", "", false, false).size(), 0, "no separate far-LOD container swap")
 	assert_eq(t.world_root.find_children("*", "Label3D", false, false).filter(func(n: Node) -> bool: return n.text == "JUMP").size(), 8, "a JUMP board on both sides of four drops")
 	t.queue_free()

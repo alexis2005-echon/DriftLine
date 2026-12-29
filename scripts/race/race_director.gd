@@ -121,6 +121,7 @@ var season := ""              # ENV-16: "" = none
 var _season: Dictionary = {}  # Season.of() on this map
 var _patches: RoadSeason
 var police: PoliceChase        # GDM-31; null = no police in this race
+var police_radio: PoliceRadioPlayer
 var road_traffic: RoadTraffic  # Big Rework page 4: sprints on four maps and every pursuit
 var hazards: SetHazards        # what a map set moves with the race clock
 var train: SetTrain            # the freight train of a map with a railway
@@ -459,6 +460,10 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 				print("POLICE %.1f %s" % [race_time, text]))
 	if chased > 0:
 		await _roads._call_police(chased)
+	if hunt or chase or chased > 0:
+		police_radio = PoliceRadioPlayer.new()
+		add_child(police_radio)
+		police_radio.setup(self, "hunt" if hunt else ("chase" if chase else "chased"), _seed)
 	if mode_id == "touge":
 		_touge = TougeRules.new()
 		_touge.setup(self, cfg)
@@ -723,6 +728,9 @@ func _setup_weather() -> void:
 		_rain.setup(int(_wx.streaks.get(quality, 600)))
 		add_child(_rain)
 		_cam_at = cam.global_position
+		AudioManager.set_rain(float(Weather.kind(_wx, weather).wet))
+	else:
+		AudioManager.set_rain(0.0)
 	var set_leaves: bool = not MapSet.of(track.map_id).get("leaf_piles", []).is_empty()
 	if set_leaves or not (_free or _scripted or _pursuit):
 		var more := 1.0 if set_leaves else float(_season.road.get("piles", 0.0))
@@ -980,6 +988,7 @@ func _physics_process(dt: float) -> void:
 			if n != _last_count and n > 0:
 				_last_count = n
 				hud.show_big(str(n))
+				AudioManager.sfx("countdown_tick")
 			if countdown <= 0.0:
 				if controls:
 					controls.set_centre()   # tilt: the way the phone is held now is straight ahead
@@ -988,6 +997,7 @@ func _physics_process(dt: float) -> void:
 				for c in rivals:
 					c.frozen = false
 				hud.banner("GO!", 0.8)
+				AudioManager.sfx("countdown_go")
 				_record(true)
 				_records._radio("start")
 				Telemetry.event("race_start", {"mode": mode_id, "track": track.track_id, "car": player.car_id, "tier": _tier, "quest": str(_quest.get("id", ""))})
@@ -1417,6 +1427,8 @@ func _finish_race() -> void:
 	if Weather.bonus(_wx, weather) > 0.0:
 		data["weather"] = {"name": str(Weather.kind(_wx, weather).name), "pct": Weather.bonus(_wx, weather), "dd": int(res.weather_dd), "earned": Weather.bonus(_wx, weather, place) > 0.0}
 	_records._add_story(data, rec)
+	if police_radio != null:
+		police_radio.say_end("c_end")
 	_screens._show_results("%s of %d" % [RaceScreens._ord(place), progress.size()], lines, data)
 
 
@@ -1662,6 +1674,7 @@ func _rival_car_ids(n: int, player_id: int) -> Array[int]:
 ## GDM-32: the player drove into his own strip or roadblock.
 func hit_own_tool(what: String) -> void:
 	if what == "flat":
+		AudioManager.sfx("spike_hit")
 		hud.alert("Your own spikes: slow for %d s" % int(PoliceRules.config().spikes.flat_s), "red", 2.0)
 	_fx._impact_fx("hit", false)
 
@@ -1764,6 +1777,8 @@ func _finish_pursuit(busted: bool) -> void:
 		"stats": [{"label": "Time left", "value": maxf(time_left, 0.0), "kind": "time"}, {"label": "Drift score", "value": int(player.sim.scorer.banked), "kind": "points"}, {"label": "Best speed", "value": player.sim.best_speed * 3.6, "kind": "speed"}],
 		"level_before": lv0, "xp_before": xp_before, "xp_after": xp0})
 	_records._add_story(data, rec)
+	if police_radio != null:
+		police_radio.say_end("p_win" if busted else "p_escape")
 	_screens._show_results(title, lines, data)
 
 
@@ -1820,6 +1835,9 @@ func open_replay() -> void:
 	get_viewport().disable_3d = false
 	_results.visible = false
 	hud.visible = false
+	if police_radio != null:
+		police_radio._end_playing = false
+		police_radio.stop()
 	overlay.visible = false
 	if _ghost_mesh:
 		_ghost_mesh.visible = false

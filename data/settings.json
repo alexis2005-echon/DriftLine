@@ -12,6 +12,8 @@
     "steer_strength": 0.85,
     "curve_arrow": true, "camera_view": "chase",
     "story_radio": true,
+    "police_radio": true,
+    "police_radio_text": false,
     "cutscenes": true,
     "race_intros": true,
     "ghost_car": true,

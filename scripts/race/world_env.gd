@@ -8,7 +8,7 @@ extends RefCounted
 static func apply(p: Dictionary, env: Environment, sun: DirectionalLight3D) -> void:
 	var sky := Sky.new()
 	sky.sky_material = ProceduralSkyMaterial.new()
-	sky.radiance_size = Sky.RADIANCE_SIZE_64   # the sky only lights the scene (ambient), so a tiny radiance map is enough
+	sky.radiance_size = Sky.RADIANCE_SIZE_128   # cleaner sky reflections on glossy paint at night while still lightweight
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY

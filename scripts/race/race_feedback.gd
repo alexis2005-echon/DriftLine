@@ -4,6 +4,9 @@ extends RefCounted
 ## Split from RaceDirector (CODE-01); `d` is the race it works for.
 
 var d: RaceDirector
+var _rival_audio: Array[AudioStreamPlayer3D] = []
+var _passby_veh_cd := 0.0
+var _passby_obj_cd := 0.0
 
 
 func _init(director: RaceDirector) -> void:
@@ -13,12 +16,29 @@ func _init(director: RaceDirector) -> void:
 func _setup_feedback() -> void:
 	AudioManager.race_music(d._pursuit)
 	AudioManager.engine_start(d.player.car_id, d)
+	_rival_audio.clear()
+	for i in mini(2, d.rivals.size()):
+		var p := AudioStreamPlayer3D.new()
+		p.bus = "SFX"
+		p.unit_size = 7.0
+		p.max_distance = 58.0
+		p.volume_db = float(Config.feedback.audio.drive.get("rival_db", -13.0))
+		d.add_child(p)
+		_rival_audio.append(p)
 	d._skid = SkidMarks.new()
 	d.add_child(d._skid)
 	d._skid.set_cap(SkidMarks.cap_for(Config.physics.get("perf", {})))
 	d._rival_skid = SkidMarks.new()
 	d.add_child(d._rival_skid)
 	d._rival_skid.set_cap(SkidMarks.cap_for(Config.physics.get("perf", {})))
+
+
+func stop_extra_audio() -> void:
+	for p in _rival_audio:
+		if is_instance_valid(p):
+			p.stop()
+	if d.road_traffic != null:
+		d.road_traffic.stop_audio()
 
 
 ## Per tick: edge-triggered effects (drift start, boost, wall hit, car bump, respawn) + engine/skid sound + skid marks.
@@ -59,6 +79,56 @@ func _feedback(dt: float) -> void:
 		if not c.frozen:
 			d._rival_skid.update(c, dt)
 	AudioManager.drive_update(d.player)
+	_tick_rival_audio_and_passbys(dt)
+
+
+func _tick_rival_audio_and_passbys(dt: float) -> void:
+	_passby_veh_cd = maxf(_passby_veh_cd - dt, 0.0)
+	_passby_obj_cd = maxf(_passby_obj_cd - dt, 0.0)
+	if AudioManager.is_race_paused():
+		for p in _rival_audio:
+			p.stop()
+		return
+	var ppos := d.player.model.pos
+	var pvel := d.player.model.vel
+	var pspd := d.player.model.speed()
+	# Nearest 2 active rivals get lightweight 3D engine loops
+	var nearest := []
+	for i in d.rivals.size():
+		var c := d.rivals[i]
+		if c.frozen or not c.visible:
+			continue
+		var d2 := c.model.pos.distance_squared_to(ppos)
+		if d2 < 58.0 * 58.0:
+			nearest.append([d2, c])
+			if d2 < 7.0 * 7.0 and _passby_veh_cd <= 0.0 and (pvel - c.model.vel).length() > 12.0:
+				_passby_veh_cd = 1.8
+				AudioManager.sfx("passby_vehicle")
+	nearest.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	for slot in _rival_audio.size():
+		var p := _rival_audio[slot]
+		if slot >= nearest.size():
+			p.stop()
+			continue
+		var rc: CarController = nearest[slot][1]
+		var cs := Config.car(rc.car_id)
+		var cat := AudioMap.engine_folder(cs.category, cs.key)
+		var stream := AudioManager.load_rival_engine(cat)
+		if stream == null:
+			p.stop()
+			continue
+		if p.stream != stream:
+			p.stream = stream
+		p.global_position = rc.global_position
+		p.pitch_scale = clampf(0.62 + 0.95 * rc.model.gearbox.revs, 0.55, 1.65)
+		if not p.playing:
+			p.play()
+	# Roadside object/barrier whoosh when flying past close to the road edge
+	if pspd > 24.0 and _passby_obj_cd <= 0.0 and d.track != null:
+		var half_w := d.track.road_width * 0.5
+		if absf(d.player.sim.main_lat) > half_w - 2.1 and absf(d.player.sim.main_lat) < half_w + 3.5:
+			_passby_obj_cd = 2.6
+			AudioManager.sfx("passby_object", randf_range(0.92, 1.12))
 
 
 ## The player's car has landed: a light shake and a thud (dust and the dip are drawn by the car itself).

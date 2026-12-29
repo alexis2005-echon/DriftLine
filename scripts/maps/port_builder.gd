@@ -362,10 +362,13 @@ static func build(track: Track, terrain: TerrainMap, glow: float, far_m: float) 
 		return
 	var mat := EnvMaterials.prop(glow)
 	track.glow_mats.append(mat)
+	var cmat := ShaderMaterial.new()
+	cmat.shader = load("res://assets/shaders/container.gdshader")
+	cmat.set_shader_parameter("glow", glow)
+	track.glow_mats.append(cmat)
 	var groups := containers(track.map_def, terrain)
-	var near_m := float(_physics().get("perf", {}).get("container_detail_m", NEAR_M))
-	await _multimesh(track, _ribbed_mesh(), groups.near, mat, 0.0, near_m, "Containers")
-	await _multimesh(track, _plain_mesh(), groups.far, mat, near_m, far_m, "ContainersFar")
+	# Single merged container mesh with procedural corrugated ribs/seams shader: zero LOD popping and ~10x fewer instances.
+	await _multimesh(track, _plain_mesh(), groups.far, cmat, 0.0, far_m, "Containers")
 	var set_data := MapSet.of(track.map_id)
 	for shell: Dictionary in set_data.get("through", []):
 		_shell(track, shell, mat)

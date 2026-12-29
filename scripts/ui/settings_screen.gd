@@ -213,6 +213,8 @@ func _tab_sound() -> void:
 	_slider(_block(card), "Music", "music_vol", 0.0, 1.0, 0.05, [], _percent)
 	_slider(_block(card), "Sound effects", "sfx_vol", 0.0, 1.0, 0.05, [], _percent)
 	_toggle(card, "Story radio", "Two short lines from the cast in a story event", "story_radio")
+	_toggle(card, "Police radio", "Unit chatter during chases and police races", "police_radio")
+	_toggle(card, "Police radio text", "Show chatter lines in the radio box", "police_radio_text")
 	card = _card(1)
 	var on := bool(Prefs.get_s("haptics_on"))
 	_toggle(card, "Vibration", "Drifts, bumps and buttons", "haptics_on")

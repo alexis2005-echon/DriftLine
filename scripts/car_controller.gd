@@ -486,7 +486,7 @@ func set_road_light(on: bool) -> void:
 			l.spot_angle = float(lt.get("spot_angle_deg", 27.0))
 			l.spot_angle_attenuation = float(lt.get("spot_edge", 0.9))
 			l.spot_attenuation = float(lt.get("spot_falloff", 0.6))
-			l.light_specular = 0.3
+			l.light_specular = 0.05
 			l.shadow_enabled = false
 			add_child(l)
 			_spots.append(l)

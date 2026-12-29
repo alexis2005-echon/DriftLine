@@ -5,6 +5,12 @@ extends Node3D
 
 signal heat_changed(heat: int)
 signal cut(i: int, what: String)   # "flat", "barrier" or "wall"
+signal hazard_laid(kind: String)
+signal hazard_dodged(kind: String)
+signal air_called
+signal player_contact
+signal player_lost
+signal player_found
 
 var d: RaceDirector
 var cars: Array[CarController] = []
@@ -23,6 +29,8 @@ var _lost: Array[float] = []
 var _pause := 0.0
 var _air := 0.0                    # seconds the chopper still stays
 var _hit := false
+var _hazard_hit_player := false
+var _player_seen := true
 var _strip_next := true
 var _dodges := {}
 var _rng := RandomNumberGenerator.new()
@@ -72,10 +80,7 @@ func setup(p_d: RaceDirector, tier: String, best: CarStats, p_most: int, seed_va
 		_back.append(0.0)
 		_lost.append(0.0)
 		var p := AudioStreamPlayer3D.new()
-		p.stream = load("res://assets/audio/siren_loop.wav")
-		if p.stream is AudioStreamWAV:
-			(p.stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
-			(p.stream as AudioStreamWAV).loop_end = int((p.stream as AudioStreamWAV).get_length() * (p.stream as AudioStreamWAV).mix_rate)
+		p.stream = AudioManager.load_sound("siren_loop")
 		p.bus = "SFX"
 		p.unit_size = 6.0
 		p.max_distance = 110.0
@@ -129,12 +134,22 @@ func tick(dt: float) -> void:
 		heat_changed.emit(heat)
 		if heat >= 2:
 			_air = float(_c.chopper.stay_s)
+			var yelp := AudioManager.load_sound("siren_yelp_loop")
+			if yelp != null:
+				for p in _sirens:
+					var was_playing := p.playing
+					p.stream = yelp
+					if was_playing:
+						p.play()
+			if not chopper.here:
+				air_called.emit()
 	for i in cars.size():
 		if i < int(_c.heat.cars[heat]):
 			_patrol(i, dt)
 	_tick_hazard(dt)
 	_steer_racers()
 	_tick_air(dt)
+	_tick_sight()
 
 
 func _racer(i: int) -> CarController:
@@ -244,6 +259,7 @@ func touched(a: int, b: int) -> void:
 			if q[1] == 0:
 				_hit = true
 				d.player.sim.police_bumps += 1
+				player_contact.emit()
 
 
 # --- strips and roadblocks ----------------------------------------------------------------------------------------------
@@ -257,6 +273,8 @@ func _tick_hazard(dt: float) -> void:
 	for i in d.progress.size():
 		var what := hazard.touch(_racer(i).sim)
 		if what != "":
+			if i == 0:
+				_hazard_hit_player = true
 			cut.emit(i, what)
 	for i in cars.size():
 		if _on[i]:
@@ -267,9 +285,12 @@ func _tick_hazard(dt: float) -> void:
 		var g := _to_hazard(_racer(i))
 		waiting = waiting or (d.finish_time[i] == INF and g > -12.0 and (g < 300.0 or d.race_time - hazard.born < float(_c.give_up_s)))
 	if not waiting or (_to_hazard(d.player) < -40.0 and d.race_time - hazard.born > float(_c.give_up_s)):
+		if not _hazard_hit_player and _to_hazard(d.player) < -12.0:
+			hazard_dodged.emit(hazard.kind)
 		d.mark_gone(hazard)
 		hazard.stow()
 		hazard = null
+		_hazard_hit_player = false
 		_dodges.clear()
 		_pause = float(_c.pause_s)
 
@@ -304,9 +325,11 @@ func _lay() -> void:
 
 func lay(path: PathSamples, kind: String, s: float) -> void:
 	hazard = _pool[kind]
+	_hazard_hit_player = false
 	hazard.born = d.race_time
 	hazard.lay(d.track, path, s, PoliceRules.free_side(path, s))
 	d.mark(hazard)
+	hazard_laid.emit(kind)
 	if d.road_traffic != null:
 		d.road_traffic.clear_at(s, _s(d.player))
 
@@ -357,6 +380,23 @@ func behind() -> float:
 			if g > 2.0 and g < near:
 				near = g
 	return near if near < 80.0 else -1.0
+
+
+func _tick_sight() -> void:
+	if heat <= 0:
+		return
+	var sees := chopper.here and _air > 0.0
+	if not sees:
+		for i in cars.size():
+			if _on[i] and absf(_gap(cars[i], d.player)) < float(_c.patrol.lost_m) * 0.85:
+				sees = true
+				break
+	if sees != _player_seen:
+		_player_seen = sees
+		if sees:
+			player_found.emit()
+		else:
+			player_lost.emit()
 
 
 func stop() -> void:

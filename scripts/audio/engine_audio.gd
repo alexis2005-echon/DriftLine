@@ -95,6 +95,17 @@ func set_engine(cat: String, level: int) -> void:
 	category = cat
 	engine_level = level
 
+## Exhaust bang/pop right after an upshift on Sport+ combustion builds.
+func play_shift_pop() -> void:
+	if not running or engine_level < 2 or category == "electric":
+		return
+	var path := "res://assets/audio/engines/_shared/shift_pop_%d.ogg" % (randi() % 3 + 1)
+	var s := load(path) as AudioStream
+	if s != null:
+		_pops.stream = s
+		_pops.volume_db = base_volume_db - 4.5 + 1.8 * (engine_level - 2)
+		_pops.play()
+
 func _process(delta: float) -> void:
 	_rpm_smooth = lerpf(_rpm_smooth, rpm, 1.0 - exp(-rpm_smoothing * delta))
 	var lr: Array = LAYER_RPM[category]

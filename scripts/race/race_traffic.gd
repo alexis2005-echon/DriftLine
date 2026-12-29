@@ -48,6 +48,7 @@ func _call_police(most: int) -> void:
 		Haptics.pulse("boost"))
 	d.police.cut.connect(func(i: int, what: String) -> void:
 		if i == 0 and what == "flat":
+			AudioManager.sfx("spike_hit")
 			d.hud.alert("Flat tyres: slow for %d s" % int(PoliceRules.config().spikes.flat_s), "red", 2.0)
 			d._impact_fx("hit", false)
 		elif i > 0 and what != "wall" and d._car(i).driver_name != "":

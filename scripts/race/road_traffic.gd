@@ -13,6 +13,10 @@ var _start: Array[float] = []
 var _front := 0.0
 var _every := 120.0
 var _allowed: Array[PackedVector2Array] = []
+var _audio_players: Array[AudioStreamPlayer3D] = []
+var _horn_cd := 0.0
+var _passby_cd := 0.0
+const HEAVY_KINDS := ["truck", "bus", "container_truck"]
 
 
 static func config() -> Dictionary:
@@ -63,6 +67,15 @@ func _begin(track: Track, seed_value: int) -> void:
 	_track = track
 	_cfg = config()
 	flow.setup(_cfg, seed_value, track.road_width)
+	_audio_players.clear()
+	for i in 2:
+		var p := AudioStreamPlayer3D.new()
+		p.bus = "SFX"
+		p.unit_size = 7.0
+		p.max_distance = 55.0
+		p.volume_db = float(Config.feedback.audio.drive.get("traffic_db", -16.0))
+		add_child(p)
+		_audio_players.append(p)
 
 
 func _add(path: PathSamples, kind: String, car_id: int, tint: int) -> void:
@@ -128,6 +141,58 @@ func tick(dt: float, back_s: float, player_s: float) -> void:
 			if flow.cars[i].s > flow.cars[i].path.length - 30.0:
 				flow.place(flow.cars[i], _start[i], 1.0)   # end of the walk: go round again
 	show_cars(false)
+	_tick_audio(dt)
+
+
+func _tick_audio(dt: float) -> void:
+	_horn_cd = maxf(_horn_cd - dt, 0.0)
+	_passby_cd = maxf(_passby_cd - dt, 0.0)
+	if _audio_players.is_empty() or AudioManager.is_race_paused():
+		for p in _audio_players:
+			p.stop()
+		return
+	var ppos := flow.player_pos
+	var pvel := flow.player_vel
+	var nearest := []
+	for i in flow.cars.size():
+		var c := flow.cars[i]
+		if not c.live:
+			continue
+		var dist2 := c.pos.distance_squared_to(ppos)
+		if dist2 < 55.0 * 55.0:
+			nearest.append([dist2, i])
+			var d := sqrt(dist2)
+			var rel_v := (pvel - c.fwd * c.speed).length()
+			if d < 7.5 and rel_v > 14.0 and _passby_cd <= 0.0:
+				_passby_cd = 1.6
+				AudioManager.sfx("passby_vehicle")
+				if _horn_cd <= 0.0 and d < 4.5 and pvel.dot(c.fwd) < -5.0:
+					_horn_cd = 3.5
+					AudioManager.sfx("horn_truck" if c.kind in HEAVY_KINDS else "horn_car")
+	nearest.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	for slot in _audio_players.size():
+		var p := _audio_players[slot]
+		if slot >= nearest.size():
+			p.stop()
+			continue
+		var idx: int = nearest[slot][1]
+		var tc := flow.cars[idx]
+		var sname := "traffic_truck_loop" if tc.kind in HEAVY_KINDS else "traffic_car_loop"
+		var stream := AudioManager.load_sound(sname)
+		if stream == null:
+			p.stop()
+			continue
+		if p.stream != stream:
+			p.stream = stream
+		p.global_position = cars[idx].global_position
+		p.pitch_scale = clampf(0.8 + tc.speed * 0.025, 0.75, 1.35)
+		if not p.playing:
+			p.play()
+
+
+func stop_audio() -> void:
+	for p in _audio_players:
+		p.stop()
 
 
 ## A roadblock goes up at s: whatever nobody can see near it is taken off the road.
@@ -186,5 +251,8 @@ func touch(sim: VehicleSim) -> bool:
 		sim.car_bumps += 1
 		sim.wall_event = "bump"
 		sim.scorer.on_wall_hit()
+		if _horn_cd <= 0.0:
+			_horn_cd = 3.0
+			AudioManager.sfx("horn_truck" if c.kind in HEAVY_KINDS else "horn_car")
 		return true
 	return false
