@@ -20,15 +20,38 @@ Branch `fix-phases`. No push, no merge. One commit per step.
 | B8 Clean-up | done | this commit | Lilita One, Rubik, old colour names, HubDock, MapThumb and 7 unused functions removed; new splash art and icons (old ones in docs/ui-redesign/old_brand); theme, splash, audit, HUD, dialog, settings, online tests 63/63 after one stale rev-colour check updated; screen smoke 0 script errors | clothing colours and 3D character art keep their own hex values; one desktop capture after an import showed a torn garage picture, two reruns clean |
 | C1 Full GUT | done | this commit | 133 scripts, 807 tests: 804 pass, 3 fail (driving rules tyre price, rival gutters, map life) and test_save_roster did not load | - |
 | C2 Fix failures | done | this commit | all failed files pass on rerun. Test changes, each for a rule changed on purpose: tyre price 170 (A4 F purse); reference field now absent from every script (A5); gutter riding test turns the pays-off skip off (A2); rev blocks white (B3, fixed in B8). Test bug: map life cache kept tracks built on Low | rivals take almost no gutters since A2's rule; it follows the review text and A2's rival target, so left as is |
-| C3 Soak and economy | done | this commit | AI soak all routes laps=2: PASS, 0 stuck, 0 DNF, 0 script errors. Economy first failed tier A (3.5 races per car); A gate 30 to 24, S 32 to 31: every tier 14.4-17.8, first S car wait 124 (103/103 level tests pass) | 3 gates tried (25/32, 24/31, 26/32), all passed; 24/31 had the shortest waits |
+| C3 Soak and economy | done | this commit | AI soak all routes laps=2: PASS, 0 stuck, 0 DNF, 0 script errors. Economy first failed tier A (3.5 races per car); A gate 30 to 24, S 32 to 31: every tier 12.0-18.8, first S car wait 124 (103/103 level tests pass) | 3 gates tried (25/32, 24/31, 26/32), all passed; 24/31 had the shortest waits |
 | C4 Bot races and smoke | done | this commit | circuit, sprint, tutorial bot races 0 script errors; screen smoke all 60 screens 0 errors. Pursuit threw 'Out of bounds' every tick (B3 rival labels read a field pursuit never fills): fixed, rerun 0 errors | - |
 | C5 Final GUT | done | this commit | 134 scripts, 813/813 pass | - |
-| D1 Version | todo | | | |
-| D2 Export | todo | | | |
-| D3 Check APK | todo | | | |
-| D4 Commit | todo | | | |
+| D1 Version | done | this commit | version name 0.9.4, version/code 1 to 2; export now includes the font licence and archived track JSON, leaves out addons/gut | - |
+| D2 Export | done | this commit | apk/DRIFTLINE-0.9.4-debug.apk, 101,371,601 bytes (96.7 MiB); the 29 Dec release APK on the Desktop was 89,456,431 | not installed; phone test open |
+| D3 Check APK | done | this commit | signed with the Android debug key (v2, v3); versionCode 2, 0.9.4, arm64; 89/89 data JSON, Overpass licence and font in; no docs, specs, tests, tools or GUT files | - |
+| D4 Commit | done | this commit | version change committed, APK git-ignored | - |
+
+## Before and after
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Rival gap to the test driver, car 1 on city:downtown_loop | +24.1% | +6.8% average over all routes |
+| Pro engine, transmission, nitrous gain | 5.6, -0.9, 9.5% | 4.6, 1.7, 4.3% |
+| Races per new car, tiers F, S, A | 10.7, 6.0, 3.5 | 12.0, 17.8, 17.0 (every tier 12.0 to 18.8) |
+| Wait for the first S car | 559 races | 124 races |
+| Level that opens tiers A, S | 30, 40 | 24, 31 |
+| HUD draw calls on Low | 45.3 | 44.7 |
+| Full test run | first run 804 of 807, one file not loading | 813 of 813 |
+| AI soak, all routes | - | 0 stuck, 0 DNF, 0 script errors |
+| Android version | code 1, no name | code 2, 0.9.4 |
+
+## Remaining
+- Phone testing: everything in docs/PHONE_TEST_CHECKLIST.md. Nothing has run on a phone.
+- tests/validate/validate_roster.gd (not part of GUT): 9 of 680 checks fail, the old category speed-order and car triangle-budget ones.
+- Rivals take almost no gutters since the A2 rule.
+- race_director PERF_FAIL still compares with 400k triangles.
+- Music has no written source: menu_03, pursuit_01, race_03 to race_06.
+- The APK is a debug build signed with the Android debug key: fit for testing, not for a store.
 
 ## Phone checklist notes
+See docs/PHONE_TEST_CHECKLIST.md.
 
 ## Differences from the mockup
 - Kept from the old game: filled star icon; the text size "Small" cannot go below 30 px; the OK fill is darkened to #187a4f (colour-blind fills too) for 4.5:1 contrast.
@@ -40,6 +63,8 @@ Branch `fix-phases`. No push, no merge. One commit per step.
 - Events and driver: Quick race has a third tab, More, for the special runs. Tier Kings, Test drive, Lessons and Online sit in a second row under the six Events tiles. The story map keeps its row of stops in place of the chapter line. The Driver room has no "Parts fitted" total (the Workshop shows it) and no Settings button (the gear is in the menu bar). Trophies has one tab per trophy group, not the mockup's four. Online keeps its own four tabs.
 
 - Settings and after the race: "High-contrast plates" is new (from the mockup) and takes effect from the next race. The level-up stays a window over the screen with its button "Take all". The album has no Share button and lists only this phone's in-game pictures, or the last one saved to Pictures. Music tracks are credited by title only: no written source was found.
+
+- New splash art and app icon: green ground, ink D, the car turned yellow, the name in Overpass Black italic. The splash tagline stays at the top, not under the name.
 
 ## Not built (listed as open)
 

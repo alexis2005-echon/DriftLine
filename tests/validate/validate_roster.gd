@@ -105,7 +105,7 @@ func _init() -> void:
 			lvl_bad += 1
 			print("  FAIL: car %d %s unlock level %d, tier %s table says %s" % [c.id, c.display_name, c.unlock_level, c.tier, str(tiers.unlock_level.get(c.tier))])
 	_check(lvl_bad == 0, "%d cars with a wrong unlock level" % lvl_bad)
-	print("4. unlock levels: %d/%d match the tier table (D5 C12 B20 A30 S40)" % [roster.size() - lvl_bad, roster.size()])
+	print("4. unlock levels: %d/%d match the tier table %s" % [roster.size() - lvl_bad, roster.size(), str(tiers.unlock_level)])
 
 	# 5/6. names + starter
 	_check(starters == 1, "expected exactly one starter, got %d" % starters)

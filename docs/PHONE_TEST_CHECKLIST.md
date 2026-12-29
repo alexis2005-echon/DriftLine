@@ -1,0 +1,93 @@
+# DriftLine 0.9.4 phone test
+
+Phones: Nubia Neo 5 5G (N) and Tecno Spark 20 (T). Most important first. Tick each box per phone.
+
+APK: `apk/DRIFTLINE-0.9.4-debug.apk`
+
+## 1. Install, first start, old save
+
+Install over the game already on the phone. **Do not uninstall first: uninstalling deletes the save.** If Android refuses to install over it, stop and note the message.
+
+| Check | N | T |
+| --- | --- | --- |
+| Installs over the old version | | |
+| Green splash with the yellow car, then the menu; tap skips it | | |
+| Old save: same money, level, cars, parts, tyres, trophies | | |
+| Settings > More shows version 0.9.4 | | |
+| A custom HUD layout from before was reset once, with a short notice | | |
+| On one phone only, if you can spare its save: a fresh install shows story, control picker, tutorial | | |
+
+## 2. Speed, drifting and rival difficulty
+
+Race 10 times in Quick race, mixed routes, the same car. Note win (W) or loss (L) and your place.
+
+| Race | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | - | - | - | - | - | - | - | - | - | -- |
+| Route | | | | | | | | | | |
+| W/L and place | | | | | | | | | | |
+
+- [ ] Speed feels right on the speedometer and on the road.
+- [ ] Drifts start when you ask, hold, and recover.
+- [ ] Rivals are close: you can win some and lose some. They take corners without braking for empty road.
+- [ ] Rivals rarely use gutters. Say if that looks wrong.
+- [ ] Time trial medal times are reachable: bronze on the first few tries, gold hard.
+
+## 3. Touch controls
+
+| Check | N | T |
+| --- | --- | --- |
+| Arrows: steer, Slide, Brake and nitrous all reachable with two thumbs | | |
+| Slide alone, and Slide while steering | | |
+| Wheel steering | | |
+| Tilt steering, and recentring | | |
+| 3 races with no accidental press (pause, camera, nitrous) | | |
+| Left-handed mode mirrors the buttons | | |
+| HUD editor: drag a button, save, race with it | | |
+
+## 4. Frame rate
+
+Turn on Settings > More > Developer overlay. Read it in a busy moment: race start, then mid-race in the city.
+
+| Phone, quality, place | FPS | Draw calls | Triangles |
+| --- | --- | --- | --- |
+| N, Low, start | | | |
+| N, Low, mid-race | | | |
+| N, Medium, start | | | |
+| N, Medium, mid-race | | | |
+| T, Low, start | | | |
+| T, Low, mid-race | | | |
+| T, Medium, start | | | |
+| T, Medium, mid-race | | | |
+
+- [ ] No stutter when police or a train appear. No heat warning after 15 minutes.
+
+## 5. HUD readable
+
+Read speed, position, corner sign, messages and rival labels at arm's length, outdoors if possible.
+
+| Condition | N | T |
+| --- | --- | --- |
+| Day | | |
+| Night | | |
+| Rain | | |
+| Fog | | |
+
+- [ ] If the road behind the plates makes text hard to read, try Settings > Access > High-contrast plates and say whether it fixes it.
+
+## 6. Screens, notch and back button
+
+- [ ] Menu, Events, Quick race, story map, Daily, Time trial, Garage, car details, Workshop (all tabs), Driver, Trophies, Settings (all tabs).
+- [ ] Nothing is under the notch, the camera hole or a rounded corner, in both landscape directions.
+- [ ] Android back goes one step back on every screen, closes a window first, and pauses in a race.
+- [ ] Tap targets are easy: story map pins, map cards, car list, Setup sliders, replay buttons.
+- [ ] Car list and long panels scroll with a finger without selecting by mistake.
+- [ ] Results: tap through both steps; Continue and Restart work.
+- [ ] Largest text size: nothing is cut off.
+- [ ] The car picture in Garage and Workshop is never torn or black.
+
+## 7. Sound, vibration, calls
+
+- [ ] Engine, skid, crash, menu and race music; each volume slider works.
+- [ ] Vibration on crashes; off when turned off.
+- [ ] A phone call during a race: the game pauses, goes quiet, and resumes where it was.
+- [ ] Home button, then back into the game: still paused, nothing lost.
