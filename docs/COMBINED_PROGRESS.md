@@ -20,7 +20,7 @@ Branch `fix-phases`. No push, no merge. One commit per step.
 | B8 Clean-up | done | this commit | Lilita One, Rubik, old colour names, HubDock, MapThumb and 7 unused functions removed; new splash art and icons (old ones in docs/ui-redesign/old_brand); theme, splash, audit, HUD, dialog, settings, online tests 63/63 after one stale rev-colour check updated; screen smoke 0 script errors | clothing colours and 3D character art keep their own hex values; one desktop capture after an import showed a torn garage picture, two reruns clean |
 | C1 Full GUT | done | this commit | 133 scripts, 807 tests: 804 pass, 3 fail (driving rules tyre price, rival gutters, map life) and test_save_roster did not load | - |
 | C2 Fix failures | done | this commit | all failed files pass on rerun. Test changes, each for a rule changed on purpose: tyre price 170 (A4 F purse); reference field now absent from every script (A5); gutter riding test turns the pays-off skip off (A2); rev blocks white (B3, fixed in B8). Test bug: map life cache kept tracks built on Low | rivals take almost no gutters since A2's rule; it follows the review text and A2's rival target, so left as is |
-| C3 Soak and economy | todo | | | |
+| C3 Soak and economy | done | this commit | AI soak all routes laps=2: PASS, 0 stuck, 0 DNF, 0 script errors. Economy first failed tier A (3.5 races per car); A gate 30 to 24, S 32 to 31: every tier 14.4-17.8, first S car wait 124 (103/103 level tests pass) | 3 gates tried (25/32, 24/31, 26/32), all passed; 24/31 had the shortest waits |
 | C4 Bot races and smoke | todo | | | |
 | C5 Final GUT | todo | | | |
 | D1 Version | todo | | | |

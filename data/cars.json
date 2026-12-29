@@ -14,8 +14,8 @@
    "D": 5,
    "C": 12,
    "B": 20,
-   "A": 30,
-   "S": 32
+   "A": 24,
+   "S": 31
   },
   "base_price_drift_dollars": {
    "F": 2500,
@@ -935,7 +935,7 @@
    "tier": "A",
    "price_drift_dollars": 220000,
    "price_gold": 1100,
-   "unlock_level": 30,
+   "unlock_level": 24,
    "stats": {
     "acceleration": 43,
     "top_speed": 89,
@@ -955,7 +955,7 @@
    "tier": "A",
    "price_drift_dollars": 233000,
    "price_gold": 1165,
-   "unlock_level": 30,
+   "unlock_level": 24,
    "stats": {
     "acceleration": 44,
     "top_speed": 78,
@@ -975,7 +975,7 @@
    "tier": "A",
    "price_drift_dollars": 246500,
    "price_gold": 1230,
-   "unlock_level": 30,
+   "unlock_level": 24,
    "stats": {
     "acceleration": 45,
     "top_speed": 77,
@@ -996,7 +996,7 @@
    "tier": "A",
    "price_drift_dollars": 253000,
    "price_gold": 1265,
-   "unlock_level": 30,
+   "unlock_level": 24,
    "stats": {
     "acceleration": 46,
     "top_speed": 91,
@@ -1017,7 +1017,7 @@
    "tier": "A",
    "price_drift_dollars": 268000,
    "price_gold": 1340,
-   "unlock_level": 30,
+   "unlock_level": 24,
    "stats": {
     "acceleration": 47,
     "top_speed": 71,
@@ -1038,7 +1038,7 @@
    "tier": "A",
    "price_drift_dollars": 352000,
    "price_gold": 1760,
-   "unlock_level": 30,
+   "unlock_level": 24,
    "stats": {
     "acceleration": 50,
     "top_speed": 87,
@@ -1058,7 +1058,7 @@
    "tier": "A",
    "price_drift_dollars": 373000,
    "price_gold": 1865,
-   "unlock_level": 30,
+   "unlock_level": 24,
    "stats": {
     "acceleration": 51,
     "top_speed": 89,
@@ -1078,7 +1078,7 @@
    "tier": "A",
    "price_drift_dollars": 394000,
    "price_gold": 1970,
-   "unlock_level": 30,
+   "unlock_level": 24,
    "stats": {
     "acceleration": 52,
     "top_speed": 88,
@@ -1099,7 +1099,7 @@
    "tier": "A",
    "price_drift_dollars": 415500,
    "price_gold": 2080,
-   "unlock_level": 30,
+   "unlock_level": 24,
    "stats": {
     "acceleration": 53,
     "top_speed": 95,
@@ -1119,7 +1119,7 @@
    "tier": "S",
    "price_drift_dollars": 550000,
    "price_gold": 2750,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 47,
     "top_speed": 88,
@@ -1139,7 +1139,7 @@
    "tier": "S",
    "price_drift_dollars": 583000,
    "price_gold": 2915,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 48,
     "top_speed": 90,
@@ -1159,7 +1159,7 @@
    "tier": "S",
    "price_drift_dollars": 616000,
    "price_gold": 3080,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 49,
     "top_speed": 93,
@@ -1180,7 +1180,7 @@
    "tier": "S",
    "price_drift_dollars": 632500,
    "price_gold": 3160,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 51,
     "top_speed": 84,
@@ -1201,7 +1201,7 @@
    "tier": "S",
    "price_drift_dollars": 670500,
    "price_gold": 3350,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 52,
     "top_speed": 99,
@@ -1222,7 +1222,7 @@
    "tier": "S",
    "price_drift_dollars": 708500,
    "price_gold": 3540,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 53,
     "top_speed": 100,
@@ -1243,7 +1243,7 @@
    "tier": "S",
    "price_drift_dollars": 746500,
    "price_gold": 3730,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 54,
     "top_speed": 71,
@@ -1264,7 +1264,7 @@
    "tier": "S",
    "price_drift_dollars": 784500,
    "price_gold": 3920,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 54,
     "top_speed": 91,
@@ -1285,7 +1285,7 @@
    "tier": "S",
    "price_drift_dollars": 880000,
    "price_gold": 4400,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 55,
     "top_speed": 100,
@@ -1306,7 +1306,7 @@
    "tier": "S",
    "price_drift_dollars": 933000,
    "price_gold": 4665,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 56,
     "top_speed": 100,
@@ -1326,7 +1326,7 @@
    "tier": "S",
    "price_drift_dollars": 985500,
    "price_gold": 4930,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 57,
     "top_speed": 94,
@@ -1347,7 +1347,7 @@
    "tier": "S",
    "price_drift_dollars": 1038500,
    "price_gold": 5190,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 58,
     "top_speed": 100,
@@ -1368,7 +1368,7 @@
    "tier": "S",
    "price_drift_dollars": 1091000,
    "price_gold": 5455,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 59,
     "top_speed": 97,
@@ -1388,7 +1388,7 @@
    "tier": "S",
    "price_drift_dollars": 1144000,
    "price_gold": 5720,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 59,
     "top_speed": 100,
@@ -1408,7 +1408,7 @@
    "tier": "S",
    "price_drift_dollars": 1197000,
    "price_gold": 5985,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 59,
     "top_speed": 99,
@@ -1429,7 +1429,7 @@
    "tier": "S",
    "price_drift_dollars": 1249500,
    "price_gold": 6250,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 59,
     "top_speed": 100,
@@ -1450,7 +1450,7 @@
    "tier": "S",
    "price_drift_dollars": 797500,
    "price_gold": 3990,
-   "unlock_level": 32,
+   "unlock_level": 31,
    "stats": {
     "acceleration": 60,
     "top_speed": 100,
