@@ -8,7 +8,7 @@ depends_on: [ENV-01, ENV-02, ENV-03, ENV-07]
 As a player on a mid-range phone, every map runs smoothly after the visual overhaul.
 
 ## Rules
-1. Per map, on Medium: under 150 draw calls and under 400k triangles, and 60 fps average on the reference phone.
+1. Per map, on Medium: under 150 draw calls and under 250k triangles (data/settings.json, Medium), and 60 fps average on the reference phone.
 2. The soak harness already prints a PERF: line with draw calls and primitives for a bot run. Add the two limits as asserts, per map.
 3. The 60 fps check uses the existing PERF60 probe.
 4. Quality presets turn off glow, fog tint, shadows and high-count props on low-end phones.
@@ -18,7 +18,7 @@ Tunables: data/settings.json
 
 ## Acceptance
 - GIVEN any map on Medium
-  THEN the PERF: line shows under 150 draw calls and under 400k triangles, or the soak fails
+  THEN the PERF: line shows under 150 draw calls and under 250k triangles, or the soak fails
 - GIVEN the reference phone
   THEN the PERF60 probe averages 60 fps on every map
 - GIVEN the full test command

@@ -1,16 +1,12 @@
 class_name CarDb
 extends RefCounted
-## Roster loader (CAR-03). CAR-04: the dev-only design reference field is erased the moment the
-## file is parsed; no game object ever holds it. This is the ONLY file allowed to name the field.
-
-const DEV_FIELD := "design_reference_dev_only"
+## Roster loader (CAR-03). CAR-04: no real names are in data/: the modelling references are in tools/, never exported.
 
 
 static func load_file(path: String) -> Dictionary:
 	var raw := JsonData.load_file(path)
 	var roster: Array[CarStats] = []
 	for e: Dictionary in raw.get("cars", []):
-		e.erase(DEV_FIELD)
 		roster.append(CarStats.from_entry(e))
 	return {
 		"tiers": raw.get("tiers", {}),

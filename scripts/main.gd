@@ -187,6 +187,10 @@ func _go(action: Callable) -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		if _director != null and _loading == null and _film == null and _card == null and _screen in ["race", "garage_drive"]:
+			_director.pause_for_focus_loss()
+		return
 	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
 		return
 	if _splash:

@@ -188,7 +188,7 @@
       ["ada", "A driver called in sick. The city still needs taxis. Take the keys."]
     ],
     "4-4_before": [
-      ["ada", "Two suspects, one of you. I did the maths. Go anyway."]
+      ["ada", "Four suspects, one of you. I did the maths. Go anyway."]
     ],
     "4-5_before": [
       ["nita", "The judges wear suits here. Slide politely."]
@@ -234,7 +234,7 @@
       ["ines", "The judges sit between the hairpins. They will not move. You must."]
     ],
     "5-5_before": [
-      ["ada", "Two runaways, back where you started. Consider it a homecoming."]
+      ["ada", "Four runaways, back where you started. Consider it a homecoming."]
     ],
     "5-6_before": [
       ["ines", "I still have my old stopwatch. It is not kind."]
@@ -284,7 +284,7 @@
       ["jace", "Beat him. Then teach me the thing with the last corner."]
     ],
     "6-5_before": [
-      ["ada", "Two cars want to stop the final. I would like them not to."]
+      ["ada", "Four cars want to stop the final. I would like them not to."]
     ],
     "6-6_before": [
       ["ines", "His time from that night is on the board. It should not be there."]
@@ -425,7 +425,7 @@
       ["final", "ada", "Last fare. He tips badly."]
     ],
     "4-4": [
-      ["start", "ada", "Take one, then the other. In that order."],
+      ["start", "ada", "Four of them. One at a time, please. I number my forms."],
       ["final", "ada", "One minute of paperwork saved per suspect. Continue."]
     ],
     "4-5": [
@@ -490,7 +490,7 @@
       ["final", "jace", "This is the best I've ever driven. How are you still there?"]
     ],
     "6-5": [
-      ["start", "ada", "Both of them, please. Quietly."],
+      ["start", "ada", "All four of them, please. Quietly."],
       ["final", "ada", "Nearly. The final starts on time."]
     ],
     "6-6": [

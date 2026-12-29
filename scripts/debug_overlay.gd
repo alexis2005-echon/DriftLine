@@ -21,6 +21,11 @@ var _rects: Array[Rect2] = [Rect2(), Rect2(), Rect2(), Rect2()]
 var _acc := 0.0
 
 
+## Developer tools exist in debug builds only (the setting is neither shown nor obeyed in a release).
+static func wanted() -> bool:
+	return OS.is_debug_build() and (OS.get_cmdline_user_args().has("dev=1") or bool(Prefs.get_s("dev_overlay")))
+
+
 func _ready() -> void:
 	layer = 10
 	var inset := SafeArea.insets(get_viewport())

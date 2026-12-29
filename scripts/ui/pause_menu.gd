@@ -109,7 +109,7 @@ func _ready() -> void:
 	st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	st.pressed.connect(func() -> void: _open_settings())
 	row.add_child(st)
-	if bool(Prefs.get_s("dev_overlay")):
+	if OS.is_debug_build() and bool(Prefs.get_s("dev_overlay")):
 		var dv := UiWidgets.button("DEV TOOLS (FPS, TUNE)", "secondary", UiTheme.BTN_SECONDARY, 28)
 		dv.pressed.connect(func() -> void: dev_tools.emit())
 		box.add_child(dv)

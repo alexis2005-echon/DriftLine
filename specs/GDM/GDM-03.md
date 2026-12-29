@@ -22,7 +22,7 @@ As a player, I drive with two thumbs: I turn with one and drift with the other, 
 5. Setting `steer_strength` 0.5 to 1.3 (default 0.85) scales the turn rate and the wheel speed of the player's car only.
    It is a new key: an old save starts at the default.
 6. `left_handed` mirrors the whole layout; the left arrow stays on the left of the pair.
-7. Gas is automatic. The brake takes 12 m/s2 (data/physics.json -> brake); held at a standstill it reverses at up to
+7. Gas is automatic. The brake takes 15 m/s2 (data/physics.json -> brake); held at a standstill it reverses at up to
    18 km/h, and it blocks the boost.
 8. Keyboard for testing: A/D or the arrow keys, Space = handbrake, S or Down = brake, Shift = nitro, L = headlights.
 Tunables: data/feedback.json -> controls.*; data/physics.json -> drift.steer_*; data/settings.json

@@ -4,6 +4,8 @@ extends QuestRule
 ## its hint shows when the car gets there and it ends when its condition is met or the stretch is behind. The timeouts add
 ## up to a clock that moves a slow player on anyway. One short hint is on screen at a time; SKIP ends it at once.
 
+const BETWEEN := "Nice! Next lesson ahead."
+
 var steps: Array = []
 var step_i := 0
 var skipped := false
@@ -93,7 +95,7 @@ func on_tick(dt: float) -> void:
 			Telemetry.event("tutorial_done", {"t": snappedf(time, 0.1)})
 		else:
 			_active = false
-			d.hud.show_hint("")
+			d.hud.show_hint(BETWEEN)   # the counter is never on screen without words
 			if begins(window(steps, step_i), _cum_s, time):
 				_begin_step()
 

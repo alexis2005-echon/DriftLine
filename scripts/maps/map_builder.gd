@@ -1095,6 +1095,8 @@ func _build_props() -> void:
 			by_shape.get_or_add(PropKits.far_shape(str(it.kit), shapes), []).append(it)
 		var stand_ins := {}   # shape -> its MultiMesh node
 		for shape: String in by_shape:
+			if shape == "none":   # too thin to read from far off: the near kit just stops at the switch distance
+				continue
 			var items: Array = by_shape[shape]
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -1125,7 +1127,11 @@ func _build_props() -> void:
 		# a near kit shows exactly while its stand-in does not: no gap and no flip-flop at the switch distance
 		for n: MultiMeshInstance3D in near_sets.get(key, []):
 			var shape := PropKits.far_shape(str(n.get_meta("kit")), shapes)
-			n.visibility_parent = n.get_path_to(stand_ins[shape])
+			if shape == "none":
+				n.visibility_range_end = swap
+				n.visibility_range_end_margin = margin
+			else:
+				n.visibility_parent = n.get_path_to(stand_ins[shape])
 
 
 ## A prop as something to hit. Kits that are walls already (`solid`) stay walls only.

@@ -182,6 +182,9 @@ static func far_mesh(shape: String, p: Dictionary) -> ArrayMesh:
 				var waist := float(p.round_waist)
 				mb.prism(0, 0, -0.5, waist, 0.5 * float(p.round_base), 0.5, 6, Color.WHITE)
 				mb.prism(0, 0, -0.5 + waist, 1.0 - waist, 0.5, 0.0, 6, Color.WHITE)
+			"pole":   # a thin post with a cross bar, not a slab the size of the kit's box
+				mb.box(Vector3.ZERO, Vector3(float(p.post_width), 1.0, float(p.post_width)), Color.WHITE)
+				mb.box(Vector3(0, 0.42, 0), Vector3(0.8, 0.03, float(p.post_width)), Color.WHITE)
 			"sign":
 				var from := float(p.board_from) - 0.5   # the board starts here; the post is under it
 				mb.box(Vector3(0, (from - 0.5) * 0.5, 0), Vector3(float(p.post_width), from + 0.5, float(p.post_depth)), Color(0.55, 0.55, 0.55))

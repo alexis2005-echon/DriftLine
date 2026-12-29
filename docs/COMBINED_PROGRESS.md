@@ -9,7 +9,7 @@ Branch `fix-phases`. No push, no merge. One commit per step.
 | A2 Rivals | done | this commit | avg rival gap car 1 +6.8%, car 31 +8.3%, car 61 +6.0% (before +24% on city, car 1); 0 stuck, 0 DNF; wall hits 2+2 on coastal B/S | suburban hilltop_loop tier S rivals 9% faster than test driver (test driver is slow there: 40.6 s vs 38.4 s in tier B) |
 | A3 Parts and cars | done | this commit | Pro parts before: engine 5.6%, transmission -0.9%, nitrous 9.5%; after: 4.6, 1.7, 4.3% (all qualities ordered); Pro bonus 13 to 12; stats raised on Blackjack, Outlaw, Highball, Arachne, Nordlys; King PR bars 128/235/340/455/547/668 | validate_roster has 34 CAR-01/triangle FAIL lines, identical before this work |
 | A4 Targets | doing | this commit | drift goals = 35-100% of scripted score; economy F 10.7 to 12.0, S 6.0 to 19.3, first S car wait 559 to 71 races (F purse 440 to 340, S unlock 40 to 32) | economy tier A still 3.5 races per car (target 12-20): money saved while waiting for level 30 buys A cars at once; A rewards alone cannot fix it. Boards in second commit |
-| A5 Non-visual fixes | todo | | | |
+| A5 Non-visual fixes | done | this commit | far poles thin; suspect text fixed; focus loss pauses; tutorial never silent; real names moved to tools/; developer overlay debug-only; specs GDM-03/32, ENV-08 match data | music with no written source: menu_03, pursuit_01, race_03 to race_06; race_director PERF_FAIL still compares with 400k |
 | B1 Foundation | todo | | | |
 | B2 First start and shell | todo | | | |
 | B3 Race HUD | todo | | | |

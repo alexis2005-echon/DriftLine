@@ -1,5 +1,5 @@
 {
- "_note": "Exported from the DRIFTLINE plan. design_reference_dev_only is for modelers only; never show it in game, store listing or marketing (CAR-04).",
+ "_note": "Exported from the DRIFTLINE plan. The modelling references are in tools/car_design_reference.json (CAR-04), which is not exported.",
  "tiers": {
   "order": [
    "F",
@@ -67,8 +67,7 @@
    },
    "top_speed_kmh": 170,
    "performance_rating": 115,
-   "starter": true,
-   "design_reference_dev_only": "Toyota Vios XP90"
+   "starter": true
   },
   {
    "id": 2,
@@ -88,8 +87,7 @@
    },
    "top_speed_kmh": 200,
    "performance_rating": 153,
-   "starter": false,
-   "design_reference_dev_only": "Mazda MX-5 Miata NB"
+   "starter": false
   },
   {
    "id": 3,
@@ -110,8 +108,7 @@
    },
    "top_speed_kmh": 180,
    "performance_rating": 115,
-   "starter": false,
-   "design_reference_dev_only": "Buick Regal 1987"
+   "starter": false
   },
   {
    "id": 4,
@@ -132,8 +129,7 @@
    },
    "top_speed_kmh": 210,
    "performance_rating": 137,
-   "starter": false,
-   "design_reference_dev_only": "Ford Crown Victoria 2005"
+   "starter": false
   },
   {
    "id": 5,
@@ -154,8 +150,7 @@
    },
    "top_speed_kmh": 150,
    "performance_rating": 115,
-   "starter": false,
-   "design_reference_dev_only": "Lada Zhiguli (Soviet era)"
+   "starter": false
   },
   {
    "id": 6,
@@ -176,8 +171,7 @@
    },
    "top_speed_kmh": 190,
    "performance_rating": 149,
-   "starter": false,
-   "design_reference_dev_only": "VW Golf Mk4"
+   "starter": false
   },
   {
    "id": 7,
@@ -197,8 +191,7 @@
    },
    "top_speed_kmh": 210,
    "performance_rating": 237,
-   "starter": false,
-   "design_reference_dev_only": "Toyota MR2"
+   "starter": false
   },
   {
    "id": 8,
@@ -218,8 +211,7 @@
    },
    "top_speed_kmh": 215,
    "performance_rating": 241,
-   "starter": false,
-   "design_reference_dev_only": "Honda Civic EG6"
+   "starter": false
   },
   {
    "id": 9,
@@ -239,8 +231,7 @@
    },
    "top_speed_kmh": 220,
    "performance_rating": 248,
-   "starter": false,
-   "design_reference_dev_only": "Mazda RX-7 FC"
+   "starter": false
   },
   {
    "id": 10,
@@ -260,8 +251,7 @@
    },
    "top_speed_kmh": 200,
    "performance_rating": 240,
-   "starter": false,
-   "design_reference_dev_only": "Toyota Trueno AE86"
+   "starter": false
   },
   {
    "id": 11,
@@ -282,8 +272,7 @@
    },
    "top_speed_kmh": 190,
    "performance_rating": 215,
-   "starter": false,
-   "design_reference_dev_only": "Chevrolet Camaro RS 327 '68"
+   "starter": false
   },
   {
    "id": 12,
@@ -304,8 +293,7 @@
    },
    "top_speed_kmh": 225,
    "performance_rating": 224,
-   "starter": false,
-   "design_reference_dev_only": "Chrysler 300C 2006"
+   "starter": false
   },
   {
    "id": 13,
@@ -326,8 +314,7 @@
    },
    "top_speed_kmh": 185,
    "performance_rating": 225,
-   "starter": false,
-   "design_reference_dev_only": "Mercedes 180E"
+   "starter": false
   },
   {
    "id": 14,
@@ -347,8 +334,7 @@
    },
    "top_speed_kmh": 250,
    "performance_rating": 260,
-   "starter": false,
-   "design_reference_dev_only": "BMW M3 E46"
+   "starter": false
   },
   {
    "id": 15,
@@ -368,8 +354,7 @@
    },
    "top_speed_kmh": 235,
    "performance_rating": 330,
-   "starter": false,
-   "design_reference_dev_only": "Honda Civic EK9"
+   "starter": false
   },
   {
    "id": 16,
@@ -389,8 +374,7 @@
    },
    "top_speed_kmh": 255,
    "performance_rating": 346,
-   "starter": false,
-   "design_reference_dev_only": "Subaru Impreza WRX STI 2004"
+   "starter": false
   },
   {
    "id": 17,
@@ -410,8 +394,7 @@
    },
    "top_speed_kmh": 250,
    "performance_rating": 347,
-   "starter": false,
-   "design_reference_dev_only": "Mazda RX-7 FD"
+   "starter": false
   },
   {
    "id": 18,
@@ -431,8 +414,7 @@
    },
    "top_speed_kmh": 230,
    "performance_rating": 342,
-   "starter": false,
-   "design_reference_dev_only": "Mitsubishi Eclipse GSX 1999"
+   "starter": false
   },
   {
    "id": 19,
@@ -453,8 +435,7 @@
    },
    "top_speed_kmh": 205,
    "performance_rating": 328,
-   "starter": false,
-   "design_reference_dev_only": "Nissan Fairlady 240Z"
+   "starter": false
   },
   {
    "id": 20,
@@ -475,8 +456,7 @@
    },
    "top_speed_kmh": 230,
    "performance_rating": 342,
-   "starter": false,
-   "design_reference_dev_only": "Lancia Stratos"
+   "starter": false
   },
   {
    "id": 21,
@@ -496,8 +476,7 @@
    },
    "top_speed_kmh": 235,
    "performance_rating": 346,
-   "starter": false,
-   "design_reference_dev_only": "Lotus Elise 2006"
+   "starter": false
   },
   {
    "id": 22,
@@ -518,8 +497,7 @@
    },
    "top_speed_kmh": 250,
    "performance_rating": 337,
-   "starter": false,
-   "design_reference_dev_only": "Pontiac GTO 2004"
+   "starter": false
   },
   {
    "id": 23,
@@ -540,8 +518,7 @@
    },
    "top_speed_kmh": 240,
    "performance_rating": 317,
-   "starter": false,
-   "design_reference_dev_only": "Ford Mustang GT 2005"
+   "starter": false
   },
   {
    "id": 24,
@@ -562,8 +539,7 @@
    },
    "top_speed_kmh": 220,
    "performance_rating": 315,
-   "starter": false,
-   "design_reference_dev_only": "Plymouth Superbird"
+   "starter": false
   },
   {
    "id": 25,
@@ -584,8 +560,7 @@
    },
    "top_speed_kmh": 250,
    "performance_rating": 344,
-   "starter": false,
-   "design_reference_dev_only": "Mercedes CLK 500"
+   "starter": false
   },
   {
    "id": 26,
@@ -606,8 +581,7 @@
    },
    "top_speed_kmh": 210,
    "performance_rating": 330,
-   "starter": false,
-   "design_reference_dev_only": "Volvo V70 1998"
+   "starter": false
   },
   {
    "id": 27,
@@ -627,8 +601,7 @@
    },
    "top_speed_kmh": 240,
    "performance_rating": 354,
-   "starter": false,
-   "design_reference_dev_only": "Audi TT 2005"
+   "starter": false
   },
   {
    "id": 28,
@@ -649,8 +622,7 @@
    },
    "top_speed_kmh": 258,
    "performance_rating": 359,
-   "starter": false,
-   "design_reference_dev_only": "Alfa Romeo 4C"
+   "starter": false
   },
   {
    "id": 29,
@@ -670,8 +642,7 @@
    },
    "top_speed_kmh": 250,
    "performance_rating": 365,
-   "starter": false,
-   "design_reference_dev_only": "BMW Z4"
+   "starter": false
   },
   {
    "id": 30,
@@ -691,8 +662,7 @@
    },
    "top_speed_kmh": 250,
    "performance_rating": 428,
-   "starter": false,
-   "design_reference_dev_only": "Mitsubishi Lancer Evo IX"
+   "starter": false
   },
   {
    "id": 31,
@@ -712,8 +682,7 @@
    },
    "top_speed_kmh": 250,
    "performance_rating": 441,
-   "starter": false,
-   "design_reference_dev_only": "Nissan 350Z"
+   "starter": false
   },
   {
    "id": 32,
@@ -733,8 +702,7 @@
    },
    "top_speed_kmh": 250,
    "performance_rating": 443,
-   "starter": false,
-   "design_reference_dev_only": "Nissan Skyline R34"
+   "starter": false
   },
   {
    "id": 33,
@@ -754,8 +722,7 @@
    },
    "top_speed_kmh": 235,
    "performance_rating": 440,
-   "starter": false,
-   "design_reference_dev_only": "Acura Integra DC2 Type R"
+   "starter": false
   },
   {
    "id": 34,
@@ -775,8 +742,7 @@
    },
    "top_speed_kmh": 240,
    "performance_rating": 441,
-   "starter": false,
-   "design_reference_dev_only": "Honda S2000"
+   "starter": false
   },
   {
    "id": 35,
@@ -796,8 +762,7 @@
    },
    "top_speed_kmh": 265,
    "performance_rating": 452,
-   "starter": false,
-   "design_reference_dev_only": "Ford Focus RS"
+   "starter": false
   },
   {
    "id": 36,
@@ -818,8 +783,7 @@
    },
    "top_speed_kmh": 285,
    "performance_rating": 444,
-   "starter": false,
-   "design_reference_dev_only": "Chevrolet Camaro ZR1"
+   "starter": false
   },
   {
    "id": 37,
@@ -840,8 +804,7 @@
    },
    "top_speed_kmh": 225,
    "performance_rating": 415,
-   "starter": false,
-   "design_reference_dev_only": "Dodge Charger 2010"
+   "starter": false
   },
   {
    "id": 38,
@@ -861,8 +824,7 @@
    },
    "top_speed_kmh": 270,
    "performance_rating": 454,
-   "starter": false,
-   "design_reference_dev_only": "BMW M3 E92"
+   "starter": false
   },
   {
    "id": 39,
@@ -883,8 +845,7 @@
    },
    "top_speed_kmh": 300,
    "performance_rating": 465,
-   "starter": false,
-   "design_reference_dev_only": "Aston Martin DB9"
+   "starter": false
   },
   {
    "id": 40,
@@ -904,8 +865,7 @@
    },
    "top_speed_kmh": 275,
    "performance_rating": 455,
-   "starter": false,
-   "design_reference_dev_only": "Porsche Cayman 2005"
+   "starter": false
   },
   {
    "id": 41,
@@ -925,8 +885,7 @@
    },
    "top_speed_kmh": 280,
    "performance_rating": 468,
-   "starter": false,
-   "design_reference_dev_only": "Audi RS4 Avant"
+   "starter": false
   },
   {
    "id": 42,
@@ -946,8 +905,7 @@
    },
    "top_speed_kmh": 295,
    "performance_rating": 480,
-   "starter": false,
-   "design_reference_dev_only": "BMW M3 GTR"
+   "starter": false
   },
   {
    "id": 43,
@@ -967,8 +925,7 @@
    },
    "top_speed_kmh": 250,
    "performance_rating": 450,
-   "starter": false,
-   "design_reference_dev_only": "Tesla Model X"
+   "starter": false
   },
   {
    "id": 44,
@@ -988,8 +945,7 @@
    },
    "top_speed_kmh": 310,
    "performance_rating": 550,
-   "starter": false,
-   "design_reference_dev_only": "Nissan GT-R R35"
+   "starter": false
   },
   {
    "id": 45,
@@ -1009,8 +965,7 @@
    },
    "top_speed_kmh": 272,
    "performance_rating": 536,
-   "starter": false,
-   "design_reference_dev_only": "Honda Civic FK8"
+   "starter": false
   },
   {
    "id": 46,
@@ -1030,8 +985,7 @@
    },
    "top_speed_kmh": 270,
    "performance_rating": 536,
-   "starter": false,
-   "design_reference_dev_only": "Acura NSX NA1"
+   "starter": false
   },
   {
    "id": 47,
@@ -1052,8 +1006,7 @@
    },
    "top_speed_kmh": 320,
    "performance_rating": 535,
-   "starter": false,
-   "design_reference_dev_only": "Chevrolet Corvette C6.R 2005"
+   "starter": false
   },
   {
    "id": 48,
@@ -1074,8 +1027,7 @@
    },
    "top_speed_kmh": 250,
    "performance_rating": 515,
-   "starter": false,
-   "design_reference_dev_only": "Dodge Challenger 2008"
+   "starter": false
   },
   {
    "id": 49,
@@ -1096,8 +1048,7 @@
    },
    "top_speed_kmh": 305,
    "performance_rating": 554,
-   "starter": false,
-   "design_reference_dev_only": "Aston Martin Vantage V12 2012"
+   "starter": false
   },
   {
    "id": 50,
@@ -1117,8 +1068,7 @@
    },
    "top_speed_kmh": 310,
    "performance_rating": 554,
-   "starter": false,
-   "design_reference_dev_only": "Porsche 911 GT3"
+   "starter": false
   },
   {
    "id": 51,
@@ -1138,8 +1088,7 @@
    },
    "top_speed_kmh": 309,
    "performance_rating": 560,
-   "starter": false,
-   "design_reference_dev_only": "Lamborghini Gallardo 2005"
+   "starter": false
   },
   {
    "id": 52,
@@ -1160,8 +1109,7 @@
    },
    "top_speed_kmh": 334,
    "performance_rating": 572,
-   "starter": false,
-   "design_reference_dev_only": "Mercedes SLR McLaren"
+   "starter": false
   },
   {
    "id": 53,
@@ -1181,8 +1129,7 @@
    },
    "top_speed_kmh": 307,
    "performance_rating": 654,
-   "starter": false,
-   "design_reference_dev_only": "Acura NSX Type S"
+   "starter": false
   },
   {
    "id": 54,
@@ -1202,8 +1149,7 @@
    },
    "top_speed_kmh": 315,
    "performance_rating": 654,
-   "starter": false,
-   "design_reference_dev_only": "Nissan GT-R R35 Nismo"
+   "starter": false
   },
   {
    "id": 55,
@@ -1223,8 +1169,7 @@
    },
    "top_speed_kmh": 325,
    "performance_rating": 666,
-   "starter": false,
-   "design_reference_dev_only": "Lexus LFA"
+   "starter": false
   },
   {
    "id": 56,
@@ -1245,8 +1190,7 @@
    },
    "top_speed_kmh": 295,
    "performance_rating": 621,
-   "starter": false,
-   "design_reference_dev_only": "Dodge Viper ACR"
+   "starter": false
   },
   {
    "id": 57,
@@ -1267,8 +1211,7 @@
    },
    "top_speed_kmh": 347,
    "performance_rating": 647,
-   "starter": false,
-   "design_reference_dev_only": "Ford GT 2017"
+   "starter": false
   },
   {
    "id": 58,
@@ -1289,8 +1232,7 @@
    },
    "top_speed_kmh": 350,
    "performance_rating": 658,
-   "starter": false,
-   "design_reference_dev_only": "Saleen S7"
+   "starter": false
   },
   {
    "id": 59,
@@ -1311,8 +1253,7 @@
    },
    "top_speed_kmh": 250,
    "performance_rating": 615,
-   "starter": false,
-   "design_reference_dev_only": "Ford Mustang GT 2018"
+   "starter": false
   },
   {
    "id": 60,
@@ -1333,8 +1274,7 @@
    },
    "top_speed_kmh": 320,
    "performance_rating": 652,
-   "starter": false,
-   "design_reference_dev_only": "Dodge Challenger Hellcat"
+   "starter": false
   },
   {
    "id": 61,
@@ -1355,8 +1295,7 @@
    },
    "top_speed_kmh": 350,
    "performance_rating": 669,
-   "starter": false,
-   "design_reference_dev_only": "Lamborghini Sesto Elemento"
+   "starter": false
   },
   {
    "id": 62,
@@ -1377,8 +1316,7 @@
    },
    "top_speed_kmh": 350,
    "performance_rating": 682,
-   "starter": false,
-   "design_reference_dev_only": "Bugatti Veyron"
+   "starter": false
   },
   {
    "id": 63,
@@ -1398,8 +1336,7 @@
    },
    "top_speed_kmh": 330,
    "performance_rating": 679,
-   "starter": false,
-   "design_reference_dev_only": "Lamborghini Murcielago"
+   "starter": false
   },
   {
    "id": 64,
@@ -1420,8 +1357,7 @@
    },
    "top_speed_kmh": 350,
    "performance_rating": 682,
-   "starter": false,
-   "design_reference_dev_only": "Ferrari LaFerrari"
+   "starter": false
   },
   {
    "id": 65,
@@ -1442,8 +1378,7 @@
    },
    "top_speed_kmh": 340,
    "performance_rating": 689,
-   "starter": false,
-   "design_reference_dev_only": "Audi R8 Le Mans quattro"
+   "starter": false
   },
   {
    "id": 66,
@@ -1463,8 +1398,7 @@
    },
    "top_speed_kmh": 350,
    "performance_rating": 693,
-   "starter": false,
-   "design_reference_dev_only": "McLaren P1"
+   "starter": false
   },
   {
    "id": 67,
@@ -1484,8 +1418,7 @@
    },
    "top_speed_kmh": 345,
    "performance_rating": 689,
-   "starter": false,
-   "design_reference_dev_only": "Porsche 918 Spyder"
+   "starter": false
   },
   {
    "id": 68,
@@ -1506,8 +1439,7 @@
    },
    "top_speed_kmh": 350,
    "performance_rating": 693,
-   "starter": false,
-   "design_reference_dev_only": "Koenigsegg Agera"
+   "starter": false
   },
   {
    "id": 69,
@@ -1528,8 +1460,7 @@
    },
    "top_speed_kmh": 350,
    "performance_rating": 693,
-   "starter": false,
-   "design_reference_dev_only": "BYD Yangwang U9 Extreme"
+   "starter": false
   }
  ]
 }

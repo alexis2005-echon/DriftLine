@@ -423,7 +423,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	add_child(overlay)
 	overlay.car = player
 	overlay.controls = controls
-	overlay.visible = OS.get_cmdline_user_args().has("dev=1") or bool(Prefs.get_s("dev_overlay"))   # developer overlay is off by default
+	overlay.visible = DebugOverlay.wanted()   # off by default
 	overlay.reset_pressed.connect(func() -> void: request_retry.emit())
 	overlay.menu_pressed.connect(func() -> void: request_menu.emit())
 	overlay.tuning_changed.connect(apply_config)
@@ -572,7 +572,7 @@ func film_mode(on: bool) -> void:
 	if on:
 		overlay.visible = false
 		return
-	overlay.visible = OS.get_cmdline_user_args().has("dev=1") or bool(Prefs.get_s("dev_overlay"))
+	overlay.visible = DebugOverlay.wanted()
 	for c in _all_cars():
 		c.set_lights(lamps_lit)
 	_place_all()
@@ -2060,6 +2060,12 @@ func toggle_pause_off() -> void:
 		_resume()
 
 
+## The app went to the background (a call, the home button): a race or its countdown waits under the pause menu.
+func pause_for_focus_loss() -> void:
+	if not hold and state != State.FINISHED and _pause_menu == null and not get_tree().paused:
+		toggle_pause()
+
+
 func toggle_pause() -> void:
 	if state == State.FINISHED:
 		return
@@ -2158,7 +2164,7 @@ func _on_pref_changed(key: String) -> void:
 		"control_type", "wheel_angle", "wheel_follow", "tilt_angle", "tilt_dead", "tilt_reverse", "layouts":
 			_apply_controls()
 		"dev_overlay":
-			overlay.visible = bool(Prefs.get_s("dev_overlay"))
+			overlay.visible = DebugOverlay.wanted()
 		"camera_view":
 			cam.set_view(str(Prefs.get_s("camera_view")))
 			hud.set_view(cam.view)

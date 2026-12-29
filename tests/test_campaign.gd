@@ -175,3 +175,16 @@ func test_a_scene_plays_once_and_after_scenes_need_the_win() -> void:
 	p.campaign.stars["1-K"] = 1
 	assert_eq(Story.after(p, "1-K"), ["1-K_after", "ch1_close"] as Array[String])
 
+
+## GameReview A5: what Ada says matches how many cars there are to stop.
+func test_the_story_counts_the_suspects_right() -> void:
+	var story: Dictionary = JsonData.load_file("res://data/story.json")
+	for ch: Dictionary in cfg.chapters:
+		for e: Dictionary in ch.events:
+			if int(e.get("suspects", 1)) < 3:
+				continue
+			var lines: Array = story.scenes.get(e.id + "_before", []).map(func(l: Array) -> String: return str(l[1]))
+			lines.append_array(story.radio.get(e.id, []).map(func(l: Array) -> String: return str(l[2])))
+			var said := " ".join(PackedStringArray(lines)).to_lower()
+			assert_false("two " in said or "both " in said, "%s: %s" % [e.id, said])
+			assert_string_contains(said, "four")

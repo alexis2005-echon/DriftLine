@@ -153,3 +153,14 @@ func test_props_are_not_walls() -> void:
 	var before := t.wall_at(Vector2(100, 100), 20.0)
 	PropPlacer.place(t, _cfg, 1.0)
 	assert_eq(t.wall_at(Vector2(100, 100), 20.0), before, "placement never changes collision")
+
+
+## GameReview A5: poles stay poles far away; very thin kits draw no stand-in.
+func test_thin_kits_have_a_thin_far_shape_or_none() -> void:
+	var cfg: Dictionary = JsonData.load_file("res://data/props.json")
+	for kit in ["power_pole", "wind_pump"]:
+		assert_eq(PropKits.far_shape(kit, cfg.far_shapes), "pole", kit)
+	for kit in ["swing_set", "tent_paddock"]:
+		assert_eq(PropKits.far_shape(kit, cfg.far_shapes), "none", kit)
+	var mesh := PropKits.far_mesh("pole", cfg.far_shape)
+	assert_lte(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size(), 72, "24 triangles at most")

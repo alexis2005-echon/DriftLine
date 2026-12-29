@@ -118,8 +118,8 @@ func _init() -> void:
 
 	# CAR-04: no real names in game strings, reference field only in the loader + cars.json
 	var ref_words := {}
-	for e: Dictionary in raw.get("cars", []):
-		for w: String in str(e.get(DEV_FIELD, "")).to_lower().split(" ", false):
+	for real: String in JsonData.load_file("res://tools/car_design_reference.json").cars.values():
+		for w: String in real.to_lower().split(" ", false):
 			ref_words[w.strip_edges()] = true
 	var ip_bad := 0
 	for c in roster:
@@ -216,8 +216,8 @@ func _scan_dir(dir: String, hits: Array[String]) -> void:
 		_scan_dir(dir.path_join(sub), hits)
 	for f in d.get_files():
 		var path := dir.path_join(f)
-		if path == "res://scripts/logic/car_db.gd" or path == "res://data/cars.json":
-			continue   # the loader that strips it, and the roster source
+		if path.begins_with("res://tools/"):
+			continue   # the reference file itself: not exported
 		if not (f.ends_with(".gd") or f.ends_with(".tscn") or f.ends_with(".tres") or f.ends_with(".json") or f.ends_with(".csv") or f.ends_with(".translation") or f.ends_with(".po")):
 			continue
 		if FileAccess.get_file_as_string(path).contains(DEV_FIELD):

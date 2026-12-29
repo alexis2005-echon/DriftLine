@@ -287,7 +287,8 @@ func _tab_more() -> void:
 		tut.pressed.connect(func() -> void: replay_tutorial.emit())
 		v.add_child(tut)
 	_toggle(_card(1), "Share play data", "Stays on this phone for now", "telemetry_consent")
-	_toggle(_card(1), "Developer overlay", "Frame rate and tuning tools", "dev_overlay")
+	if OS.is_debug_build():
+		_toggle(_card(1), "Developer overlay", "Frame rate and tuning tools", "dev_overlay")
 
 
 # --- pieces -----------------------------------------------------------------------------------------------

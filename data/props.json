@@ -5,6 +5,8 @@
     "cylinder": ["barrel", "bin", "bollard", "buoy", "cable_reel", "fuel_drums", "garden_lamp", "hydrant", "sand_barrel", "snow_post", "sprinkler", "steam_vent"],
     "rounded": ["boulder", "cairn", "dune_tuft", "hay_bale", "pumpkins", "rock_stack", "round_bush", "scrub_bush", "stacked_bales", "trash_bags", "tyre_stack", "verge_bush", "verge_scrub", "verge_shrub"],
     "sign": ["banner", "basketball_hoop", "beach_umbrella", "billboard", "flag_pole", "light_tower", "mailbox", "neon_sign", "road_sign", "sign_arrow", "traffic_light", "warning_sign", "works_arrow_sign"],
+    "pole": ["power_pole", "wind_pump"],
+    "none": ["swing_set", "tent_paddock"],
     "cone": ["cone"]
   },
   "far_shape": {"post_width": 0.14, "post_depth": 0.6, "board_from": 0.55, "round_base": 0.8, "round_waist": 0.55},
