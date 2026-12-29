@@ -45,6 +45,8 @@ func _sim(track: Track) -> VehicleSim:
 func test_the_player_never_brakes_without_input() -> void:
 	var track := _hairpin()
 	var sim := _sim(track)
+	sim._surfaces = sim._surfaces.duplicate()
+	sim._surfaces.erase("offroad")   # it leaves the road at the hairpin; the slowdown on grass (MAP-03) is not braking
 	var last := sim.model.speed()
 	for i in 60 * 100:   # down the straight and off through the hairpin
 		sim.drive_player(0.0, false, false, 1.0 / 60.0)

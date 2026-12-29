@@ -245,7 +245,9 @@ func build(track: Track, parent: Node3D, mat: Material, cfg: Dictionary, road: C
 		arrays[Mesh.ARRAY_COLOR] = colors
 		arrays[Mesh.ARRAY_INDEX] = idx
 		# LOW: a chunk in four pieces, so that the camera can leave out the ones off screen
-		var low := int(Config.physics.get("perf", {}).get("terrain_step", 1)) > 1
+		# looked up by path: --script runs (soak tests, sims) compile this before the autoloads exist
+		var config := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Config")
+		var low := config != null and int(config.physics.get("perf", {}).get("terrain_step", 1)) > 1
 		var parts: Array = quarters(arrays, Vector2(ox + 8.0 + chunk * 0.5, oz + 8.0 + chunk * 0.5)) if low else [arrays]
 		for part in parts.size():
 			var mesh := ArrayMesh.new()
