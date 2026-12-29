@@ -11,7 +11,7 @@ signal close_pressed
 
 static var _cfg: Dictionary = {}
 
-const SIDE_W := 900.0
+const SIDE_W := 620.0
 
 var caption := ""                  # "Tsubame, Bay Circuit"
 var look := 0
@@ -27,7 +27,6 @@ var _text: Label
 var _ui: Control
 var _bars: Array[ColorRect] = []
 var _tools: VBoxContainer
-var _tab := "look"
 var _msg: Label
 var _thumb: TextureRect
 var _taken := 0
@@ -94,24 +93,29 @@ func _build_buttons() -> void:
 	split.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	split.add_theme_constant_override("separation", 32)
 	margin.add_child(split)
-	var col := VBoxContainer.new()
+	var col := VBoxContainer.new()   # over the picture: only the "saved" line
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 20)
 	split.add_child(col)
+	_msg = UiWidgets.label("", 34, &"Bold")
+	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_msg.add_theme_constant_override("outline_size", UiTheme.OUTLINE * 4)
+	_msg.add_theme_color_override("font_outline_color", UiTheme.INK)
+	col.add_child(_msg)
+	var panel := UiWidgets.panel()
+	panel.name = "Side"
+	panel.custom_minimum_size = Vector2(SIDE_W, 0)
+	split.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 16)
+	panel.add_child(box)
 	var top := HBoxContainer.new()
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(top)
-	var back := UiWidgets.icon_btn("back")
-	back.name = "Close"
-	back.pressed.connect(func() -> void: close_pressed.emit())
-	top.add_child(back)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(gap)
+	top.add_theme_constant_override("separation", 16)
+	box.add_child(top)
 	var frame := UiWidgets.panel()
 	frame.name = "Album"
+	frame.tooltip_text = "Album"
 	frame.custom_minimum_size = Vector2(UiTheme.BTN_SECONDARY, UiTheme.BTN_SECONDARY)
 	_thumb = TextureRect.new()
 	_thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -123,89 +127,70 @@ func _build_buttons() -> void:
 		if ev is InputEventMouseButton and ev.pressed:
 			open_album())
 	top.add_child(frame)
-	_msg = UiWidgets.label("", 32, &"Bold")
-	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_msg.add_theme_constant_override("outline_size", UiTheme.OUTLINE * 4)
-	_msg.add_theme_color_override("font_outline_color", UiTheme.INK)
-	col.add_child(_msg)
-	var panel := UiWidgets.panel()
-	panel.name = "Side"
-	panel.custom_minimum_size = Vector2(SIDE_W, 0)
-	panel.size_flags_vertical = Control.SIZE_SHRINK_END
-	split.add_child(panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 20)
-	panel.add_child(box)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(gap)
+	var close := UiWidgets.icon_btn("x")
+	close.name = "Close"
+	close.tooltip_text = "Close photo mode"
+	close.pressed.connect(func() -> void: close_pressed.emit())
+	top.add_child(close)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	UiWidgets.prepare_scroll(scroll)
 	_tools = VBoxContainer.new()
 	_tools.name = "Tools"
-	_tools.custom_minimum_size = Vector2(0, 236)
-	_tools.alignment = BoxContainer.ALIGNMENT_CENTER
-	_tools.add_theme_constant_override("separation", 16)
-	box.add_child(_tools)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
-	box.add_child(row)
-	var tabs := UiWidgets.segmented(["Look", "Camera", "Frame"], 0, func(i: int) -> void:
-		_tab = ["look", "camera", "frame"][i]
-		_fill_tools())
-	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(tabs)
-	var shoot := UiWidgets.icon_btn("camera", UiTheme.INK)
+	_tools.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tools.add_theme_constant_override("separation", 14)
+	scroll.add_child(_tools)
+	var shoot := UiWidgets.button("Take photo", "primary", UiTheme.BTN_PRIMARY, 48, "camera")
 	shoot.name = "Shoot"
-	shoot.tooltip_text = "Take the picture"
-	shoot.custom_minimum_size = Vector2(170, UiTheme.BTN_PRIMARY)
-	for st in ["normal", "hover", "pressed"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = UiTheme.ORANGE
-		sb.set_corner_radius_all(int(UiTheme.BTN_PRIMARY * 0.5))
-		shoot.add_theme_stylebox_override(st, sb)
 	shoot.pressed.connect(take)
-	row.add_child(shoot)
+	box.add_child(shoot)
 	_fill_tools()
 
 
+## Look, frame, zoom and tilt, one under the other.
 func _fill_tools() -> void:
+	if _tools == null:
+		return
 	for ch in _tools.get_children():
 		_tools.remove_child(ch)
 		ch.queue_free()
-	match _tab:
-		"look":
-			var grid := GridContainer.new()
-			grid.columns = 3
-			grid.add_theme_constant_override("h_separation", 12)
-			grid.add_theme_constant_override("v_separation", 12)
-			_tools.add_child(grid)
-			for i in (config().looks as Array).size():
-				var b := UiWidgets.chip_button(str(config().looks[i].name), i == look, func() -> void: set_look(i))
-				b.name = "Look_%d" % i
-				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				grid.add_child(b)
-		"camera":
-			_zoom_slider = _slider("Zoom", 0.0, 1.0, _zoom, func(v: float) -> void: zoom_set.emit(v))
-			_slider("Tilt", -float(config().tilt_max), float(config().tilt_max), _tilt, func(v: float) -> void:
-				_tilt = v
-				tilted.emit(v))
-		"frame":
-			_tools.add_child(UiWidgets.segmented((config().shapes as Array).map(func(s: Array) -> String: return str(s[0])), shape, func(i: int) -> void:
-				shape = i
-				_frame()))
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 12)
-			_tools.add_child(row)
-			var soft := UiWidgets.chip_button("Blurred background", blur, func() -> void:
-				blur = not blur
-				_apply_look()
-				_fill_tools())
-			soft.disabled = str(Prefs.get_s("quality")) == "low"
-			var name_ := UiWidgets.chip_button("Car and place", show_text, func() -> void:
-				show_text = not show_text
-				_text.visible = show_text
-				_fill_tools())
-			for b: Button in [soft, name_]:
-				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				row.add_child(b)
+	_tools.add_child(UiWidgets.label("Look", 36, &"Bold"))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	_tools.add_child(grid)
+	for i in (config().looks as Array).size():
+		var b := UiWidgets.chip_button(str(config().looks[i].name), i == look, func() -> void: set_look(i))
+		b.name = "Look_%d" % i
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(b)
+	_tools.add_child(UiWidgets.label("Frame", 36, &"Bold"))
+	_tools.add_child(UiWidgets.segmented((config().shapes as Array).map(func(s: Array) -> String: return str(s[0])), shape, func(i: int) -> void:
+		shape = i
+		_frame()))
+	_zoom_slider = _slider("Zoom", 0.0, 1.0, _zoom, func(v: float) -> void: zoom_set.emit(v))
+	_slider("Tilt", -float(config().tilt_max), float(config().tilt_max), _tilt, func(v: float) -> void:
+		_tilt = v
+		tilted.emit(v))
+	var soft := UiWidgets.chip_button("Blurred background", blur, func() -> void:
+		blur = not blur
+		_apply_look()
+		_fill_tools())
+	soft.name = "Blur"
+	soft.disabled = str(Prefs.get_s("quality")) == "low"
+	var named := UiWidgets.chip_button("Car and place", show_text, func() -> void:
+		show_text = not show_text
+		_text.visible = show_text
+		_fill_tools())
+	named.name = "Caption"
+	for b: Button in [soft, named]:
+		_tools.add_child(b)
 	UiTheme.finalize(_tools)
 
 
@@ -213,10 +198,11 @@ func _slider(title: String, from: float, to: float, value: float, cb: Callable) 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
 	_tools.add_child(row)
-	var l := UiWidgets.label(title, 32, &"Bold")
+	var l := UiWidgets.label(title, 34, &"Bold")
 	l.custom_minimum_size.x = 120
 	row.add_child(l)
 	var s := HSlider.new()
+	s.name = title
 	s.min_value = from
 	s.max_value = to
 	s.step = 0.01
@@ -251,7 +237,7 @@ func set_focus(centre: Vector2, reach: Vector2, near: float) -> void:
 	_mat.set_shader_parameter("centre", centre)
 	_mat.set_shader_parameter("reach", reach.clamp(Vector2(0.05, 0.03), Vector2(0.9, 0.7)))
 	_zoom = near
-	if _tab == "camera" and is_instance_valid(_zoom_slider):
+	if is_instance_valid(_zoom_slider):
 		_zoom_slider.set_value_no_signal(near)
 
 
@@ -313,40 +299,99 @@ func take() -> void:
 	_busy = false
 
 
-## The picture just taken, or the game's own album, one at a time. A tap shows the next older one, the last tap closes it.
-func open_album(from: int = 0) -> void:
-	if _album != null:
-		_album.queue_free()
-		_album = null
-	var paths := PhotoStore.album() if last.get("in_game", false) else ([last.path] if last.get("ok", false) else [])
-	if from >= paths.size():
+## The pictures taken: the game's own album, or the one just saved to the phone. A grid; a tap shows one full.
+func open_album() -> void:
+	_close_album()
+	var paths: Array = []
+	if last.get("in_game", false):
+		paths.assign(PhotoStore.album())
+	elif last.get("ok", false):
+		paths = [last.path]
+	if paths.is_empty():
 		return
-	var img := Image.load_from_file(str(paths[from]))
-	if img == null:
-		return
-	var r := ColorRect.new()
-	r.color = UiTheme.BG
-	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var back := ColorRect.new()
+	back.name = "AlbumView"
+	back.color = UiTheme.BG
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui.add_child(back)
+	_album = back
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 40)
+	back.add_child(margin)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 20)
+	margin.add_child(col)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 24)
+	col.add_child(head)
+	var out := UiWidgets.icon_btn("back")
+	out.name = "AlbumBack"
+	out.pressed.connect(_close_album)
+	head.add_child(out)
+	var title := UiWidgets.label("Album", 56, &"Heading")
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(UiWidgets.chip("%d photo%s" % [paths.size(), "" if paths.size() == 1 else "s"], UiTheme.INK, UiTheme.WHITE, 30))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
+	UiWidgets.prepare_scroll(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 20)
+	scroll.add_child(grid)
+	for i in paths.size():
+		var img := Image.load_from_file(str(paths[i]))
+		if img == null:
+			continue
+		var tex := ImageTexture.create_from_image(img)
+		var b := Button.new()
+		b.name = "Photo_%d" % i
+		b.focus_mode = Control.FOCUS_NONE
+		b.icon = tex
+		b.expand_icon = true
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 330
+		b.pressed.connect(_show_one.bind(tex))
+		grid.add_child(b)
+	UiTheme.finalize(back)
+
+
+func _show_one(tex: Texture2D) -> void:
 	var t := TextureRect.new()
-	t.texture = ImageTexture.create_from_image(img)
+	t.name = "One"
+	t.texture = tex
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var back := ColorRect.new()
+	back.color = UiTheme.BG
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.add_child(t)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.add_child(t)
-	r.gui_input.connect(func(ev: InputEvent) -> void:
+	back.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed:
-			open_album(from + 1))
-	_ui.add_child(r)
-	_album = r
+			back.queue_free())
+	_album.add_child(back)
+
+
+func _close_album() -> void:
+	if _album != null:
+		_album.queue_free()
+		_album = null
 
 
 ## Android back: the album first. False when photo mode itself should close.
 func close_top() -> bool:
 	if _album == null:
 		return false
-	_album.queue_free()
-	_album = null
+	_close_album()
 	return true
 
 

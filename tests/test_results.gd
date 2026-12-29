@@ -153,7 +153,9 @@ func test_results_has_restart_and_continue_and_nothing_else_tappable() -> void:
 		if n is Button:
 			names.append((n as Button).text)
 	names.sort()
-	assert_eq(names, ["CONTINUE", "RESTART"])
+	assert_eq(names, ["Continue", "Restart"])
+	r._skip()
+	assert_true(r._acts.is_visible_in_tree(), "both buttons show on the last step")
 
 
 func _board() -> Array[Dictionary]:

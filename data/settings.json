@@ -33,6 +33,7 @@
     "layouts_notice": false,
     "telemetry_consent": false,
     "dev_overlay": false,
+    "hc_plates": false,
   "antialiasing": true,
     "colorblind_type": "deuteranopia"
   },

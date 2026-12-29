@@ -1,10 +1,12 @@
 class_name ConfirmPrompt
 extends CanvasLayer
 ## UI-20: "are you sure" before the player loses something: leaving or restarting a race, skipping the tutorial, closing the
-## game. The safe choice is the large orange button; the other one is in the warning colour. Pauses the race while it is
+## game. The safe choice is the yellow button on the right; the other one is red, on the left. Pauses the race while it is
 ## open. Android back means the safe choice (main.gd asks close_top() first).
 
 signal closed(accepted: bool)
+
+const WIDTH := 1200.0
 
 static var current: ConfirmPrompt
 
@@ -57,11 +59,11 @@ func _build(owner: Node, title: String, text: String, yes: String, no: String) -
 	margin.add_theme_constant_override("margin_left", 72 + int(inset.x))
 	margin.add_theme_constant_override("margin_right", 72 + int(inset.z))
 	root.add_child(margin)
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	var box := CenterContainer.new()
 	margin.add_child(box)
 	var panel := UiWidgets.panel()
 	panel.theme_type_variation = &"DialogPanel"
+	panel.custom_minimum_size.x = WIDTH
 	box.add_child(panel)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 32)
@@ -74,16 +76,15 @@ func _build(owner: Node, title: String, text: String, yes: String, no: String) -
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(l)
-	var stay := UiWidgets.button(no, "primary", UiTheme.BTN_PRIMARY, 40)
-	stay.name = "No"
-	stay.pressed.connect(close.bind(false))
-	col.add_child(stay)
-	var go := UiWidgets.button(yes, "secondary", UiTheme.BTN_SECONDARY, 32)
-	go.name = "Yes"
-	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		go.add_theme_color_override(c, UiTheme.WARN_TEXT)
-	go.pressed.connect(close.bind(true))
-	col.add_child(go)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	col.add_child(row)
+	for part: Array in [["Yes", yes, "danger", true], ["No", no, "primary", false]]:
+		var b := UiWidgets.button(part[1], part[2], UiTheme.BTN_PRIMARY, 40)
+		b.name = part[0]
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(close.bind(part[3]))
+		row.add_child(b)
 	root.theme = UiTheme.get_theme()
 	UiTheme.finalize(root)
 

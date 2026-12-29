@@ -237,16 +237,17 @@ static func panel(border: Variant = null, raised: bool = false) -> PanelContaine
 
 
 ## A reward card: big value, small caption. accent colours the value.
-static func reward_card(value: String, caption: String, accent: Color = UiTheme.GOLD) -> PanelContainer:
-	var pc := panel(accent, true)
+static func reward_card(value: String, caption: String) -> PanelContainer:
+	var pc := white_panel()
+	pc.custom_minimum_size.x = 340
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(v)
-	var a := label(value, 32, &"Heading", UiTheme.readable(accent))
+	var a := label(value, 56, &"Heading", UiTheme.INK)
 	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(a)
-	var b := label(caption, 16, &"Muted")
+	var b := label(caption, 30, &"Bold", UiTheme.INK)
 	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(b)
 	return pc

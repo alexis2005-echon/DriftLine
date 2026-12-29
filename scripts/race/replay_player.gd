@@ -142,7 +142,7 @@ func set_follow(i: int) -> void:
 	cam_rig.apply_config(cam_rig.cfg)
 	_cut = true
 	_apply_fades()
-	controls.set_car_name("YOU" if follow == 0 else "POLICE %d" % (police.find(cars[follow]) + 1) if police.has(cars[follow]) else Config.car(cars[follow].car_id).display_name)
+	controls.set_car_name("You" if follow == 0 else "Police %d" % (police.find(cars[follow]) + 1) if police.has(cars[follow]) else Config.car(cars[follow].car_id).display_name)
 
 
 func set_camera(mode: int) -> void:

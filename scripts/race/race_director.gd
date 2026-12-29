@@ -1409,7 +1409,7 @@ func _finish_race() -> void:
 	var data := _payout_data(res, info).merged({"title": "%s of %d" % [RaceScreens._ord(place), progress.size()], "place": place,
 		"header": "%s, %s, Tier %s" % [track.display_name, _mode_name(), _tier],
 		"stars": ResultsCalc.stars(place, _tier, Config.economy), "score": int(banked), "board": _board_rows(),
-		"stats": [{"label": "Time", "value": finish_time[0], "kind": "time"}, {"label": "Score", "value": int(banked), "kind": "points"}, {"label": "Best speed", "value": player.sim.best_speed * 3.6, "kind": "speed"}],
+		"stats": [{"label": "Time", "value": finish_time[0], "kind": "time"}, {"label": "Drift", "value": int(banked), "kind": "points"}, {"label": "Best speed", "value": player.sim.best_speed * 3.6, "kind": "speed"}],
 		"clean": clean, "clean_dd": int(res.clean_dd), "level_before": lv0, "xp_before": xp0, "xp_after": int(res.xp) if bot_enabled else GameState.profile.xp})
 	if Weather.bonus(_wx, weather) > 0.0:
 		data["weather"] = {"name": str(Weather.kind(_wx, weather).name), "pct": Weather.bonus(_wx, weather), "dd": int(res.weather_dd), "earned": Weather.bonus(_wx, weather, place) > 0.0}
@@ -1479,7 +1479,7 @@ func _finish_touge(end: Dictionary) -> void:
 			rows.append(["Total", TougeRules.signed(Touge.total(_touge.margins)), won])
 	var info: Array[String] = []
 	var data := _payout_data(res, info).merged({"title": "You beat %s" % who if won else "%s wins" % who, "place": 0, "stars": -1, "score": int(banked), "board": [], "rows": rows,
-		"header": "%s, Touge duel, Tier %s" % [track.display_name, _tier], "again": "REMATCH", "pay_label": "Duel won" if won else "Duel lost",
+		"header": "%s, Touge duel, Tier %s" % [track.display_name, _tier], "again": "Rematch", "pay_label": "Duel won" if won else "Duel lost",
 		"stats": [{"label": "Drift", "value": int(banked), "kind": "points"}, {"label": "Best speed", "value": player.sim.best_speed * 3.6, "kind": "speed"}],
 		"level_before": lv0, "xp_before": xp0, "xp_after": int(res.xp) if bot_enabled else GameState.profile.xp})
 	_records._add_story(data, rec)
@@ -1516,7 +1516,7 @@ func tandem_over() -> void:
 		rows.append([["Bronze", "Silver", "Gold"][i], UiWidgets._num(int(cfg.medals[i])), points >= int(cfg.medals[i])])
 	var info: Array[String] = []
 	var data := _payout_data(res, info).merged({"title": title, "place": 0, "stars": -1, "score": points, "board": [], "rows": rows,
-		"header": "%s, Tandem drift, Tier %s" % [track.display_name, _tier], "again": "AGAIN", "pay_label": "Tandem",
+		"header": "%s, Tandem drift, Tier %s" % [track.display_name, _tier], "again": "Again", "pay_label": "Tandem",
 		"stats": [{"label": "Score", "value": points, "kind": "points"}, {"label": "Best", "value": maxi(best, points), "kind": "points"}],
 		"level_before": lv0, "xp_before": xp0, "xp_after": int(res.xp) if bot_enabled else GameState.profile.xp})
 	_records._add_story(data, rec)
@@ -1761,7 +1761,7 @@ func _finish_pursuit(busted: bool) -> void:
 		"stats": [{"label": "Time left", "value": maxf(time_left, 0.0), "kind": "time"}, {"label": "Drift score", "value": int(player.sim.scorer.banked), "kind": "points"}, {"label": "Best speed", "value": player.sim.best_speed * 3.6, "kind": "speed"}],
 		"level_before": lv0, "xp_before": xp_before, "xp_after": xp0})
 	_records._add_story(data, rec)
-	_screens._show_results(title.to_upper(), lines, data)
+	_screens._show_results(title, lines, data)
 
 
 # --- HUD / results ------------------------------------------------------------
@@ -1969,7 +1969,7 @@ func _finish_quest(success: bool, medal: String, extra: Array[String], bonus_dd:
 			lines.append("REWARD: %s" % it)
 	else:
 		lines.append("QUEST FAILED. Try again!")
-	_screens._show_results(str(_quest.title).to_upper(), lines)
+	_screens._show_results(str(_quest.title), lines)
 
 
 # --- SYS-07 one RaceResult per finished event, GDM-22 story, GDM-18 time trial ----------------------------------------
@@ -2216,7 +2216,7 @@ func _finish_tutorial() -> void:
 			lines.append("REWARD: %d Parts Package" % r.packages)
 		lines.append("")
 		lines.append("Next: open the SHOP and install your first upgrade.")
-	_screens._show_results("TUTORIAL SKIPPED" if skipped else "TUTORIAL COMPLETE", lines)
+	_screens._show_results("Tutorial skipped" if skipped else "Tutorial complete", lines)
 
 
 # --- SYS-05 audio / haptics / VFX hooks -----------------------------------------------------

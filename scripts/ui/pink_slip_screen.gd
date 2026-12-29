@@ -1,7 +1,7 @@
 class_name PinkSlipScreen
 extends CanvasLayer
 ## GDM-24 pink slips: three titles face down. The one the player taps turns over and is theirs at once; then the other two
-## show what they were. There is no way back out of the choice, only DRIVE IT or CONTINUE after it.
+## show what they were. There is no way back out of the choice, only Drive it or Keep my car for now after it.
 
 signal done
 
@@ -18,10 +18,11 @@ var _foot: HBoxContainer
 func _ready() -> void:
 	layer = 20
 	_options = GameState.profile.pink_slip.get("options", []).duplicate(true)
-	var body := UiWidgets.shell(self, "Pick a pink slip", Callable(), [], UiTheme.SLIP_INK)
+	var shield := UiWidgets.tier_badge(str(GameState.profile.pink_slip.get("tier", "F")), 96)
+	var body := UiWidgets.shell(self, "Pick a pink slip", Callable(), [shield], UiTheme.SLIP_INK)
 	body.add_theme_constant_override("separation", 28)
 	_title = body.get_child(0).get_child(0) as Label
-	_sub = UiWidgets.label("Each slip hides a Tier %s car with a Sport part. Turn one over and it is yours." % GameState.profile.pink_slip.get("tier", ""), 32, &"Bold")
+	_sub = UiWidgets.label("Each one hides a Tier %s car with a Sport part. Turn one over and it is yours." % GameState.profile.pink_slip.get("tier", ""), 34, &"Bold")
 	_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_sub)
 	var list := HBoxContainer.new()   # the three slips beside each other
@@ -43,6 +44,9 @@ func _ready() -> void:
 	_foot.custom_minimum_size = Vector2(0, UiTheme.BTN_PRIMARY)
 	_foot.add_theme_constant_override("separation", 20)
 	body.add_child(_foot)
+	var must := UiWidgets.label("You have to turn one over before you can leave.", 30, &"Muted")
+	must.name = "Must"
+	_foot.add_child(must)
 	UiTheme.finalize(body)
 
 
@@ -55,22 +59,25 @@ func pick(i: int) -> void:
 		return
 	picked = i
 	var car := Config.car(int(got.car))
-	_title.text = "You won the %s" % car.full_name()
+	_title.text = "It is yours: %s" % car.full_name()
 	_sub.text = "It is in your garage, and it can use Sport parts from now on."
 	for k in _cards.size():
 		_cards[k].turn(k == i)
-	var drive := UiWidgets.button("DRIVE THE %s" % car.display_name.to_upper(), "primary", UiTheme.BTN_PRIMARY, 48)
-	drive.name = "Drive"
-	drive.custom_minimum_size.x = 1000.0
-	drive.pressed.connect(func() -> void:
-		GameState.set_active(car.id)
-		done.emit())
-	_foot.add_child(drive)
-	var later := UiWidgets.button("Keep my car for now", "secondary", UiTheme.BTN_SECONDARY, 32)
+	for child in _foot.get_children():
+		_foot.remove_child(child)
+		child.queue_free()
+	var later := UiWidgets.button("Keep my car for now", "secondary", UiTheme.BTN_PRIMARY, 40)
 	later.name = "Later"
 	later.custom_minimum_size.x = 600.0
 	later.pressed.connect(func() -> void: done.emit())
 	_foot.add_child(later)
+	var drive := UiWidgets.button("Drive it", "primary", UiTheme.BTN_PRIMARY, 48, "car")
+	drive.name = "Drive"
+	drive.custom_minimum_size.x = 600.0
+	drive.pressed.connect(func() -> void:
+		GameState.set_active(car.id)
+		done.emit())
+	_foot.add_child(drive)
 	UiTheme.finalize(_foot)
 	AudioManager.sfx("coin")
 	Haptics.pulse("reward")

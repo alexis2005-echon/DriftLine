@@ -1,18 +1,20 @@
 class_name ResultsScreen
 extends CanvasLayer
-## UI-25 results in steps over a picture of the best moment: place, then time, score and best speed counting up; then stars and
-## the leaderboard; then Drift Dollars and XP; then CONTINUE, RESTART and REPLAY ease in at the bottom. A tap jumps to the next
+## UI-25 results in two steps over a picture of the best moment: the place on a sign with time, drift and best speed counting
+## up; then stars, the goals or board and the payout beside Drift Dollars and XP, and Restart and Continue easing in. Replay
+## and Photo are buttons in the header. A tap jumps to the next
 ## step; Reduced motion shows everything at once. show_race() takes the structured data of a race; show_results() is the
-## simple title + lines card of quests and the tutorial. Timings: feedback.results. RESTART emits `retry`, CONTINUE `menu`.
+## simple title + lines card of quests and the tutorial. Timings: feedback.results. Restart emits `retry`, Continue `menu`.
 
 signal retry
 signal menu
 signal replay
 signal photo             # UI-26
 
-const SIDE_W := 960.0      # landscape: place, payout and buttons stand beside the board
+const SIDE_W := 760.0      # the rewards and buttons beside the list
+const SIGN_W := 1080.0     # the place sign of the first step
 
-var can_replay := false     # GDM-21: set before show_*(); adds REPLAY
+var can_replay := false     # GDM-21: set before show_*(); adds Replay
 
 var _stars: StarRow
 var _score_label: Label
@@ -23,7 +25,6 @@ var _data: Dictionary = {}
 var _cfg: Dictionary = {}
 var _t := 0.0
 var _place: Label
-var _header: Label
 var _first: VBoxContainer       # step 1
 var _second: VBoxContainer      # step 2 on
 var _stats: Array = []
@@ -33,6 +34,8 @@ var _details: Control
 var _reward_box: VBoxContainer
 var _acts: BoxContainer
 var _side: VBoxContainer        # race results only
+var _standings: VBoxContainer   # the leaderboard of a story event; its goals are the first list
+var _views: Array = []          # [[tab name, node]] of the left column
 var _photo: TextureRect
 var _veil: ColorRect
 var _count_dur := 1.5
@@ -70,107 +73,9 @@ func show_race(data: Dictionary, flash: bool = false) -> void:
 	_count_dur = float(_cfg.get("count_up_s", 0.9))
 	_build_shell()
 	_build_photo()
-	var cols := UiWidgets.columns(_column, SIDE_W, 48)
-	for c: Control in [cols[0].get_parent(), cols[0], cols[1]]:
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE   # a tap goes through to the next step
-	var main := cols[0]
-	_side = cols[1]
-	var place := int(data.get("place", 0))
-	var big := Label.new()
-	big.text = "%d%s" % [place, RaceHud.ordinal(place)] if place > 0 else str(data.title)
-	big.theme_type_variation = &"Hero"
-	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	big.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if place <= 0 else TextServer.AUTOWRAP_OFF
-	big.add_theme_font_size_override("font_size", UiTheme.fs_hero() if place > 0 else UiTheme.fs(96))
-	big.add_theme_color_override("font_color", UiTheme.GOLD)
-	big.add_theme_constant_override("outline_size", UiTheme.OUTLINE * 6)
-	big.add_theme_color_override("font_outline_color", UiTheme.INK)
-	_side.add_child(big)
-	_place = big
-	_header = UiWidgets.label(str(data.get("header", "")), 32, &"Bold")
-	_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_side.add_child(_header)
-	var push := Control.new()
-	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_side.add_child(push)
-	# step 1: the three numbers, big, over the lower part of the picture
-	_first = VBoxContainer.new()
-	_first.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_first.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_first.alignment = BoxContainer.ALIGNMENT_END
-	_first.add_theme_constant_override("separation", 24)
-	main.add_child(_first)
 	_stats = data.get("stats", [{"label": "Time", "text": str(data.get("time_text", "-"))}, {"label": "Score", "value": int(data.score), "kind": "points"}])
-	for st: Dictionary in _stats:
-		var row := HBoxContainer.new()
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_first.add_child(row)
-		var cap := UiWidgets.label(str(st.label), 48, &"Bold")
-		cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cap.size_flags_vertical = Control.SIZE_SHRINK_END
-		row.add_child(cap)
-		var v := UiWidgets.label("", 96, &"Hero")
-		row.add_child(v)
-		_stat_labels.append(v)
-		if st.get("kind", "") == "points":
-			_score_label = v
-	if _score_label == null:
-		_score_label = _stat_labels[0]
-	for l in data.get("lines", []):
-		var ll := UiWidgets.label(str(l), 32, &"Bold")
-		ll.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		_first.add_child(ll)
-	# step 2 and 3
-	_second = VBoxContainer.new()
-	_second.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_second.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_second.add_theme_constant_override("separation", 20)
-	_second.visible = false
-	main.add_child(_second)
-	var tally := HBoxContainer.new()
-	tally.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tally.add_theme_constant_override("separation", 32)
-	_second.add_child(tally)
-	_stars = StarRow.new()
-	_stars.custom_minimum_size = Vector2(420, 116)
-	_stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_stars.earned = int(data.stars)
-	_stars.pop_s = float(_cfg.get("star_pop_s", 0.18))
-	_stars.gap_s = float(_cfg.get("star_gap_s", 0.22))
-	tally.add_child(_stars)
-	var small := HBoxContainer.new()
-	small.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	small.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tally.add_child(small)
-	for st: Dictionary in _stats:
-		_stat(small, str(st.label), UiTheme.TEXT).text = _stat_text(st, INF)
-	_board = VBoxContainer.new()
-	_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_board.add_theme_constant_override("separation", 10)
-	_second.add_child(_board)
-	if data.has("goals"):   # GDM-22: the three goals take the leaderboard's place, which moves under DETAILS
-		_stars.bits = int(data.star_bits)
-		for g: Dictionary in data.goals:
-			_board.add_child(_goal_row(g))
-	elif data.has("rows"):   # GDM-30, GDM-29: [text, value, good]
-		_stars.visible = int(data.stars) >= 0
-		for r: Array in data.rows:
-			_board.add_child(TougeCard.row(r))
-	elif data.get("trial", false):
-		_trial_rows(data)
-	else:
-		for r: Dictionary in data.get("board", []):
-			_board.add_child(_board_row(r))
-	_details = _breakdown()
-	_details.visible = _board.get_child_count() == 0
-	_second.add_child(_details)
-	_side.add_child(_rewards())
-	_reward_box.visible = false
-	_buttons()
-	if can_replay:
-		_add_photo_button()
+	_build_first()
+	_build_second()
 	_segments = ResultsCalc.xp_segments(int(data.level_before), int(data.xp_before), int(data.xp_after), (data.get("levels", []) as Array).size(), func(l: int) -> int: return Economy.xp_to_next(l, Config.economy))
 	_flash_pending = flash
 	UiTheme.finalize(_column)
@@ -178,6 +83,198 @@ func show_race(data: Dictionary, flash: bool = false) -> void:
 	_apply()
 	if UiTheme.reduced_motion:
 		_skip()
+
+
+func _box(parent: Control, vertical: bool, separation: int) -> BoxContainer:
+	var b: BoxContainer = VBoxContainer.new() if vertical else HBoxContainer.new()
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE   # a tap goes through to the next step
+	b.add_theme_constant_override("separation", separation)
+	parent.add_child(b)
+	return b
+
+
+func _text(parent: Control, text: String, size: int, variation: StringName = &"", color: Variant = null) -> Label:
+	var l := UiWidgets.label(text, size, variation, color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+
+## "1st, Hilltop Loop" for a finished place, else the title the race gave.
+func _headline() -> String:
+	var place := int(_data.get("place", 0))
+	if place <= 0:
+		return str(_data.title)
+	var where := str(_data.get("header", "")).get_slice(", ", 0)
+	return "%d%s%s" % [place, RaceHud.ordinal(place), ", " + where if where != "" else ""]
+
+
+## Step 1: the place and the route on a green sign, the numbers on white plates under it.
+func _build_first() -> void:
+	_first = _box(_column, true, 24) as VBoxContainer
+	_first.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_first.alignment = BoxContainer.ALIGNMENT_CENTER
+	var sign := UiWidgets.sign_panel("green")
+	sign.name = "PlaceSign"
+	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sign.custom_minimum_size.x = SIGN_W
+	sign.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_first.add_child(sign)
+	var top := _box(sign, false, 32)
+	var place := int(_data.get("place", 0))
+	_place = _text(top, "%d%s" % [place, RaceHud.ordinal(place)] if place > 0 else str(_data.title), 96, &"Hero")
+	if place > 0:
+		_place.add_theme_font_size_override("font_size", UiTheme.fs_hero())
+	else:
+		_place.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_place.custom_minimum_size.x = 520
+	var words := _box(top, true, 4)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.alignment = BoxContainer.ALIGNMENT_END
+	var header := str(_data.get("header", ""))
+	var split := header.find(", ")
+	for part: Array in [[header if split < 0 else header.substr(0, split), 56, &"Heading"], ["" if split < 0 else header.substr(split + 2), 34, &"Bold"]]:
+		if part[0] != "":
+			var l := _text(words, part[0], part[1], part[2])
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var plates := _box(_first, false, 16)
+	plates.custom_minimum_size.x = SIGN_W
+	plates.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	for st: Dictionary in _stats:
+		var plate := UiWidgets.white_panel()
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		plates.add_child(plate)
+		var v := _box(plate, true, 0)
+		_text(v, str(st.label), 30, &"Bold", UiTheme.INK)
+		var value := _text(v, "", 56, &"Heading", UiTheme.INK)
+		_stat_labels.append(value)
+		if st.get("kind", "") == "points":
+			_score_label = value
+	if _score_label == null:
+		_score_label = _stat_labels[0]
+	for line in _data.get("lines", []):
+		_text(_first, str(line), 30, &"Bold").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var on := UiWidgets.chip("Tap to go on", UiTheme.INK, UiTheme.WHITE, 34)
+	on.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	on.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_first.add_child(on)
+
+
+## Step 2: the header with stars, Replay and Photo; the lists on the left, the rewards and buttons on the right.
+func _build_second() -> void:
+	_second = _box(_column, true, 16) as VBoxContainer
+	_second.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_second.visible = false
+	var head := _box(_second, false, 20)
+	var title := _text(head, _headline(), 56, &"Heading")
+	title.name = "Headline"
+	_stars = StarRow.new()
+	_stars.custom_minimum_size = Vector2(264, 96)
+	_stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_stars.earned = int(_data.stars)
+	_stars.pop_s = float(_cfg.get("star_pop_s", 0.18))
+	_stars.gap_s = float(_cfg.get("star_gap_s", 0.22))
+	head.add_child(_stars)
+	if bool(_data.get("clean", false)):
+		var clean := UiWidgets.chip("Clean race", UiTheme.INK, UiTheme.WHITE, 30, "check")
+		clean.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(clean)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(gap)
+	if can_replay:
+		var again := UiWidgets.icon_btn("play")
+		again.name = "Replay"
+		again.tooltip_text = "Replay"
+		again.pressed.connect(func() -> void: replay.emit())
+		head.add_child(again)
+		_add_photo_button(head)
+	var numbers := PackedStringArray()   # step 1 is skipped with Reduced motion, so the numbers are here too
+	for st: Dictionary in _stats:
+		numbers.append("%s %s" % [st.label, _stat_text(st, INF)])
+	var told := _text(_second, "    ".join(numbers), 34, &"Bold")
+	told.name = "Numbers"
+	told.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	var cols := _box(_second, false, 32)
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var main := _box(cols, true, 16)
+	main.name = "Main"
+	main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_side = _box(cols, true, 16) as VBoxContainer
+	_side.name = "Side"
+	_side.custom_minimum_size.x = SIDE_W
+	_build_lists(main)
+	var scroll := ScrollContainer.new()   # many prizes scroll; the buttons under them stay
+	scroll.name = "Prizes"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	_side.add_child(scroll)
+	var prizes := _rewards()
+	prizes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(prizes)
+	_reward_box.visible = false
+	_buttons()
+
+
+## The goals, result rows, trial runs or leaderboard, and the payout, as tabs when there is more than one.
+func _build_lists(main: Control) -> void:
+	_board = VBoxContainer.new()
+	_standings = VBoxContainer.new()
+	for box: VBoxContainer in [_board, _standings]:
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_theme_constant_override("separation", 10)
+	var first := "Leaderboard"
+	if _data.has("goals"):   # GDM-22: the three goals come first, the leaderboard has its own tab
+		first = "Goals"
+		_stars.bits = int(_data.star_bits)
+		for g: Dictionary in _data.goals:
+			_board.add_child(_goal_row(g))
+		for r: Dictionary in _data.get("board", []):
+			_standings.add_child(_board_row(r))
+	elif _data.has("rows"):   # GDM-30, GDM-29: [text, value, good]
+		first = "Result"
+		_stars.visible = int(_data.stars) >= 0
+		for r: Array in _data.rows:
+			_board.add_child(TougeCard.row(r))
+	elif _data.get("trial", false):
+		first = "Times"
+		_trial_rows(_data)
+	else:
+		for r: Dictionary in _data.get("board", []):
+			_board.add_child(_board_row(r))
+	_details = _breakdown()
+	_views = []
+	for view: Array in [[first, _board], ["Leaderboard", _standings], ["Payout", _details]]:
+		if view[0] == "Payout" or (view[1] as Node).get_child_count() > 0:
+			_views.append(view)
+	var scroll := ScrollContainer.new()
+	scroll.name = "Lists"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if _views.size() > 1:
+		var seg := UiWidgets.segmented(_views.map(func(v: Array) -> String: return str(v[0])), 0, _show_view)
+		seg.name = "Views"
+		main.add_child(seg)
+	main.add_child(scroll)
+	scroll.add_child(stack)
+	for box: Control in [_board, _standings, _details]:
+		stack.add_child(box)
+	_show_view(0)
+
+
+func _show_view(i: int) -> void:
+	for box: Control in [_board, _standings, _details]:
+		box.visible = box == _views[i][1]
 
 
 ## UI-25: the picture behind the numbers. Null keeps the plain backdrop.
@@ -230,21 +327,14 @@ func _build_photo() -> void:
 var _photo_btn: Button
 
 
-## The camera in the corner: photo mode at the best moment. Only this button opens it (UI-26); a tap anywhere else only steps.
-func _add_photo_button() -> void:
+## The camera in the header: photo mode at the best moment. Only this button opens it (UI-26); a tap anywhere else only steps.
+func _add_photo_button(head: Control) -> void:
 	_photo_btn = UiWidgets.icon_btn("camera")
 	_photo_btn.name = "Photo"
 	_photo_btn.tooltip_text = "Photo mode"
-	var inset := SafeArea.insets(get_viewport())
-	_photo_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_photo_btn.offset_left = -UiTheme.BTN_SECONDARY - 40.0 - inset.z
-	_photo_btn.offset_right = -40.0 - inset.z
-	_photo_btn.offset_top = 40.0 + inset.y
-	_photo_btn.offset_bottom = _photo_btn.offset_top + UiTheme.BTN_SECONDARY
 	_photo_btn.visible = false
-	_photo_btn.theme = UiTheme.get_theme()
 	_photo_btn.pressed.connect(func() -> void: photo.emit())
-	add_child(_photo_btn)
+	head.add_child(_photo_btn)
 
 
 func _stat_text(st: Dictionary, t: float) -> String:
@@ -347,49 +437,36 @@ func _board_row(r: Dictionary) -> PanelContainer:
 	return pc
 
 
-## Drift Dollars, XP and level-ups. DETAILS swaps the leaderboard for the full payout.
+## Drift Dollars, Gold and XP on a green sign, then what was won and the level-up.
 func _rewards() -> Control:
 	_reward_box = VBoxContainer.new()
 	_reward_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reward_box.add_theme_constant_override("separation", 16)
-	var top := HBoxContainer.new()
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_theme_constant_override("separation", 24)
-	_reward_box.add_child(top)
-	var pill := UiWidgets.pill("", "dd", 96, 48)
-	_dd_label = (pill.get_child(0) as HBoxContainer).get_child(1) as Label
-	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(pill)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(gap)
-	if _board.get_child_count() > 0 and not _data.get("trial", false):
-		var d := UiWidgets.button("DETAILS", "secondary", UiTheme.BTN_SECONDARY, 32)
-		d.name = "Details"
-		d.pressed.connect(func() -> void:
-			_details.visible = not _details.visible
-			_board.visible = not _details.visible
-			d.text = ("GOALS" if _data.has("goals") else ("RESULT" if _data.has("rows") else "LEADERBOARD")) if _details.visible else "DETAILS")
-		top.add_child(d)
-	var xrow := HBoxContainer.new()
-	xrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_reward_box.add_child(xrow)
-	_xp_label = UiWidgets.label("", 32, &"Bold")
-	_xp_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	xrow.add_child(_xp_label)
-	var xp_txt := "+%d XP" % int(_data.xp)
+	var sign := UiWidgets.sign_panel("green")
+	sign.name = "Pay"
+	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reward_box.add_child(sign)
+	var col := _box(sign, true, 8)
+	var money := _box(col, false, 12)
+	_text(money, "Drift Dollars", 36, &"Bold").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_text(money, "+", 56, &"Heading")
+	_dd_label = _text(money, "", 56, &"Heading")
+	if int(_data.get("gold", 0)) > 0:
+		var gold := _box(col, false, 12)
+		_text(gold, "Gold", 36, &"Bold").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_text(gold, "+%d" % int(_data.gold), 56, &"Heading")
+	var xrow := _box(col, false, 12)
+	_text(xrow, "XP", 36, &"Bold").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var xp_txt := "+%d" % int(_data.xp)
 	if float(_data.get("style_mult", 1.0)) > 1.001:
 		xp_txt += ", style x%.2f" % float(_data.style_mult)
-	xrow.add_child(UiWidgets.label(xp_txt, 32, &"Bold", UiTheme.CYAN_TEXT))
-	_xp_bar = UiWidgets.bar(0.0, null, 24)
-	_reward_box.add_child(_xp_bar)
-	if int(_data.get("gold", 0)) > 0:
-		top.add_child(UiWidgets.pill("+%d" % int(_data.gold), "au", 96, 48))
-		top.move_child(top.get_child(-1), 1)
+	_text(xrow, xp_txt, 56, &"Heading")
+	_xp_bar = UiWidgets.bar(0.0, UiTheme.YELLOW, 24)
+	col.add_child(_xp_bar)
+	_xp_label = _text(col, "", 30, &"Bold")
 	if not (_data.get("items", []) as Array).is_empty():   # what a King or a full chapter gives
 		var won := UiWidgets.panel(UiTheme.GOLD)
-		var wl := UiWidgets.label("You won: %s" % ", ".join(_data.items), 32, &"Bold")
+		var wl := UiWidgets.label("You won: %s" % ", ".join(_data.items), 30, &"Bold")
 		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		won.add_child(wl)
 		_reward_box.add_child(won)
@@ -421,21 +498,6 @@ func _breakdown() -> Control:
 		_brk_row(brk, str(_data.weather.name), "+%d%%" % roundi(float(_data.weather.pct) * 100.0) if _data.weather.earned else "Top three only", "+%s" % UiWidgets._num(int(_data.weather.dd)), UiTheme.CYAN_TEXT)
 	_brk_row(brk, "Total", "", UiWidgets._num(int(_data.dd)), UiTheme.GOLD)
 	return panel
-
-
-func _stat(parent: Control, caption: String, color: Color) -> Label:
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 0)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(col)
-	var c := UiWidgets.label(caption, 28, &"Bold", UiTheme.MUTED)
-	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(c)
-	var v := UiWidgets.label("", 48, &"Heading", color)
-	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(v)
-	return v
 
 
 func _brk_row(grid: GridContainer, name_text: String, mid: String, value: String, color: Color) -> void:
@@ -499,7 +561,7 @@ func _build_shell() -> void:
 	margin.theme = UiTheme.get_theme()
 
 
-## CONTINUE, then RESTART and REPLAY below everything else: one row beside a race board, stacked under a plain card.
+## Restart and Continue under the rewards; a plain card has them below everything, Continue first and larger.
 func _buttons() -> void:
 	var beside := _side != null
 	if not beside:
@@ -511,24 +573,26 @@ func _buttons() -> void:
 	_acts.vertical = not beside
 	_acts.visible = not beside
 	_acts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_acts.add_theme_constant_override("separation", 24)
+	_acts.add_theme_constant_override("separation", 20)
 	(_side if beside else _column).add_child(_acts)
-	var c := UiWidgets.button(str(_data.get("next", "CONTINUE")), "primary", UiTheme.BTN_PRIMARY, 48)
+	var c := UiWidgets.button(str(_data.get("next", "Continue")), "primary", UiTheme.BTN_PRIMARY, 48, "next")
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c.pressed.connect(func() -> void: menu.emit())
-	_acts.add_child(c)
-	var row: BoxContainer = _acts
-	if not beside:
-		row = HBoxContainer.new()
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_constant_override("separation", 24)
-		_acts.add_child(row)
-	var r := UiWidgets.button(str(_data.get("again", "RESTART")), "secondary", UiTheme.BTN_SECONDARY, 48)
+	var r := UiWidgets.button(str(_data.get("again", "Restart")), "secondary", UiTheme.BTN_PRIMARY, 48, "redo")
 	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.pressed.connect(func() -> void: retry.emit())
+	if beside:
+		_acts.add_child(r)
+		_acts.add_child(c)
+		return
+	_acts.add_child(c)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 20)
+	_acts.add_child(row)
 	row.add_child(r)
 	if can_replay:
-		var w := UiWidgets.button("REPLAY", "secondary", UiTheme.BTN_SECONDARY, 48)
+		var w := UiWidgets.button("Replay", "secondary", UiTheme.BTN_SECONDARY, 48, "play")
 		w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		w.pressed.connect(func() -> void: replay.emit())
 		row.add_child(w)
@@ -644,15 +708,13 @@ func _apply() -> void:
 	for i in _stats.size():
 		var from := _at("stat_first_s") + _at("stat_gap_s") * i
 		_stat_labels[i].text = _stat_text(_stats[i], _t - from)
-		_part(_stat_labels[i].get_parent() as Control, from, 60.0)
+		_part(_stat_labels[i].get_parent().get_parent() as Control, from, 60.0)
 	var second := _t >= _at("board_s")
 	if second != _second.visible:
 		_second.visible = second
 		_first.visible = not second
-		_header.visible = not second
 		_reward_box.visible = second
 		_acts.visible = second
-		_place.add_theme_font_size_override("font_size", UiTheme.fs(96) if second else (UiTheme.fs_hero() if int(_data.get("place", 0)) > 0 else UiTheme.fs(96)))
 		_stars.reveal_t = 0.0
 	_veil.modulate.a = _ease(_at("board_s")) if second else 0.0
 	if not second:

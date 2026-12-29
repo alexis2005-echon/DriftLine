@@ -76,7 +76,7 @@ func _screens() -> Dictionary:
 	out["trophies"] = TrophiesScreen.new()
 	var sr := ResultsScreen.new()
 	sr.ready.connect(func() -> void: sr.show_race(_race_data().merged({"goals": [{"text": "Finish top 3", "done": true, "note": "New"}, {"text": "Win", "done": false, "note": "2nd"},
-		{"text": "No walls, no bumps", "done": false, "note": "2 walls, 13 bumps"}], "star_bits": 1, "items": ["Plate One", "1 parts package", "Tier D licence", "Pink slip, pick your car next"], "next": "NEXT", "story_dd": 100}), false))
+		{"text": "No walls, no bumps", "done": false, "note": "2 walls, 13 bumps"}], "star_bits": 1, "items": ["Plate One", "1 parts package", "Tier D licence", "Pink slip, pick your car next"], "next": "Next", "story_dd": 100}), false))
 	out["results_story"] = sr
 	out["settings"] = SettingsScreen.new()
 	out["pause"] = PauseMenu.new()
@@ -232,8 +232,8 @@ func test_the_settings_screen_has_five_tabs_that_pass_the_checks_at_normal_and_l
 		var s := SettingsScreen.new()
 		add_child_autofree(s)
 		await wait_frames(2)
-		var dock := s.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is HubDock)[0] as HubDock
-		assert_eq(dock.tabs.keys(), ["driving", "sound", "display", "access", "more"])
+		var bar := s.find_child("Tabs", true, false).get_child(0)
+		assert_eq(bar.get_children().map(func(b: Button) -> String: return b.text), ["Driving", "Sound", "Display", "Access", "More"])
 		for id in SettingsScreen.TABS:
 			s.show_tab(id)
 			await wait_frames(4)

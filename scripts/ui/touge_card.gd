@@ -19,36 +19,72 @@ func show_card(rules: TougeRules) -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_theme_constant_override("margin_left", 72)
-	margin.add_theme_constant_override("margin_right", 72)
+	var inset := SafeArea.insets(get_viewport())
+	margin.add_theme_constant_override("margin_left", 72 + int(inset.x))
+	margin.add_theme_constant_override("margin_right", 72 + int(inset.z))
+	margin.add_theme_constant_override("margin_top", 40 + int(inset.y))
+	margin.add_theme_constant_override("margin_bottom", 40 + int(inset.w))
 	root.add_child(margin)
-	var col := VBoxContainer.new()
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 28)
-	margin.add_child(col)
+	var split := HBoxContainer.new()
+	split.alignment = BoxContainer.ALIGNMENT_CENTER
+	split.add_theme_constant_override("separation", 48)
+	margin.add_child(split)
 	var decider := rules.margins.size() == 2
-	var title := UiWidgets.label("Too close to call" if decider else "Run 1 is over", 96, &"Hero")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(title)
-	for r: Array in rules.rows():
-		col.add_child(row(r))
 	var who := rules.rival_name()
-	var text := "Now you lead. Whatever gap you keep to %s counts for you." % who if leads else "%s leads again. Close the gap." % who
+	var runs := rules.margins.size()
+
+	var sign := UiWidgets.sign_panel("green")
+	sign.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sign.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	split.add_child(sign)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 20)
+	sign.add_child(left)
+	left.add_child(_line("Too close to call" if decider else "Run 1 is over", 42, &"Heading"))
+	var total := 0.0
+	for m: float in rules.margins:
+		total += m
+	var gap := _line(TougeRules.signed(total), 96, &"Hero")
+	gap.name = "Gap"
+	left.add_child(gap)
+	left.add_child(_line("You are ahead of %s." % who if total >= 0.0 else "%s is ahead of you." % who, 36, &"Bold"))
+	for r: Array in rules.rows():
+		left.add_child(row(r))
+
+	var card := UiWidgets.panel()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	split.add_child(card)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 20)
+	card.add_child(right)
+	right.add_child(_line("Run %d" % (runs + 1), 56, &"Heading"))
+	var text := "Now you lead. Any gap you keep to %s counts for you." % who if leads else "%s leads again. Close the gap." % who
 	if decider:
 		text = "One more run. %s in front, and the %d m start does not count." % ["You are" if leads else "%s is" % who, int(rules.cfg.gap_m)]
-	var l := UiWidgets.label(text, 32, &"Bold")
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(l)
-	var b := UiWidgets.button("START RUN %d" % (rules.margins.size() + 1), "primary", UiTheme.BTN_PRIMARY, 48)
+	right.add_child(_line(text, 34))
+	for part: Array in [["up", "You start in front" if leads else "You start behind"], ["flag", "%d m ahead wins at once" % int(rules.cfg.win_gap_m)]]:
+		var hint := HBoxContainer.new()
+		hint.add_theme_constant_override("separation", 16)
+		right.add_child(hint)
+		hint.add_child(UiWidgets.icon_rect(part[0], UiTheme.WHITE, 48))
+		var l := _line(part[1], 34, &"Bold")
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hint.add_child(l)
+	var b := UiWidgets.button("Start run %d" % (runs + 1), "primary", UiTheme.BTN_PRIMARY, 48, "up")
 	b.name = "Next"
 	b.pressed.connect(func() -> void: next.emit())
-	col.add_child(b)
+	right.add_child(b)
 	UiTheme.finalize(root)
 	if not UiTheme.reduced_motion:
 		root.modulate.a = 0.0
 		create_tween().tween_property(root, "modulate:a", 1.0, 0.25)
+
+
+func _line(text: String, size: int, variation: StringName = &"") -> Label:
+	var l := UiWidgets.label(text, size, variation)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
 
 
 ## [text, value, good]: also used by the results screen.

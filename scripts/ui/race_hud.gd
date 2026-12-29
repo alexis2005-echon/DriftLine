@@ -179,8 +179,8 @@ func _ready() -> void:
 	_right.add_theme_constant_override("separation", 10)
 	_right.size_flags_vertical = Control.SIZE_SHRINK_BEGIN   # the race buttons come right under it
 	_row.add_child(_right)
-	_map_plate = _pill(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 18)
-	_map_plate.add_theme_stylebox_override("panel", UiTheme.sign_box(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 3, 0, 18, 12, 12))
+	_map_plate = _pill(UiTheme.hud_plate(), UiTheme.HUD_LINE, 18)
+	_map_plate.add_theme_stylebox_override("panel", UiTheme.sign_box(UiTheme.hud_plate(), UiTheme.HUD_LINE, 3, 0, 18, 12, 12))
 	_map_plate.visible = true
 	_map_plate.custom_minimum_size = Vector2(MAP_W, MAP_H)
 	_right.add_child(_map_plate)
@@ -199,7 +199,7 @@ func _ready() -> void:
 	_corner.add_child(_view)
 	_chip_time = _clock(_corner)
 	_chip_time.get_parent().size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_hunted_plate = _pill(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 18)
+	_hunted_plate = _pill(UiTheme.hud_plate(), UiTheme.HUD_LINE, 18)
 	_hunted = UiWidgets.label("", 32, &"Bold")
 	_hunted.visible = false
 	_hunted_plate.add_child(_hunted)
@@ -288,7 +288,7 @@ func _ready() -> void:
 func _make_bar() -> void:
 	_bar = PanelContainer.new()
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bar.add_theme_stylebox_override("panel", UiTheme.sign_box(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 3, 0, 18, 14, 8))
+	_bar.add_theme_stylebox_override("panel", UiTheme.sign_box(UiTheme.hud_plate(), UiTheme.HUD_LINE, 3, 0, 18, 14, 8))
 	_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN   # only the pause button until there is something to show
 	_col.add_child(_bar)
 	_bar_row = HBoxContainer.new()
@@ -393,8 +393,8 @@ func _make_hint() -> void:
 
 
 func _clock(parent: Control) -> Label:
-	var pc := _pill(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 18)
-	pc.add_theme_stylebox_override("panel", UiTheme.sign_box(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 3, 0, 18, 22, 12))
+	var pc := _pill(UiTheme.hud_plate(), UiTheme.HUD_LINE, 18)
+	pc.add_theme_stylebox_override("panel", UiTheme.sign_box(UiTheme.hud_plate(), UiTheme.HUD_LINE, 3, 0, 18, 22, 12))
 	pc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	parent.add_child(pc)
 	var l := UiWidgets.label("", 30, &"Bold")
@@ -680,7 +680,7 @@ func _make_sight() -> void:
 
 
 func _make_rival() -> void:
-	_rival = _pill(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 14)
+	_rival = _pill(UiTheme.hud_plate(), UiTheme.HUD_LINE, 14)
 	var sb := _rival.get_theme_stylebox("panel") as StyleBoxFlat
 	sb.content_margin_left = 10
 	sb.set_border_width_all(3)
@@ -786,7 +786,7 @@ func alert(text: String, tone: String, seconds: float) -> void:
 
 func set_police(cars: Array[CarController]) -> void:
 	_map.police = cars
-	_heat = _pill(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 18)
+	_heat = _pill(UiTheme.hud_plate(), UiTheme.HUD_LINE, 18)
 	_heat.size_flags_horizontal = Control.SIZE_SHRINK_END if left_handed else Control.SIZE_SHRINK_BEGIN
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -855,7 +855,7 @@ func set_around(left: float, right: float, police: float) -> void:
 			t.offset_bottom = 48.0
 			_root.add_child(t)
 			_beside.append(t)
-		_behind = _pill(UiTheme.HUD_PLATE, UiTheme.HUD_LINE, 18)
+		_behind = _pill(UiTheme.hud_plate(), UiTheme.HUD_LINE, 18)
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_theme_constant_override("separation", 8)

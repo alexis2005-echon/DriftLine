@@ -49,7 +49,7 @@ func _add_story(data: Dictionary, rec: Dictionary) -> void:
 	data["levels"] = data.levels + st.levels
 	data["xp_after"] = GameState.profile.xp if not d.bot_enabled else int(data.xp_after)
 	data["items"] = st.items
-	data["next"] = "NEXT" if st.after & Campaign.CLEARED else "STORY MAP"
+	data["next"] = "Next" if st.after & Campaign.CLEARED else "Story map"
 	for up: Dictionary in st.levels:
 		for tier: String in Config.tiers.get("order", []):
 			if Config.tier_unlock_level(tier) == up.level:

@@ -51,7 +51,7 @@ func test_every_setting_has_a_control_in_exactly_one_tab() -> void:
 		keys.append_array(_keys_under(s))
 	var typed := {"wheel_angle": "wheel", "wheel_follow": "wheel", "tilt_angle": "tilt", "tilt_dead": "tilt", "tilt_reverse": "tilt"}
 	for k: String in Prefs.cfg().defaults:
-		if not typed.has(k) and k != "steer_defaults":   # a one-time migration mark, not a setting
+		if not typed.has(k) and not k in ["steer_defaults", "layouts_v", "layouts_notice"]:   # one-time migration marks, not settings
 			assert_eq(keys.count(k), 1, k)
 	for type: String in ["wheel", "tilt"]:   # a steering type's own rows show while it is chosen (tilt: only with a sensor)
 		if type == "tilt" and not Steering.tilt_available():
@@ -92,3 +92,11 @@ func test_replay_tutorial_is_hidden_from_pause() -> void:
 	var paused := _open(true)
 	paused.show_tab("more")
 	assert_null(paused.find_child("ReplayTutorial", true, false))
+
+
+func test_credits_name_the_map_data_and_the_engine() -> void:
+	var text := ""
+	for section: Dictionary in SettingsScreen.credits():
+		text += "\n".join(section.lines) + "\n"
+	for needed in ["OpenStreetMap contributors", "Open Database License", "GSI Maps", "Terrain Tiles", "Godot Engine", "Overpass"]:
+		assert_string_contains(text, needed)

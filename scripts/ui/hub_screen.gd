@@ -198,7 +198,7 @@ func _show_guide() -> void:
 		(gantry.buttons[id] as Button).modulate = Color.WHITE if id == target else UiTheme.DIMMED
 	var dim := ColorRect.new()
 	dim.name = "MenuGuide"
-	dim.color = Color(UiTheme.INK, 0.6)
+	dim.color = UiTheme.faded(UiTheme.INK, 0.6)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.offset_top = top_h()
 	dim.gui_input.connect(func(e: InputEvent) -> void:

@@ -23,7 +23,7 @@ var _buttons: HBoxContainer
 var _done := false
 
 
-## spec: kind, title, sub, car (id), bars [[label, before, after]] on a 0..100 scale, lines [String], cards [[value, caption]],
+## spec: kind, title, sub, car (id), bars [[label, before, after]] on a 0..100 scale, rows [[name, value]], lines [String], cards [[value, caption]],
 ## yes, no, on_yes, on_no, done (title once on_yes returned true). build(column): the caller fills the window itself.
 static func open(new_spec: Dictionary) -> void:
 	_queue.append(new_spec)
@@ -41,13 +41,13 @@ static func upgrade(title: String, car_id: int, sub: String, stat: String, befor
 ## A purchase: what it costs, with the money before and after. car_id < 0: no picture.
 static func buy(title: String, car_id: int, sub: String, cur: String, price: int, on_yes: Callable) -> void:
 	var have := GameState.profile.wallet.balance(cur)
-	open({"kind": "buy", "title": title, "car": car_id, "sub": sub, "lines": ["%s %s → %s" % [money_name(cur), UiWidgets._num(have), UiWidgets._num(have - price)]],
+	open({"kind": "buy", "title": title, "car": car_id, "sub": sub, "rows": [["Price", money(cur, price)], ["You have", money(cur, have)], ["Left after", money(cur, have - price)]],
 		"yes": "Buy %s" % money(cur, price), "no": "Not now", "on_yes": on_yes})
 
 
-## cards: [[value, caption]] shown as reward cards. "Take all" drops every reward still in line.
-static func reward(title: String, cards: Array) -> void:
-	open({"kind": "reward", "title": title, "cards": cards, "yes": "Take all"})
+## cards: [[value, caption]] shown as reward cards; hero: a big number over them. "Take all" drops every reward still in line.
+static func reward(title: String, cards: Array, hero: String = "") -> void:
+	open({"kind": "reward", "title": title, "cards": cards, "hero": hero, "yes": "Take all"})
 
 
 ## Not enough money for something: what is missing, and the race that pays best (Campaign.best_paying).
@@ -111,7 +111,7 @@ static func level_up(level: int) -> void:
 	for tier: String in Config.tiers.get("order", []):
 		if Config.tier_unlock_level(tier) == level:
 			cards.append(["Tier %s" % tier, "New cars"])
-	reward("Level %d reached!" % level, cards)
+	reward("Level up", cards, str(level))
 
 
 ## Android back. False when no dialog is open.
@@ -181,6 +181,12 @@ func _ready() -> void:
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(_title)
+	if str(spec.get("hero", "")) != "":
+		var hero := UiWidgets.label(str(spec.hero), 96, &"Hero")
+		hero.name = "Hero"
+		hero.add_theme_font_size_override("font_size", UiTheme.fs_hero())
+		hero.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(hero)
 	if spec.has("build"):
 		(spec.build as Callable).call(col)
 	var body := HBoxContainer.new()
@@ -200,6 +206,15 @@ func _ready() -> void:
 		words.add_child(_line(str(spec.sub), &"Bold"))
 	for b: Array in spec.get("bars", []):
 		words.add_child(_bar_row(str(b[0]), float(b[1]), float(b[2])))
+	for r: Array in spec.get("rows", []):
+		var line := HBoxContainer.new()
+		words.add_child(line)
+		var what := UiWidgets.label(str(r[0]), 34)
+		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(what)
+		var value := UiWidgets.label(str(r[1]), 42, &"Heading")
+		value.name = "Value_%s" % str(r[0]).replace(" ", "")
+		line.add_child(value)
 	for l: String in spec.get("lines", []):
 		words.add_child(_line(l, &""))
 	var cards: Array = spec.get("cards", [])
@@ -210,7 +225,7 @@ func _ready() -> void:
 		flow.add_theme_constant_override("h_separation", 16)
 		flow.add_theme_constant_override("v_separation", 16)
 		for c: Array in cards:
-			flow.add_child(UiWidgets.reward_card(str(c[0]), str(c[1]), UiTheme.GOLD))
+			flow.add_child(UiWidgets.reward_card(str(c[0]), str(c[1])))
 		words.add_child(flow)
 	if str(spec.kind) == "reward":
 		var left := _queue.filter(func(s: Dictionary) -> bool: return s.kind == "reward").size()

@@ -1,9 +1,9 @@
 class_name SettingsScreen
 extends CanvasLayer
-## Settings (UI-17, SYS-02): five tabs in the hub dock (Driving, Sound, Display, Access, More). Every control writes Prefs
+## Settings (UI-17, SYS-02): five tabs under the header (Driving, Sound, Display, Access, More). Every control writes Prefs
 ## and applies at once; a slider writes the save file only when its drag ends. A control that does nothing right now is
 ## dimmed and disabled, and keeps its saved value. Signals: back, replay_tutorial and test_drive (both not offered from the
-## pause menu).
+## pause menu). Credits open in a window over it.
 
 signal back
 signal replay_tutorial
@@ -13,6 +13,9 @@ const TABS: Array[String] = ["driving", "sound", "display", "access", "more"]
 const NAMES := {"driving": "Driving", "sound": "Sound", "display": "Display", "access": "Access", "more": "More"}
 const SIDE := 40
 const HEADER_H := 128
+const TABS_H := 140
+const CREDITS_H := 620
+const CREDITS := "res://data/credits.json"
 const PICTURE_H := 300
 const DIMMED := 0.45
 const QUALITY: Array[String] = ["low", "medium", "high"]
@@ -27,8 +30,7 @@ var _side: Label
 var _scroll: ScrollContainer
 var _list: HBoxContainer
 var _cols: Array[VBoxContainer] = []
-var _dock: HubDock
-var _bottom := 0.0
+var _bar: PanelContainer    # the tab buttons
 var _unsaved := false
 var _dragging := false
 var _editor: HudEditor
@@ -41,7 +43,6 @@ func _ready() -> void:
 	bg.set_room("settings")
 	add_child(bg)
 	var inset := SafeArea.insets(get_viewport())
-	_bottom = inset.w
 	_shell = Control.new()
 	_shell.name = "Shell"
 	_shell.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -59,26 +60,35 @@ func _ready() -> void:
 	band.color = UiTheme.PANEL_DARK
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	band.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	band.offset_bottom = inset.y + SIDE + HEADER_H + 20
+	band.offset_bottom = inset.y + SIDE + HEADER_H + TABS_H + 20
 	_shell.add_child(band)
 	_shell.add_child(head)
 	var bk := UiWidgets.icon_btn("back")
 	bk.name = "BackButton"
 	bk.pressed.connect(func() -> void: back.emit())
 	head.add_child(bk)
-	_title = UiWidgets.label("", 48, &"Heading")
+	_title = UiWidgets.label("Settings", 56, &"Heading")
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head.add_child(_title)
-	_side = UiWidgets.label("Race paused" if from_pause else "Settings", 32, &"Bold")
+	_side = UiWidgets.label("Race paused" if from_pause else "", 32, &"Bold")
 	_side.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head.add_child(_side)
+	_bar = UiWidgets.segmented(TABS.map(func(id: String) -> String: return str(NAMES[id])), TABS.find(tab),
+		func(i: int) -> void: show_tab.call_deferred(TABS[i]), 36)
+	_bar.name = "Tabs"
+	_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_bar.offset_left = SIDE + inset.x
+	_bar.offset_right = -(SIDE + inset.z)
+	_bar.offset_top = inset.y + SIDE + HEADER_H
+	_bar.offset_bottom = _bar.offset_top + TABS_H - 20
+	_shell.add_child(_bar)
 	_scroll = ScrollContainer.new()
 	_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_scroll.offset_left = SIDE + inset.x
 	_scroll.offset_right = -(SIDE + inset.z)
-	_scroll.offset_top = inset.y + SIDE + HEADER_H + 20
-	_scroll.offset_bottom = -(HubDock.KERB_H + UiTheme.DOCK_H + inset.w)
+	_scroll.offset_top = inset.y + SIDE + HEADER_H + TABS_H
+	_scroll.offset_bottom = -inset.w
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_shell.add_child(_scroll)
 	UiWidgets.prepare_scroll(_scroll)
@@ -99,9 +109,6 @@ func _ready() -> void:
 		col.add_theme_constant_override("separation", 28)
 		_list.add_child(col)
 		_cols.append(col)
-	_dock = HubDock.new()
-	_shell.add_child(_dock)
-	_dock.picked.connect(func(id: String) -> void: show_tab.call_deferred(id))
 	_shell.theme = UiTheme.get_theme()
 	_rebuild()
 
@@ -112,6 +119,7 @@ func show_tab(id: String) -> void:
 		return
 	tab = id
 	_scroll.scroll_vertical = 0
+	(_bar.get_child(0).get_child(TABS.find(id)) as Button).set_pressed_no_signal(true)
 	_rebuild()
 
 
@@ -124,11 +132,11 @@ func _rebuild() -> void:
 		for ch in col.get_children():
 			col.remove_child(ch)
 			ch.queue_free()
-	_title.text = str(NAMES[tab])
-	_title.add_theme_font_size_override("font_size", UiTheme.fs(48))
+	_title.add_theme_font_size_override("font_size", UiTheme.fs(56))
+	for b: Button in _bar.get_child(0).get_children():
+		b.add_theme_font_size_override("font_size", UiTheme.fs(36))
 	_side.add_theme_font_size_override("font_size", UiTheme.fs(32))
 	call("_tab_" + tab)
-	_dock.setup(TABS, tab, {}, _bottom, "", NAMES)
 	UiTheme.finalize(_shell)
 	if y > 0:
 		get_tree().process_frame.connect(_restore_scroll.bind(y), CONNECT_ONE_SHOT)
@@ -163,6 +171,7 @@ func _controls_card() -> void:
 		_toggle(card, "Reverse tilt", "Turn the steering around", "tilt_reverse")
 		_name(_block(card), "Centre", "Hold the phone level at the countdown. Set centre is in the pause menu")
 	v = _block(card)
+	_name(v, "Button layout", "Move and resize every race button")
 	var edit := UiWidgets.button("Edit layout", "secondary", UiTheme.BTN_SECONDARY, 32)
 	edit.name = "EditLayout"
 	edit.pressed.connect(_open_editor)
@@ -190,24 +199,20 @@ func _degrees(x: float) -> String:
 func _tab_driving() -> void:
 	_controls_card()
 	var card := _card(1)
-	_slider(_block(card), "Steering strength", "steer_strength", 0.5, 1.3, 0.05, ["Calm", "Sharp"], _percent)
 	var v := _block(card)
-	_name(v, "Camera", "The camera button in a race switches it too")
-	_options(v, CameraRig.VIEWS.map(func(id: String) -> String: return CameraRig.NAMES[id]), CameraRig.VIEWS.find(str(Prefs.get_s("camera_view"))), ["camera_view"],
-		func(i: int) -> void: Prefs.set_s("camera_view", CameraRig.VIEWS[i]), 3)
-	_toggle(card, "Curve arrow", "Shows the next curve and blinks before it", "curve_arrow")
-	_toggle(card, "Story radio", "Two short lines from the cast in a story event", "story_radio")
-	card = _card(0)
-	_toggle(card, "Story films", "Off: the story is told on cards", "cutscenes")
-	_toggle(card, "Race intros", "A short film of the grid before a race", "race_intros")
-	# under the shorter column: the steering card grows with a wheel or tilt
-	_toggle(_card(0 if Steering.usable(str(Prefs.get_s("control_type"))) == "tap" else 1), "Best-lap ghost", "Race a see-through copy of your best lap", "ghost_car")
+	_name(v, "Pause and map side", "")
+	_options(v, ["Left", "Right"], 0 if bool(Prefs.get_s("left_handed")) else 1, ["left_handed"],
+		func(i: int) -> void: Prefs.set_s("left_handed", i == 0), 0, ["side_left", "side_right"])
+	_toggle(card, "Curve sign", "Shows the next curve and blinks before it", "curve_arrow")
+	_slider(_block(card), "Steering strength", "steer_strength", 0.5, 1.3, 0.05, ["Calm", "Sharp"], _percent)
+	_toggle(card, "Best-lap ghost", "Race a see-through copy of your best lap", "ghost_car")
 
 
 func _tab_sound() -> void:
 	var card := _card(0)
 	_slider(_block(card), "Music", "music_vol", 0.0, 1.0, 0.05, [], _percent)
 	_slider(_block(card), "Sound effects", "sfx_vol", 0.0, 1.0, 0.05, [], _percent)
+	_toggle(card, "Story radio", "Two short lines from the cast in a story event", "story_radio")
 	card = _card(1)
 	var on := bool(Prefs.get_s("haptics_on"))
 	_toggle(card, "Vibration", "Drifts, bumps and buttons", "haptics_on")
@@ -241,18 +246,18 @@ func _tab_display() -> void:
 	var v := _block(inner)
 	_name(v, "Graphics", str(QUALITY_TEXT[QUALITY[q]]))
 	_options(v, ["Low", "Medium", "High"], q, ["quality"], func(i: int) -> void: Prefs.set_s("quality", QUALITY[i]))
-	v = _block(_card(1))
-	_name(v, "Frame rate", "60 is smoother. 30 uses less battery")
-	_options(v, ["30", "60"], 0 if int(Prefs.get_s("fps_cap")) == 30 else 1, ["fps_cap"],
-		func(i: int) -> void: Prefs.set_s("fps_cap", 30 if i == 0 else 60))
 	_toggle(_card(0), "Anti-aliasing", "Smooth edges. Off is a little faster", "antialiasing")
 	card = _card(1)
 	v = _block(card)
-	_name(v, "Pause and map side", "")
-	_options(v, ["Left", "Right"], 0 if bool(Prefs.get_s("left_handed")) else 1, ["left_handed"],
-		func(i: int) -> void: Prefs.set_s("left_handed", i == 0), 0, ["side_left", "side_right"])
-	var still := bool(Prefs.get_s("reduced_motion"))
-	_toggle(card, "Camera shake", "Off while Reduced motion is on" if still else "On boosts and hits", "camera_shake", still)
+	_name(v, "Frame rate", "60 is smoother. 30 uses less battery")
+	_options(v, ["30", "60"], 0 if int(Prefs.get_s("fps_cap")) == 30 else 1, ["fps_cap"],
+		func(i: int) -> void: Prefs.set_s("fps_cap", 30 if i == 0 else 60))
+	v = _block(card)
+	_name(v, "Camera", "The camera button in a race switches it too")
+	_options(v, CameraRig.VIEWS.map(func(id: String) -> String: return CameraRig.NAMES[id]), CameraRig.VIEWS.find(str(Prefs.get_s("camera_view"))), ["camera_view"],
+		func(i: int) -> void: Prefs.set_s("camera_view", CameraRig.VIEWS[i]), 3)
+	_toggle(card, "Race and chase films", "A short film of the grid before a race", "race_intros")
+	_toggle(card, "Story films", "Off: the story is told on cards", "cutscenes")
 
 
 func _tab_access() -> void:
@@ -272,23 +277,74 @@ func _tab_access() -> void:
 			Prefs.set_s("colorblind_type", CB_TYPES[i - 1])
 		Prefs.set_s("colorblind", i > 0), 2)
 	_cue_preview(v)
-	_toggle(_card(0), "Reduced motion", "No shake, flash, speed lines or sliding screens", "reduced_motion")
+	var card := _card(1)
+	_toggle(card, "Reduced motion", "No shake, flash, speed lines or sliding screens", "reduced_motion")
+	var still := bool(Prefs.get_s("reduced_motion"))
+	_toggle(card, "Camera shake", "Off while Reduced motion is on" if still else "On boosts and hits", "camera_shake", still)
+	_toggle(card, "High-contrast plates", "Solid plates behind race text, from the next race", "hc_plates")
 
 
 func _tab_more() -> void:
 	if not from_pause:
 		var v := _block(_card(0))
-		var t := UiWidgets.label("Learn the controls again", 48, &"Heading")
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(t)
+		var head := UiWidgets.label("Learn the controls again", 42, &"Heading")
+		head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(head)
 		_name(v, "", "A short guided race. Your progress stays.")
-		var tut := UiWidgets.button("Replay tutorial", "primary", UiTheme.BTN_PRIMARY, 48)
+		var tut := UiWidgets.button("Replay tutorial", "secondary", UiTheme.BTN_SECONDARY, 36, "redo")
 		tut.name = "ReplayTutorial"
 		tut.pressed.connect(func() -> void: replay_tutorial.emit())
 		v.add_child(tut)
-	_toggle(_card(1), "Share play data", "Stays on this phone for now", "telemetry_consent")
+		v = _block(_card(0))
+		_name(v, "Test drive", "Drive on the test track")
+		var drive := UiWidgets.button("Drive", "secondary", UiTheme.BTN_SECONDARY, 36, "car")
+		drive.name = "TestDrive"
+		drive.pressed.connect(func() -> void: test_drive.emit())
+		v.add_child(drive)
+	var card := _card(1)
+	_toggle(card, "Share play data", "Stays on this phone for now", "telemetry_consent")
 	if OS.is_debug_build():
-		_toggle(_card(1), "Developer overlay", "Frame rate and tuning tools", "dev_overlay")
+		_toggle(card, "Developer overlay", "Frame rate and tuning tools", "dev_overlay")
+	var row := HBoxContainer.new()
+	_block(card).add_child(row)
+	_name(row, "Version", "").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var number := UiWidgets.label(str(ProjectSettings.get_setting("application/config/version", "")), 36, &"Bold")
+	number.name = "Version"
+	row.add_child(number)
+	if not from_pause:
+		var v := _block(card)
+		_name(v, "Credits", "Fonts, music, maps and the engine")
+		var open := UiWidgets.button("Open credits", "secondary", UiTheme.BTN_SECONDARY, 36)
+		open.name = "Credits"
+		open.pressed.connect(open_credits)
+		v.add_child(open)
+
+
+## data/credits.json and the engine's licence, in a window that scrolls.
+func open_credits() -> void:
+	GameDialog.open({"kind": "credits", "title": "Credits", "yes": "Close", "build": func(column: VBoxContainer) -> void:
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(0, CREDITS_H)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		column.add_child(scroll)
+		UiWidgets.prepare_scroll(scroll)
+		var list := VBoxContainer.new()
+		list.name = "CreditList"
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list.add_theme_constant_override("separation", 8)
+		scroll.add_child(list)
+		for section: Dictionary in credits():
+			list.add_child(UiWidgets.label(str(section.title), 42, &"Heading"))
+			for line: String in section.lines:
+				var l := UiWidgets.label(line, 30)
+				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				list.add_child(l)})
+
+
+static func credits() -> Array:
+	var out: Array = (JsonData.load_file(CREDITS).sections as Array).duplicate()
+	out.append({"title": "Engine", "lines": ["Made with Godot Engine, godotengine.org", Engine.get_license_text()]})
+	return out
 
 
 # --- pieces -----------------------------------------------------------------------------------------------

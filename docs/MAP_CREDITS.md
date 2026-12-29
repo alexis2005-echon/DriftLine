@@ -8,4 +8,4 @@ Midnight Bayline, Maple Switchbacks, Pinewood Ring and Patchwork Ridge are trace
 
 Patchwork Ridge needs the OpenStreetMap (ODbL) and Terrain Tiles lines; no GSI Maps data is in it.
 
-The game has no credits screen yet.
+The game shows them in Settings, More, Credits (data/credits.json).

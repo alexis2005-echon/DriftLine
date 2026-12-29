@@ -20,8 +20,10 @@ var _root: Control
 var _ui: Control           # everything a tap on empty space hides
 var _slider: HSlider
 var _time: Label
+var _length: Label
 var _car: Label
 var _play: Button
+var _speed: Button
 var _camera: Button
 var _again: Button
 var _end := 0.0
@@ -52,12 +54,14 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(top)
-	_car = UiWidgets.label("", 48, &"Heading")
-	_car.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_car.add_theme_color_override("font_outline_color", UiTheme.INK)
-	_car.add_theme_constant_override("outline_size", UiTheme.OUTLINE * 4)
-	top.add_child(_car)
-	var close := UiWidgets.button("CLOSE")
+	var title := UiWidgets.chip("Replay", UiTheme.INK, UiTheme.WHITE, 34, "play")
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(title)
+	var push := Control.new()
+	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	push.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(push)
+	var close := UiWidgets.button("Close", "secondary", UiTheme.BTN_SECONDARY, 36, "x")
 	close.custom_minimum_size.x = 240.0
 	close.pressed.connect(func() -> void: close_pressed.emit())
 	top.add_child(close)
@@ -67,37 +71,61 @@ func _ready() -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(spacer)
 
-	_again = UiWidgets.button("REPLAY AGAIN", "primary", UiTheme.BTN_PRIMARY, 48)
+	_again = UiWidgets.button("Replay again", "primary", UiTheme.BTN_PRIMARY, 48, "redo")
 	_again.visible = false
+	_again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_again.custom_minimum_size.x = 640.0
 	_again.pressed.connect(func() -> void: again_pressed.emit())
 	col.add_child(_again)
 
 	var panel := UiWidgets.panel()
 	col.add_child(panel)
 	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 16)
+	body.add_theme_constant_override("separation", 8)
 	panel.add_child(body)
-	_time = UiWidgets.label("", 32, &"Bold")
-	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(_time)
+	var track := _row(body)
+	_time = UiWidgets.label("", 34, &"Bold")
+	_time.custom_minimum_size.x = 130.0
+	track.add_child(_time)
 	_slider = HSlider.new()
 	_slider.step = 0.05
 	_slider.focus_mode = Control.FOCUS_NONE
+	_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_slider.custom_minimum_size = Vector2(0, UiTheme.BTN_SECONDARY)
 	_slider.value_changed.connect(func(v: float) -> void: scrubbed.emit(v))
-	body.add_child(_slider)
+	track.add_child(_slider)
+	_length = UiWidgets.label("", 34, &"Bold")
+	_length.custom_minimum_size.x = 130.0
+	_length.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	track.add_child(_length)
+
 	var row := _row(body)
 	_add(row, "-5 s", func() -> void: back_pressed.emit())
-	_play = _add(row, "PAUSE", func() -> void: play_pressed.emit())
-	_add(row, "< CAR", func() -> void: car_pressed.emit(-1))
-	_add(row, "CAR >", func() -> void: car_pressed.emit(1))
-	body.add_child(UiWidgets.segmented(speeds.map(func(s: Variant) -> String: return "%sx" % str(s)), speed_index, func(i: int) -> void:
-		speed_index = i
-		speed_picked.emit(i)))
-	var low := _row(body)
-	_camera = _add(low, "CAMERA: TV", func() -> void: camera_pressed.emit())
-	_add(low, "PHOTO", func() -> void: photo_pressed.emit()).name = "Photo"
+	_play = _add(row, "", func() -> void: play_pressed.emit(), "pause", "primary")
+	_play.name = "PlayPause"
+	_speed = _add(row, "", func() -> void:
+		speed_index = (speed_index + 1) % speeds.size()
+		_speed.text = _speed_text()
+		speed_picked.emit(speed_index))
+	_speed.name = "Speed"
+	_speed.text = _speed_text()
+	_gap(row)
+	_add(row, "", func() -> void: car_pressed.emit(-1), "arrow_left").name = "PreviousCar"
+	_car = UiWidgets.label("", 36, &"Heading")
+	_car.custom_minimum_size.x = 260.0
+	_car.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_car.clip_text = true
+	row.add_child(_car)
+	_add(row, "", func() -> void: car_pressed.emit(1), "arrow_right").name = "NextCar"
+	_gap(row)
+	_camera = _add(row, "TV", func() -> void: camera_pressed.emit(), "cam")
+	_camera.custom_minimum_size.x = 260.0
+	_add(row, "Photo", func() -> void: photo_pressed.emit(), "camera").name = "Photo"
 	_root.theme = UiTheme.get_theme()
+
+
+func _speed_text() -> String:
+	return ("%sx" % str(speeds[speed_index])).replace(".0x", "x")
 
 
 func _row(parent: Control) -> HBoxContainer:
@@ -107,9 +135,19 @@ func _row(parent: Control) -> HBoxContainer:
 	return row
 
 
-func _add(parent: Control, text: String, cb: Callable) -> Button:
-	var b := UiWidgets.button(text)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+func _gap(parent: Control) -> void:
+	var c := Control.new()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(c)
+
+
+## A button of the bottom bar; with no text it is as wide as it is high.
+func _add(parent: Control, text: String, cb: Callable, icon_name: String = "", kind: String = "secondary") -> Button:
+	var b := UiWidgets.button(text, kind, UiTheme.BTN_SECONDARY, 36, icon_name)
+	b.custom_minimum_size.x = UiTheme.BTN_SECONDARY * (1.2 if text == "" else 1.6)
+	if text == "":
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
@@ -125,16 +163,18 @@ func set_range(from: float, to: float) -> void:
 
 func set_time(t: float) -> void:
 	_slider.set_value_no_signal(t)
-	_time.text = "%s / %s" % [RaceHud.fmt_time(t), RaceHud.fmt_time(_end)]
+	_time.text = RaceHud.fmt_time(t)
+	_length.text = RaceHud.fmt_time(_end)
 
 
 func set_state(playing: bool, ended: bool) -> void:
-	_play.text = "PAUSE" if playing else "PLAY"
+	_play.icon = UiTheme.icon("pause" if playing else "play")
+	_play.tooltip_text = "Pause" if playing else "Play"
 	_again.visible = ended
 
 
 func set_camera_name(text: String) -> void:
-	_camera.text = "CAMERA: %s" % text
+	_camera.text = text
 
 
 func set_car_name(text: String) -> void:

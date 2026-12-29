@@ -62,6 +62,21 @@ func _make(name: String) -> Node:
 			return QuestBoard.new()
 		"settings":
 			return SettingsScreen.new()
+		"results_2", "results_goals":   # the second step, with a board; with goals and a level-up
+			var r2 := ResultsScreen.new()
+			r2.can_replay = true
+			r2.ready.connect(func() -> void:
+				var board := ResultsCalc.board([161.8, 163.0, 164.7, INF], [1500.0, 1500.0, 1500.0, 1400.0], 1500.0, 50.0)
+				for row in board:
+					row["name"] = "You" if row.car == 0 else "Rival %d" % row.car
+				var data := {"title": "1st of 4", "place": 1, "header": "Hilltop Loop, Circuit, Tier F", "stars": 3, "score": 6320, "dd": 809, "place_dd": 440, "drift_dd": 96, "first_win_dd": 220, "clean": true, "clean_dd": 53, "gold": 5,
+					"stats": [{"label": "Time", "value": 161.8, "kind": "time"}, {"label": "Drift", "value": 6320, "kind": "points"}, {"label": "Best speed", "value": 152.0, "kind": "speed"}],
+					"xp": 180, "style_mult": 1.2, "level_before": 7, "xp_before": 100, "xp_after": 20, "levels": [{"level": 8, "dd": 30, "gold": 0, "tickets": 0}], "unlocks": [], "lines": [], "board": board}
+				if name == "results_goals":
+					data.merge({"goals": [{"text": "Finish top 3", "done": true, "note": "New"}, {"text": "Win", "done": true, "note": "New"}, {"text": "Drift 4,000 points", "done": false, "note": "3,900"}], "star_bits": 3, "items": ["Plate One", "1 parts package", "Tier D licence"], "next": "Next"})
+				r2.show_race(data, false)
+				r2._skip())
+			return r2
 		"results":
 			var r := ResultsScreen.new()
 			r.ready.connect(func() -> void: r.show_race({"title": "1st of 6", "place": 1, "total": 6, "header": "HARBOR LOOP  ·  CIRCUIT  ·  TIER C", "time_text": "3:05.4", "best_text": "0:58.9", "stars": 2, "score": 61480, "dd": 2816, "place_dd": 1200, "drift_dd": 860, "first_win_dd": 500, "clean": true, "clean_dd": 256,
@@ -96,6 +111,70 @@ func _make(name: String) -> Node:
 			var q: Dictionary = (Config.quests.quests as Array).filter(func(x: Dictionary) -> bool: return x.mode == "tier_king_duel")[1 if name == "prdlg_tier" else 0]
 			qb._ask_loaner(q, Quests.vehicle_ok(GameState.profile, q)))
 		return qb
+	if name.begins_with("settings_"):   # settings_driving, ..., settings_credits
+		var st := SettingsScreen.new()
+		var tab := name.trim_prefix("settings_")
+		st.tab = "more" if tab == "credits" else tab
+		if tab == "credits":
+			st.ready.connect(st.open_credits)
+		return st
+	if name == "pinkslip" or name == "pinkslip_picked":
+		GameState.profile.pink_slip = {"tier": "F", "options": [{"car": 2, "slot": "engine"}, {"car": 3, "slot": "brakes"}, {"car": 6, "slot": "suspension"}]}
+		var ps := PinkSlipScreen.new()
+		if name == "pinkslip_picked":
+			ps.ready.connect(func() -> void: ps.pick(0))
+		return ps
+	if name == "quitdlg":
+		var host := CanvasLayer.new()
+		host.ready.connect(func() -> void:
+			ConfirmPrompt.ask(host, "Leave the race?", "This race will not count and you earn nothing for it.", "Leave", "Keep driving", func() -> void: pass)
+			get_tree().paused = false)
+		return host
+	if name == "buydlg":
+		var host2 := CanvasLayer.new()
+		host2.ready.connect(func() -> void: GameDialog.buy("Buy the Precinct?", 3, "", "dd", 30, func() -> void: pass))
+		return host2
+	if name == "levelup":
+		var host3 := CanvasLayer.new()
+		host3.ready.connect(func() -> void:
+			GameDialog.clear()
+			GameDialog.level_up(8))
+		host3.tree_exiting.connect(GameDialog.clear)
+		return host3
+	if name == "replay":
+		var rc := ReplayControls.new()
+		rc.ready.connect(func() -> void:
+			rc.set_range(0.0, 161.0)
+			rc.set_time(48.0)
+			rc.set_state(true, false)
+			rc.set_car_name("You"))
+		return rc
+	if name == "photo" or name == "album":
+		var ph := PhotoControls.new()
+		ph.caption = "Kitsune, Hilltop Loop"
+		if name == "album":
+			ph.ready.connect(func() -> void:
+				var img := Image.create(320, 180, false, Image.FORMAT_RGB8)
+				img.fill(Color(0.3, 0.4, 0.5))
+				img.save_png("user://smoke_photo.png")   # never into the phone's Pictures folder
+				ph.last = {"ok": true, "path": "user://smoke_photo.png", "in_game": false}
+				ph.open_album())
+		return ph
+	if name == "tougecard":   # the card between two runs, with a stand-in race
+		var rules := TougeRules.new()
+		var race := RaceDirector.new()
+		var rival := CarController.new()
+		rival.driver_name = "Ines Calder"
+		race.rivals.append(rival)
+		rules.d = race
+		rules.cfg = JsonData.load_file("res://data/modes.json").touge
+		rules.margins = [18.0]
+		var tc := TougeCard.new()
+		tc.ready.connect(func() -> void: tc.show_card(rules))
+		tc.tree_exited.connect(func() -> void:
+			rival.free()
+			race.free())
+		return tc
 	if name == "daily":
 		return DailyScreen.new()
 	if name == "trials":

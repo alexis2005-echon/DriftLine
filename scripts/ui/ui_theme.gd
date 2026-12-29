@@ -203,6 +203,13 @@ static func ok_fill() -> Color:
 	return CB_SETS[colorblind_type][1] if colorblind else OK_FILL
 
 
+static var solid_plates := false    # Settings, Access: solid plates behind race text
+
+
+static func hud_plate() -> Color:
+	return Color(HUD_PLATE, 1.0) if solid_plates else HUD_PLATE
+
+
 static func red() -> Color:
 	return CB_SETS[colorblind_type][2] if colorblind else RED
 

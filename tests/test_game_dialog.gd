@@ -52,7 +52,8 @@ func test_nothing_opens_during_a_race_and_levels_won_there_follow_it() -> void:
 	GameDialog.hold(false)
 	assert_eq(await _title(), "First win!")
 	GameDialog.close_top()
-	assert_eq(await _title(), "Level %d reached!" % GameState.profile.level)
+	assert_eq(await _title(), "Level up")
+	assert_eq((GameDialog.current.find_child("Hero", true, false) as Label).text, str(GameState.profile.level))
 
 
 func test_an_upgrade_says_fitted_and_a_refusal_runs_nothing() -> void:
@@ -78,8 +79,9 @@ func test_a_purchase_shows_the_money_before_and_after() -> void:
 	var have := GameState.profile.wallet.balance("dd")
 	GameDialog.buy("Buy it?", -1, "", "dd", 625, func() -> void: pass)
 	await wait_process_frames(2)
-	var want := "Drift Dollars %s → %s" % [UiWidgets._num(have), UiWidgets._num(have - 625)]
-	assert_true(GameDialog.current.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == want), want)
+	for row: Array in [["Price", 625], ["Youhave", have], ["Leftafter", have - 625]]:
+		var value := GameDialog.current.find_child("Value_%s" % row[0], true, false) as Label
+		assert_eq(value.text if value else "", GameDialog.money("dd", row[1]), str(row[0]))
 
 
 func test_not_enough_money_names_the_best_race_and_goes_there() -> void:
