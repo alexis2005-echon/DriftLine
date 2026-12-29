@@ -3,6 +3,7 @@
   "accel": {
     "_note": "Per-car top speed and acceleration come from data/stat_mapping.json (CAR-01); these are shared constants.",
     "overspeed_decay_mps2": 6.0,
+    "roll_back_mps2": 7.0,
     "g": 9.81
   },
   "drift": {
@@ -15,7 +16,7 @@
     "drift_deg": 38.0,
     "drift_hold_deg": 11.0,
     "drift_turn_rate": 1.55,
-    "drift_drag": 7.0,
+    "drift_drag": 2.8,
     "drift_drag_ref": 0.6,
     "drift_drag_full_mps": 14.0,
     "slip_in_per_s": 3.6,
@@ -75,7 +76,7 @@
     "shots": [0, 2, 2, 3, 4],
     "length_s": [0.0, 2.0, 2.5, 2.75, 3.0],
     "top_mult": [1.0, 1.1, 1.12, 1.14, 1.17],
-    "thrust_mps2": [0.0, 5.0, 6.0, 7.0, 8.0],
+    "thrust_mps2": [0.0, 2.5, 3.0, 3.5, 4.0],
     "slow_mps": 11.111,
     "slow_share": 0.5,
     "flash_s": 0.3
@@ -113,9 +114,9 @@
     "hold_s": 0.15,
     "fade_s": 0.8,
     "tow_top": 0.03,
-    "tow_push_mps2": 1.0,
+    "tow_push_mps2": 0.4,
     "sling_top": 0.05,
-    "sling_push_mps2": 4.0,
+    "sling_push_mps2": 1.6,
     "sling_s": 1.2,
     "sling_in_s": 0.2,
     "sling_out_s": 0.45,

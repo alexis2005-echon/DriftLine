@@ -4,8 +4,8 @@ extends RefCounted
 
 ## Resolves a contact with a wall. `normal` points from the wall into free space.
 ## Returns {kind: "none" | "hit", vel: Vector2, sin_angle: float, graze: bool}.
-## Every contact slows the car down. A head-on hit reflects with a small bounce and loses speed_loss (30%) of the speed.
-## A graze (impact angle under ~20 deg) slides along the wall and loses graze_loss (15%) instead: still a penalty, never a reward.
+## Every contact slows the car down. A head-on hit reflects with a small bounce and loses speed_loss (15%) of the speed.
+## A graze (impact angle under ~20 deg) slides along the wall and loses graze_loss (8%) instead: still a penalty, never a reward.
 static func resolve(vel: Vector2, normal: Vector2, _drifting: bool, cfg: Dictionary) -> Dictionary:
 	var speed := vel.length()
 	var vn := vel.dot(normal)

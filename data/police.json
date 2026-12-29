@@ -3,7 +3,7 @@
  "maps": ["city", "suburban", "coastal", "mountain_pass", "midnight_bayline", "maple_switchbacks", "prairie_junction", "ironhook_port", "patchwork_ridge"],
  "roll": { "day": 0.2, "night": 0.35 },
  "heat": { "at_s": [20.0, 40.0, 60.0], "cars": [0, 1, 2, 3], "on_player": 2 },
- "patrol": { "spawn_behind_m": 75.0, "lost_m": 230.0, "switch_s": 8.0, "ram_m": 16.0, "back_off_s": 5.0, "range_m": 45.0, "effect": 0.45, "speed_scale": 1.0, "extra_top": 0.10, "extra_push": 2.0 },
+ "patrol": { "spawn_behind_m": 75.0, "lost_m": 230.0, "switch_s": 8.0, "ram_m": 16.0, "back_off_s": 5.0, "range_m": 45.0, "effect": 0.45, "speed_scale": 1.0, "extra_top": 0.10, "extra_push": 0.8 },
  "spot": { "view_m": 90.0, "past_m": 20.0, "min_radius_m": 60.0, "max_turn": 0.45, "bridge_m": 45.0, "start_m": 150.0, "finish_m": 100.0, "apart_m": 200.0 },
  "gap_m": 5.0, "ahead_m": 260.0, "pause_s": 20.0, "give_up_s": 25.0,
  "spikes": { "warn_m": 150.0, "grip": 0.6, "top": 0.75, "drag": 1.2, "flat_s": 4.0, "dodge": [0.55, 0.92], "see_m": 85.0 },

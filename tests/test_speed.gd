@@ -16,7 +16,7 @@ func _run(kmh: float) -> Array:
 	var to100 := 0.0
 	var to90 := 0.0
 	var best := 0.0
-	for i in 60 * 120:
+	for i in 60 * 150:
 		m.step(0.0, false, 1.0, 0.0, false, {}, DT)
 		best = maxf(best, m.speed())
 		if to100 == 0.0 and m.speed() >= 100.0 / 3.6:
@@ -28,7 +28,7 @@ func _run(kmh: float) -> Array:
 
 
 func test_a_slow_and_a_fast_car_hit_their_times_and_stop_at_top_speed() -> void:
-	for want: Array in [[175.0, 5.0, 7.0, 14.0, 18.0], [320.0, 2.5, 3.5, 16.0, 20.0]]:
+	for want: Array in [[175.0, 20.0, 25.0, 50.0, 59.0], [320.0, 11.0, 14.0, 70.0, 80.0]]:
 		var r := _run(want[0])
 		assert_between(r[0], want[1], want[2], "0-100 of a %d car" % want[0])
 		assert_between(r[1], want[3], want[4], "90%% of top of a %d car" % want[0])

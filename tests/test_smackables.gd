@@ -107,7 +107,7 @@ func test_solid_hits_like_a_wall_and_stays() -> void:
 	_ahead(index, "boulder")
 	var sim := _sim(index, 90.0)
 	sim._smack_pass(DT)
-	assert_almost_eq(sim.model.speed(), 25.0 * 0.7, 0.01)
+	assert_almost_eq(sim.model.speed(), 25.0 * 0.85, 0.01)
 	assert_false(index.is_down(0))
 	assert_eq([sim.scorer.pending, sim.wall_hits], [0.0, 1])
 

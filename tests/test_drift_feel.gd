@@ -123,7 +123,7 @@ func test_a_hit_backwards_does_not_spin_the_car() -> void:
 	m.vel = Vector2(2, 9)
 	_drive(m, 0.0, false, 2.0)
 	assert_almost_eq(m.heading, 0.0, 0.6)
-	assert_gt(m.speed(), 3.0)
+	assert_gt(m.speed(), 2.0)
 	assert_lt(m.vel.y, 0.0, "driving forward again")
 
 

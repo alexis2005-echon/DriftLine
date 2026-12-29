@@ -1,5 +1,5 @@
 {
-  "gauge": {"_comment": "Speedometer only: share of the real gain the number climbs by, and the slowest it closes the gap.", "climb_share": 0.25, "creep_kmh_s": 5},
+  "gauge": {"_comment": "Speedometer only: share of the real gain the number climbs by, and the slowest it closes the gap.", "climb_share": 1.0, "creep_kmh_s": 5},
   "_comment": "SYS-05 tuning: audio mapping, haptic patterns, VFX and camera shake. Quality caps live in settings.json. Sound files are looked up by name in assets/audio (ogg, then wav). UI-03 popups, ENV-07 juice (hit-stop, zoom, slow-motion, roll), spark colours, paint and name-tag flash, night lights. UI-06 results timings, UI-07 back haptic.",
   "audio": {
     "engine": {
@@ -186,7 +186,7 @@
   },
   "speed_sense": {
     "_note": "Sense of speed, by real speed. The view widens by up to fov_max_deg, and the chase camera drops drop_m and pulls back back_m, from fov_from_mps to fov_full_mps. A light camera tremble from shake_from_kmh, speed lines at the screen edges from lines_from_kmh, wind from wind_from_kmh. Reduced motion switches off the view, tremble and lines.",
-    "fov_from_mps": 20.0, "fov_full_mps": 90.0, "fov_max_deg": 14.0, "drop_m": 0.7, "back_m": 0.9,
+    "fov_from_mps": 11.0, "fov_full_mps": 60.0, "fov_max_deg": 14.0, "drop_m": 0.7, "back_m": 0.9,
     "shake_from_kmh": 160.0, "shake_full_kmh": 320.0, "shake_m": 0.02,
     "lines_from_kmh": 180.0, "lines_full_kmh": 300.0, "lines_alpha": 0.6,
     "wind_from_kmh": 60.0, "wind_full_kmh": 320.0, "wind_min_db": -34.0, "wind_max_db": -12.0

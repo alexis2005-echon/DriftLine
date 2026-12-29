@@ -1,6 +1,6 @@
 {
   "_comment": "CAR-01: maps the five 0-100 stats (data/cars.json) and the category onto physics. Reference car = Tsubame (handling 36, grip 34, boost 31) drives exactly like the Phase 1 tuning in physics.json. Factor = 1 + per_point * (stat - ref).",
-  "accel": { "base_mps2": 6.0, "mps2_per_point": 0.2278, "min_mps2": 5.0, "max_mps2": 24.0, "scale": 0.6 },
+  "accel": { "base_mps2": 6.0, "mps2_per_point": 0.2278, "min_mps2": 5.0, "max_mps2": 24.0, "scale": 0.15 },
   "handling": { "ref": 36.0, "per_point": 0.008 },
   "grip": { "ref": 34.0, "per_point": 0.008 },
   "boost": { "ref": 31.0, "thrust_per_point": 0.008 },

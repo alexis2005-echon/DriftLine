@@ -74,7 +74,7 @@ func test_stat_mapping_makes_categories_drive_differently_and_keeps_the_phase1_b
 	var tsubame := roster[0]
 	var v := tsubame.physics_values(physics)
 	assert_almost_eq(float(v.top_speed), 170.0 / 3.6, 0.05, "starter has its real top speed")
-	assert_almost_eq(float(v.accel), 12.15 * 0.6, 0.05)
+	assert_almost_eq(float(v.accel), 12.15 * 0.15, 0.05)
 	assert_almost_eq(float(v.grip_drift), 4.5, 0.01)
 	# Same stats, different category: Powerhouse slides longer.
 	var a := CarStats.from_entry({"id": 900, "category": "Import", "tier": "C", "stats": {"acceleration": 50, "top_speed": 50, "handling": 50, "grip": 50, "boost": 50}})

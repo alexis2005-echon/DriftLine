@@ -21,14 +21,14 @@ func test_every_drive_sound_is_there() -> void:
 		assert_not_null(AudioManager.load_sound(s), s)
 
 
-## Gauge only: the number climbs at a quarter of the real rate, the car is not touched.
-func test_the_gauge_climbs_at_a_quarter_of_the_real_rate() -> void:
+## The number is the car's real speed.
+func test_the_gauge_climbs_with_the_real_speed() -> void:
 	var g: SpeedGauge = add_child_autofree(SpeedGauge.new())
 	var real := 0.0
 	for i in 40:   # 2 s, 0 to 100 km/h
 		real += 2.5
 		g.follow(real, 0.05)
-	assert_between(g.speed_kmh, 24, 26)
+	assert_between(g.speed_kmh, 99, 100)
 
 
 func test_the_gauge_still_reaches_the_top_speed_and_never_passes_it() -> void:
@@ -50,7 +50,7 @@ func test_braking_shows_at_once() -> void:
 
 
 ## The dash in the cockpit view is a speedometer too: same rule as the HUD number.
-func test_the_cockpit_dash_lags_like_the_hud_number() -> void:
+func test_the_cockpit_dash_reads_like_the_hud_number() -> void:
 	var track := Track.new()
 	add_child_autofree(track)
 	track.load_from(Config.track_data("city:downtown_loop"), false, false)
@@ -68,6 +68,6 @@ func test_the_cockpit_dash_lags_like_the_hud_number() -> void:
 	for i in 40:   # 2 s, 0 to 100 km/h
 		car.model.vel = Vector2(0.0, -(i + 1) * 2.5 / 3.6)
 		rig._physics_process(0.05)
-	assert_between(int(rig.cockpit._speed.text), 24, 26)
+	assert_between(int(rig.cockpit._speed.text), 99, 100)
 	for e in get_errors():
 		e.handled = true

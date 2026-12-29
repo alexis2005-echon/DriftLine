@@ -45,6 +45,7 @@ var handbrake_min := 6.0
 var straight_brake := 4.0
 var straight_rad := deg_to_rad(2.0)
 var overspeed_decay := 6.0
+var roll_back := 7.0       # m/s2: the least a car thrown backwards pushes with to stop rolling
 var brake_power := 12.0     # the player's brake button
 var brake_turn := 0.0       # extra share of turn while braking (CarSetup brake balance)
 var reverse_speed := 5.0
@@ -74,6 +75,7 @@ func configure(car: CarStats, physics: Dictionary) -> void:
 	top_speed = float(v.top_speed)
 	accel = float(v.accel)
 	overspeed_decay = float(a.get("overspeed_decay_mps2", overspeed_decay))
+	roll_back = float(a.get("roll_back_mps2", roll_back))
 	handling = float(v.handling)
 	steer_strength = float(d.get("steer_strength", 0.85))
 	steer_rise = float(d.get("steer_rise_per_s", 3.4))
@@ -267,7 +269,7 @@ func _roll_back(fwd: Vector2, throttle: float, brake_decel: float, dt: float) ->
 	var right := Vector2(-fwd.y, fwd.x)
 	var v_l := vel.dot(right)
 	v_l -= v_l * minf(slip_out * dt, 1.0)
-	var v_f := minf(vel.dot(fwd) + (accel * throttle + brake_decel) * dt, 0.0)
+	var v_f := minf(vel.dot(fwd) + (maxf(accel, roll_back) * throttle + brake_decel) * dt, 0.0)
 	vel = fwd * v_f + right * v_l
 	beta = atan2(v_l, v_f)
 	pos += vel * dt

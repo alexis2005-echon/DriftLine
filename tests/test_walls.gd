@@ -8,10 +8,10 @@ func before_each() -> void:
 	_cfg = JsonData.load_file("res://data/walls.json")
 
 
-func test_wall_hit_loses_30_percent_speed() -> void:
+func test_wall_hit_loses_15_percent_speed() -> void:
 	var r := Walls.resolve(Vector2(0, -20), Vector2(0, 1), false, _cfg)
 	assert_eq(r.kind, "hit")
-	assert_almost_eq(r.vel.length(), 20.0 * 0.7, 0.01)
+	assert_almost_eq(r.vel.length(), 20.0 * 0.85, 0.01)
 	assert_gt(r.vel.y, 0.0, "bounces away from the wall")
 
 
@@ -21,7 +21,7 @@ func test_graze_slides_along_the_wall_but_still_slows_the_car() -> void:
 		var g := Walls.resolve(shallow, Vector2(0, 1), drifting, _cfg)
 		assert_eq(g.kind, "hit", "no kiss any more: every contact is a hit")
 		assert_true(g.graze)
-		assert_almost_eq(g.vel.length(), shallow.length() * 0.85, 0.01, "graze loses 15% speed")
+		assert_almost_eq(g.vel.length(), shallow.length() * 0.92, 0.01, "graze loses 8% speed")
 		assert_almost_eq(g.vel.y, 0.0, 0.01, "slides along the wall")
 	var steep := Walls.resolve(Vector2(10, -20), Vector2(0, 1), true, _cfg)
 	assert_eq(steep.kind, "hit")

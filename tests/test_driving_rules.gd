@@ -50,7 +50,7 @@ func test_uphill_takes_speed_and_downhill_gives_it() -> void:
 	var flat := _model(_car())
 	var up := _model(_car())
 	up.hill = 0.12
-	for i in 3000:
+	for i in 6000:
 		flat.step(0.0, false, 1.0, 0.0, false, {"mu": 1.0}, DT)
 		up.step(0.0, false, 1.0, 0.0, false, {"mu": 1.0}, DT)
 	assert_almost_eq(up.speed() / flat.speed(), 0.88, 0.01)

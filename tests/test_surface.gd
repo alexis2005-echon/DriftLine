@@ -22,6 +22,6 @@ func test_a_long_straight_reaches_top_speed_within_2_percent() -> void:
 	m.configure(car, physics)
 	m.reset(Vector2.ZERO, 0.0)
 	var asphalt := Surface.lookup(table, "asphalt")
-	for i in 60 * 40:
+	for i in 60 * 100:
 		m.step(0.0, false, 1.0, 0.0, false, asphalt, 1.0 / 60.0)
 	assert_almost_eq(m.speed(), m.top_speed, m.top_speed * 0.02)

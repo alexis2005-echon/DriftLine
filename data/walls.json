@@ -1,6 +1,6 @@
 {
  "_comment": "Phase 7 walls, wall slowdown and respawn. Walls: cliff slopes (> 35 deg), shore, building footprints, and guardrails along the road edge on the maps flagged below. Used through physics.json -> walls. collision = car-to-car contact (players and AI): two circles per car, equal-mass bounce, speed_loss each.",
- "speed_loss": 0.3,
+ "speed_loss": 0.15,
  "bounce": 0.25,
  "throttle_ramp_s": 0.4,
  "guardrail_offset_m": 2.5,
@@ -25,7 +25,7 @@
  },
  "graze": {
   "max_sin": 0.34,
-  "speed_loss": 0.15,
+  "speed_loss": 0.08,
   "cooldown_s": 0.6
  },
  "shake": {

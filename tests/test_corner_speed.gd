@@ -46,7 +46,7 @@ func test_the_player_never_brakes_without_input() -> void:
 	var track := _hairpin()
 	var sim := _sim(track)
 	var last := sim.model.speed()
-	for i in 60 * 20:   # down the straight and off through the hairpin
+	for i in 60 * 100:   # down the straight and off through the hairpin
 		sim.drive_player(0.0, false, false, 1.0 / 60.0)
 		if sim.brake_decel != 0.0 or sim.braking or sim.model.speed() < last - 0.0001:
 			fail_test("slowed at tick %d" % i)
