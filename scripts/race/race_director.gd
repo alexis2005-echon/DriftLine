@@ -67,6 +67,7 @@ var _seed := 1                      # deals the rivals, their types and their ga
 var _sims: Array[VehicleSim] = []
 var _bumped: Array[int] = []
 var _field := AiField.new()   # what the rivals see of each other and of the player (SYS-03)
+var _field_live := false       # this race keeps _field up to date (a pursuit or quest does not)
 var _slip := Slipstream.new()  # GDM-19: the player's tow behind rivals or suspects
 var _slip_hits := 0            # wall hits + bumps + respawns at the last look; a new one drops the tow
 var _rec: RaceRecording        # GDM-21: footage of this race (null in Test Drive and scripted quests)
@@ -1174,8 +1175,9 @@ func _rival_pick() -> Dictionary:
 	var sees: Array[bool] = []
 	var lamps := _can_blind and lamps_lit
 	for i in rivals.size():
-		gaps.append(_field.gap(0, i + 1))
-		sees.append(lamps and _field.sees(i + 1, 0, rivals[i].ai.craft.side_len_m))
+		var live := _field_live and i + 1 < _field.count
+		gaps.append(_field.gap(0, i + 1) if live else player.model.pos.distance_to(rivals[i].model.pos))
+		sees.append(live and lamps and _field.sees(i + 1, 0, rivals[i].ai.craft.side_len_m))
 	return RaceHud.pick_tags(gaps, sees, float(Rivals.config().tag_range_m), float(Config.ai.get("night", {}).get("tag_range_m", 20.0)) if lamps else 0.0)
 
 
@@ -1256,6 +1258,7 @@ func _tick_slipstream(dt: float) -> void:
 # --- Circuit / Sprint ---------------------------------------------------------
 
 func _tick_field(dt: float) -> void:
+	_field_live = true
 	_field.lamps = lamps_lit
 	_field.set_lights(0, lights_on or lit_up, dt)
 	for i in rivals.size() + 1:
