@@ -354,7 +354,7 @@ static func _parking(track: Track, set_data: Dictionary, mat: Material) -> void:
 			n += 1
 			var t := Transform3D(Basis(Vector3.UP, PI if n % 5 == 0 else 0.0), Vector3(p.x, track.terrain.height_at(p.x, p.y), p.y))
 			groups.get_or_add(Vector2i(floori(p.x / PARK_CHUNK), floori(p.y / PARK_CHUNK)), []).append({"t": t, "c": Color.html(CAR_COLOURS[(n * 3) % CAR_COLOURS.size()])})
-		await _multimesh(track, _truck_mesh() if trucks else _car_mesh(), groups, mat, 0.0, float(Config.physics.get("perf", {}).get("parked_m", PARK_M)) + PARK_CHUNK * 0.71, "TruckPark" if trucks else "CarPark", PARK_CHUNK)
+		await _multimesh(track, _truck_mesh() if trucks else _car_mesh(), groups, mat, 0.0, float(_physics().get("perf", {}).get("parked_m", PARK_M)) + PARK_CHUNK * 0.71, "TruckPark" if trucks else "CarPark", PARK_CHUNK)
 
 
 static func build(track: Track, terrain: TerrainMap, glow: float, far_m: float) -> void:
@@ -363,7 +363,7 @@ static func build(track: Track, terrain: TerrainMap, glow: float, far_m: float) 
 	var mat := EnvMaterials.prop(glow)
 	track.glow_mats.append(mat)
 	var groups := containers(track.map_def, terrain)
-	var near_m := float(Config.physics.get("perf", {}).get("container_detail_m", NEAR_M))
+	var near_m := float(_physics().get("perf", {}).get("container_detail_m", NEAR_M))
 	await _multimesh(track, _ribbed_mesh(), groups.near, mat, 0.0, near_m, "Containers")
 	await _multimesh(track, _plain_mesh(), groups.far, mat, near_m, far_m, "ContainersFar")
 	var set_data := MapSet.of(track.map_id)
@@ -379,6 +379,13 @@ static func build(track: Track, terrain: TerrainMap, glow: float, far_m: float) 
 		_signs(track, road, mat)
 	for ramp: Dictionary in track.raised.ramps:
 		_ramp(track, ramp, mat)
+
+
+## The same safe lookup as map_builder.gd: the Config autoload is not there in --script runs.
+static func _physics() -> Dictionary:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var cfg := root.get_node_or_null("Config")
+	return cfg.physics if cfg != null else JsonData.load_physics()
 
 
 static func _mesh_node(track: Track, mb: MeshBuilder, mat: Material, label: String) -> void:

@@ -53,9 +53,11 @@ func _init() -> void:
 		if MapPack.exists(m):
 			specs.append([m + ":pursuit", true])
 	var ratios: Array[float] = []
+	if not only.is_empty():
+		specs = specs.filter(func(e: Array) -> bool: return only.any(func(o: String) -> bool: return str(e[0]).begins_with(o)))
+	if not _all_load(specs.map(func(e: Array) -> String: return e[0])):
+		return
 	for entry in specs:
-		if not only.is_empty() and not only.any(func(o: String) -> bool: return str(entry[0]).begins_with(o)):
-			continue
 		var t0 := Time.get_ticks_msec()
 		var r := _soak(entry[0], entry[1], physics, surfaces, ai_cfg, car)
 		print("%-26s laps=%d stuck=%d dnf=%d nan=%d | lap min/avg/max %.1f/%.1f/%.1f s | drifting %.0f%% of time, dirt %.1f%%, max|beta| %.0f deg | respawns %d, wall hits %d | routes %s | %d ms" % [
@@ -179,6 +181,16 @@ func _track(id: String) -> Track:
 	return _tracks[id]
 
 
+## A soak on half a track passes for the wrong reason (no walls): quits with 1 when one of these did not load completely.
+func _all_load(ids: Array) -> bool:
+	for id in ids:
+		if not _track(str(id)).loaded:
+			printerr("SOAK RESULT: FAIL (%s did not load completely)" % id)
+			quit(1)
+			return false
+	return true
+
+
 ## Returns false on NaN (abort run).
 ## weather=rain | storm (GDM-25): every car on the wet grip.
 func _wet(sim: VehicleSim) -> void:
@@ -253,6 +265,8 @@ const CHECK_ROUTES := [["closed_circuit:closed_circuit_lap", "circuit"], ["city:
 func _per_car(physics: Dictionary, surfaces: Dictionary, ai_cfg: Dictionary) -> void:
 	laps_target = 1
 	var roster: Array[CarStats] = CarDb.load_file("res://data/cars.json").roster
+	if not _all_load(CHECK_ROUTES.map(func(rc: Array) -> String: return rc[0])):
+		return
 	var by_tier := {}
 	var problems: Array[String] = []
 	var runs := 0
@@ -306,6 +320,8 @@ func _pack(physics: Dictionary, surfaces: Dictionary, ai_cfg: Dictionary) -> voi
 			tiers = Array(a.substr(6).split(","))
 		elif a.begins_with("routes="):
 			routes = Array(a.substr(7).split(","))
+	if not _all_load(routes):
+		return
 	var db := CarDb.load_file("res://data/cars.json")
 	var total := _pack_sum()
 	var by_tier := {}

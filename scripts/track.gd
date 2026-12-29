@@ -68,6 +68,7 @@ var brake_markers := PackedFloat32Array()   # s (m) of AI brake markers
 var laps := 3
 var tiers: Array = ["F", "S"]
 var build_stats := {}
+var loaded := false                    # load_from reached its end (a script error inside it stops it early)
 var life: MapLife                      # ENV-04..06 map life (animals, crowd, flags); null on the flat test track
 var dressing: RoadDressing             # ENV-02: corners and furniture of this track (null until built)
 var dressing_stats := {}
@@ -92,6 +93,7 @@ func road_type_at(p: Vector2, on_road: bool) -> String:
 ## defaults to with_meshes so headless logic tests stay fast unless they ask for it.
 func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = with_meshes) -> void:
 	var t0 := Time.get_ticks_msec()
+	loaded = false
 	track_id = str(data.get("id", ""))
 	display_name = str(data.get("name", track_id))
 	road_width = float(data.get("road_width", 14.0))
@@ -222,6 +224,7 @@ func load_from(data: Dictionary, with_meshes: bool = true, load_terrain: bool = 
 			build_stats = await MapBuilder.build(self, map_def, terrain)
 			build_stats["load_ms"] = Time.get_ticks_msec() - t0
 			print("MAP %s built in %d ms: %s" % [track_id, build_stats.load_ms, str(build_stats)])
+	loaded = true
 
 
 ## ENV-10: applies a blended preset (EnvPreset.blend) to the built world. Only shader parameters change.
