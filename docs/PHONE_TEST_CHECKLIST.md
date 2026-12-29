@@ -91,3 +91,13 @@ Read speed, position, corner sign, messages and rival labels at arm's length, ou
 - [ ] Vibration on crashes; off when turned off.
 - [ ] A phone call during a race: the game pauses, goes quiet, and resumes where it was.
 - [ ] Home button, then back into the game: still paused, nothing lost.
+
+## 8. Added after the 0.9.4 APK (needs a new APK)
+
+- [ ] Off the road the car slows, more on sand and rock than on pavement; off-road tyres lose less.
+- [ ] Low quality: the fog ends 20 m closer and nothing pops into view badly.
+- [ ] Police films: pursuit start, takedown and arrest look right; Back skips them.
+- [ ] Three driving lessons (gutters, blind attack, cops): each can be passed, and none is too long.
+- [ ] Menu tour: every lit item can be tapped with a thumb, on both landscape directions.
+- [ ] Story events 8 to 10 of each chapter: the three star goals can be reached. Try the zones (1-9, 6-9), the cones (3-8), the taxi (4-8) and the cargo (2-8, gutters spill it).
+- [ ] Story events 4-9 and 5-9: four suspects can be caught before they reach the end.
