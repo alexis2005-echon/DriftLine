@@ -25,7 +25,7 @@ static func sanitize(raw: Dictionary, cfg: Dictionary) -> Dictionary:
 		elif cfg.choices.has(k):
 			var opts: Array = cfg.choices[k]
 			if typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT:
-				out[k] = int(v) if opts.has(int(v)) else d
+				out[k] = int(v) if opts.any(func(o: Variant) -> bool: return int(o) == int(v)) else d   # JSON numbers load as floats
 			else:
 				out[k] = v if opts.has(v) else d
 		elif typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT:

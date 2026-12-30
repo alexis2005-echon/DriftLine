@@ -80,3 +80,8 @@ func test_tap_target_dp_conversion_and_text_scale() -> void:
 	UiTheme.text_scale = 1.0
 	assert_eq(UiTheme.fs(31), 30)
 	assert_ne(UiTheme.tier_color("S"), UiTheme.TIERS_CB["S"], "default palette differs from the colour-blind one")
+
+
+func test_30_fps_stays_picked() -> void:   # the choices load from JSON as floats
+	assert_eq(Settings.sanitize({"fps_cap": 30}, cfg).fps_cap, 30)
+	assert_eq(Settings.sanitize({"fps_cap": 30.0}, cfg).fps_cap, 30, "from a save file")

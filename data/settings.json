@@ -9,6 +9,7 @@
     "haptics_strength": 0.7,
     "quality": "medium",
     "fps_cap": 60,
+    "slow_at_60": false,
     "steer_strength": 0.85,
     "curve_arrow": true, "camera_view": "chase",
     "story_radio": true,

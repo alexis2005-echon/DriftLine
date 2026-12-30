@@ -65,6 +65,8 @@ var _mark: SuspectMark            # pursuit: the health over the suspect, or the
 var _hunted: Label                # race pursuit: who is still driving
 var _hunted_plate: PanelContainer
 var _heat: PanelContainer         # three blue and red lamps under the message slot
+var _heat_label: Label
+var _heat_bar: ProgressBar
 var _heat_lamps: Array[TextureRect] = []
 var _heat_n := 0
 var _heat_t := 0.0
@@ -815,26 +817,42 @@ func set_police(cars: Array[CarController]) -> void:
 	_map.police = cars
 	_heat = _pill(UiTheme.hud_plate(), UiTheme.HUD_LINE, 18)
 	_heat.size_flags_horizontal = Control.SIZE_SHRINK_END if left_handed else Control.SIZE_SHRINK_BEGIN
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 4)
+	_heat.add_child(box)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)
-	_heat.add_child(row)
-	row.add_child(UiWidgets.label("Heat", 32, &"Bold"))
+	box.add_child(row)
+	_heat_label = UiWidgets.label("HEAT 1", 32, &"Bold")
+	row.add_child(_heat_label)
 	for i in 3:
 		var l := _icon_rect("disc", UiTheme.HUD_EDGE, 34)
 		row.add_child(l)
 		_heat_lamps.append(l)
+	_heat_bar = ProgressBar.new()
+	_heat_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_heat_bar.show_percentage = false
+	_heat_bar.min_value = 0.0
+	_heat_bar.max_value = 1.0
+	_heat_bar.custom_minimum_size = Vector2(0, 8)
+	box.add_child(_heat_bar)
 	_slot_col.add_child(_heat)
 	UiTheme.finalize(_heat)
 	set_heat(0)
 
 
-## Lit lamps carry the number; their colours only repeat red and blue lights.
-func set_heat(n: int) -> void:
+## Lit lamps carry the number; progress shows climb toward the next heat level.
+func set_heat(n: int, progress: float = 0.0, capped: bool = false) -> void:
 	_heat_n = n
 	if _heat == null:
 		return
 	_heat.visible = n > 0
+	if _heat_label != null:
+		_heat_label.text = ("HEAT %d MAX" % n) if capped and n > 0 else ("HEAT %d" % n)
+	if _heat_bar != null:
+		_heat_bar.value = 1.0 if capped else clampf(progress, 0.0, 1.0)
 	for i in 3:
 		_heat_lamps[i].modulate = (UiTheme.POLICE_RED if i % 2 == 0 else UiTheme.POLICE_BLUE) if i < n else UiTheme.HUD_EDGE
 
@@ -852,6 +870,11 @@ func end_police() -> void:
 
 func set_tools(left: Array, wait: float, busy: int) -> void:
 	_controls.set_tools(left, wait, busy)
+
+
+func set_speedbreaker(shown: bool, meter: float, active: bool) -> void:
+	if _controls != null:
+		_controls.set_speedbreaker(shown, meter, active)
 
 
 ## A button only hears the first finger (the engine makes a mouse of that one). The camera button also takes a tap made
@@ -1355,14 +1378,14 @@ var _edges: EdgeGlow
 
 
 ## GDM-15 / GDM-19: the screen edges. Both 0..1 and already eased.
-func set_edges(sling: float, dark: float) -> void:
+func set_edges(sling: float, dark: float, slow: float = 0.0) -> void:
 	if _edges == null:
-		if sling <= 0.0 and dark <= 0.0:
+		if sling <= 0.0 and dark <= 0.0 and slow <= 0.0:
 			return
 		_edges = EdgeGlow.new()
 		_root.add_child(_edges)
 		_root.move_child(_edges, 0)
-	_edges.show_amounts(sling, dark)
+	_edges.show_amounts(sling, dark, slow)
 
 
 func set_speed_lines(on: bool, alpha: float = 1.0) -> void:

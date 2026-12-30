@@ -253,13 +253,25 @@ func _tab_display() -> void:
 	v = _block(card)
 	_name(v, "Frame rate", "60 is smoother. 30 uses less battery")
 	_options(v, ["30", "60"], 0 if int(Prefs.get_s("fps_cap")) == 30 else 1, ["fps_cap"],
-		func(i: int) -> void: Prefs.set_s("fps_cap", 30 if i == 0 else 60))
+		func(i: int) -> void:
+			Prefs.set_s("fps_cap", 30 if i == 0 else 60)
+			if i == 1:
+				_warn_if_slow())
 	v = _block(card)
 	_name(v, "Camera", "The camera button in a race switches it too")
 	_options(v, CameraRig.VIEWS.map(func(id: String) -> String: return CameraRig.NAMES[id]), CameraRig.VIEWS.find(str(Prefs.get_s("camera_view"))), ["camera_view"],
 		func(i: int) -> void: Prefs.set_s("camera_view", CameraRig.VIEWS[i]), 3)
 	_toggle(card, "Race and chase films", "Short films before a race and when a chase ends", "race_intros")
 	_toggle(card, "Story films", "Off: the story is told on cards", "cutscenes")
+
+
+## 60 was picked on a phone whose last race at 60 could not hold it.
+func _warn_if_slow() -> void:
+	if not bool(Prefs.get_s("slow_at_60")) or get_children().any(func(n: Node) -> bool: return n is Fps30Offer and not n.is_queued_for_deletion()):
+		return
+	var offer := Fps30Offer.new()
+	offer.switched.connect(_rebuild)
+	add_child(offer)
 
 
 func _tab_access() -> void:

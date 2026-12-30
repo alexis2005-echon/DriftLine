@@ -1,13 +1,16 @@
 class_name Fps30Offer
 extends CanvasLayer
-## REWORK Part 2: asked after a race that could not hold 60 fps with every step-down applied. Never switches by itself.
+## REWORK Part 2: asked when 60 fps is picked in Settings on a phone whose last race at 60 could not hold it with every
+## step-down applied. Never switches by itself.
+
+signal switched
 
 
 func _ready() -> void:
 	layer = 30
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.mouse_filter = Control.MOUSE_FILTER_STOP   # the settings behind wait for the answer
 	center.theme = UiTheme.get_theme()
 	add_child(center)
 	var panel := UiWidgets.panel()
@@ -17,7 +20,7 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 24)
 	panel.add_child(box)
-	for part: Array in [["Use a steady 30 fps?", 56, &"Heading"], ["This phone cannot hold 60 fps here. You can change it later in Settings.", 34, &""]]:
+	for part: Array in [["Use a steady 30 fps?", 56, &"Heading"], ["This phone could not hold 60 fps in your last race.", 34, &""]]:
 		var l := UiWidgets.label(part[0], part[1], part[2])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -26,7 +29,9 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 20)
 	box.add_child(row)
 	_button(row, "Keep 60", "secondary", Callable())
-	_button(row, "Use 30 fps", "primary", func() -> void: Prefs.set_s("fps_cap", 30))
+	_button(row, "Use 30 fps", "primary", func() -> void:
+		Prefs.set_s("fps_cap", 30)
+		switched.emit())
 	UiTheme.finalize(center)
 
 

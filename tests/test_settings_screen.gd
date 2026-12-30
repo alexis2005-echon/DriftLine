@@ -51,7 +51,7 @@ func test_every_setting_has_a_control_in_exactly_one_tab() -> void:
 		keys.append_array(_keys_under(s))
 	var typed := {"wheel_angle": "wheel", "wheel_follow": "wheel", "tilt_angle": "tilt", "tilt_dead": "tilt", "tilt_reverse": "tilt"}
 	for k: String in Prefs.cfg().defaults:
-		if not typed.has(k) and not k in ["steer_defaults", "layouts_v", "layouts_notice"]:   # one-time migration marks, not settings
+		if not typed.has(k) and not k in ["steer_defaults", "layouts_v", "layouts_notice", "slow_at_60"]:   # migration marks and what races measured, not settings
 			assert_eq(keys.count(k), 1, k)
 	for type: String in ["wheel", "tilt"]:   # a steering type's own rows show while it is chosen (tilt: only with a sensor)
 		if type == "tilt" and not Steering.tilt_available():
@@ -100,3 +100,61 @@ func test_credits_name_the_map_data_and_the_engine() -> void:
 		text += "\n".join(section.lines) + "\n"
 	for needed in ["OpenStreetMap contributors", "Open Database License", "GSI Maps", "Terrain Tiles", "Godot Engine", "Overpass"]:
 		assert_string_contains(text, needed)
+
+
+func _tap_fps(s: SettingsScreen, label: String) -> void:
+	s.show_tab("display")
+	var stack: Array[Node] = [s]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		if n.has_meta("setting_keys") and n.get_meta("setting_keys").has("fps_cap"):
+			for b: Button in n.get_children():
+				if b.text == label:
+					b.pressed.emit()
+
+
+func _warnings(s: SettingsScreen) -> Array:
+	return s.get_children().filter(func(n: Node) -> bool: return n is Fps30Offer and not n.is_queued_for_deletion())
+
+
+func test_picking_60_warns_only_a_phone_that_could_not_hold_it() -> void:
+	var s := _open()
+	Prefs.set_s("slow_at_60", false)
+	_tap_fps(s, "60")
+	assert_eq(_warnings(s).size(), 0, "a phone that holds 60 is not warned")
+	Prefs.set_s("slow_at_60", true)
+	_tap_fps(s, "30")
+	assert_eq(_warnings(s).size(), 0, "30 needs no warning")
+	_tap_fps(s, "60")
+	assert_eq(_warnings(s).size(), 1)
+	_tap_fps(s, "60")
+	assert_eq(_warnings(s).size(), 1, "never two at once")
+
+
+func test_use_30_from_the_warning_switches_and_the_screen_shows_it() -> void:
+	var s := _open()
+	Prefs.set_s("slow_at_60", true)
+	_tap_fps(s, "60")
+	await wait_frames(2)
+	for b: Button in _warnings(s)[0].find_children("*", "Button", true, false):
+		if b.text == "Use 30 fps":
+			b.pressed.emit()
+	await wait_frames(2)
+	assert_eq(int(Prefs.get_s("fps_cap")), 30)
+	for b: Button in s.find_children("*", "Button", true, false):
+		if b.text == "30":
+			assert_true(b.button_pressed, "30 is shown as picked")
+
+
+func test_a_race_stuck_under_60_only_notes_it() -> void:
+	Prefs.set_s("slow_at_60", false)
+	var d := RaceDirector.new()
+	d.hold = true
+	add_child_autofree(d)
+	d.state = RaceDirector.State.RACING
+	d._step = StepDown.new(Prefs.cfg().step_down, 0.75, 60)
+	d._step._stuck_s = 60.0
+	d._step_us = Time.get_ticks_usec()
+	d._tick_step()
+	assert_true(bool(GameState.profile.settings.get("slow_at_60", false)))

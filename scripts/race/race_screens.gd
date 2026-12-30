@@ -117,9 +117,9 @@ func _show_results(title: String, lines: Array[String], data: Dictionary = {}) -
 	Haptics.pulse("reward")
 	r.retry.connect(func() -> void: d.request_retry.emit())
 	r.menu.connect(func() -> void: d.request_menu.emit())
-	if d._offer_30:
-		d._offer_30 = false
-		d.add_child(Fps30Offer.new())
+	if d._step != null and d._step.cap > 30:   # the last finished race at 60 has the say
+		GameState.profile.settings["slow_at_60"] = d._slow_60
+		GameState.save()
 
 
 static func _ord(n: int) -> String:
