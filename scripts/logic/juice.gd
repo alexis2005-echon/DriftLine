@@ -40,10 +40,12 @@ static func speed_amount(v: float, from: float, full: float) -> float:
 	return smoothstep(from, maxf(full, from + 0.1), v)
 
 
-## Wall hit or car bump: freeze the sim for hitstop_s.
-func on_impact() -> void:
+## Wall hit or car bump: freeze the sim for dur_s (defaults to hitstop_s).
+func on_impact(dur_s: float = -1.0) -> void:
 	if not reduced_motion:
-		hitstop_left = float(cfg.get("hitstop_s", 0.04))
+		var d := float(cfg.get("hitstop_s", 0.04)) if dur_s < 0.0 else dur_s
+		if d > 0.0:
+			hitstop_left = maxf(hitstop_left, d)
 
 
 func on_boost_start() -> void:

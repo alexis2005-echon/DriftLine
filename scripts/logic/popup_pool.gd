@@ -8,7 +8,7 @@ extends RefCounted
 ##  - Reduced motion: no pop-in scale and no float, the text still shows and fades.
 ## Config: data/feedback.json "popups".
 
-const KINDS := ["OK", "GREAT", "PERFECT", "SLOWED", "BUMP", "LEAVES", "SMACK", "GUTTER", "HIT"]
+const KINDS := ["OK", "GREAT", "PERFECT", "SLOWED", "BUMP", "LEAVES", "SMACK", "GUTTER", "HIT", "RUB", "CRASH"]
 
 var cfg: Dictionary = {}
 var slots: Array[Dictionary] = []     # fixed size max_visible: {active, kind, text, age}
@@ -41,6 +41,10 @@ static func style(kind: String, colorblind: bool = false) -> Dictionary:
 				return {"size": 56, "color": cb.perfect, "penalty": false}
 			"GREAT":
 				return {"size": 34, "color": cb.great, "penalty": false}
+			"RUB":
+				return {"size": 30, "color": cb.penalty, "penalty": true}
+			"CRASH":
+				return {"size": 56, "color": cb.penalty, "penalty": true}
 			"SLOWED", "BUMP", "LEAVES", "HIT":
 				return {"size": 34, "color": cb.penalty, "penalty": true}
 	match kind:
@@ -52,6 +56,10 @@ static func style(kind: String, colorblind: bool = false) -> Dictionary:
 			return {"size": 34, "color": UiTheme.YELLOW, "penalty": false}
 		"GUTTER":
 			return {"size": 34, "color": UiTheme.BOOST_TEXT, "penalty": false}
+		"RUB":
+			return {"size": 30, "color": UiTheme.RED_TEXT, "penalty": true}
+		"CRASH":
+			return {"size": 56, "color": UiTheme.RED_TEXT, "penalty": true}
 		"SLOWED", "BUMP", "LEAVES", "HIT":
 			return {"size": 34, "color": UiTheme.RED_TEXT, "penalty": true}
 	return {"size": 30, "color": UiTheme.WHITE, "penalty": false}
@@ -62,7 +70,7 @@ static func shape(kind: String) -> String:
 	match kind:
 		"PERFECT", "NEAR MISS":
 			return "burst"
-		"SLOWED", "BUMP", "LEAVES", "HIT":
+		"SLOWED", "BUMP", "LEAVES", "HIT", "RUB", "CRASH":
 			return "tri"
 	return "diamond"
 

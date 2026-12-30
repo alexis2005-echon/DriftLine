@@ -895,6 +895,7 @@ func warm_up(on: bool) -> void:
 		smack_fx.warm_up(on, player.position)
 	if hazards != null:
 		hazards.warm_up(on, player.position)
+	_fx.warm_up(on, player.position)
 
 
 ## GDM-34: the camera button and the C key.
@@ -2441,11 +2442,24 @@ func _car_collisions() -> void:
 			police.touched(_bumped[k], _bumped[k + 1])
 		if tools != null and _bumped[k] == 0:
 			tools.slammed(_bumped[k + 1] - 1, (before[0] - before[_bumped[k + 1]]).length())
-		# white sparks and a paint flash on BOTH cars (also AI against AI); the rival's name tag flashes
+		# white sparks, paint flash and wobble on BOTH cars (also AI against AI); the rival's name tag flashes
 		var white := Color.html(str(Config.feedback.get("sparks", {}).get("bump", "#FFFFFF")))
-		for car in [one, two]:
-			car.spark_burst(white)
-			car.contact_flash()
+		var tiers: Dictionary = Config.feedback.get("crash_tiers", {})
+		var closing := maxf(one.sim.last_closing, two.sim.last_closing)
+		var tier_id := RaceFeedback.tier_for(closing, tiers)
+		var sparks_n := int(tiers.get(tier_id, {}).get("sparks", 9))
+		var sep := two.sim.model.pos - one.sim.model.pos
+		var dir_ab := sep.normalized() if sep.length_squared() > 0.0001 else Vector2.RIGHT
+		one.spark_burst(white, sparks_n)
+		one.contact_flash()
+		one.wobble_hit(dir_ab, closing)
+		two.spark_burst(white, sparks_n)
+		two.contact_flash()
+		two.wobble_hit(-dir_ab, closing)
+		if one == player or two == player:
+			_fx._hit_at = (one.position + two.position) * 0.5
+			_fx._hit_paint = (two if one == player else one).paint_color()
+			_fx._hit_has_meta = true
 		if _skid != null:   # a paint-scrape streak on the road where they touched
 			_skid.scrape((one.sim.model.pos + two.sim.model.pos) * 0.5, one.position.y, one.sim.model.vel - two.sim.model.vel)
 
@@ -2527,8 +2541,8 @@ func mark_gone(h: RoadHazard) -> void:
 	_roads.mark_gone(h)
 
 
-func _impact_fx(ev: String, graze: bool) -> void:
-	_fx._impact_fx(ev, graze)
+func _impact_fx(ev: String, graze: bool, closing: float = -1.0, at: Vector3 = Vector3.ZERO, vel: Vector2 = Vector2.ZERO, paint: Color = Color(0.7, 0.7, 0.7), horn: String = "") -> void:
+	_fx._impact_fx(ev, graze, closing, at, vel, paint, horn)
 
 
 func _show_results(title: String, lines: Array[String], data: Dictionary = {}) -> void:

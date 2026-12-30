@@ -338,9 +338,6 @@ func touch(sim: VehicleSim) -> bool:
 				cars[i].spark_burst(Color.html(str(Config.feedback.get("sparks", {}).get("bump", "#FFFFFF"))))
 				cars[i].contact_flash()
 				cars[i].wobble_hit(-out, sim.last_closing)
-			if _horn_cd <= 0.0:
-				_horn_cd = 3.0
-				AudioManager.sfx("horn_truck" if c.kind in HEAVY_KINDS else "horn_car")
 			return true
 		# Loose-able traffic car: full separation so neither car sinks into the other.
 		var c_vel := c.fwd * c.speed
@@ -374,9 +371,6 @@ func touch(sim: VehicleSim) -> bool:
 			cars[i].spark_burst(Color.html(str(Config.feedback.get("sparks", {}).get("bump", "#FFFFFF"))))
 			cars[i].contact_flash()
 			cars[i].wobble_hit(-out, closing)
-		if _horn_cd <= 0.0:
-			_horn_cd = 3.0
-			AudioManager.sfx("horn_truck" if c.kind in HEAVY_KINDS else "horn_car")
 		return true
 	return false
 

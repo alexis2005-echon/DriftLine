@@ -146,8 +146,20 @@ func _tick_traffic(dt: float) -> void:
 	d.road_traffic.tick(dt, back, at)
 	for i in d.rivals.size() + 1:
 		if d.road_traffic.touch(d._car(i).sim) and i == 0:
-			d._impact_fx("bump", false)
-			d.player.sim.consume_wall_event()
+			var psim := d.player.sim
+			if psim.smack_last == "forklift" and psim.smack_event == "heavy":
+				continue   # _smack_feedback handles forklift clang + CRASH hit-stop
+			var idx := d.road_traffic.last_hit_index
+			var hit_at := d.player.position
+			var hit_paint := Color(0.7, 0.7, 0.7)
+			var horn := "horn_car"
+			if idx >= 0 and idx < d.road_traffic.cars.size():
+				var tc := d.road_traffic.flow.cars[idx]
+				hit_at = (d.player.position + d.road_traffic.cars[idx].position) * 0.5
+				hit_paint = d.road_traffic.cars[idx].paint_color()
+				horn = "horn_truck" if tc.kind in RoadTraffic.HEAVY_KINDS else "horn_car"
+			d._impact_fx("bump", false, psim.last_closing, hit_at, psim.model.vel, hit_paint, horn)
+			psim.consume_wall_event()
 
 
 ## What the rivals see: the racers, then the traffic, then the police.

@@ -126,6 +126,32 @@
           1.0
         ]
       ],
+      "rub": [
+        [
+          18,
+          0.35
+        ]
+      ],
+      "hit": [
+        [
+          70,
+          0.85
+        ]
+      ],
+      "crash": [
+        [
+          90,
+          1.0
+        ],
+        [
+          50,
+          0.0
+        ],
+        [
+          110,
+          1.0
+        ]
+      ],
       "reward": [
         [
           40,
@@ -245,7 +271,14 @@
     "steer_max_deg": 28.0, "steer_smooth_s": 0.08, "spin_max_rad": 0.5,
     "counter_from_deg": 6.0, "counter_full_deg": 11.0
   },
-  "camera_shake_max_m": 0.6,
+  "camera_shake_max_m": 1.0,
+  "crash_tiers": {
+    "hit_mps": 3.0,
+    "crash_mps": 9.0,
+    "rub": { "hitstop_s": 0.0, "shake_amp": 0.15, "shake_dur_s": 0.12, "sparks": 9, "parts": 0, "smoke": 0, "sound": "knock", "sound_db": -6.0, "haptic": "rub", "sign": "RUB", "skid": false },
+    "hit": { "hitstop_s": 0.05, "shake_amp": 0.6, "shake_dur_s": 0.28, "sparks": 22, "parts": 6, "smoke": 1, "sound": "wall_hit", "sound_db": 0.0, "haptic": "hit", "sign": "HIT", "skid": false },
+    "crash": { "hitstop_s": 0.09, "shake_amp": 1.0, "shake_dur_s": 0.5, "sparks": 36, "parts": 26, "smoke": 3, "sound": "wall_hit", "sound_db": 0.0, "extra_sound": "metal_clang", "haptic": "crash", "sign": "CRASH", "skid": true }
+  },
   "popups": {
     "great_pts": 300,
     "perfect_pts": 800,

@@ -161,7 +161,7 @@ func _enable_loop(s: AudioStream, sound: String) -> void:
 		(s as AudioStreamMP3).loop = true
 
 
-func sfx(sound: String, pitch: float = 1.0, bus: String = "SFX") -> void:
+func sfx(sound: String, pitch: float = 1.0, bus: String = "SFX", vol_offset_db: float = 0.0) -> void:
 	var s := load_sound(sound)
 	if s == null:
 		return
@@ -170,7 +170,7 @@ func sfx(sound: String, pitch: float = 1.0, bus: String = "SFX") -> void:
 	p.stream = s
 	p.bus = bus
 	p.pitch_scale = pitch
-	p.volume_db = float(Config.feedback.audio.level_db.get(sound, 0.0))
+	p.volume_db = float(Config.feedback.audio.level_db.get(sound, 0.0)) + vol_offset_db
 	p.play()
 
 

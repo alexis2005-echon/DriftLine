@@ -836,6 +836,7 @@ var _flame: CPUParticles3D
 var _sparks: CPUParticles3D
 var _flame_cap := 20
 var _spark_cap := 12
+var _crash_spark_cap := 12
 var _dust: CPUParticles3D
 var _dust_type := ""     # the road type the dust is coloured for
 var _gravel: CPUParticles3D
@@ -1177,6 +1178,7 @@ func _apply_fx_caps() -> void:
 	var perf: Dictionary = Config.physics.get("perf", {})
 	_flame_cap = int(perf.get("flame_max", 20))
 	_spark_cap = int(int(perf.get("spark_max", 12)) * _fx_scale)
+	_crash_spark_cap = int(maxi(int(perf.get("spark_max", 12)), int(perf.get("crash_spark_max", 0))) * _fx_scale)
 	_dust_cap = int(int(perf.get("dust_max", 0)) * _fx_scale)
 	_gravel_cap = int(int(perf.get("gravel_max", 0)) * _fx_scale)
 	if _dust:
@@ -1186,16 +1188,18 @@ func _apply_fx_caps() -> void:
 	if _flame:
 		_flame.amount = maxi(_flame_cap, 1)
 	if _sparks:
-		_sparks.amount = maxi(_spark_cap if is_player else mini(_spark_cap, int(Config.feedback.get("sparks", {}).get("rival_amount", 8))), 1)
+		var rival_cap := maxi(int(Config.feedback.get("sparks", {}).get("rival_amount", 8)), int(perf.get("crash_spark_max", 0)))
+		_sparks.amount = maxi(_crash_spark_cap if is_player else mini(_crash_spark_cap, rival_cap), 1)
 
 
 func _wall_spark() -> Color:
 	return Color.html(str(Config.feedback.get("sparks", {}).get("wall", "#FFF4C2")))
 
 
-## Impact sparks (wall hit, car bump). Does nothing when the preset has no sparks (Low). No colour = the wall sparks'.
-func spark_burst(col: Color = Color(0, 0, 0, 0)) -> void:
-	if _sparks and _spark_cap > 0 and _seen:
+## Impact sparks (wall hit, car bump). Uses crash_spark_max so Low phones still see crash sparks.
+func spark_burst(col: Color = Color(0, 0, 0, 0), count: int = -1) -> void:
+	if _sparks and _crash_spark_cap > 0 and _seen:
 		(_sparks.material_override as ShaderMaterial).set_shader_parameter("tint", ViewRanges.debug_colour("sparks", col if col.a > 0.0 else _wall_spark()))
+		_sparks.amount_ratio = clampf(float(count) / float(maxi(_sparks.amount, 1)), 0.1, 1.0) if count > 0 else 1.0
 		_sparks.restart()
 		_sparks.emitting = true
