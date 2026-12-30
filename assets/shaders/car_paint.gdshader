@@ -25,7 +25,6 @@ uniform int police_look = 0;   // the police cars in races: 1 black and white, 2
 
 uniform bool stripe_enabled = false;
 uniform vec4 stripe_color : source_color = vec4(0.95, 0.95, 0.95, 1.0);
-uniform int stripe_style = 0;
 
 uniform float flash_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float damage_amount : hint_range(0.0, 1.0) = 0.0;
@@ -168,15 +167,8 @@ vec3 apply_livery(vec3 base_col, vec3 p, vec3 n) {
 		}
 	}
 
-	if (stripe_enabled && up_face) {
-		float ax = abs(p.x);
-		float smask = 0.0;
-		if (stripe_style == 0) {
-			smask = 1.0 - step(0.14, ax);
-		} else {
-			smask = step(0.04, ax) * (1.0 - step(0.16, ax));
-		}
-		col = mix(col, stripe_color.rgb, smask);
+	if (stripe_enabled) {   // as wide as the stripe mesh it replaces: 14% of the body
+		col = mix(col, stripe_color.rgb, smoothstep(0.30, 0.40, n.y) * (1.0 - past(abs(p.x) / car_dims.z, 0.14)));
 	}
 	return col;
 }

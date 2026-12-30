@@ -1,5 +1,5 @@
 extends Node3D
-## Dev tool: contact sheet of placeholder models. Run: godot --path . res://tools/car_sheet.tscn [-- kit=widebody] [ids=1,2] [yaw=145] [out=C:/x.png] [livery=1] [cols=3]
+## Dev tool: contact sheet of placeholder models. Run: godot --path . res://tools/car_sheet.tscn [-- kit=widebody] [ids=1,2] [yaw=145] [out=C:/x.png] [livery=1] [cols=3] [rim=2] [tyre=sport] [stripe=1]
 ## Without kit= it shows 10 stock cars; with kit=minimal, sport or widebody it shows 5 body shapes wearing that kit.
 
 const IDS := [1, 2, 6, 26, 46, 64, 44, 69, 43, 12]
@@ -12,6 +12,8 @@ func _ready() -> void:
 	var out := ""   # save one picture here and quit (needs a real renderer)
 	var livery := false   # each car in its signature livery
 	var cols := 3
+	var wheels := {"rim": 0, "color": 2, "tyre": ""}
+	var stripe := Color.TRANSPARENT
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("kit="):
 			level = a.substr(4)
@@ -21,6 +23,12 @@ func _ready() -> void:
 			out = a.substr(4)
 		elif a.begins_with("livery="):
 			livery = true
+		elif a.begins_with("rim="):
+			wheels.rim = int(a.substr(4))
+		elif a.begins_with("tyre="):
+			wheels.tyre = a.substr(5)
+		elif a.begins_with("stripe="):
+			stripe = Color.WHITE
 		elif a.begins_with("cols="):
 			cols = int(a.substr(5))
 	var env := Environment.new()
@@ -47,7 +55,8 @@ func _ready() -> void:
 		var kit: Dictionary = Config.kits_by_id.get("%d_%s" % [id, level], {})
 		var row := Liveries.signature(id) if livery else {}
 		var m := CarModels.instance_for(id, Config.car_models, null if row.is_empty() else Color.html(str(row.color)), kit,
-			Color.TRANSPARENT, Liveries.decals_of(row))
+			stripe, Liveries.decals_of(row))
+		WheelStyle.apply(m, wheels)
 		if not row.is_empty():
 			CarGlb.apply_finish(m, Liveries.look(row))
 		m.position = Vector3((i % cols - (cols - 1) * 0.5) * 5.6, 0, (i / cols - 0.5) * 6.0)

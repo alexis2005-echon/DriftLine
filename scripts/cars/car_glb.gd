@@ -8,8 +8,6 @@ extends RefCounted
 const PAINT := 0
 const TAIL := 1
 const REST := 2
-const STRIPE_HALF_W := 0.14   # of the body half width, as on the placeholder kit
-const STRIPE_LIFT := 0.012
 const MIRROR_Y := 0.7         # body width is measured below this height, so mirrors do not count
 
 static var _roster: Array[CarStats] = []
@@ -85,6 +83,15 @@ static func _class_id(mat_name: String) -> float:
 	return 0.24   # Trim, Grille_Dark, Carbon, matte plastics
 
 
+## Baked shading of a painted vertex (1 = none), which the paint shader reads from COLOR.r: darker towards the road,
+## on the lower sides and underneath. Body kits use it too, so their paint meets the body's.
+static func shade(y: float, normal: Vector3) -> float:
+	if normal.y < -0.3:
+		return 0.0
+	var ao := lerpf(0.25, 1.0, smoothstep(0.18, 0.72, y))
+	return ao * 0.85 if absf(normal.x) > 0.5 and y < 0.5 else ao
+
+
 ## "" when the car has no GLB (the specials).
 static func path_for(car_id: int) -> String:
 	if _roster.is_empty():
@@ -147,14 +154,9 @@ static func build(car_id: int, path: String, color_override: Variant, vis_scale:
 		root.add_child(w)
 		nodes.append(w)
 	CarKit.set_rig(root, mi, [nodes[0], nodes[1]], nodes[2], float(fit.wheel_r))
-	if stripe.a > 0.0:
-		var sm := _mat()
-		sm.albedo_color = stripe
-		sm.roughness = 0.4
-		var strip := MeshInstance3D.new()
-		strip.mesh = _stripe_mesh(d.paint_tris, float(fit.width) * 0.5 * STRIPE_HALF_W)
-		strip.material_override = sm
-		mi.add_child(strip)
+	if stripe.a > 0.0:   # a centre stripe over hood, roof and boot lid, drawn by the paint shader
+		paint.set_shader_parameter("stripe_enabled", true)
+		paint.set_shader_parameter("stripe_color", stripe)
 	root.scale = Vector3.ONE * vis_scale
 	root.set_meta("tail_mat", tail)
 	root.set_meta("paint_mat", paint)
@@ -256,7 +258,7 @@ static func _merge(path: String) -> Dictionary:
 				var v := xf * verts[i]
 				st.set_normal(xf.basis * normals[i])
 				if slot == PAINT:
-					var ao := (vcols as PackedColorArray)[i].r if has_vcols else 1.0
+					var ao := shade(v.y, (xf.basis * normals[i]).normalized()) * ((vcols as PackedColorArray)[i].r if has_vcols else 1.0)
 					st.set_color(Color(ao, ao, ao, 1.0))
 				else:
 					var c_rgb := mat.albedo_color
@@ -357,35 +359,3 @@ static func _top_over(tris: PackedVector3Array, z0: float, z1: float, fallback: 
 			if hit != null:
 				best = maxf(best, (hit as Vector3).y)
 	return best if best > -INF else fallback
-
-
-## Centre stripe: the upward facing paint triangles clipped to |x| <= half_w and lifted a little.
-static func _stripe_mesh(paint_tris: PackedVector3Array, half_w: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(0, paint_tris.size(), 3):
-		var n := (paint_tris[i + 2] - paint_tris[i]).cross(paint_tris[i + 1] - paint_tris[i]).normalized()
-		if n.y < 0.35:
-			continue
-		var poly := PackedVector3Array([paint_tris[i], paint_tris[i + 1], paint_tris[i + 2]])
-		for side: float in [1.0, -1.0]:
-			poly = _clip_x(poly, side, half_w)
-		for j in range(1, poly.size() - 1):
-			for v: Vector3 in [poly[0], poly[j], poly[j + 1]]:
-				st.set_normal(n)
-				st.add_vertex(v + n * STRIPE_LIFT)
-	return st.commit()
-
-
-static func _clip_x(poly: PackedVector3Array, side: float, half_w: float) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	for i in poly.size():
-		var a := poly[i]
-		var b := poly[(i + 1) % poly.size()]
-		var da := half_w - a.x * side
-		var db := half_w - b.x * side
-		if da >= 0.0:
-			out.append(a)
-		if (da >= 0.0) != (db >= 0.0):
-			out.append(a.lerp(b, da / (da - db)))
-	return out

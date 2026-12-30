@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode cull_back;
+// alpha_to_coverage smooths the cut edge where MSAA is on; depth is still written, so nothing sorts or flickers.
+render_mode cull_back, alpha_to_coverage;
 // Car decals: the atlas art cut out by its alpha, tinted by the vertex colour (the one-colour versions).
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -21,7 +22,10 @@ void fragment() {
 	ALBEDO = art.rgb * COLOR.rgb;
 	ALPHA = art.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
-	ROUGHNESS = 0.4;
-	SPECULAR = 0.5;
+	ALPHA_ANTIALIASING_EDGE = 0.3;
+	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(atlas, 0));
+	ROUGHNESS = 0.18;   // glossy vinyl
+	SPECULAR = 0.72;
+	METALLIC = UV2.y > 0.5 ? 0.85 : 0.0;   // gold foil
 	EMISSION = ALBEDO * 0.06;
 }

@@ -68,7 +68,39 @@ func test_custom_wheel_faces_point_outwards_on_both_sides() -> void:
 		WheelStyle.apply(car, {"rim": 3, "color": 2, "tyre": tyre})
 		var wheels: Array = car.get_meta("front_wheels")
 		for k in wheels.size():
-			assert_eq(_wrong((wheels[k] as MeshInstance3D).mesh), stock[k], "%s wheel %d" % [tyre, k])
+			assert_lte(_wrong((wheels[k] as MeshInstance3D).mesh), stock[k], "%s wheel %d" % [tyre, k])
+
+
+func test_a_custom_rim_replaces_the_factory_rim_and_keeps_the_tyre() -> void:
+	var car := CarModels.instance_for(1, Config.car_models)
+	autofree(car)
+	var wheel: MeshInstance3D = car.get_meta("front_wheels")[0]
+	var stock := _tris(wheel.mesh)
+	WheelStyle.apply(car, {"rim": 1, "color": 0, "tyre": "street"})
+	var after := _tris(wheel.mesh)
+	for key: String in stock:
+		assert_eq(after.has(key), stock[key], "rubber stays, rim and hub go: %s" % key)
+
+
+## Every triangle of a wheel by its corners -> is it rubber (material class below 0.155).
+func _tris(mesh: Mesh) -> Dictionary:
+	var arr := mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var out := {}
+	for i in range(0, idx.size(), 3):
+		out["%v %v %v" % [v[idx[i]].snappedf(0.001), v[idx[i + 1]].snappedf(0.001), v[idx[i + 2]].snappedf(0.001)]] = c[idx[i]].a < 0.155
+	return out
+
+
+func test_sport_tyres_show_on_the_factory_rim() -> void:
+	var car := CarModels.instance_for(1, Config.car_models)
+	autofree(car)
+	var wheel: MeshInstance3D = car.get_meta("front_wheels")[0]
+	var before := _tris(wheel.mesh).size()
+	WheelStyle.apply(car, {"rim": 0, "color": 0, "tyre": "sport"})
+	assert_gt(_tris(wheel.mesh).size(), before)
 
 
 ## Triangles wound against their own normal.

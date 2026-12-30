@@ -19,7 +19,7 @@ static func apply(root: Node3D, look: Dictionary) -> void:
 		return
 	var rim := clampi(int(look.get("rim", 0)), 0, (config().rims as Array).size() - 1)
 	var tyre := str(config().tyre_looks.get(str(look.get("tyre", "")), ""))
-	if rim == 0 and (tyre == "" or tyre == "slick"):
+	if rim == 0 and tyre == "":
 		return
 	for w: MeshInstance3D in root.get_meta("front_wheels"):
 		w.mesh = _styled(w.mesh, rim, int(look.get("color", 0)), tyre, [signf(w.position.x)])
@@ -38,22 +38,46 @@ static func _styled(mesh: Mesh, rim: int, color_i: int, tyre: String, sides: Arr
 	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 	var colors: PackedColorArray = arr[Mesh.ARRAY_COLOR]
-	for i: int in (arr[Mesh.ARRAY_INDEX] as PackedInt32Array):
-		st.set_normal(normals[i])
-		st.set_color(colors[i])
-		st.add_vertex(verts[i])
+	var index: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	for t in range(0, index.size(), 3):
+		# a picked rim takes the factory rim and hub out; only the rubber (class below 0.155) stays
+		if rim > 0 and colors[index[t]].a > 0.155:
+			continue
+		for i: int in [index[t], index[t + 1], index[t + 2]]:
+			st.set_normal(normals[i])
+			st.set_color(colors[i])
+			st.add_vertex(verts[i])
 	for side: float in sides:
-		var face := box.end.x if side > 0.0 else box.position.x
-		# 4 distinct tire sidewall profiles
+		# the tyre of this side: its outer and inner face and the radius of its hole
+		var lo := INF
+		var hi := -INF
+		var hole := INF
+		for i in verts.size():
+			if colors[i].a > 0.155 or (sides.size() > 1 and signf(verts[i].x) != side):
+				continue
+			lo = minf(lo, verts[i].x)
+			hi = maxf(hi, verts[i].x)
+			hole = minf(hole, Vector2(verts[i].y - mid.y, verts[i].z - mid.z).length())
+		if lo == INF:
+			lo = box.position.x
+			hi = box.end.x
+			hole = radius * float(config().rim_radius)
+		var face := hi if side > 0.0 else lo
+		var wall := radius - hole   # the side wall of the tyre
+		# 4 distinct tire profiles
 		if tyre == "wall":   # drift: stretched sidewall + cyan/teal rim-guard band
-			_ring_cls(st, mid, face + side * 0.004, side, radius * 0.74, radius * 0.88, Color.html(str(config().wall_color)), 0.24)
-			_ring_cls(st, mid, face + side * 0.002, side, radius * 0.66, radius * 0.74, Color(0.07, 0.072, 0.08), 0.08)
-		elif tyre == "chunky":   # offroad: chunky raised tread lugs around circumference
-			_tread(st, mid, face, side, radius)
-		elif tyre == "slick":   # sport: crisp low-profile dark satin ring
-			_ring_cls(st, mid, face + side * 0.003, side, radius * 0.78, radius * 0.83, Color(0.72, 0.74, 0.78), 0.56)
+			_ring_cls(st, mid, face + side * 0.004, side, hole + wall * 0.45, hole + wall * 0.75, Color.html(str(config().wall_color)), 0.24)
+		elif tyre == "chunky":   # offroad: raised tread blocks across the whole tread
+			_tread(st, mid, face, lo if side > 0.0 else hi, side, radius)
+		elif tyre == "slick":   # sport: two white arcs on the side wall
+			for k: int in [0, 1, 2, 3, 8, 9, 10, 11]:
+				var a := TAU * k / 16.0
+				var b := TAU * (k + 1) / 16.0
+				var x := face + side * 0.003
+				_quad_cls(st, _point(mid, x, hole + wall * 0.35, a), _point(mid, x, hole + wall * 0.62, a),
+					_point(mid, x, hole + wall * 0.62, b), _point(mid, x, hole + wall * 0.35, b), Vector3(side, 0, 0), Color(0.9, 0.92, 0.95), 0.24)
 		if rim > 0:
-			_rim_3d(st, mid, face + side * 0.006, side, radius * float(config().rim_radius), config().rims[rim], color_i)
+			_rim_3d(st, mid, face + side * 0.006, side, maxf(radius * float(config().rim_radius), hole + 0.004), config().rims[rim], color_i)
 	st.index()
 	return st.commit()
 
@@ -120,11 +144,11 @@ static func _rim_3d(st: SurfaceTool, mid: Vector3, x_lip: float, side: float, r:
 	_ring_cls(st, mid, x_bowl + side * 0.016, side, r * 0.08, r * 0.14, Color(0.84, 0.86, 0.90), 0.72)
 
 
-## Blocks standing off the tread, over the outer part of the tyre.
-static func _tread(st: SurfaceTool, mid: Vector3, face: float, side: float, radius: float) -> void:
+## Blocks standing off the tread, from one face of the tyre to the other.
+static func _tread(st: SurfaceTool, mid: Vector3, face: float, back: float, side: float, radius: float) -> void:
 	var col := Color.html(str(config().tread_color))
 	var n := int(config().tread_blocks)
-	var inner := face - side * 0.13
+	var inner := back - side * 0.005
 	var outer := face + side * 0.015
 	for k in n:
 		var a := TAU * k / n

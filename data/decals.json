@@ -1,6 +1,6 @@
 {
   "_comment": "Decals. price: Drift Dollars, bought once for every car (0 = free). rank: Driver Rank needed. colour and one_colour: [x, y, w, h] in the atlas; one_colour is white with alpha, to tint. Looks only: no speed, grip or PR.",
-  "mesh": {"lift": 0.015, "facing": 0.3, "depth": 0.45, "hide_at": 60.0},
+  "mesh": {"lift": 0.004, "facing": 0.3, "depth": 0.45, "hide_at": 60.0},
   "colours": {"own": "#ffffff", "white": "#f4f7fb", "black": "#10141a", "gold": "#e3b43c"},
   "zones": {
     "door": {"name": "Doors", "max": 3, "width": 0.46, "sides": true, "view": [1.571, 0.1, 6.6, 0.6, 0.0]},
