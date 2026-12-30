@@ -15,6 +15,7 @@ const KMH_PER_STAT := 3.5   # a unit, not tuning: the 0-100 Top speed stat is 10
 @export var unlock_level := 1
 @export var performance_rating := 0
 @export var starter := false
+@export var police_car := false
 @export var acceleration := 0.0
 @export var top_speed := 0.0   # the 0-100 stat, derived from top_speed_kmh
 @export var top_speed_kmh := 0.0   # data/cars.json; 0 = a car made up from stats alone
@@ -48,6 +49,7 @@ static func from_entry(e: Dictionary) -> CarStats:
 	c.unlock_level = int(e.get("unlock_level", 1))
 	c.performance_rating = int(e.get("performance_rating", 0))
 	c.starter = bool(e.get("starter", false))
+	c.police_car = bool(e.get("police_car", false))
 	var s: Dictionary = e.get("stats", {})
 	c.acceleration = float(s.get("acceleration", 0))
 	c.top_speed_kmh = float(e.get("top_speed_kmh", 0))

@@ -9,6 +9,7 @@ const CAR_LEN := 2.2     # half
 const CAR_WID := 0.95
 
 var kind := SPIKES
+var swat := false         # Heat 3 roadblocks use SWAT armored vehicles
 var s := 0.0
 var side := 1             # the free side: +1 right, -1 left
 var path: PathSamples
@@ -31,8 +32,9 @@ var _burst: CPUParticles3D
 
 ## Builds its parts once and puts them on the road. After that stow() and lay() only hide, move and show them, so
 ## nothing is built in the middle of a race.
-func setup(track: Track, p_path: PathSamples, p_kind: String, p_s: float, p_side: int) -> void:
+func setup(track: Track, p_path: PathSamples, p_kind: String, p_s: float, p_side: int, p_swat: bool = false) -> void:
 	kind = p_kind
+	swat = p_swat
 	_half = track.road_width * 0.5
 	_build()
 	lay(track, p_path, p_s, p_side)
@@ -128,7 +130,7 @@ func _put(mesh: Mesh) -> MeshInstance3D:
 
 
 func _car() -> void:
-	var c := VehicleModels.instance("police")
+	var c := VehicleModels.instance("police_swat" if (kind == BLOCK and swat) else "police")
 	_bars.append(c.get_meta("bar"))
 	add_child(c)
 

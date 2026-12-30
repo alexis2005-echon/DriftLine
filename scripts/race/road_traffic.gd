@@ -4,6 +4,7 @@ extends Node
 ## them bodies and makes them solid for everyone. Numbers: data/traffic.json. Rivals see them through AiField.
 
 signal vehicle_knocked(index: int, is_forklift: bool, vel: Vector2, side: float, origin: Vector2, base_heading: float)
+signal cargo_spilled(pos: Vector2)
 
 static var _file := {}   # read once: a race never goes to the disk
 var flow := TrafficFlow.new()
@@ -20,7 +21,14 @@ var _audio_players: Array[AudioStreamPlayer3D] = []
 var _horn_cd := 0.0
 var _passby_cd := 0.0
 var last_hit_index := -1
-const HEAVY_KINDS := ["truck", "bus", "container_truck"]
+const HEAVY_KINDS := ["truck", "bus", "container_truck", "semi_truck"]
+const MAX_CARGO := 12
+const CARGO_LIFE_S := 14.0
+const CARGO_RADIUS := 0.85
+const CARGO_SPILL_COUNT := 6
+var _cargo_mm: MultiMeshInstance3D
+var _cargo_pool: Array[Dictionary] = []
+var _cargo_next := 0
 
 
 static func config() -> Dictionary:
@@ -80,6 +88,134 @@ func _begin(track: Track, seed_value: int) -> void:
 		p.volume_db = float(Config.feedback.audio.drive.get("traffic_db", -16.0))
 		add_child(p)
 		_audio_players.append(p)
+	_init_cargo_pool()
+
+
+func _init_cargo_pool() -> void:
+	_cargo_pool.clear()
+	_cargo_next = 0
+	for i in MAX_CARGO:
+		_cargo_pool.append({
+			"active": false, "pos": Vector2.ZERO, "vel": Vector2.ZERO,
+			"y": 0.0, "vy": 0.0, "yaw": 0.0, "spin": 0.0, "age": 0.0,
+		})
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.instance_count = MAX_CARGO
+	var log_mesh := CylinderMesh.new()
+	log_mesh.top_radius = 0.25
+	log_mesh.bottom_radius = 0.27
+	log_mesh.height = 2.6
+	log_mesh.radial_segments = 8
+	log_mesh.rings = 1
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("#7a4d28")
+	mat.roughness = 0.88
+	log_mesh.material = mat
+	mm.mesh = log_mesh
+	for i in MAX_CARGO:
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3(0, -100, 0)))
+	_cargo_mm = MultiMeshInstance3D.new()
+	_cargo_mm.name = "SpilledCargo"
+	_cargo_mm.multimesh = mm
+	add_child(_cargo_mm)
+
+
+static func is_rear_quarter_hit(along: float, side: float, half_l: float, half_w: float, impact_speed: float) -> bool:
+	return along < -half_l * 0.2 and absf(side) > half_w * 0.3 and impact_speed >= 6.0
+
+
+func _spawn_cargo(origin: Vector2, truck_fwd: Vector2, truck_right: Vector2, side_sign: float) -> void:
+	if _cargo_pool.is_empty():
+		return
+	var base_yaw := atan2(truck_fwd.x, -truck_fwd.y)
+	for k in CARGO_SPILL_COUNT:
+		var slot := _cargo_next % MAX_CARGO
+		_cargo_next += 1
+		var p: Dictionary = _cargo_pool[slot]
+		var fan := (float(k) - (CARGO_SPILL_COUNT - 1) * 0.5) * 0.55
+		var off := -truck_fwd * (2.2 + k * 0.65) + truck_right * (side_sign * (0.6 + (k % 3) * 0.7))
+		p.active = true
+		p.pos = origin + off
+		p.vel = -truck_fwd * (4.0 + (k % 3) * 1.4) + truck_right * (side_sign * (1.8 + fan))
+		p.y = 1.1 + float(k % 2) * 0.35
+		p.vy = 2.8 + float(k % 3) * 0.8
+		p.yaw = base_yaw + PI * 0.5 + fan * 0.45
+		p.spin = (1.8 if k % 2 == 0 else -1.8) * (0.8 + float(k % 3) * 0.3)
+		p.age = 0.0
+	AudioManager.sfx("wood_crack")
+	cargo_spilled.emit(origin)
+
+
+func active_cargo_count() -> int:
+	var n := 0
+	for p: Dictionary in _cargo_pool:
+		if bool(p.active):
+			n += 1
+	return n
+
+
+func cargo_avoid_points() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p: Dictionary in _cargo_pool:
+		if bool(p.active):
+			out.append({"pos": p.pos as Vector2, "radius": CARGO_RADIUS, "clear_lat": 0.0})
+	return out
+
+
+func touch_cargo(sim: VehicleSim) -> bool:
+	if sim.air.airborne:
+		return false
+	var hit_any := false
+	for p: Dictionary in _cargo_pool:
+		if not bool(p.active):
+			continue
+		var d := sim.model.pos - (p.pos as Vector2)
+		var min_d := CARGO_RADIUS + 1.05
+		var dist2 := d.length_squared()
+		if dist2 < min_d * min_d:
+			var dist := sqrt(maxf(dist2, 0.0001))
+			var n := d / dist
+			sim.hit_solid(n, min_d - dist + 0.04, "cargo")
+			hit_any = true
+	return hit_any
+
+
+func _tick_cargo(dt: float) -> void:
+	if _cargo_mm == null:
+		return
+	var mm := _cargo_mm.multimesh
+	var gy_base := 0.0
+	for i in _cargo_pool.size():
+		var p: Dictionary = _cargo_pool[i]
+		if not bool(p.active):
+			mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3(0, -100, 0)))
+			continue
+		p.age = float(p.age) + dt
+		if float(p.age) >= CARGO_LIFE_S:
+			p.active = false
+			mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3(0, -100, 0)))
+			continue
+		var pos := p.pos as Vector2
+		var vel := p.vel as Vector2
+		pos += vel * dt
+		vel = vel.move_toward(Vector2.ZERO, 10.5 * dt)
+		var y := float(p.y)
+		var vy := float(p.vy) - 18.0 * dt
+		y += vy * dt
+		if y <= 0.27:
+			y = 0.27
+			vy = -vy * 0.28 if absf(vy) > 1.2 else 0.0
+		p.pos = pos
+		p.vel = vel
+		p.y = y
+		p.vy = vy
+		p.yaw = float(p.yaw) + float(p.spin) * dt * clampf(vel.length() / 4.0, 0.0, 1.0)
+		if _track != null:
+			gy_base = _track.height_at(pos)
+		var b := Basis(Vector3.UP, -float(p.yaw)) * Basis(Vector3.RIGHT, PI * 0.5)
+		mm.set_instance_transform(i, Transform3D(b, Vector3(pos.x, gy_base + y, pos.y)))
+		flow.add_other(pos, Vector2.ZERO, 0.9, 1.2)
 
 
 func _add(path: PathSamples, kind: String, car_id: int, tint: int) -> void:
@@ -145,6 +281,7 @@ func tick(dt: float, back_s: float, player_s: float) -> void:
 			if flow.cars[i].s > flow.cars[i].path.length - 30.0:
 				flow.place(flow.cars[i], _start[i], 1.0)   # end of the walk: go round again
 	show_cars(false)
+	_tick_cargo(dt)
 	_tick_audio(dt)
 
 
@@ -248,7 +385,7 @@ func show_cars(cut: bool) -> void:
 				if skid != null:
 					skid.scrape(pp, gy, c.tip_vel)
 		else:
-			_set_load_visible(cars[i], true)
+			_set_load_visible(cars[i], not c.spilled)
 
 
 static func _set_load_visible(car: Node3D, on: bool) -> void:
@@ -321,6 +458,12 @@ func touch(sim: VehicleSim) -> bool:
 				sim.model.vel += out * (1.0 + float(cr.get("solid_bounce", 0.12))) * closing
 			var slide_sign := 1.0 if side > 0.02 else (-1.0 if side < -0.02 else (-1.0 if sim.track != null and sim.main_side() > 0.0 else 1.0))
 			sim.add_shove(c.right * slide_sign * float(cr.get("solid_slide_mps", 6.0)), float(cr.get("solid_slide_s", 0.6)))
+			# Semi-truck rear quarter panel hit spills cargo onto the road!
+			if c.spillable and not c.spilled and is_rear_quarter_hit(along, side, c.half_l, c.half_w, maxf(closing, sim.model.speed())):
+				c.spilled = true
+				if i < cars.size():
+					_set_load_visible(cars[i], false)
+				_spawn_cargo(c.pos - c.fwd * c.half_l * 0.55, c.fwd, c.right, 1.0 if side >= 0.0 else -1.0)
 			if sim.traffic_cd > 0.0:
 				continue
 			last_hit_index = i

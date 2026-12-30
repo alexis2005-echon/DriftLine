@@ -20,6 +20,8 @@ class Car:
 	var mass := 1.0
 	var solid := false
 	var light := false
+	var spillable := false
+	var spilled := false
 	var live := false
 	var state := DRIVE
 	var t := 0.0            # seconds left (signal, pass) or spent (brake check)
@@ -89,6 +91,7 @@ func add(path: PathSamples, kind: String, half_l: float) -> Car:
 	c.half_w = float(k.get("half_w", 0.9))
 	c.cruise = float(k.get("speed_mps", 12.5))
 	c.light = str(k.get("weight", "")) == "light"
+	c.spillable = bool(k.get("spillable", false))
 	var m: Variant = k.get("mass", 1.0)
 	c.solid = str(m) == "solid"
 	c.mass = 1.0 if c.solid else float(m)
@@ -112,6 +115,7 @@ func place(c: Car, s: float, dir: float) -> void:
 	c.push = 0.0
 	c.stun = 0.0
 	c.tipped = false
+	c.spilled = false
 	c.brake = false
 	c.signal_side = 0
 	c.spin_total = 0.0

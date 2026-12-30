@@ -16,6 +16,7 @@
     "jeepney": { "half_w": 0.97, "speed_mps": 9.5, "mass": 1.6 },
     "forklift": { "half_w": 0.75, "speed_mps": 5.0, "weight": "light" },
     "container_truck": { "half_w": 1.3, "speed_mps": 8.5, "mass": "solid" },
+    "semi_truck": { "half_w": 1.25, "speed_mps": 9.0, "mass": "solid", "spillable": true },
     "truck":   { "half_w": 1.11, "speed_mps": 10.0, "mass": "solid" },
     "bus":     { "half_w": 1.20, "speed_mps": 9.5, "mass": "solid" }
   },
@@ -63,21 +64,21 @@
     "only_edges": { "patchwork_ridge": [2, 3] },
     "every_m": 120.0, "clear_m": 150.0, "gone_m": 90.0, "ahead_m": 330.0, "block_clear_m": 80.0,
     "maps": {
-      "patchwork_ridge": ["hatch", "pickup", "van", "hatch", "pickup", "van"],
-      "ironhook_port": ["forklift", "truck", "pickup", "forklift", "container_truck", "pickup"],
-      "city": ["sedan", "jeepney", "hatch", "bus", "van", "suv"],
-      "suburban": ["sedan", "jeepney", "hatch", "pickup", "van", "truck"],
-      "coastal": ["sedan", "pickup", "hatch", "truck", "van", "suv"],
-      "midnight_bayline": ["sedan", "bus", "hatch", "truck", "van", "suv"]
+      "patchwork_ridge": ["hatch", "pickup", "van", "semi_truck", "pickup", "van"],
+      "ironhook_port": ["forklift", "semi_truck", "pickup", "forklift", "container_truck", "pickup"],
+      "city": ["sedan", "jeepney", "hatch", "bus", "semi_truck", "suv"],
+      "suburban": ["sedan", "jeepney", "hatch", "pickup", "semi_truck", "truck"],
+      "coastal": ["sedan", "pickup", "hatch", "semi_truck", "van", "suv"],
+      "midnight_bayline": ["sedan", "bus", "hatch", "semi_truck", "van", "suv"]
     }
   },
   "pursuit": {
     "walk_m": 3500.0,
     "fleet": {
-      "city": ["sedan", "jeepney", "hatch", "bus", "van"],
-      "suburban": ["sedan", "jeepney", "hatch", "pickup", "van"],
-      "midnight_bayline": ["sedan", "bus", "hatch", "truck", "van"],
-      "default": ["sedan", "pickup", "hatch", "truck", "van"]
+      "city": ["sedan", "jeepney", "hatch", "bus", "semi_truck"],
+      "suburban": ["sedan", "jeepney", "hatch", "pickup", "semi_truck"],
+      "midnight_bayline": ["sedan", "bus", "hatch", "semi_truck", "van"],
+      "default": ["sedan", "pickup", "hatch", "semi_truck", "van"]
     }
   },
   "overtake": { "chance": 0.06, "every_s": 10.0, "clear_m": 90.0, "signal_s": 1.0, "pass_mps": 16.0, "max_s": 9.0 },

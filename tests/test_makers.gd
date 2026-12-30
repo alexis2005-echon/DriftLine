@@ -9,7 +9,7 @@ func _inside(rect: Array) -> bool:
 
 
 func test_every_car_has_one_of_the_six_makers() -> void:
-	assert_eq(Config.roster.size(), 69)
+	assert_eq(Config.roster.size(), 74)
 	assert_eq(Makers.ids().size(), 6)
 	for c: CarStats in Config.roster + Config.specials:
 		assert_true(Makers.ids().has(c.maker), c.display_name)

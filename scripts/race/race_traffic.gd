@@ -25,10 +25,14 @@ func _police_heat(event: Dictionary) -> int:
 	var yes := PoliceRules.for_route(GameState.profile, str(event.track), d._night_race, RandomNumberGenerator.new())
 	if not had:
 		GameState.save()
-	return 3 if yes else 0
+	return PoliceRules.unlocked_heat(GameState.profile, Config.tiers) if yes else 0
 
 
 func _call_police(most: int) -> void:
+	if d.ctx.get("kind", "") != "lesson":   # a lesson lays strips and blocks itself, whatever the player has unlocked
+		most = mini(most, PoliceRules.unlocked_heat(GameState.profile, Config.tiers))
+	if most <= 0:
+		return
 	var best: CarStats = Config.car(d.rivals[0].car_id if not d.rivals.is_empty() else d.player.car_id)
 	for r in d.rivals:   # as quick as the best rival
 		if Config.car(r.car_id).total_rating() > best.total_rating():
@@ -44,8 +48,10 @@ func _call_police(most: int) -> void:
 	d.hud.set_police(d.police.cars)
 	d.police.heat_changed.connect(func(h: int) -> void:
 		d.hud.set_heat(h)
-		d.hud.alert(["", "Patrol car behind you", "Heat 2: spikes and chopper", "Heat 3: roadblocks"][h], "blue", 2.6)
+		d.hud.alert(["", "Heat 1: Precinct patrol on your tail", "Heat 2: Interceptor SUVs deployed", "Heat 3: High-speed unit, chopper, spikes & SWAT"][h], "blue", 2.8)
 		Haptics.pulse("boost"))
+	d.police.heat_progress.connect(func(h: int, prog: float, capped: bool) -> void:
+		d.hud.set_heat(h, prog, capped))
 	d.police.cut.connect(func(i: int, what: String) -> void:
 		if i == 0 and what == "flat":
 			AudioManager.sfx("spike_hit")
@@ -145,7 +151,10 @@ func _tick_traffic(dt: float) -> void:
 		back = at
 	d.road_traffic.tick(dt, back, at)
 	for i in d.rivals.size() + 1:
-		if d.road_traffic.touch(d._car(i).sim) and i == 0:
+		var rsim := d._car(i).sim
+		if d.road_traffic.touch_cargo(rsim) and i == 0:
+			d._impact_fx("hit", false)
+		if d.road_traffic.touch(rsim) and i == 0:
 			var psim := d.player.sim
 			if psim.smack_last == "forklift" and psim.smack_event == "heavy":
 				continue   # _smack_feedback handles forklift clang + CRASH hit-stop
@@ -160,6 +169,10 @@ func _tick_traffic(dt: float) -> void:
 				horn = "horn_truck" if tc.kind in RoadTraffic.HEAVY_KINDS else "horn_car"
 			d._impact_fx("bump", false, psim.last_closing, hit_at, psim.model.vel, hit_paint, horn)
 			psim.consume_wall_event()
+	if d.police != null:
+		for i in d.police.cars.size():
+			if d.police.active(i):
+				d.road_traffic.touch_cargo(d.police.cars[i].sim)
 
 
 ## What the rivals see: the racers, then the traffic, then the police.

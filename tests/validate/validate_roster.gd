@@ -5,8 +5,8 @@ extends SceneTree
 ## Exit code 1 if any check fails.
 
 const DEV_FIELD := "design_reference_dev_only"
-const TIER_COUNTS := {"F": 6, "D": 8, "C": 15, "B": 14, "A": 9, "S": 17}
-const CATEGORY_COUNTS := {"Import": 25, "Powerhouse": 16, "Touring": 26, "Electric": 2}
+const TIER_COUNTS := {"F": 6, "D": 9, "C": 16, "B": 15, "A": 10, "S": 18}
+const CATEGORY_COUNTS := {"Import": 25, "Powerhouse": 18, "Touring": 29, "Electric": 2}
 const BRANDS := ["toyota", "honda", "mazda", "nissan", "mitsubishi", "subaru", "lexus", "acura", "ford", "chevrolet", "chevy",
 	"dodge", "chrysler", "buick", "pontiac", "plymouth", "saleen", "tesla", "bmw", "mercedes", "audi", "porsche", "volkswagen",
 	"vw", "volvo", "lamborghini", "ferrari", "bugatti", "mclaren", "koenigsegg", "aston", "lotus", "lancia", "alfa", "lada",
@@ -33,7 +33,7 @@ func _init() -> void:
 
 	# 1. roster loads
 	print("1. roster: %d cars loaded" % roster.size())
-	_check(roster.size() == 69, "expected 69 cars, got %d" % roster.size())
+	_check(roster.size() == 74, "expected 74 cars, got %d" % roster.size())
 	var tier_n := {}
 	var cat_n := {}
 	var ids := {}
@@ -146,6 +146,10 @@ func _init() -> void:
 		_check(models.get("bases", {}).has(body), "car %d has no valid body base ('%s')" % [c.id, body])
 		var node := CarModels.instance_for(c.id, models)
 		var tris := int(node.get_meta("tris", 0))
+		for part: String in ["Badges", "TrunkName"]:   # badges and chrome name have their own cap (CAR-03)
+			var extra := node.get_child(0).get_node_or_null(part) as MeshInstance3D
+			if extra != null:
+				tris -= extra.mesh.get_faces().size() / 3
 		max_tris = maxi(max_tris, tris)
 		if tris > 2000 or tris < 50:
 			tri_bad += 1
@@ -153,7 +157,7 @@ func _init() -> void:
 		node.free()
 	_check(tri_bad == 0, "%d cars outside the triangle budget" % tri_bad)
 	_check(bases.size() == 5, "expected 5 body bases in use, got %d" % bases.size())
-	print("7. models: all 69 built from the kit, bases %s, max %d triangles (cap 2000)" % [str(bases), max_tris])
+	print("7. models: all 74 built from the kit, bases %s, max %d triangles (cap 2000)" % [str(bases), max_tris])
 
 	print("VALIDATION RESULT: %s (%d checks, %d failures)" % ["PASS" if fails == 0 else "FAIL", checks, fails])
 	quit(0 if fails == 0 else 1)

@@ -4,6 +4,7 @@ extends Node3D
 ## nearest racer, the player or a rival. Heat 2 brings spike strips and the chopper, heat 3 roadblocks.
 
 signal heat_changed(heat: int)
+signal heat_progress(heat: int, progress: float, capped: bool)
 signal cut(i: int, what: String)   # "flat", "barrier" or "wall"
 signal hazard_laid(kind: String)
 signal hazard_dodged(kind: String)
@@ -15,6 +16,8 @@ signal player_found
 var d: RaceDirector
 var cars: Array[CarController] = []
 var heat := 0
+var heat_meter := 0.0             # continuous NFS-style meter 0..3
+var _pending_damage_heat := 0.0
 var fixed_heat := -1              # 0..3: a lesson sets the heat and lays the tools itself; -1 = the race decides
 var most := 3
 var hazard: RoadHazard            # the one on the road, null = none
@@ -27,6 +30,8 @@ var _target: Array[int] = []
 var _switch: Array[float] = []
 var _back: Array[float] = []
 var _lost: Array[float] = []
+var _immobilized: Array[float] = []
+var _avoid_points: Array[Dictionary] = []  # [{pos, radius, clear_lat}] from breakers/cargo
 var _pause := 0.0
 var _air := 0.0                    # seconds the chopper still stays
 var _hit := false
@@ -47,26 +52,33 @@ func setup(p_d: RaceDirector, tier: String, best: CarStats, p_most: int, seed_va
 	var main := d.track.main
 	spots = PoliceRules.spots(main, _near_bridge)
 	var n := int(_c.heat.cars[most])
+	var unit_kinds := ["police", "police_suv", "police_tier_a"]
+	var unit_ids := [4, 70, 73]
 	for i in n:
 		if LoadPacer.due():
 			await LoadPacer.frame()
 		var c := CarController.new()
-		c.car_id = best.id
+		var u_idx := mini(i, unit_kinds.size() - 1)
+		c.car_id = unit_ids[u_idx]
 		c.stats_override = best.duplicate()
+		if u_idx == 2:   # Heat 3 Tier A pursuit supercar
+			var a_stats := Config.car(73)
+			if a_stats != null:
+				c.stats_override = a_stats.duplicate()
 		c.stats_override.brake_mps2 = d.player.stats_override.brake_mps2
 		c.police = true
-		c.vehicle = "police"
+		c.vehicle = unit_kinds[u_idx]
 		add_child(c)
-		c.setup(d.track, best.id, false)
+		c.setup(d.track, c.car_id, false)
 		c.tag_on_hud = true
 		c.visible = false
 		c.frozen = true
 		c.model.pos = Vector2(-9000.0 - 50.0 * i, -9000.0)
 		var ai := AIDriver.new()
-		ai.configure(Config.ai, tier, 900 + i, c.model.top_speed)
+		ai.configure(Config.ai, "A" if u_idx == 2 else tier, 900 + i, c.model.top_speed)
 		ai.mistake_per_s = 0.0
 		ai.race_on(d.track.road_width)
-		ai.speed_scale = float(_c.patrol.speed_scale)
+		ai.speed_scale = float(_c.patrol.speed_scale) + (0.06 if u_idx == 2 else 0.0)
 		ai.catch_dead = 0.0
 		ai.catch_range = float(_c.patrol.range_m)
 		ai.catch_effect = float(_c.patrol.effect)
@@ -80,6 +92,7 @@ func setup(p_d: RaceDirector, tier: String, best: CarStats, p_most: int, seed_va
 		_switch.append(0.0)
 		_back.append(0.0)
 		_lost.append(0.0)
+		_immobilized.append(0.0)
 		var p := AudioStreamPlayer3D.new()
 		p.stream = AudioManager.load_sound("siren_loop")
 		p.bus = "SFX"
@@ -92,12 +105,12 @@ func setup(p_d: RaceDirector, tier: String, best: CarStats, p_most: int, seed_va
 	add_child(chopper)
 	if most >= 2:
 		var at := spots[0] if not spots.is_empty() else 0.0
-		for kind: String in [RoadHazard.SPIKES, RoadHazard.BLOCK]:
+		for entry: Array in [["spikes", RoadHazard.SPIKES, false], ["block", RoadHazard.BLOCK, false], ["block_swat", RoadHazard.BLOCK, true]]:
 			var h := RoadHazard.new()
 			add_child(h)
-			h.setup(d.track, main, kind, at, 1)
+			h.setup(d.track, main, str(entry[1]), at, 1, bool(entry[2]))
 			h.stow()
-			_pool[kind] = h
+			_pool[str(entry[0])] = h
 
 
 func _near_bridge(p: Vector2) -> bool:
@@ -128,12 +141,23 @@ func _gap(a: CarController, b: CarController) -> float:
 func tick(dt: float) -> void:
 	var t := d.race_time
 	var before := heat
-	heat = fixed_heat if fixed_heat >= 0 else PoliceRules.next_heat(heat, t, _since, _hit, d.last_lap(), most)
+	if fixed_heat >= 0:
+		heat = mini(fixed_heat, most)
+	elif heat == 0:
+		var start_s := float(_c.heat.get("start_s", _c.heat.at_s[0]))
+		if t >= start_s or _hit or _pending_damage_heat > 0.0:
+			heat_meter = maxf(heat_meter, 0.05)
+			heat = mini(1, most)
+	else:
+		var res := PoliceRules.advance_heat(heat_meter, dt, true, _pending_damage_heat, most)
+		heat_meter = float(res.meter)
+		heat = int(res.heat)
+	_pending_damage_heat = 0.0
 	_hit = false
 	if heat != before:
 		_since = t
 		heat_changed.emit(heat)
-		if heat >= 2:
+		if heat >= 3:
 			_air = float(_c.chopper.stay_s)
 			var yelp := AudioManager.load_sound("siren_yelp_loop")
 			if yelp != null:
@@ -144,6 +168,12 @@ func tick(dt: float) -> void:
 						p.play()
 			if not chopper.here:
 				air_called.emit()
+	var frac := 0.0
+	if heat >= 1 and heat < most:
+		frac = fposmod(heat_meter, 1.0)
+	elif heat >= most and most > 0:
+		frac = 1.0
+	heat_progress.emit(heat, frac, heat >= most and heat > 0)
 	for i in cars.size():
 		if i < int(_c.heat.cars[heat]):
 			_patrol(i, dt)
@@ -151,6 +181,25 @@ func tick(dt: float) -> void:
 	_steer_racers()
 	_tick_air(dt)
 	_tick_sight()
+
+
+func set_avoid_points(pts: Array[Dictionary]) -> void:
+	_avoid_points = pts
+
+
+## Immobilizes a pursuing police unit (used by Pursuit Breakers) and adds heat meter bonus.
+func immobilize(i: int, dur_s: float = 8.0) -> void:
+	if i < 0 or i >= cars.size() or not _on[i]:
+		return
+	_immobilized[i] = maxf(_immobilized[i], dur_s)
+	cars[i].model.vel = Vector2.ZERO
+	cars[i].spark_burst()
+	cars[i].set_hazard_smoke(true)
+	_pending_damage_heat += float(_c.heat.get("breaker_bonus", 0.45))
+
+
+func is_immobilized(i: int) -> bool:
+	return i >= 0 and i < _immobilized.size() and _immobilized[i] > 0.0
 
 
 func _racer(i: int) -> CarController:
@@ -179,6 +228,11 @@ func _pick(i: int) -> int:
 
 
 func _patrol(i: int, dt: float) -> void:
+	if _immobilized[i] > 0.0:
+		_immobilized[i] = maxf(_immobilized[i] - dt, 0.0)
+		cars[i].model.vel *= maxf(1.0 - 4.0 * dt, 0.0)
+		cars[i].set_hazard_smoke(_immobilized[i] > 0.0)
+		return
 	var p: Dictionary = _c.patrol
 	var c := cars[i]
 	_switch[i] -= dt
@@ -206,6 +260,15 @@ func _patrol(i: int, dt: float) -> void:
 		ai.speed_limit = maxf(who.model.speed() - 5.0, 5.0)
 	if not m.closed and _s(c) > m.length - 50.0:
 		ai.speed_limit = minf(ai.speed_limit, 7.0)
+	# Trailing police units steer around or slow down for collapsed pursuit breaker / spilled cargo debris
+	for ap: Dictionary in _avoid_points:
+		var rel: Vector2 = (ap.pos as Vector2) - c.model.pos
+		var fwd := Vector2(sin(c.model.heading), -cos(c.model.heading))
+		var along := rel.dot(fwd)
+		if along > -2.0 and along < 42.0:
+			ai.forced_lat = float(ap.get("clear_lat", 0.0))
+			if along < 16.0:
+				ai.speed_limit = minf(ai.speed_limit, 8.0)
 	_avoid(c, 1.0)
 	c.model.slip_top = float(p.extra_top) if g > 12.0 else 0.0
 	c.model.slip_push = float(p.extra_push) if g > 12.0 else 0.0
@@ -263,13 +326,14 @@ func _spawn(i: int) -> bool:
 
 
 ## Two cars touched; a and b are racers (0..) or police (after them).
-func touched(a: int, b: int) -> void:
+func touched(a: int, b: int, closing_mps: float = 12.0) -> void:
 	var n := d.progress.size()
 	for q: Array in [[a, b], [b, a]]:
 		if q[0] >= n and q[1] < n:
 			_back[q[0] - n] = float(_c.patrol.back_off_s)
 			if q[1] == 0:
 				_hit = true
+				_pending_damage_heat += maxf(closing_mps, 6.0) * float(_c.heat.get("damage_per_mps", 0.018))
 				d.player.sim.police_bumps += 1
 				player_contact.emit()
 
@@ -328,15 +392,20 @@ func _lay() -> void:
 	if m.closed and d.last_lap() and fposmod(s, m.length) < _s(d.player):
 		_pause = 5.0   # past the finish of the last lap
 		return
-	var kind := RoadHazard.SPIKES
-	if heat >= 3 and spots.size() > 1 and not _strip_next:
-		kind = RoadHazard.BLOCK
-	_strip_next = not _strip_next if heat >= 3 else false
+	var kind := "block"
+	if heat >= 3 and spots.size() > 1:
+		kind = RoadHazard.SPIKES if _strip_next else "block_swat"
+		_strip_next = not _strip_next
+	elif heat == 2:
+		kind = "block"
 	lay(m, kind, s)
 
 
 func lay(path: PathSamples, kind: String, s: float) -> void:
-	hazard = _pool[kind]
+	var pool_key := kind
+	if not _pool.has(pool_key):
+		pool_key = RoadHazard.BLOCK if kind.begins_with("block") else RoadHazard.SPIKES
+	hazard = _pool[pool_key]
 	_hazard_hit_player = false
 	hazard.born = d.race_time
 	hazard.lay(d.track, path, s, PoliceRules.free_side(path, s))

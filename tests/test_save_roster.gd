@@ -90,7 +90,7 @@ func test_stat_mapping_makes_categories_drive_differently_and_keeps_the_phase1_b
 
 func test_dev_reference_field_is_never_loaded_or_shipped_in_game_files() -> void:
 	var db := CarDb.load_file("res://data/cars.json")
-	assert_eq(db.roster.size(), 69)
+	assert_eq(db.roster.size(), 74)
 	for c: CarStats in db.roster:
 		for prop in c.get_property_list():
 			assert_false(str(prop.name).contains("design_reference"), "CarStats has no reference property")

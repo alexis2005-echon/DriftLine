@@ -5,6 +5,8 @@ extends RefCounted
 ## car (CarGlb.build). Few meshes each, because several drive at once. -Z is forward.
 
 const POLICE := "res://assets/driftline_pack2/models/modes/Car_Police.glb"
+const POLICE_SWAT := "res://assets/models/vehicles/Car_Police_SWAT.glb"
+const SEMI_TRUCK := "res://assets/models/vehicles/Semi_Truck.glb"
 const GLASS := Color("#1c2a3a")
 const DARK := Color("#20242b")
 const CHROME := Color("#c9ced6")
@@ -15,9 +17,19 @@ static var _cache := {}
 
 
 static func instance(kind: String, col: Color = Color.WHITE) -> Node3D:
-	var key := kind + (col.to_html() if kind != "police" else "")
+	if kind == "police":
+		return _police_roster(4, 3, "police")
+	if kind == "police_suv":
+		return _police_roster(70, 3, "police_suv")
+	if kind == "police_tier_a":
+		return _police_roster(73, 4, "police_tier_a")
+	if kind == "police_swat":
+		return _glb_special(POLICE_SWAT, "police_swat", true)
+	if kind == "semi_truck":
+		return _glb_special(SEMI_TRUCK, "semi_truck", false)
+	var key := kind + col.to_html()
 	if not _cache.has(key):
-		_cache[key] = _police() if kind == "police" else _traffic(kind, col)
+		_cache[key] = _traffic(kind, col)
 	var d: Dictionary = _cache[key]
 	var root := Node3D.new()
 	var body := Node3D.new()
@@ -78,6 +90,165 @@ static func _glow(c: Color) -> StandardMaterial3D:
 	m.emission = c
 	m.emission_energy_multiplier = 0.4
 	return m
+
+
+## Sleek low-profile aerodynamic V-swept LED police lightbar replacing the old boxy cubes (<= 96 tris).
+## Sets meta("bar", [red_mat, blue_mat]) so CarController & RoadHazard can flash it directly.
+static func lightbar_node(width: float = 1.12) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Lightbar"
+	var hw := width * 0.5
+	var h := 0.068
+	var housing_mb := MeshBuilder.new()
+	var dark := Color("#16191f")
+	var white_led := Color("#eef4ff")
+	# Center aerodynamic housing spine + low-profile mounting feet
+	housing_mb.box(Vector3(0.0, h * 0.5 + 0.02, 0.0), Vector3(width * 0.34, h, 0.22), dark, true)
+	for s: float in [-1.0, 1.0]:
+		housing_mb.box(Vector3(s * hw * 0.68, 0.015, 0.0), Vector3(0.09, 0.036, 0.19), dark, true)
+		# Sleek top & bottom dark trim cap framing the LED pods
+		var x0 := s * width * 0.17
+		var x1 := s * hw
+		var z_f0 := -0.105
+		var z_f1 := -0.055
+		var z_b0 := 0.105
+		var z_b1 := 0.065
+		var yb := 0.022
+		var yt := yb + h
+		_q(housing_mb, Vector3(x0, yt, z_f0), Vector3(x1, yt - 0.01, z_f1), Vector3(x1, yt - 0.01, z_b1), Vector3(x0, yt, z_b0), dark, Vector3.UP)
+		_q(housing_mb, Vector3(x0, yb, z_f0), Vector3(x0, yb, z_b0), Vector3(x1, yb + 0.005, z_b1), Vector3(x1, yb + 0.005, z_f1), dark, Vector3.DOWN)
+		# Center front takedown white LED strip
+		housing_mb.box(Vector3(s * 0.075, yb + h * 0.5, -0.112), Vector3(0.11, h * 0.52, 0.02), white_led, true)
+	var housing_mi := _mesh(root, housing_mb.commit(0.0, true), MeshBuilder.material())
+	housing_mi.name = "Housing"
+
+	var red_mat := _glow(Color(1.0, 0.1, 0.08))
+	var blue_mat := _glow(Color(0.1, 0.35, 1.0))
+	for side_i in 2:
+		var s := -1.0 if side_i == 0 else 1.0
+		var pod := MeshBuilder.new()
+		var x0 := s * width * 0.18
+		var x1 := s * (hw - 0.015)
+		var yb := 0.026
+		var yt := yb + h - 0.014
+		var zf0 := -0.108
+		var zf1 := -0.058
+		var zb0 := 0.108
+		var zb1 := 0.068
+		_q(pod, Vector3(x0, yb, zf0), Vector3(x1, yb + 0.004, zf1), Vector3(x1, yt - 0.006, zf1), Vector3(x0, yt, zf0), Color.WHITE, Vector3.FORWARD)
+		_q(pod, Vector3(x0, yb, zb0), Vector3(x0, yt, zb0), Vector3(x1, yt - 0.006, zb1), Vector3(x1, yb + 0.004, zb1), Color.WHITE, Vector3.BACK)
+		_q(pod, Vector3(x1, yb + 0.004, zf1), Vector3(x1, yb + 0.004, zb1), Vector3(x1, yt - 0.006, zb1), Vector3(x1, yt - 0.006, zf1), Color.WHITE, Vector3(s, 0.0, 0.0))
+		var pmi := _mesh(root, pod.commit(0.0, true), red_mat if side_i == 0 else blue_mat)
+		pmi.name = "PodRed" if side_i == 0 else "PodBlue"
+	root.set_meta("bar", [red_mat, blue_mat])
+	return root
+
+
+## Builds a police force vehicle directly from its approved roster GLB (Precinct=4, Warden=70, Vanguard=73)
+## with its object-space police shader livery and sleek low-profile LED lightbar.
+static func _police_roster(car_id: int, livery_id: int, fallback_kind: String) -> Node3D:
+	var path := CarGlb.path_for(car_id)
+	if path == "":
+		var fb_key := fallback_kind + "_fb"
+		if not _cache.has(fb_key):
+			_cache[fb_key] = _police()
+		var d: Dictionary = _cache[fb_key]
+		var r := Node3D.new()
+		var b := Node3D.new()
+		r.add_child(b)
+		_mesh(b, d.body, MeshBuilder.material())
+		var tail_fb := _glow(Color(1.0, 0.1, 0.06))
+		_mesh(b, d.tail, tail_fb)
+		r.set_meta("tail_mat", tail_fb)
+		var bar := lightbar_node(1.12)
+		bar.position = Vector3(0.0, float(d.roof) - 0.01, 0.04)
+		b.add_child(bar)
+		r.set_meta("bar", bar.get_meta("bar"))
+		for m: Array in [["body", b], ["front_wheels", []], ["rear_wheels", null], ["wheel_r", d.wheel_r], ["length", d.length], ["width", d.width], ["roof_y", d.roof]]:
+			r.set_meta(m[0], m[1])
+		return r
+	var root := CarGlb.build(car_id, path, Color("#141820"), 1.0, Color(0, 0, 0, 0))
+	var pmat: Variant = root.get_meta("paint_mat", null)
+	if pmat is ShaderMaterial:
+		(pmat as ShaderMaterial).set_shader_parameter("livery_id", livery_id)
+	var body_node := root.get_meta("body", root) as Node3D
+	var roof_y := float(root.get_meta("roof_y", 1.44))
+	var w := float(root.get_meta("width", 1.94))
+	var bar := lightbar_node(clampf(w * 0.62, 1.0, 1.26))
+	bar.position = Vector3(0.0, roof_y - 0.01, 0.04 if car_id != 70 else -0.05)
+	body_node.add_child(bar)
+	root.set_meta("bar", bar.get_meta("bar"))
+	root.set_meta("tris", CarKit.triangle_count(root))
+	return root
+
+
+## Loads a special vehicle GLB (SWAT armored van or semi-truck with removable "Load" cargo mesh).
+static func _glb_special(path: String, cache_key: String, add_bar: bool) -> Node3D:
+	if not _cache.has(cache_key):
+		var src := (load(path) as PackedScene).instantiate() as Node3D
+		var parts := {"body": [], "tail": [], "load": []}
+		var turn := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+		for ch in src.find_children("*", "MeshInstance3D", true, false):
+			var mi := ch as MeshInstance3D
+			var is_load := str(mi.name).begins_with("Load")
+			var xf := Transform3D.IDENTITY
+			var up: Node = mi
+			while up != src and up != null:
+				xf = (up as Node3D).transform * xf
+				up = up.get_parent()
+			xf = turn * xf
+			for s in mi.mesh.get_surface_count():
+				var mat := mi.mesh.surface_get_material(s) as BaseMaterial3D
+				var name_ := mat.resource_name if mat != null else ""
+				var col := mat.albedo_color if mat != null else Color.GRAY
+				var item := [mi.mesh, s, xf, col]
+				if is_load:
+					parts.load.append(item)
+				elif name_.contains("Tail"):
+					parts.tail.append(item)
+				else:
+					parts.body.append(item)
+		src.free()
+		var body_mesh := _bake(parts.body, Vector3.ZERO)
+		var box := body_mesh.get_aabb()
+		var tail_mesh: ArrayMesh = _bake(parts.tail, Vector3.ZERO) if not parts.tail.is_empty() else _lamps(box.size.x * 0.36, 0.85, box.end.z)
+		var entry := {
+			"body": body_mesh, "tail": tail_mesh, "wheel_r": 0.49,
+			"length": box.size.z, "width": box.size.x, "roof": box.end.y,
+		}
+		if not parts.load.is_empty():
+			entry["load"] = _bake(parts.load, Vector3.ZERO)
+		_cache[cache_key] = entry
+	var d: Dictionary = _cache[cache_key]
+	var root := Node3D.new()
+	var body := Node3D.new()
+	root.add_child(body)
+	var bmat := MeshBuilder.material()
+	_mesh(body, d.body, bmat)
+	var tail := _glow(Color(1.0, 0.1, 0.06))
+	_mesh(body, d.tail, tail)
+	root.set_meta("tail_mat", tail)
+	if add_bar:
+		var bar := lightbar_node(clampf(float(d.width) * 0.56, 1.15, 1.4))
+		bar.position = Vector3(0.0, float(d.roof) - 0.05, -0.55)
+		body.add_child(bar)
+		root.set_meta("bar", bar.get_meta("bar"))
+	if d.has("load"):
+		var load_mi := _mesh(body, d.load, bmat)
+		load_mi.name = "Load"
+		root.set_meta("load", load_mi)
+	var blinkers := []
+	for s: float in [-1.0, 1.0]:
+		var b := MeshBuilder.new()
+		for z: float in [-float(d.length) * 0.5 + 0.08, float(d.length) * 0.5 - 0.08]:
+			_bx(b, Vector3(s * (float(d.width) * 0.45), 1.0, z), Vector3(0.22, 0.12, 0.08), Color.WHITE)
+		var bmi := _mesh(body, b.commit(0.0, true), _glow(Color(1.0, 0.62, 0.05)))
+		bmi.visible = false
+		blinkers.append(bmi)
+	root.set_meta("blinkers", blinkers)
+	for m: Array in [["body", body], ["front_wheels", []], ["rear_wheels", null], ["wheel_r", d.wheel_r], ["length", d.length], ["width", d.width], ["roof_y", d.roof]]:
+		root.set_meta(m[0], m[1])
+	return root
 
 
 ## The cruiser of the asset pack, baked from its many parts into seven meshes. It is modelled facing +Z.

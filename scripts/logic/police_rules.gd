@@ -21,6 +21,54 @@ static func for_route(p: Profile, spec: String, night: bool, rng: RandomNumberGe
 	return bool(p.police[spec])
 
 
+## Highest heat level allowed for a single tier: F/D -> 1, C/B -> 2, A/S -> 3.
+static func max_heat_for_tier(tier: String) -> int:
+	if tier in ["A", "S"]:
+		return 3
+	if tier in ["C", "B"]:
+		return 2
+	return 1
+
+
+## Highest heat level unlocked by the player's profile progression (never exceeds unlocked tier).
+static func unlocked_heat(p: Profile, tiers: Dictionary) -> int:
+	if p == null:
+		return 1
+	var order: Array = tiers.get("order", ["F", "D", "C", "B", "A", "S"])
+	var best := "F"
+	for t in order:
+		var ts := str(t)
+		if p.licences.has(ts) or Economy.tier_unlocked(p.level, ts, tiers):
+			best = ts
+	return max_heat_for_tier(best)
+
+
+## Continuous heat meter (0.0..3.0): rises with active evasion duration and police damage caused by player,
+## strictly clamped so heat can never exceed `cap`. Returns {meter, heat}.
+static func advance_heat(meter: float, dt: float, evading: bool, damage_gain: float, cap: int) -> Dictionary:
+	var hc: Dictionary = config().heat
+	var max_m := float(clampi(cap, 0, 3))
+	var next_m := meter
+	if cap > 0:
+		if evading:
+			next_m += dt * float(hc.get("evasion_per_s", 0.025))
+		if damage_gain > 0.0:
+			next_m += damage_gain
+	next_m = clampf(next_m, 0.0, max_m)
+	var h := clampi(int(floor(next_m)) + (1 if next_m > 0.001 and next_m < 1.0 else 0), 0, cap)
+	# Threshold mapping: 0 -> 0, [0.001, 1.0) -> 1, [1.0, 2.0) -> 2, >= 2.0 -> 3
+	if next_m <= 0.001:
+		h = 0
+	elif next_m < 1.0:
+		h = 1
+	elif next_m < 2.0:
+		h = 2
+	else:
+		h = 3
+	h = mini(h, cap)
+	return {"meter": next_m, "heat": h}
+
+
 ## The heat a moment later. t: since the start; since: when this heat began; hit: the player just hit a police car.
 static func next_heat(heat: int, t: float, since: float, hit: bool, last_lap: bool, most: int = 3) -> int:
 	if heat >= most:
