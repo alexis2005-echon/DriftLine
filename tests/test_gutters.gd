@@ -230,3 +230,31 @@ func test_a_car_in_the_wall_corner_gets_out() -> void:
 	for i in 30:
 		sim.drive_player(0.0, false, false, 1.0 / 60.0)
 	assert_gt(sim.model.pos.distance_to(from), 3.0, "the car left the spot")
+
+
+func test_each_entry_has_four_chevrons_at_the_edge_that_do_not_overlap() -> void:
+	var t := await _downtown()
+	var m: Dictionary = GutterFinder.config().marks
+	var all := GutterMesh.marks(t)
+	assert_gt(all.size(), 0)
+	var last := {}
+	for mark: Dictionary in all:
+		var c := GutterMesh.chevron(mark.k)
+		assert_almost_eq(c.half * 2.0, float(m.widths_m[mark.k]), 0.001)
+		assert_lt(c.len + 2.0 * float(m.halo_m), float(m.over_m) / int(m.count), "quads do not overlap")
+		if mark.k > 0 and not last.is_empty():
+			assert_almost_eq(fposmod(mark.s - float(last.s), mark.path.length), 3.75, 0.001)
+		last = mark
+	t.surface._t = t   # no meshes were built here
+	var out: Dictionary = GutterMesh.quads(t.surface, t, float(t.surface.data.chunk_m), t.surface.data.chunks, func(_x: float, _z: float) -> Color: return Color.GRAY)
+	var outer := {}   # role -> UV.y at the quad's outer side
+	for list: Array in out.values():
+		for q: Array in list:
+			if not q[5] is Array:
+				continue
+			var uv: Vector2 = q[5][1]
+			outer[int(uv.x)] = uv.y
+	assert_eq(outer.size(), 4, "roles 7 to 10")
+	for role: int in outer:
+		var c := GutterMesh.chevron(role - 7)
+		assert_almost_eq(float(outer[role]), c.half + float(m.edge_gap_m), 0.001, "the quad stops at the edge, edge_gap_m past the chevron")

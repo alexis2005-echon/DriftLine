@@ -1,7 +1,7 @@
 {
-  "_comment": "Gutter runs (docs/DRIFTLINE_Smackables_Plan.pdf, ENV-18). finder.probe_m: how far beyond the road edge the free-edge test looks, paved_m: more than this from paved ground is free, same_m: two routes' gutters this close are one, clear_m: nothing that can be hit this close to a gutter or its entry marks. shape.floor_drop_m: how deep the channel is drawn (the ground under the road allows no more). looks: lips, floor and every other piece of floor (grates, sand, moss).",
+  "_comment": "Gutter runs (docs/DRIFTLINE_Smackables_Plan.pdf, ENV-18). finder.probe_m: how far beyond the road edge the free-edge test looks, paved_m: more than this from paved ground is free, same_m: two routes' gutters this close are one, clear_m: nothing that can be hit this close to a gutter or its entry marks. shape.floor_drop_m: how deep the channel is drawn (the ground under the road allows no more). looks: lips, floor and every other piece of floor (grates, sand, moss). marks: amber chevrons before a gutter, the first widest; edge_gap_m: from the outer end to the road edge; tip length = tip_m * (tip_base..1 by width over the first width); line_m: where tools/build_roads.py paints the white edge line, in from the edge; glow: at night, glow_dusk of it at dusk, none by day.",
   "finder": {"corner_max_radius_m": 60, "merge_gap_m": 8, "min_corner_m": 10, "min_free_edge_m": 12, "free_edge": "inner edge + 0.8 m is not paved ground (RoadSurface.distance > 0.3) and not on a bridge; allowed on the Bayline deck", "rule": "longest free stretch of each corner", "probe_m": 0.8, "paved_m": 0.3, "same_m": 1.2, "clear_m": 2.0},
-  "shape": {"from_edge_m": 0, "width_m": 0.6, "depth_m": 0.24, "taper_m": 3, "replaces": "the inside kerb there; the outside kerb stays", "entry_marks": "4 yellow strips over the last 15 m before it", "lead_m": 15.0, "floor_drop_m": 0.16},
+  "shape": {"from_edge_m": 0, "width_m": 0.6, "depth_m": 0.24, "taper_m": 3, "replaces": "the inside kerb there; the outside kerb stays", "entry_marks": "4 amber chevrons over the last 15 m before it, narrowing towards the gutter", "lead_m": 15.0, "floor_drop_m": 0.16},
   "enter": {"min_kmh": 40, "max_angle_deg": 12, "wheel_window_m": 0.35, "wheel_half_m": 0.85, "away_steer": 0.3, "settle_per_s": 12.0, "throw_deg": 10.0, "forget_m": 15.0},
   "speed_gain": 0.15,
   "speed_gain_s": 0.5,
@@ -15,7 +15,7 @@
   "fx": {"lean_deg": 5.0, "lean_s": 0.15, "spark": "#FFC24A", "dust": "#B08A5A", "dust_m": 0.28, "sound": {"enter": "gutter", "miss": "knock", "thrown": "metal_clang"}},
   "never": ["traffic"],
   "off_in": ["tutorial"],
-  "marks": {"count": 4, "over_m": 15, "long_m": 0.9, "across_m": [1.8, 0.3], "colour": "#FFD21A"},
+  "marks": {"count": 4, "over_m": 15, "widths_m": [1.5, 1.25, 1.0, 0.75], "edge_gap_m": 0.3, "tip_m": 1.9, "tip_base": 0.6, "band_m": 0.7, "halo_m": 0.5, "line_m": [0.5, 0.72], "colour": "#FFA63A", "glow": 0.55, "glow_dusk": 0.7, "pulse_s": 1.5},
   "looks": {
     "prairie_junction": {"text": "dry irrigation ditch", "lip": "#8A7442", "floor": "#5C4A2C", "every_other": "#47391F"},
     "ironhook_port": {"text": "steel dock drain", "lip": "#6B7280", "floor": "#2C313B", "every_other": "#0F1116"},

@@ -5,8 +5,8 @@
   "lessons": [
     { "id": "gutter", "no": 7, "name": "Gutters", "night": false, "rivals": 0, "police": 0,
       "steps": [
-        { "cond": "ok", "text": "A gutter is the drain on the inside of a bend. Four yellow marks lead into it. Use it when you want to leave a bend faster." },
-        { "cond": "gutter_in", "text": "Follow the yellow marks. Put your inside wheels in the gutter at 40 km/h or more, straight along it." },
+        { "cond": "ok", "text": "A gutter is the drain on the inside of a bend. Four glowing chevrons lead into it. Use it when you want to leave a bend faster." },
+        { "cond": "gutter_in", "text": "Follow the chevrons. Put your inside wheels in the gutter at 40 km/h or more, straight along it." },
         { "cond": "gutter_full", "need": 0.5, "text": "You are in! Stay in for the full bonus: 15% more speed. Do not steer away or pull the HANDBRAKE." },
         { "cond": "ok", "text": "A bad angle costs a little speed. Too fast, and the bend throws you out. Each gutter gives its bonus once per pass." }
       ] },

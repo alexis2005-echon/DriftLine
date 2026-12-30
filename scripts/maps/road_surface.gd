@@ -167,6 +167,14 @@ func ground_y(x: float, z: float) -> float:
 	return h11 + (h01 - h11) * (1.0 - fx) + (h10 - h11) * (1.0 - fz)
 
 
+## The road body's colour at p: its type's tint, and brown for a dirt stretch on a sealed map.
+func _body_colour(p: Vector2, base: Color, cfg: Dictionary) -> Color:
+	var type := _t.road_type_at(p, true)
+	if type == "dirt" and _t.road_surface != "dirt":
+		base = Color.html(str(cfg.road_dirt))
+	return RoadTypes.tinted(base, type)
+
+
 ## Drapes the surface over the finished terrain: one mesh per chunk. ground: the grass colour the shoulder fades into.
 func build(track: Track, parent: Node3D, mat: Material, cfg: Dictionary, road: Color, ground: Color, draw_m: float) -> void:
 	_t = track
@@ -178,7 +186,7 @@ func build(track: Track, parent: Node3D, mat: Material, cfg: Dictionary, road: C
 	var line := Color.html(str(cfg.line))
 	var cols: Array[Color] = [road, runoff, Color.html(str(cfg.curb_a)), Color.html(str(cfg.curb_b)), trap, line, Color.html(str(cfg.centre_line)), line, road.lerp(Color(0.5, 0.5, 0.52), 0.10)]
 	var chunk := float(data.chunk_m)
-	var extra_quads := GutterMesh.quads(self, track, chunk, data.chunks)   # ENV-18: gutters and their marks, per chunk
+	var extra_quads := GutterMesh.quads(self, track, chunk, data.chunks, func(x: float, z: float) -> Color: return _body_colour(Vector2(x, z), road, cfg))   # ENV-18: gutters and their marks, per chunk
 	var floor_y: float = Y[BODY] - float(GutterFinder.config().shape.floor_drop_m) - 0.02
 	for ch: Dictionary in data.chunks:
 		if LoadPacer.due():
@@ -206,10 +214,7 @@ func build(track: Track, parent: Node3D, mat: Material, cfg: Dictionary, road: C
 			var y: float = Y[k]
 			var col := cols[k]
 			if k == 0 or k == 8:   # the road itself wears its type: tarmac, worn, cobble, gravel
-				var type := track.road_type_at(Vector2(x, z), true)
-				if type == "dirt" and track.road_surface != "dirt":   # a dirt stretch on a sealed map is brown, not just tinted
-					col = Color.html(str(cfg.road_dirt))
-				col = RoadTypes.tinted(col, type)
+				col = _body_colour(Vector2(x, z), col, cfg)
 			if k == SHOULDER or k == TRAP:
 				y -= lat * SINK_M
 				col = col.lerp(ground, smoothstep(0.35, 1.0, lat) * 0.85)
@@ -231,8 +236,8 @@ func build(track: Track, parent: Node3D, mat: Material, cfg: Dictionary, road: C
 			for c in 4:
 				verts.append(q[c])
 				norms.append(Vector3.UP)
-				uvs.append(Vector2(q[5], 0.0))
-				colors.append(q[4])
+				uvs.append(q[5][c] if q[5] is Array else Vector2(q[5], 0.0))
+				colors.append(q[4][c] if q[4] is Array else q[4])
 			# clockwise from above (see Track._quad): a b c d are two pairs across, one after the other
 			var turn: Vector3 = (q[1] - q[0]).cross(q[2] - q[0])
 			for c: int in ([0, 1, 2, 1, 3, 2] if turn.y < 0.0 else [0, 2, 1, 1, 2, 3]):

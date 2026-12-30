@@ -36,5 +36,6 @@ Sources: docs/DRIFTLINE_Smackables_Data.json (numbers), docs/DRIFTLINE_Smackable
 - Bridge Run start grid, before and after: 173 draw calls and 205,573 primitives; 179 and 210,514. Measured with the bot's gutter use off, for the same view as before; with it on the camera ends elsewhere and reads 193.
 - The six extra draws are the new city kits near the start, one each (no shoulder in the city to merge). To get back to 173: drop some of the city's clutter layers (news_box, boxes, works_barrier, verge_hedge, verge_planter, crate_stack), which takes models out of the city, or bake the small clutter into one shared mesh, which is a larger change.
 - Existing tests and helpers changed: test_street_lamps, test_props, test_pr_and_pink_slips, test_quest_balance, tests/soak/scripted_player.gd. ENV-11 rule 6 updated.
+- Entry marks: the yellow strips are now 4 amber chevrons painted by the road shaders (no new draw call). The shaders repaint the white edge line over them, since it lies 0.5-0.72 m in from the edge and the chevrons end 0.3 m from it.
 
 ## New ideas (not built)

@@ -242,6 +242,7 @@ func apply_time(p: Dictionary) -> void:
 		lamps.set_glow(float(p.lamp))
 	if road_mat != null:
 		road_mat.set_shader_parameter("damp", float(p.damp))
+		road_mat.set_shader_parameter("gutter_dark", GutterMesh.dark(p.w))
 	if terrain_mat is ShaderMaterial:
 		terrain_mat.set_shader_parameter("lift", float(p.ground_lift))
 		terrain_mat.set_shader_parameter("moon_color", p.moon)
@@ -628,8 +629,11 @@ func _material() -> StandardMaterial3D:
 	return m
 
 
-func _road_material(asphalt: Color) -> ShaderMaterial:
+func _road_material(asphalt: Color, line: Color) -> ShaderMaterial:
 	road_mat = EnvMaterials.road(night, road_surface != "asphalt", asphalt, Color(0.36, 0.55, 0.30), road_width * 0.5)
+	GutterMesh.style(road_mat, road_width * 0.5, line, road_surface == "asphalt")   # tools/build_roads.py paints no lines on dirt
+	var variant := EnvPreset.variant_for(EnvPreset.load_config(), map_id, night)
+	road_mat.set_shader_parameter("gutter_dark", GutterMesh.dark(Vector3(float(variant == "day"), float(variant == "dusk"), float(variant == "night"))))
 	var edge: Dictionary = Season.of(season, map_id).road
 	if edge.has("edge_m"):   # ENV-16: dust or snow along the edge
 		road_mat.set_shader_parameter("edge_color", Color.html(str(edge.edge_color)))
@@ -644,7 +648,7 @@ func _build_meshes() -> void:
 	var road_col := RoadDressing.road_color(dcfg, road_surface)
 	var line_col := Color.html(str(dcfg.line))
 	var centre_col := Color.html(str(dcfg.centre_line))
-	var mat := _road_material(road_col)
+	var mat := _road_material(road_col, line_col)
 	dressing = RoadDressing.new()
 	dressing.setup(self)
 	# world: every road of the map
