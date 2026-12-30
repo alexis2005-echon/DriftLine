@@ -25,7 +25,15 @@ static func shop_level(p: Profile, car_id: int, tier: String, cfg: Dictionary) -
 	return 1 if tier == "sport" and p.sport_cars.has(car_id) else Parts.shop_level(tier, cfg)
 
 
-## {ok, reason ("", "not_owned", "roulette_only", "not_upgrade", "level", "funds"), need}
+## "" when this part may be bought or fitted, else what is missing (Unlocks). A car won with a pink slip takes Sport
+## parts at once (GDM-24). slot "tyres" for a tyre set of that quality.
+static func part_lock(p: Profile, car_id: int, slot: String, tier: String) -> String:
+	if tier == "sport" and p.sport_cars.has(car_id):
+		return ""
+	return Unlocks.lock(p, "part", tier, "", slot)
+
+
+## {ok, reason ("", "not_owned", "roulette_only", "not_upgrade", "level", "story", "funds"), need, text on a lock}
 static func can_buy(p: Profile, car: CarStats, slot: String, tier: String, cur: String, cfg: Dictionary) -> Dictionary:
 	if not p.is_owned(car.id):
 		return {"ok": false, "reason": "not_owned", "need": 0}
@@ -34,9 +42,10 @@ static func can_buy(p: Profile, car: CarStats, slot: String, tier: String, cur: 
 	var inst := installed_tier(p, car.id, slot)
 	if inst != "" and Parts.tier_index(inst, cfg) >= Parts.tier_index(tier, cfg):
 		return {"ok": false, "reason": "not_upgrade", "need": 0}
-	var gate := shop_level(p, car.id, tier, cfg)
-	if p.level < gate:
-		return {"ok": false, "reason": "level", "need": gate}
+	var locked := part_lock(p, car.id, slot, tier)
+	if locked != "":
+		var gate := shop_level(p, car.id, tier, cfg)
+		return {"ok": false, "reason": "level" if p.level < gate else "story", "need": gate, "text": locked}
 	var price := Parts.price_dd(car.tier, tier, cfg) if cur == "dd" else Parts.price_gold(car.tier, tier, cfg)
 	var short := p.wallet.shortfall(cur, price)
 	if short > 0:
@@ -66,6 +75,9 @@ static func install_token(p: Profile, car_id: int, index: int, cfg: Dictionary) 
 	var inst := installed_tier(p, car_id, str(t.part))
 	if inst != "" and Parts.tier_index(inst, cfg) >= Parts.tier_index(str(t.tier), cfg):
 		return {"ok": false, "reason": "not_upgrade"}
+	var locked := part_lock(p, car_id, str(t.part), str(t.tier))
+	if locked != "":   # won early: it waits in the inventory
+		return {"ok": false, "reason": "locked", "text": locked}
 	p.part_tokens.remove_at(index)
 	_put(p, car_id, str(t.part), str(t.tier), cfg)
 	return {"ok": true, "reason": ""}

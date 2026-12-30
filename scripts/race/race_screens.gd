@@ -95,6 +95,10 @@ func _show_results(title: String, lines: Array[String], data: Dictionary = {}) -
 		data["lines"] = info
 	print("RESULT: %s | %s" % [title, " | ".join(lines)])
 	Telemetry.event("race_finish", {"mode": d.mode_id, "track": d.track.track_id, "result": title, "time": snappedf(d.race_time, 0.1), "respawns": d.player.sim.respawns, "wall_hits": d.player.sim.wall_hits, "quest": str(d._quest.get("id", ""))})
+	var news := GameState.take_unlock_news()   # looks and parts this race opened
+	lines.append_array(news)
+	if not data.is_empty():
+		data["news"] = news
 	d._record(true)   # the last frame, at the finish time
 	var r := ResultsScreen.new()
 	d._results = r

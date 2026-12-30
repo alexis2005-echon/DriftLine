@@ -28,6 +28,7 @@ func test_livery_only_after_the_quest_reward() -> void:
 func test_stripe_choice_and_livery_stripe() -> void:
 	var p := Profile.new_game(1)
 	assert_null(Paint.stripe_for(p, 1, _cfg), "no stripe by default")
+	p.level = 2   # white and black stripes open
 	Paint.cycle_stripe(p, 1, _cfg)
 	assert_eq(Paint.stripe_for(p, 1, _cfg), Color.html("#f4f4f4"))
 	var q := Profile.new_game(1)

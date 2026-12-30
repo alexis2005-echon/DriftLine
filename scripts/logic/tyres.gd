@@ -133,22 +133,23 @@ static func swap(p: Profile, car_id: int, index: int) -> bool:
 
 ## Moves a spare set onto the car.
 static func fit_spare(p: Profile, car_id: int, index: int) -> bool:
-	if not p.is_owned(car_id) or index < 0 or index >= p.spare_tyres.size():
+	if not p.is_owned(car_id) or index < 0 or index >= p.spare_tyres.size() or PartsShop.part_lock(p, car_id, "tyres", str(p.spare_tyres[index].quality)) != "":
 		return false
 	var s: Dictionary = p.spare_tyres.pop_at(index)
 	add(p, car_id, str(s.type), str(s.quality))
 	return true
 
 
-## {ok, reason ("", "not_owned", "roulette_only", "level", "funds"), need}: a new set, paid and put on.
+## {ok, reason ("", "not_owned", "roulette_only", "level", "story", "funds"), need}: a new set, paid and put on.
 static func buy(p: Profile, car: CarStats, type: String, quality: String, cur: String, eco: Dictionary, parts_cfg: Dictionary) -> Dictionary:
 	if not p.is_owned(car.id):
 		return {"ok": false, "reason": "not_owned", "need": 0}
 	if price_dd(car.tier, type, quality, eco) < 0:
 		return {"ok": false, "reason": "roulette_only", "need": 0}
-	var gate := PartsShop.shop_level(p, car.id, quality, parts_cfg)
-	if p.level < gate:
-		return {"ok": false, "reason": "level", "need": gate}
+	var locked := PartsShop.part_lock(p, car.id, "tyres", quality)
+	if locked != "":
+		var gate := PartsShop.shop_level(p, car.id, quality, parts_cfg)
+		return {"ok": false, "reason": "level" if p.level < gate else "story", "need": gate, "text": locked}
 	var price := price_dd(car.tier, type, quality, eco) if cur == "dd" else price_gold(car.tier, type, quality, eco, parts_cfg)
 	if not p.wallet.spend(cur, price, "tyres %s %s" % [type, quality]):
 		return {"ok": false, "reason": "funds", "need": p.wallet.shortfall(cur, price)}

@@ -282,8 +282,12 @@ func build(head: VBoxContainer, body: VBoxContainer, footer: VBoxContainer, car:
 			_build_tray(body)
 	if not tried.is_empty():
 		var decal := CarDecals.decal(str(tried.id))
-		var b := UiWidgets.button("BUY %s  ·  %s DD" % [str(decal.name).to_upper(), UiWidgets._num(int(decal.price))], "primary", UiTheme.BTN_PRIMARY, 40)
+		var shut := Unlocks.lock(GameState.profile, "decal", str(tried.id))
+		var b := UiWidgets.button("BUY %s  ·  %s DD" % [str(decal.name).to_upper(), UiWidgets._num(int(decal.price))] if shut == "" else "%s: %s" % [decal.name, shut],
+			"primary" if shut == "" else "lock", UiTheme.BTN_PRIMARY, 40 if shut == "" else 32, "" if shut == "" else "lock")
 		b.name = "BuyDecal"
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.disabled = shut != ""
 		b.pressed.connect(ask_buy)
 		footer.add_child(b)
 	_shop.stage().dress(set_)
@@ -552,6 +556,8 @@ func _build_tray(body: VBoxContainer) -> void:
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.text = str(d.name) if DecalSet.owned(GameState.profile, id) else "%s DD" % UiWidgets._num(int(d.price))
+		if not DecalSet.owned(GameState.profile, id) and Unlocks.lock(GameState.profile, "decal", id) != "":
+			b.text = "Locked"   # a tap tries it on and names what is missing
 		if not Paint.rank_ok(GameState.profile, d.get("rank")):
 			b.disabled = true
 			b.text = "Rank %d" % int(d.rank)

@@ -1,0 +1,61 @@
+{
+  "_comment": "One gate for looks and parts: player level AND story (scripts/logic/unlocks.gd). story: an event id, king:<tier>, or for kits 'king' (the car's tier) and 'chapter:<n>' (that event of the car's tier chapter). over_tier_level: levels above the car tier's unlock level. No entry = always open (Factory rims, base paint, stock, free decals, Drift Wizard parts from the roulette). Part levels match shop_level in parts.json. Decal levels are spread by price; from level 10 they also ask a King.",
+  "part": {
+    "budget": {"level": 1},
+    "sport": {"level": 8, "story": "1-5"},
+    "pro": {"level": 18, "story": "king:D"}
+  },
+  "kit": {
+    "minimal": {"over_tier_level": 0},
+    "sport": {"over_tier_level": 2, "story": "chapter:5"},
+    "widebody": {"over_tier_level": 4, "story": "king"}
+  },
+  "rim": {
+    "Five": {"level": 3},
+    "Steelie": {"level": 5},
+    "Split six": {"level": 10, "story": "king:F"},
+    "Mesh": {"level": 14, "story": "king:D"},
+    "Block": {"level": 20, "story": "king:C"},
+    "Weave": {"level": 26, "story": "king:B"}
+  },
+  "rim_color": {
+    "Black": {"level": 4},
+    "White": {"level": 4},
+    "Red": {"level": 12, "story": "king:D"},
+    "Gold": {"level": 24, "story": "king:B"}
+  },
+  "stripe": {
+    "white": {"level": 2},
+    "black": {"level": 2},
+    "cyan": {"level": 8, "story": "king:F"},
+    "pink": {"level": 8, "story": "king:F"},
+    "yellow": {"level": 8, "story": "king:F"},
+    "gold": {"level": 22, "story": "king:C"}
+  },
+  "decal": {
+    "holdfast": {"level": 2},
+    "kazeto": {"level": 2},
+    "rasptone": {"level": 2},
+    "haltmark": {"level": 5},
+    "hexalite": {"level": 5},
+    "joltana": {"level": 5},
+    "grundhalt": {"level": 8},
+    "whistlepig": {"level": 8},
+    "oleandro": {"level": 10, "story": "king:F"},
+    "voltago": {"level": 10, "story": "king:F"},
+    "bassliner": {"level": 13, "story": "king:F"},
+    "bluebottle": {"level": 13, "story": "king:F"},
+    "fermata": {"level": 16, "story": "king:D"},
+    "hollerpipe": {"level": 16, "story": "king:D"},
+    "camclub": {"level": 19, "story": "king:C"},
+    "spokeworks": {"level": 19, "story": "king:C"},
+    "lowbelly": {"level": 22, "story": "king:B"},
+    "maplab": {"level": 22, "story": "king:B"},
+    "n2go": {"level": 24, "story": "king:B"},
+    "tankard": {"level": 24, "story": "king:B"},
+    "noctave": {"level": 27, "story": "king:A"},
+    "wrenchsons": {"level": 27, "story": "king:A"},
+    "km100": {"level": 30, "story": "king:A"},
+    "mudlark": {"level": 30, "story": "king:A"}
+  }
+}

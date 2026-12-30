@@ -85,7 +85,16 @@ func _wrong(mesh: Mesh) -> int:
 	return out
 
 
+## The story gate of data/unlocks.json passed: this file tests the rest.
+func _story_done(p: Profile, level: int) -> void:
+	p.level = maxi(p.level, level)
+	for ch: Dictionary in Campaign.config().chapters:
+		for e: Dictionary in ch.events:
+			p.campaign.stars[e.id] = Campaign.CLEARED
+
+
 func test_a_car_keeps_its_rim_and_shows_its_tyre_type() -> void:
 	var p := Profile.new_game(1)
+	_story_done(p, 24)
 	Paint.set_rim(p, 1, 3, 2)
 	assert_eq(Paint.wheels_of(p, 1), {"rim": 3, "color": 2, "tyre": "street"})

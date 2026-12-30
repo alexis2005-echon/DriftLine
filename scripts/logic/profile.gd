@@ -36,6 +36,7 @@ var unlocked_vehicles: Array[String] = []   # special vehicle keys unlocked by q
 var liveries: Array[String] = []
 var pink_slip := {}         # GDM-24 slips waiting for a pick: {quest, tier, options: [{car, slot}]}; {} = none
 var sport_cars: Array[int] = []   # cars won with a pink slip: Sport parts open before their shop level
+var opened: Array[String] = []   # looks and parts the save had before the level and story gate (Unlocks.opened_key)
 var paint := {}              # car id (string) -> {color: swatch id, badge: index} (Paint)
 var decals := {}             # car id (string) -> its decal set (DecalSet)
 var decal_sets: Array = []   # up to DecalSet.SLOTS saved sets shared by all cars: {} or {name, set}
@@ -90,7 +91,7 @@ func to_dict() -> Dictionary:
 		"part_tokens": part_tokens.duplicate(true), "installed": installed.duplicate(true), "tyres": tyres.duplicate(true), "grudges": grudges.duplicate(true), "tandem": tandem.duplicate(), "daily": daily.duplicate(), "spare_tyres": spare_tyres.duplicate(true), "damage": damage.duplicate(), "setup": setup.duplicate(true), "notice": notice, "kit_tokens": kit_tokens,
 		"tutorial_done": tutorial_done, "tutorial_skipped": tutorial_skipped, "first_run_measured": first_run_measured, "last_event": last_event.duplicate(),
 		"clock_hour": clock_hour, "weather": weather.duplicate(), "season_day": season_day, "jumps": jumps.duplicate(), "held_season": held_season.duplicate(), "police": police.duplicate(), "garage_room": garage_room, "driver_look": driver_look.duplicate(), "quests": quests.duplicate(true), "unlocked_vehicles": unlocked_vehicles.duplicate(), "liveries": liveries.duplicate(), "paint": paint.duplicate(true), "decals": decals.duplicate(true), "decal_sets": decal_sets.duplicate(true), "owned_decals": owned_decals.duplicate(),
-		"pink_slip": pink_slip.duplicate(true), "sport_cars": sport_cars.duplicate(),
+		"pink_slip": pink_slip.duplicate(true), "sport_cars": sport_cars.duplicate(), "opened": opened.duplicate(),
 		"owned_kits": owned_kits.duplicate(), "equipped": equipped.duplicate(true), "roulette_seed": roulette_seed, "pity": pity, "spins": spins, "xp_boost_races": xp_boost_races, "roulette_log": roulette_log.duplicate(true),
 		"stats": stats.duplicate(true), "licences": licences.duplicate(), "campaign": campaign.duplicate(true), "trophies": trophies.duplicate(),
 		"tt": tt.duplicate(true), "highway": highway.duplicate(), "player_name": player_name, "player_uid": player_uid, "edited": edited,
@@ -208,6 +209,8 @@ static func from_dict(d: Variant) -> Profile:
 		p.pink_slip = ps.duplicate(true)
 	for id in d.get("sport_cars", []):
 		p.sport_cars.append(int(id))
+	for key: Variant in _array(d.get("opened")):
+		p.opened.append(str(key))
 	var pt: Variant = d.get("paint", {})
 	if typeof(pt) == TYPE_DICTIONARY:
 		p.paint = pt.duplicate(true)

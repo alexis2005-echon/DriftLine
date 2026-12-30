@@ -470,6 +470,13 @@ func _rewards() -> Control:
 		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		won.add_child(wl)
 		_reward_box.add_child(won)
+	if not (_data.get("news", []) as Array).is_empty():
+		var opened := UiWidgets.panel(UiTheme.YELLOW)
+		opened.name = "Unlocked"
+		var nl := UiWidgets.label("\n".join(_data.news), 30, &"Bold")
+		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		opened.add_child(nl)
+		_reward_box.add_child(opened)
 	var ups: Array = _data.get("levels", [])
 	if not ups.is_empty():   # several at once show as the last one
 		_reward_box.add_child(_level_card(ups[-1], _data))

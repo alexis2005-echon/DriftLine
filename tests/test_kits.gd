@@ -74,8 +74,17 @@ func test_prices_follow_the_tier_and_gold_has_a_floor() -> void:
 	assert_eq(KitShop.price_dd(_by_id["69_widebody"], "S", _style, _tiers), 275000)
 
 
+## The story gate of data/unlocks.json passed: this file tests the rest.
+func _story_done(p: Profile, level: int) -> void:
+	p.level = maxi(p.level, level)
+	for ch: Dictionary in Campaign.config().chapters:
+		for e: Dictionary in ch.events:
+			p.campaign.stars[e.id] = Campaign.CLEARED
+
+
 func test_buying_equips_and_a_kit_never_fits_another_car() -> void:
 	var p := Profile.new_game(1)
+	_story_done(p, 3)
 	p.owned.append(2)
 	assert_eq(KitShop.buy(p, _by_id["1_sport"], "F", "dd", _style, _tiers).reason, "funds")
 	p.wallet.grant(10000, 0, "t")
@@ -114,6 +123,7 @@ func test_old_saves_turn_part_kits_into_tokens() -> void:
 	assert_eq(str(p.paint["1"].color), "red", "paint stays")
 	var first := {"wallet": d.wallet, "xp": 0, "level": 1, "owned": [1]}
 	assert_eq(Profile.from_dict(SaveSystem.migrate(first, 1)).kit_tokens, 0, "a v1 save still loads")
+	_story_done(p, 3)
 	p.owned_kits.append("1_sport")
 	KitShop.equip(p, 1, _by_id["1_sport"])
 	assert_eq(KitShop.equipped_on(Profile.from_dict(p.to_dict()), 1), "1_sport", "round trip")

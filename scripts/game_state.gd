@@ -83,11 +83,31 @@ func set_active(car_id: int) -> bool:
 
 ## Applies a finished race to the profile. See Economy.race_award. save_now false: record_result() saves it all together.
 func award_race(ev: Dictionary, save_now: bool = true) -> Dictionary:
+	_mark_unlocks()
 	ev["style_mult"] = style_multiplier(profile.active_car)
 	var r := Economy.race_award(profile, ev, Config.economy)
 	if save_now:
 		save()
 	return r
+
+
+var _unlock_before := {}   # Unlocks.snapshot() from before the race's first payout
+var _unlock_owner: Profile   # the profile it was taken from
+
+
+func _mark_unlocks() -> void:
+	if _unlock_before.is_empty() or _unlock_owner != profile:
+		_unlock_before = Unlocks.snapshot(profile)
+		_unlock_owner = profile
+
+
+## The "New: ..." lines of what the race just opened, once.
+func take_unlock_news() -> Array[String]:
+	var out: Array[String] = []
+	if not _unlock_before.is_empty() and _unlock_owner == profile:
+		out = Unlocks.news(_unlock_before, profile)
+	_unlock_before = {}
+	return out
 
 
 ## SYS-07: every finished event of the player calls this once, after its own payout; bot runs never. Stats, then the story,
@@ -97,6 +117,7 @@ func record_result(r: Dictionary) -> Dictionary:
 	if r.get("recorded", false):
 		return {"story": {}, "trophies": {}}
 	r["recorded"] = true
+	_mark_unlocks()
 	Stats.apply(profile.stats, r)
 	var story := {}
 	var ev := Campaign.event(str(r.get("event_id", "")))

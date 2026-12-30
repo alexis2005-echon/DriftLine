@@ -100,7 +100,11 @@ func _fill_inventory(col: VBoxContainer) -> void:
 		var row := _row(list)
 		row.add_child(ShopScreen._icon("tire", UiTheme.WHITE, 64))
 		row.add_child(_words("Tyres", Tyres.name_of(p.spare_tyres[i], Config.parts)))
-		var b := _fit_button("FitTyres_%d" % i, true)
+		var shut := PartsShop.part_lock(p, _shop.car_id(), "tyres", str(p.spare_tyres[i].quality))
+		if shut != "":
+			row.add_child(ShopScreen._wrapped(shut, 28, &"Muted"))
+			(row.get_child(row.get_child_count() - 1) as Control).custom_minimum_size.x = 260
+		var b := _fit_button("FitTyres_%d" % i, shut == "")
 		b.pressed.connect(func() -> void:
 			_close()
 			GameState.fit_spare_tyres(_shop.car_id(), i)
@@ -120,7 +124,7 @@ func _fill_tiers(col: VBoxContainer, slot: String) -> void:
 	for tier: String in cfg.tiers:
 		var sold := Parts.is_shop_tier(tier, cfg)
 		var better := improves(p, car.id, slot, tier, cfg)
-		var gate := PartsShop.shop_level(p, car.id, tier, cfg) if sold else 0
+		var shut := PartsShop.part_lock(p, car.id, slot, tier) if sold else ""
 		var card := PanelContainer.new()
 		card.name = "Tier_%s" % tier
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -151,8 +155,8 @@ func _fill_tiers(col: VBoxContainer, slot: String) -> void:
 		if Parts.is_stat_slot(slot, cfg):
 			var pv := Parts.preview(car, PartsShop.installed_on(p, car.id), slot, tier, cfg)
 			v.add_child(UiWidgets.bar(float(pv.after) / 100.0, UiTheme.YELLOW, 20))
-		if not sold or not better or p.level < gate:
-			var why := "Unlocks at Lv %d" % gate
+		if not sold or not better or shut != "":
+			var why := shut
 			if PartsShop.installed_tier(p, car.id, slot) == tier:
 				why = "On the car"
 			elif not sold:
@@ -208,7 +212,9 @@ func _fitted_row(slot: String) -> Control:
 func _spare_row(s: Dictionary, with_slot: bool) -> Control:
 	var cfg := Config.parts
 	var car := Config.car(_shop.car_id())
-	var ok := improves(GameState.profile, car.id, s.part, s.tier, cfg)
+	var better := improves(GameState.profile, car.id, s.part, s.tier, cfg)
+	var shut := PartsShop.part_lock(GameState.profile, car.id, str(s.part), str(s.tier))
+	var ok := better and shut == ""
 	var card := _card()
 	var row := card.get_child(0) as HBoxContainer
 	row.add_child(ShopScreen._icon(str(ShopScreen.SLOT_ICONS[s.part]), ShopScreen.slot_tint(s.part), 64))
@@ -225,7 +231,8 @@ func _spare_row(s: Dictionary, with_slot: bool) -> Control:
 	top.add_child(_shop._tier_pill(s.tier, str(cfg.tier_info[s.tier].name).to_upper()))
 	if int(s.count) > 1:
 		top.add_child(UiWidgets.label("x%d" % int(s.count), 32, &"Bold", UiTheme.YELLOW))
-	words.add_child(ShopScreen._wrapped(_effect(car, s.part, s.tier).replace("\n", "  ·  ") if ok else "The part on this car is as good or better", 28, &"Bold" if ok else &"Muted"))
+	var said := _effect(car, s.part, s.tier).replace("\n", "  ·  ") if ok else (shut + " to fit it" if better else "The part on this car is as good or better")
+	words.add_child(ShopScreen._wrapped(said, 28, &"Bold" if ok else &"Muted"))
 	var b := _fit_button("Fit_%s_%s" % [s.part, s.tier], ok)
 	b.pressed.connect(func() -> void:
 		_close()

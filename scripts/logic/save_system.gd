@@ -3,7 +3,7 @@ extends RefCounted
 ## SYS-01 local save: versioned JSON, atomic write, backup fallback, migration stub. SYS-09: since version 8 the data is one
 ## signed string, checked exactly as it was written.
 
-const VERSION := 15
+const VERSION := 16
 
 
 ## Write path.tmp, keep the old file as path.bak, then move the temp file into place.
@@ -159,6 +159,8 @@ static func migrate(data: Dictionary, from_version: int) -> Dictionary:
 		_clear_times(d)   # v13 -> v14: new top speeds, gears and walls
 	if from_version < 15:
 		_clear_times(d)   # v14 -> v15: cars speed up at the rate the speedometer shows
+	if from_version < 16:
+		d["opened"] = Unlocks.owned_keys(d)   # v15 -> v16: the level and story gate keeps what was already had
 	return d
 
 

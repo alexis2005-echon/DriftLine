@@ -89,6 +89,9 @@ static func owned(p: Profile, id: String) -> bool:
 static func buy(p: Profile, id: String) -> Dictionary:
 	if owned(p, id):
 		return {"ok": true}
+	var locked := Unlocks.lock(p, "decal", id)
+	if locked != "":
+		return {"ok": false, "need": 0, "text": locked}
 	var price := int(CarDecals.decal(id).get("price", 0))
 	if not p.wallet.spend("dd", price, "decal"):
 		return {"ok": false, "need": p.wallet.shortfall("dd", price)}

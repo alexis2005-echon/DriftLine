@@ -14,6 +14,7 @@ func before_each() -> void:
 	GameState.save_path = SAVE
 	GameState.profile = Profile.new_game(1)
 	GameState.profile.owned.assign([1, 67])
+	GameState.profile.level = 2   # the cheapest paid decals are open
 
 
 func after_each() -> void:

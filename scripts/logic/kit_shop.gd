@@ -15,12 +15,20 @@ static func price_gold(kit: Dictionary, car_tier: String, cfg: Dictionary, tiers
 	return maxi(int(cfg.gold_min[kit.rarity]), gold)
 
 
-## Buys a kit for a car you own and puts it on. {ok, reason ("", "owned", "car", "funds"), need}
+## "" when this kit may be bought or worn, else what is missing (Unlocks). Owning it is not enough: a kit won early waits.
+static func lock(p: Profile, kit: Dictionary) -> String:
+	return Unlocks.lock(p, "kit", str(kit.level), Config.car(int(kit.car)).tier, str(kit.id))
+
+
+## Buys a kit for a car you own and puts it on. {ok, reason ("", "owned", "car", "locked", "funds"), need, text on a lock}
 static func buy(p: Profile, kit: Dictionary, car_tier: String, cur: String, cfg: Dictionary, tiers: Dictionary) -> Dictionary:
 	if p.owned_kits.has(kit.id):
 		return {"ok": false, "reason": "owned", "need": 0}
 	if not p.is_owned(int(kit.car)):
 		return {"ok": false, "reason": "car", "need": 0}
+	var locked := lock(p, kit)
+	if locked != "":
+		return {"ok": false, "reason": "locked", "need": 0, "text": locked}
 	var price := price_dd(kit, car_tier, cfg, tiers) if cur == "dd" else price_gold(kit, car_tier, cfg, tiers)
 	if not p.wallet.spend(cur, price, "kit " + str(kit.id)):
 		return {"ok": false, "reason": "funds", "need": p.wallet.shortfall(cur, price)}
@@ -31,7 +39,7 @@ static func buy(p: Profile, kit: Dictionary, car_tier: String, cur: String, cfg:
 
 ## Puts an owned kit on its car, in place of the one worn. Cosmetic only: stats are never touched.
 static func equip(p: Profile, car_id: int, kit: Dictionary) -> bool:
-	if not p.owned_kits.has(kit.id) or int(kit.car) != car_id or not p.is_owned(car_id):
+	if not p.owned_kits.has(kit.id) or int(kit.car) != car_id or not p.is_owned(car_id) or lock(p, kit) != "":
 		return false
 	p.equipped[str(car_id)] = str(kit.id)
 	return true

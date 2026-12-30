@@ -24,6 +24,7 @@ var _tab := "parts"
 var _car_id := 1
 var _try := ""                # the kit tried on the car (or STOCK), "" = what it wears
 var _quality := "budget"      # the quality the Tyres tab is selling
+var _look := {}               # a locked stripe or rim tried on the car: keys of profile.paint, never saved
 var _msg: Label
 var _stage: CarStage
 var _body: VBoxContainer
@@ -136,6 +137,7 @@ func _build_tabs() -> void:
 func _pick_tab(id: String) -> void:
 	_tab = id
 	_try = ""
+	_look = {}
 	decals.reset()
 	_say("")
 	_build_tabs()
@@ -183,7 +185,7 @@ func _render() -> void:
 	_head.visible = _tab == "decals"
 	_footer.visible = _tab in ["parts", "kits", "setup", "decals"]
 	if _stage.visible:
-		_stage.show_car(_car_id, _stage_kit())
+		_show_stage_car()
 		_stage.show_views(_tab != "decals")
 	match _tab:
 		"parts":
@@ -214,6 +216,42 @@ func _stage_kit() -> Dictionary:
 	return GameState.equipped_kit(_car_id)
 
 
+## The car with what is being tried on. The look is written for the time it takes to build the car, then taken back.
+func _show_stage_car() -> void:
+	var paint: Dictionary = GameState.profile.paint
+	var key := str(_car_id)
+	var had := paint.has(key)
+	var was: Dictionary = (paint.get(key, {}) as Dictionary).duplicate()
+	if not _look.is_empty():
+		paint[key] = was.merged(_look, true)
+	_stage.show_car(_car_id, _stage_kit())
+	if not _look.is_empty():
+		if had:
+			paint[key] = was
+		else:
+			paint.erase(key)
+
+
+## A locked choice: shown on the car, named under the header, never saved.
+func _try_locked(look: Dictionary, what: String, text: String) -> void:
+	_look = look
+	_say("%s: %s." % [what, text])
+	_render()
+
+
+static func _lock_icon(b: Button) -> void:
+	b.icon = UiTheme.icon("lock")
+	b.expand_icon = true
+	b.add_theme_constant_override("icon_max_width", 40)
+
+
+## Under a card of choices: what each locked group needs, so the text is visible without a tap. names: text -> [names].
+func _lock_lines(flow: Control, locked: Dictionary) -> void:
+	for text: String in locked:
+		var l := _wrapped("%s: %s." % [", ".join(locked[text]), text], 28, &"Muted")
+		flow.get_parent().add_child(l)
+
+
 ## The wallet pills in the header follow purchases.
 func _refresh_wallet() -> void:
 	for w in _wallet.get_children():
@@ -228,6 +266,7 @@ func _cycle(dir: int) -> void:
 	var i := p.owned.find(_car_id)
 	_car_id = p.owned[posmod(i + dir, p.owned.size())]
 	_try = ""
+	_look = {}
 	decals.reset()
 	_render()
 
@@ -350,8 +389,8 @@ func _buy_tyres(type: String, quality: String, cur: String) -> void:
 	elif r.reason == "funds":
 		_say("Need %s more %s." % [UiWidgets._num(r.need), "Drift Dollars" if cur == "dd" else "Gold"])
 		GameDialog.funds(cur, int(r.need))
-	elif r.reason == "level":
-		_say("Reach level %d first." % r.need)
+	elif r.reason in ["level", "story"]:
+		_say("%s." % r.text)
 	_render()
 
 
@@ -373,8 +412,13 @@ func _render_tyres(p: Profile, car: CarStats) -> void:
 		_body.add_child(_tyre_card("Set_%d" % i, list[i], b, "On the car" if i == on else "", UiTheme.WHITE if i == on else null))
 	for i in p.spare_tyres.size():
 		var at := i
-		var b := UiWidgets.button("Put on this car", "secondary", UiTheme.BTN_SECONDARY, 36)
+		var spare_lock := PartsShop.part_lock(p, car.id, "tyres", str(p.spare_tyres[i].quality))
+		var b := UiWidgets.button("Put on this car" if spare_lock == "" else spare_lock, "secondary" if spare_lock == "" else "lock", UiTheme.BTN_SECONDARY, 36 if spare_lock == "" else 28)
 		b.name = "FitSpare_%d" % i
+		if spare_lock != "":
+			b.disabled = true
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			b.custom_minimum_size.x = 300
 		b.pressed.connect(func() -> void:
 			GameState.fit_spare_tyres(car.id, at)
 			_render())
@@ -398,7 +442,7 @@ func _render_tyres(p: Profile, car: CarStats) -> void:
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 16)
 	_body.add_child(grid)
-	var gate := PartsShop.shop_level(p, car.id, _quality, Config.parts)
+	var locked := PartsShop.part_lock(p, car.id, "tyres", _quality)
 	for type: String in Tyres.config().types:
 		var info: Dictionary = Tyres.config().type_info[type]
 		var card := _card()
@@ -414,8 +458,11 @@ func _render_tyres(p: Profile, car: CarStats) -> void:
 		called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		called.custom_minimum_size.x = 170
 		top.add_child(called)
-		if p.level < gate:
-			var lv := UiWidgets.button("Unlocks at Lv %d" % gate, "lock", UiTheme.BTN_SECONDARY, 30, "lock")
+		if locked != "":
+			var lv := UiWidgets.button(locked, "lock", UiTheme.BTN_SECONDARY, 28, "lock")
+			lv.name = "TyreLock_%s" % type
+			lv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lv.custom_minimum_size.x = 300
 			lv.disabled = true
 			top.add_child(lv)
 		else:
@@ -589,8 +636,8 @@ func _buy(slot: String, tier: String, cur: String) -> bool:
 		_say("Installed %s %s." % [Config.parts.tier_info[tier].name, Config.parts.slot_info[slot].name])
 	elif r.reason == "funds":
 		_say("Need %s more %s." % [UiWidgets._num(r.need), "Drift Dollars" if cur == "dd" else "Gold"])
-	elif r.reason == "level":
-		_say("Reach level %d first." % r.need)
+	elif r.reason in ["level", "story"]:
+		_say("%s." % r.text)
 	else:
 		_say("Cannot buy that (%s)." % r.reason)
 	_render()
@@ -601,7 +648,7 @@ func _buy(slot: String, tier: String, cur: String) -> bool:
 
 func _install(i: int) -> void:
 	var r := GameState.install_token(_car_id, i)
-	_say("Installed." if r.ok else "Not an upgrade for this car.")
+	_say("Installed." if r.ok else ("%s." % r.text if r.has("text") else "Not an upgrade for this car."))
 	_render()
 
 
@@ -810,20 +857,31 @@ func _kit_card(p: Profile, car: CarStats, kit: Dictionary, shown: String) -> But
 		state = "Fitted"
 	elif p.owned_kits.has(id):
 		state = "Owned"
+	var locked := "" if kit.is_empty() else KitShop.lock(p, kit)
+	if locked != "" and state != "Fitted":
+		state = "Locked, owned" if p.owned_kits.has(id) else "Locked"
 	var level := str(Config.style.level_names[kit.level]) if not kit.is_empty() else "Stock"
 	var points := Style.score(kit, Config.style)
 	var mult := Style.xp_multiplier(points, Config.style)
 	var xp := "XP x%.2f%s" % [mult, " (cap)" if mult >= float(Config.style.xp_cap) else ""]
 	var sub := "%s, Style %d, %s" % [kit.name, roundi(points), xp] if not kit.is_empty() else "No kit, Style 0"
+	if locked != "" and state != "Fitted":
+		sub = locked
 	for line: Array in [[level, state, 36, &"Heading", UiTheme.OK if state == "Fitted" else UiTheme.WHITE], [sub, "", 30, &"Muted", UiTheme.MUTED]]:
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(row)
 		var l := UiWidgets.label(line[0], line[2], line[3])
-		l.clip_text = true
-		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		if line[0] == locked:   # the missing part is read in full, at any text size
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		else:
+			l.clip_text = true
+			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
+		if str(line[1]).begins_with("Locked"):
+			var pic := _icon("lock", UiTheme.WHITE, 36)
+			row.add_child(pic)
 		if line[1] != "":
 			row.add_child(UiWidgets.label(line[1], 30, &"Bold", line[4]))
 	b.pressed.connect(func() -> void:
@@ -845,7 +903,14 @@ func _build_kit_action(p: Profile, car: CarStats, shown: String, worn: String) -
 	tok.pressed.connect(_ask_kit_token)
 	row.add_child(tok)
 	var act: Control
-	if shown == worn:
+	var locked := "" if kit.is_empty() else KitShop.lock(p, kit)
+	if locked != "" and shown != worn:
+		var shut := UiWidgets.button("%s. You own it." % locked if p.owned_kits.has(shown) else locked, "lock", UiTheme.BTN_SECONDARY, 30, "lock")
+		shut.name = "KitLocked"
+		shut.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		shut.disabled = true
+		act = shut
+	elif shown == worn:
 		var done := UiWidgets.button("Fitted", "secondary", UiTheme.BTN_SECONDARY, 36, "check")
 		done.name = "KitEquipped"
 		done.disabled = true
@@ -872,6 +937,8 @@ func _buy_kit(id: String, cur: String) -> void:
 	var r := GameState.buy_kit(id, cur)
 	if r.ok:
 		_say("%s bought and equipped." % Config.kits_by_id[id].name)
+	elif r.reason == "locked":
+		_say("%s." % r.text)
 	else:
 		_say("Need %s more %s." % [UiWidgets._num(int(r.get("need", 0))), "Drift Dollars" if cur == "dd" else "Gold"])
 		GameDialog.funds(cur, int(r.get("need", 0)))
@@ -894,7 +961,8 @@ func _open_kit_token() -> void:
 	if r.has("kit"):   # show it on its car
 		_car_id = int(r.kit.car)
 		_try = str(r.kit.id)
-		_say("You got: %s %s, %s" % [Config.car(_car_id).display_name, Config.style.level_names[r.kit.level], r.kit.name])
+		var waits := KitShop.lock(GameState.profile, r.kit)
+		_say("You got: %s %s, %s%s" % [Config.car(_car_id).display_name, Config.style.level_names[r.kit.level], r.kit.name, "" if waits == "" else ". To fit it: %s" % waits.to_lower()])
 	else:
 		_say("+%d Gold" % int(r.gold))
 	_render()
@@ -910,16 +978,28 @@ func _render_paint(p: Profile, car: CarStats) -> void:
 	for b in PaintPicker.swatches(car.id, _paint_cfg, _render):
 		colours.add_child(b)
 	var stripes := _choice_card("Stripe")
-	var stripe := int(p.paint.get(str(car.id), {}).get("stripe", 0))
+	var stripe := int(_look.get("stripe", p.paint.get(str(car.id), {}).get("stripe", 0)))
+	var shut := {}
 	for i in (_paint_cfg.stripes as Array).size():
 		var at := i
-		var c := UiWidgets.chip_button(str(_paint_cfg.stripes[i].name), i == stripe, func() -> void:
+		var locked := "" if i == int(p.paint.get(str(car.id), {}).get("stripe", 0)) else Paint.stripe_lock(p, i, _paint_cfg)
+		var called := str(_paint_cfg.stripes[i].name)
+		var c := UiWidgets.chip_button(called, i == stripe, func() -> void:
+			if locked != "":
+				_try_locked({"stripe": at}, called, locked)
+				return
 			Paint.set_stripe(GameState.profile, car.id, at, _paint_cfg)
 			GameState.save()
+			_look = {}
+			_say("")
 			_render())
 		c.name = "Stripe_%d" % i
+		if locked != "":
+			_lock_icon(c)
+			(shut.get_or_add(locked, []) as Array).append(called)
 		_rank_lock(c, _paint_cfg.stripes[i].get("rank"))
 		stripes.add_child(c)
+	_lock_lines(stripes, shut)
 	var smokes := _choice_card("Tyre smoke")
 	var smoke := int(p.paint.get(str(car.id), {}).get("smoke", 0))
 	for i in (_paint_cfg.smokes as Array).size():
@@ -935,7 +1015,8 @@ func _render_paint(p: Profile, car: CarStats) -> void:
 
 ## Big Rework page 8: the rim designs in five colours, free, looks only. The tyres' looks follow their type.
 func _render_rims(p: Profile, car: CarStats) -> void:
-	var look := Paint.wheels_of(p, car.id)
+	var fitted := Paint.wheels_of(p, car.id)
+	var look := {"rim": int(_look.get("rim", fitted.rim)), "color": int(_look.get("rim_color", fitted.color))}
 	var cfg := WheelStyle.config()
 	var grid := GridContainer.new()
 	grid.columns = 4
@@ -964,15 +1045,33 @@ func _render_rims(p: Profile, car: CarStats) -> void:
 		var art := RimIcon.new(cfg.rims[i], tint)
 		art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		col.add_child(art)
+		var locked := "" if i == int(fitted.rim) else Paint.rim_lock(p, i)
 		var n := UiWidgets.label(str(cfg.rims[i].name), 34, &"Bold")
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(n)
+		if locked != "":
+			var need := UiWidgets.label(locked, 24, &"Muted")
+			need.name = "Need"
+			need.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			need.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			col.add_child(need)
+			var pic := _icon("lock", UiTheme.WHITE, 40)
+			pic.position = Vector2(16, 16)
+			pic.size = Vector2(40, 40)
+			b.add_child(pic)
+			b.custom_minimum_size.y = 290
 		b.pressed.connect(func() -> void:
+			if locked != "":
+				_try_locked({"rim": at, "rim_color": int(Paint.wheels_of(GameState.profile, car.id).color)}, str(cfg.rims[at].name), locked)
+				return
 			Paint.set_rim(GameState.profile, car.id, at, int(Paint.wheels_of(GameState.profile, car.id).color))
 			GameState.save()
+			_look = {}
+			_say("")
 			_render())
 		grid.add_child(b)
 	var colours := _choice_card("Colour")
+	var shut := {}
 	for i in (cfg.colors as Array).size():
 		var at := i
 		var sw := Button.new()
@@ -987,12 +1086,24 @@ func _render_rims(p: Profile, car: CarStats) -> void:
 		sb.border_color = UiTheme.WHITE if i == int(look.color) else UiTheme.INK
 		for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 			sw.add_theme_stylebox_override(st, sb)
+		var locked := "" if i == int(fitted.color) else Paint.rim_color_lock(p, i)
+		if locked != "":
+			sw.icon = UiTheme.icon("lock")
+			sw.expand_icon = true
+			sw.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			(shut.get_or_add(locked, []) as Array).append(str(cfg.colors[i].name))
 		sw.pressed.connect(func() -> void:
+			if locked != "":
+				_try_locked({"rim": int(look.rim), "rim_color": at}, str(cfg.colors[at].name), locked)
+				return
 			Paint.set_rim(GameState.profile, car.id, int(Paint.wheels_of(GameState.profile, car.id).rim), at)
 			GameState.save()
+			_look = {}
+			_say("")
 			_render())
 		colours.add_child(sw)
-	_body.add_child(_wrapped("Free, looks only. The tyres show their type: Sport slick, Off-road chunky, Drift with coloured side walls.", 30, &"Muted"))
+	_lock_lines(colours, shut)
+	_body.add_child(_wrapped("Looks only, free once open. The tyres show their type: Sport slick, Off-road chunky, Drift with coloured side walls.", 30, &"Muted"))
 
 
 ## A rim design drawn flat, from the same numbers the 3D wheel uses (data/wheels.json).

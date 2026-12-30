@@ -12,6 +12,8 @@ func before_each() -> void:
 	_profile = GameState.profile
 	GameState.save_path = SAVE
 	GameState.profile = Profile.new_game(1)
+	GameState.profile.level = 3   # the Tier F looks and Budget parts are open; 1-5 opens the story half of Sport
+	GameState.profile.campaign.stars["1-5"] = Campaign.CLEARED
 
 
 func after_each() -> void:
@@ -162,8 +164,8 @@ func test_a_part_offers_both_prices_and_says_what_is_missing() -> void:
 	await _press(s, "Upgrade_engine")
 	assert_string_contains(_title(), "Choose a tier", "no spare engine: the shop's tiers")
 	assert_string_contains(_win("Buy_engine_budget_dd").text, "240 more", "250 to pay, 10 in the wallet")
-	assert_null(_win("Buy_engine_sport_dd"), "Sport is locked at level 1")
-	assert_string_contains(_text(GameDialog.current), "Unlocks at Lv 8")
+	assert_null(_win("Buy_engine_sport_dd"), "Sport is locked below level 8")
+	assert_string_contains(_text(GameDialog.current), "Reach Lv 8")
 	await _tap("Buy_engine_budget_gold")
 	assert_eq(PartsShop.installed_tier(GameState.profile, 1, "engine"), "")
 	await _answer(true)
@@ -173,6 +175,7 @@ func test_a_part_offers_both_prices_and_says_what_is_missing() -> void:
 
 func test_a_level_18_player_can_skip_tiers() -> void:
 	GameState.profile.level = 18
+	GameState.profile.campaign.stars["2-K"] = Campaign.CLEARED
 	GameState.profile.wallet.dd = 100000
 	var s := await _shop("parts")
 	await _press(s, "Upgrade_turbo")
@@ -187,6 +190,8 @@ func test_a_level_18_player_can_skip_tiers() -> void:
 
 func test_the_inventory_holds_every_spare_and_equal_ones_together() -> void:
 	var p := GameState.profile
+	p.level = 18
+	p.campaign.stars["2-K"] = Campaign.CLEARED
 	p.part_tokens.assign([{"part": "nitrous", "tier": "sport"}, {"part": "engine", "tier": "budget"}, {"part": "engine", "tier": "budget"}, {"part": "engine", "tier": "pro"}])
 	p.spare_tyres.assign([{"type": "drift", "quality": "sport", "wear": 0.0}])
 	p.installed["1"] = {"engine": "sport"}
@@ -220,6 +225,7 @@ func test_the_roulette_wheel_stands_beside_the_buttons() -> void:
 
 
 func test_a_part_row_shows_the_stat_and_fits_a_spare() -> void:
+	GameState.profile.level = 8
 	GameState.profile.part_tokens.append({"part": "brakes", "tier": "sport"})
 	var s := await _shop("parts")
 	var row := s.find_child("Part_engine", true, false)
@@ -275,3 +281,25 @@ func test_a_gold_spin_asks_first() -> void:
 	assert_eq(GameDialog.current.spec.kind, "buy")
 	assert_eq(GameState.profile.wallet.gold, 500)
 	assert_eq(GameState.profile.spins, 0)
+
+
+func test_a_locked_rim_is_shown_on_the_car_and_not_kept() -> void:
+	var s := await _shop("rims")
+	assert_string_contains(_text(s), "Reach Lv 26 and beat the Tier B King")
+	await _press(s, "Rim_5")
+	assert_eq(int(Paint.wheels_of(GameState.profile, 1).rim), 0, "not saved")
+	assert_eq(int(s._look.rim), 5, "shown")
+	assert_string_contains(_text(s), "Weave: Reach Lv 26")
+	await _press(s, "Rim_1")
+	assert_eq(int(Paint.wheels_of(GameState.profile, 1).rim), 1, "Five is open at level 3")
+	assert_eq(s._look, {})
+
+
+func test_a_locked_kit_says_what_is_missing_and_cannot_be_bought() -> void:
+	GameState.profile.wallet.gold = 500
+	var s := await _shop("kits")
+	await _press(s, "Kit_1_widebody")
+	assert_null(_btn(s, "BuyKitGold"))
+	assert_true(_btn(s, "KitLocked").disabled)
+	assert_string_contains(_btn(s, "KitLocked").text, "Reach Lv 5 and beat the Tier F King")
+	assert_eq(str(s._stage.kit.id), "1_widebody", "still tried on")

@@ -34,8 +34,17 @@ func test_part_stats_apply_on_top_of_base() -> void:
 	assert_almost_eq(pro_top / base_top, 1.039, 0.0005, "Pro Transmission: +3.9% top speed")
 
 
+## The story gate of data/unlocks.json passed: this file tests the rest.
+func _story_done(p: Profile, level: int) -> void:
+	p.level = maxi(p.level, level)
+	for ch: Dictionary in Campaign.config().chapters:
+		for e: Dictionary in ch.events:
+			p.campaign.stars[e.id] = Campaign.CLEARED
+
+
 func test_one_part_per_slot_and_replacements_return_to_inventory() -> void:
 	var p := Profile.new_game(1)
+	_story_done(p, 8)
 	p.part_tokens.append({"part": "engine", "tier": "budget"})
 	p.part_tokens.append({"part": "engine", "tier": "sport"})
 	assert_true(PartsShop.install_token(p, 1, 0, parts).ok)
@@ -54,6 +63,7 @@ func test_wizard_is_roulette_only_and_shop_gates_and_spending() -> void:
 	var p := Profile.new_game(1)
 	var car := _starter()
 	p.wallet.grant(1000000, 1000, "test")
+	p.campaign.stars["1-5"] = Campaign.CLEARED   # the story half of the Sport gate; the level half is tested here
 	assert_eq(PartsShop.can_buy(p, car, "engine", "wizard", "dd", parts).reason, "roulette_only")
 	assert_eq(Parts.price_dd("F", "wizard", parts), -1)
 	assert_eq(PartsShop.can_buy(p, car, "engine", "sport", "dd", parts).reason, "level", "Sport needs Lv 8")
