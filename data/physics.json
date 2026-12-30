@@ -146,7 +146,7 @@
       "close": { "fov": 52.0, "back_m": 5.6, "height_m": 2.3, "look_ahead_min_m": 7.0, "look_ahead_max_m": 9.0, "aim_up_m": 0.3, "min_clear_m": 1.2, "pull_up_m": 3.0 },
       "hood": { "fov": 62.0, "up_m": 0.32, "back_share": 0.12, "tilt_deg": 5.0 },
       "bumper": { "fov": 68.0, "up_m": 0.52, "tilt_deg": 1.0 },
-      "cockpit": { "fov": 60.0, "roof_m": 0.24, "back_share": 0.03, "tilt_deg": 6.0 }
+      "cockpit": { "fov": 60.0, "roof_m": 0.24, "back_share": 0.03, "tilt_deg": 6.0, "side_m": 0.36 }
     },
     "pull_up_m": 8.0,
     "shake_scale": 0.3

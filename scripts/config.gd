@@ -23,6 +23,7 @@ var specials: Array[CarStats] = []   # GDM-10 special vehicles (ids 101+), not i
 var tiers: Dictionary = {}            # cars.json "tiers" (order, unlock_level, ...)
 var roster: Array[CarStats] = []      # 69 cars, sorted by id
 var car_models: Dictionary = {}       # data/car_models.json (body base + colour per car id)
+var cockpits: Dictionary = {}         # data/cockpits.json (GDM-34: interior, driver side, dial_max, kit)
 var overrides: Dictionary = {}        # {"physics": {...}, "surfaces": {...}} partial, nested like the files
 
 var ranked := false                   # SYS-08: a ranked race runs on the shipped physics; set before reload()
@@ -53,6 +54,7 @@ func reload() -> void:
 	for k: Dictionary in kits:
 		kits_by_id[k.id] = k
 	car_models = JsonData.load_file("res://data/car_models.json")
+	cockpits = JsonData.load_file("res://data/cockpits.json").get("cars", {})
 	var db := CarDb.load_file("res://data/cars.json")
 	tiers = db.tiers
 	roster = db.roster
@@ -82,6 +84,16 @@ func car(id: int) -> CarStats:
 		push_error("Config: unknown car id %d" % id)
 		return roster[0]
 	return _by_id[id]
+
+
+## GDM-34: cockpit layout for a car id. Missing ids fall back to left-hand saloon with dial_max from top speed.
+func cockpit_for(id: int) -> Dictionary:
+	var key := str(id)
+	if cockpits.has(key):
+		return cockpits[key]
+	var top := float(car(id).top_speed_kmh) if has_car(id) else 200.0
+	var dial_max := maxi(120, ceili(top * 1.04 / 60.0) * 60)
+	return {"interior": "saloon", "side": "left", "dial_max": dial_max}
 
 
 func tier_unlock_level(tier: String) -> int:

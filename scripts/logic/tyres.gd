@@ -61,6 +61,13 @@ static func wear_grip(wear: float) -> float:
 	return 1.0 - (1.0 - float(w.worn_grip)) * clampf((wear - free) / (1.0 - free), 0.0, 1.0)
 
 
+## Whole percent of tyre life left during a race (0..100), or -1 when wear is off (empty set). Shared by HUD & cockpit.
+static func left_percent(s: Dictionary, slide_m: float, road: String) -> int:
+	if s.is_empty():
+		return -1
+	return floori(clampf(1.0 - float(s.wear) - race_wear(s, slide_m, road), 0.0, 1.0) * 100.0)
+
+
 ## Extra share of road grip a set of this quality gives, in corners and in slides. Drift tyres get none.
 static func road_bonus(type: String, quality: String) -> float:
 	return float(config().type_info[type].grip_bonus[quality_index(quality)])
