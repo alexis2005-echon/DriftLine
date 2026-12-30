@@ -427,6 +427,8 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	if health_on:
 		hud.tyre_set = Tyres.on(GameState.profile, player.car_id) if _keeps_car() else Tyres.default_set()
 		hud.tyre_road = track.route_road
+		cam.tyre_set = hud.tyre_set
+		cam.tyre_road = hud.tyre_road
 	hud.set_pursuit(_pursuit)
 	hud.bind(player, track, rivals, _pursuit)
 	hud.use_input(controls)
