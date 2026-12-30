@@ -1,15 +1,38 @@
 """42 Rennwolf — BMW M3 GTR (E46 race), silver with blue livery (Accent), rear wing, widebody flares, splitter, kidney grille."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from car_builder import run_car_build, shoulder, lerp
+
+
+def flush_band(mb, spec, interp_prof, mat, y_mid, length, z_mid, slope, half):
+    """A slanted stripe lying 6 mm off the flank."""
+    y_ra = -spec["length"] * 0.5 + spec["front_overhang"] + spec["wheelbase"]
+
+    def at(y, z):
+        zb, zm, zt, hwb, hwm, hwt = interp_prof(y, spec["side_profile"])
+        sx, sz = shoulder(hwm, hwt, zm, zt, y, y_ra)
+        ring = [(zb, hwb), (max(zm, zb + 0.035), hwm), (sz, sx), (zt, hwt)]
+        z = min(max(z, ring[0][0] + 0.01), zt - 0.01)
+        x = hwt
+        for (z0, x0), (z1, x1) in zip(ring, ring[1:]):
+            if z <= z1:
+                x = lerp(x0, x1, (z - z0) / max(1e-4, z1 - z0))
+                break
+        return (x + 0.007, y, z)
+
+    n = 5
+    for i in range(n):
+        ya, yb = [y_mid + length * (k / n - 0.5) for k in (i, i + 1)]
+        za, zc = [z_mid + (y - y_mid) * slope for y in (ya, yb)]
+        mb.add_quad(at(ya, za - half), at(yb, zc - half), at(yb, zc + half), at(ya, za + half), mat)
 
 
 def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
     # Blue livery hood stripe & diagonal side livery stripes (Accent_Rennwolf!)
     mb.add_box((0.0, -1.26, 0.808), (0.58, 0.98, 0.032), accent, rot_euler=(0.14, 0.0, 0.0), mirror_x=False)
     mb.add_box((0.36, -1.26, 0.798), (0.20, 0.92, 0.022), paint, rot_euler=(0.14, 0.0, 0.0))
-    mb.add_box((0.915, -0.35, 0.560), (0.022, 1.18, 0.165), accent, rot_euler=(0.36, 0.0, 0.0))
-    mb.add_box((0.920,  0.48, 0.620), (0.022, 1.05, 0.125), accent, rot_euler=(0.38, 0.0, 0.0))
+    flush_band(mb, spec, interp_prof, accent, -0.35, 1.10, 0.560, 0.376, 0.078)
+    flush_band(mb, spec, interp_prof, accent, 0.48, 0.98, 0.620, 0.400, 0.058)
     # Twin kidney grille
     mb.add_box((0.18, -2.238, 0.560), (0.27, 0.042, 0.148), "Rim", rot_euler=(0.06, 0.0, 0.05))
     mb.add_box((0.18, -2.248, 0.560), (0.22, 0.036, 0.112), "Grille_Dark", rot_euler=(0.06, 0.0, 0.05))

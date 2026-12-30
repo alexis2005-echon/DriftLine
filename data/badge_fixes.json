@@ -1,6 +1,6 @@
 {
-  "_comment": "Where the maker badges sit (CarBadge). Metres in car space. cars: per car id, {\"grille\": [up, out], \"trunk\": [up, out], \"name\": [right, up]} added to what the rays found.",
+  "_comment": "Where the maker badges sit (CarBadge). Metres in car space. cars: per car id, {\"grille\": [up, out], \"trunk\": [up, out], \"name\": [right, up]} added to what the rays found. \"below\": the trunk badge ignores everything higher than this (a tall wing).",
   "place": {"plate_top": 0.7, "above_plate": 0.012, "grille_min_y": 0.4, "lowest": 0.33, "nose_face": 0.45, "nose_drop": 0.14, "max_slope": 3.0, "max_gap": 0.018, "scales": [1.0, 0.85, 0.72]},
   "name": {"height": 0.05, "max_width": 0.45, "depth": 0.006, "lift": 0.002, "gap": 0.02, "max_step": 0.03, "scales": [1.0, 0.85, 0.72, 0.6, 0.5], "curve_step": 8.0, "hide_at": 35.0},
-  "cars": {}
+  "cars": {"24": {"below": 1.2}, "61": {"below": 0.98}}
 }

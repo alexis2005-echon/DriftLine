@@ -190,3 +190,11 @@ func _tail(soup: PackedVector3Array) -> float:
 	for v in soup:
 		tail = maxf(tail, v.z)
 	return tail
+
+
+## 24 Condor and 61 Carbonio: the trunk badge is on the lid, not on the wing blade above it.
+func test_a_winged_car_keeps_its_badge_on_the_lid() -> void:
+	for id: int in [24, 61]:
+		var car: Node3D = autofree(CarModels.instance_for(id, Config.car_models))
+		var at: Dictionary = CarBadge.places("%d/" % id, id, Makers.of_car(id), {})
+		assert_lt((at.trunk as Transform3D).origin.y, float(CarBadge.rules().cars[str(id)].below), "car %d" % id)

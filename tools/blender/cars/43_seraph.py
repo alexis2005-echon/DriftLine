@@ -63,6 +63,7 @@ SPEC = {
     "taillights": {"kind": "three_square_dots", "u0": 0.48, "u1": 0.92, "z_bot": 0.900, "z_top": 1.055},
     "cam_loc": (4.45, -4.75, 1.48), "cam_tgt": (0.0, -0.05, 0.82), "cam_lens": 42.0,
     "extra_fn": extra,
+    "fill_rail_gap": True,
 }
 
 if __name__ == "__main__":

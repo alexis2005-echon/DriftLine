@@ -83,6 +83,7 @@ SPEC = {
     "coat_weight": 0.88,
     "coat_roughness": 0.08,
     "extra_fn": extra,
+    "shoulder": False,   # the push bar and lamps leave no room for it under 1800 triangles
 }
 
 if __name__ == "__main__":

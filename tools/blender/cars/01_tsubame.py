@@ -23,6 +23,9 @@ import bpy
 import bmesh
 from mathutils import Vector, Matrix
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from car_builder import ROCKER_TUCK, shoulder, rear_end
+
 
 # ==============================================================================
 # REAL-WORLD DIMENSIONS (Toyota Vios XP90 sedan, 2012) — metres
@@ -272,7 +275,7 @@ def offset_xy(p, dx, dy):
 
 
 def build_body(mats):
-    mat_order = ["Paint_Tsubame", "Car_Glass", "Trim", "Grille_Dark", "Head_Lamp", "Tail_Lamp"]
+    mat_order = ["Paint_Tsubame", "Car_Glass", "Trim", "Grille_Dark", "Rim", "Head_Lamp", "Tail_Lamp"]
     mb = MeshBuilder(mat_order)
 
     # ------------------------------------------------------------------
@@ -318,15 +321,26 @@ def build_body(mats):
         ( 1.872, 0.265, 0.590, 0.972, 0.715, 0.778, 0.730, 0.000),   # 19 rear corner
     ]
 
+    for i in (1, 9, 10, 11):   # the rocker undercut, away from the wheel arches
+        s = list(stations[i])
+        s[4] -= ROCKER_TUCK
+        stations[i] = tuple(s)
+
     def pt_bot(s):  return (s[4], s[0] + s[7], s[1])
     def pt_mid(s):  return (s[5], s[0] + s[7], s[2])
     def pt_belt(s): return (s[6], s[0] + s[7], s[3])
+
+    def pt_sh(i):
+        s = stations[i]
+        x, z = shoulder(s[5], s[6], s[2], s[3], s[0], ra[3][0], i == 0 or i == len(stations) - 1)
+        return (x, s[0] + s[7], z)
 
     # Side body strips (tucked rocker -> mid-body shoulder -> beltline)
     for i in range(len(stations) - 1):
         a, b = stations[i], stations[i + 1]
         mb.add_quad(pt_bot(a), pt_bot(b), pt_mid(b), pt_mid(a), "Paint_Tsubame")
-        mb.add_quad(pt_mid(a), pt_mid(b), pt_belt(b), pt_belt(a), "Paint_Tsubame")
+        mb.add_quad(pt_mid(a), pt_mid(b), pt_sh(i + 1), pt_sh(i), "Paint_Tsubame")
+        mb.add_quad(pt_sh(i), pt_sh(i + 1), pt_belt(b), pt_belt(a), "Paint_Tsubame")
 
     # ------------------------------------------------------------------
     # 2. SCULPTED CURVED FRONT BUMPER (4 smooth horizontal segments X: 0 -> 1)
@@ -396,6 +410,8 @@ def build_body(mats):
                 p10 = pt_bot(s19) if j == 0 else pt_mid(s19)
                 p11 = pt_mid(s19) if j == 0 else pt_belt(s19)
             mb.add_quad(p10, p00, p01, p11, "Paint_Tsubame")
+
+    rear_end(mb, {"new_diffuser": True, "new_tips": True}, rear_bumper_pt, rz_bands[0])
 
     # Trunk deck (station 18 -> 19 -> curved rear lip)
     s18, s19 = stations[18], stations[19]

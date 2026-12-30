@@ -9,9 +9,13 @@ const DIR := "res://assets/kits/%s.res"
 const PAINT := 0
 const TRIM := 1
 const MAX_TRIS := 600
-const DARK := Color(0.05, 0.053, 0.06)
-const HOLE := Color(0.013, 0.013, 0.016)
-const LAMP := Color(1.0, 0.93, 0.72)
+# Trim colours (linear); the alpha is car_trim.gdshader's material class.
+const DARK := Color(0.05, 0.053, 0.06, 0.24)     # matte plastic
+const HOLE := Color(0.013, 0.013, 0.016, 0.24)
+const CARBON := Color(0.035, 0.037, 0.043, 0.18)
+const CHROME := Color(0.56, 0.58, 0.63, 0.72)
+const LAMP := Color(1.0, 0.93, 0.72, 0.92)
+const RAIN := Color(0.85, 0.02, 0.02, 0.92)      # the Widebody's rain light
 const SINK := 0.012            # how deep an edge starts inside the metal
 const RETREAT := 0.35          # going down, a bumper may pull back at most this much per metre
 const DIVE := 0.0524           # tan(3 deg): the body pitches this far, so low parts rise towards the ends
@@ -35,6 +39,7 @@ var _r: Dictionary
 var _v: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 var _c := PackedColorArray()
 var _flare_out := 0.0
+var _extras: Array = [[], [], []]   # small details by priority, added while the triangle budget lasts
 
 
 ## The baked mesh of a kit, or null when it was never baked.
@@ -58,15 +63,8 @@ static func node_for(kit: Dictionary, paint: Material) -> MeshInstance3D:
 	return mi
 
 
-static func trim_material() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = false
-	m.roughness = 0.36
-	m.metallic = 0.18
-	m.metallic_specular = 0.72
-	return m
+static func trim_material() -> ShaderMaterial:
+	return CarGlb.make_trim_material()
 
 
 static func build(recipe: Dictionary, hull: KitHull) -> KitMesh:
@@ -88,7 +86,20 @@ static func build(recipe: Dictionary, hull: KitHull) -> KitMesh:
 		k._aero(recipe.aero)
 	if recipe.get("vents") is Dictionary:
 		k._vents(recipe.vents)
+	k._add_extras()
 	return k
+
+
+## Tail details first, then louvres, then what sits on the flares. One that does not fit is left off.
+func _add_extras() -> void:
+	for rank: Array in _extras:
+		for detail: Callable in rank:
+			var was := [_v[PAINT].size(), _v[TRIM].size(), _c.size()]
+			detail.call()
+			if tri_count() > MAX_TRIS:
+				_v[PAINT].resize(was[0])
+				_v[TRIM].resize(was[1])
+				_c.resize(was[2])
 
 
 # --- faces ---------------------------------------------------------------------------------------------------------
@@ -145,8 +156,11 @@ func commit() -> ArrayMesh:
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for i in verts.size():
 			st.set_normal(normals[i])
-			if mat == TRIM:
-				st.set_color(_c[i])
+			if mat == TRIM:   # the trim shader reads sRGB colours, as the GLBs carry them
+				st.set_color(Color(_c[i].linear_to_srgb(), _c[i].a))
+			else:             # baked shading, the same as the body's
+				var ao := CarGlb.shade(verts[i].y, normals[i])
+				st.set_color(Color(ao, ao, ao, 1.0))
 			st.add_vertex(verts[i])
 		st.index()
 		st.commit(mesh)
@@ -358,11 +372,11 @@ func _dive_y(at: float) -> float:
 	return maxf(_h.sill - 0.012, 0.02 + absf(at) * DIVE)
 
 
-func _end_cap(rows: Array, i: int, out: Vector3, mat: int = TRIM) -> void:
+func _end_cap(rows: Array, i: int, out: Vector3, mat: int = TRIM, col: Color = DARK) -> void:
 	var p: Array = []
 	for r: Array in rows:
 		p.append(r[i])
-	_face(p, out, mat)
+	_face(p, out, mat, col)
 
 
 ## Minimal: a slim dark lip under the nose or the tail.
@@ -542,6 +556,13 @@ func _holes(s: int, rows: Array, c: Array, d: Array, push: Array, holes: Array) 
 			_face([c[i + 1], d[i + 1], d1, c1], Vector3(-1, 0, 0), TRIM)
 		if i > 0 and not holes.has(i - 1):
 			_face([c[i], d[i], d0, c0], Vector3(1, 0, 0), TRIM)
+		var l0: Vector3 = (c[i] as Vector3).lerp(d[i], 0.5).lerp(c0.lerp(d0, 0.5), 0.15)   # a louvre across the intake
+		var l1: Vector3 = (c[i + 1] as Vector3).lerp(d[i + 1], 0.5).lerp(c1.lerp(d1, 0.5), 0.15)
+		var b1: Vector3 = c1.lerp(d1, 0.5)
+		var b0: Vector3 = c0.lerp(d0, 0.5)
+		_extras[1].append(func() -> void:
+			_face([l0, l1, b1, b0], Vector3.UP, TRIM, CARBON)
+			_face([l0, l1, l1 + Vector3(0, -0.011, 0), l0 + Vector3(0, -0.011, 0)], Vector3(0, 0, s), TRIM, CARBON))
 
 
 func _splitter(s: int, spec: Dictionary, rows: Array, e: Array, push: Array) -> void:
@@ -560,27 +581,27 @@ func _splitter(s: int, spec: Dictionary, rows: Array, e: Array, push: Array) -> 
 	var inner := _out_row(s, rows[4], push.map(func(o: float) -> float: return o * 0.8 - 0.015), 0.018)
 	var tip := _out_row(s, rows[4], reach, 0.012)
 	var edge := _out_row(s, rows[4], reach, -0.006)
-	_strip(inner, tip, Vector3.UP, TRIM)
-	_strip(tip, edge, Vector3.ZERO, TRIM)
+	_strip(inner, tip, Vector3.UP, TRIM, CARBON)
+	_strip(tip, edge, Vector3.ZERO, TRIM, CARBON)
 	_end_cap([inner, tip, edge], n - 1, Vector3(0, 0, -s))
 	if kind == "twin":   # a second, shorter blade round the corners
 		var hi := _out_row(s, rows[3], push.map(func(o: float) -> float: return o + blade * 0.45), 0.0)
 		var hi_in := _out_row(s, rows[3], push.map(func(o: float) -> float: return o * 0.9), 0.012)
-		_strip(hi_in, hi, Vector3.UP, TRIM, DARK, [0, 1, 2])
-		_strip(hi, hi_in.map(func(p: Vector3) -> Vector3: return p - Vector3(0, 0.022, 0)), Vector3.DOWN, TRIM, DARK, [0, 1, 2])
+		_strip(hi_in, hi, Vector3.UP, TRIM, CARBON, [0, 1, 2])
+		_strip(hi, hi_in.map(func(p: Vector3) -> Vector3: return p - Vector3(0, 0.022, 0)), Vector3.DOWN, TRIM, CARBON, [0, 1, 2])
 	if kind == "winglet":
 		var i := n - 3
 		var q: Vector3 = tip[i]
 		var q2: Vector3 = tip[i + 1]
-		_plate([q + Vector3(0, -0.01, 0), q2 + Vector3(0, -0.01, 0), q2 + Vector3(0, 0.085, 0), q + Vector3(0, 0.06, 0)], Vector3(rows[4].n[i].x, 0, s * rows[4].n[i].y), 0.014)
+		_plate([q + Vector3(0, -0.01, 0), q2 + Vector3(0, -0.01, 0), q2 + Vector3(0, 0.085, 0), q + Vector3(0, 0.06, 0)], Vector3(rows[4].n[i].x, 0, s * rows[4].n[i].y), 0.014, [], TRIM, CARBON)
 	if kind in ["canard", "vented", "triple"]:   # a small fin on each corner, rooted in the bumper
 		var i := n - 3
 		var base := _out_row(s, rows[2], push.map(func(o: float) -> float: return o - 0.02))
 		var tip2 := _out_row(s, rows[2], push.map(func(o: float) -> float: return o + 0.055), 0.0)
 		var lo: Vector3 = base[i] - Vector3(0, 0.045, 0)
-		_face([lo, tip2[i] - Vector3(0, 0.045, 0), tip2[i + 1] + Vector3(0, 0.0, 0), base[i + 1]], Vector3.UP, TRIM)
-		_face([lo - Vector3(0, 0.012, 0), tip2[i] - Vector3(0, 0.057, 0), tip2[i + 1] - Vector3(0, 0.012, 0), base[i + 1] - Vector3(0, 0.012, 0)], Vector3.DOWN, TRIM)
-		_face([tip2[i] - Vector3(0, 0.045, 0), tip2[i + 1], tip2[i + 1] - Vector3(0, 0.012, 0), tip2[i] - Vector3(0, 0.057, 0)], Vector3(1, 0, s), TRIM)
+		_face([lo, tip2[i] - Vector3(0, 0.045, 0), tip2[i + 1] + Vector3(0, 0.0, 0), base[i + 1]], Vector3.UP, TRIM, CARBON)
+		_face([lo - Vector3(0, 0.012, 0), tip2[i] - Vector3(0, 0.057, 0), tip2[i + 1] - Vector3(0, 0.012, 0), base[i + 1] - Vector3(0, 0.012, 0)], Vector3.DOWN, TRIM, CARBON)
+		_face([tip2[i] - Vector3(0, 0.045, 0), tip2[i + 1], tip2[i + 1] - Vector3(0, 0.012, 0), tip2[i] - Vector3(0, 0.057, 0)], Vector3(1, 0, s), TRIM, CARBON)
 
 
 ## Low lamps the cover would hide come back on its own face.
@@ -625,7 +646,7 @@ func _diffuser(spec: Dictionary, rows: Array, c: Array, e: Array, push: Array) -
 		top.append(Vector3(q.x, c[i].y + 0.03, q.y))
 		bottom.append(Vector3(q2.x, e[i].y, q2.y))
 	_strip(top, bottom, Vector3(0, -0.2, 1), TRIM, HOLE)
-	_face([c[2], e[2], bottom[2], top[2]], Vector3(-1, 0, 0), TRIM)
+	_face([c[2], e[2], bottom[2], top[2]], Vector3(-1, 0, 0), TRIM, CARBON)
 	var reach: float = spec.fin
 	var fins := int(spec.fins)
 	var w: float = c[2].x * 0.88
@@ -642,15 +663,42 @@ func _diffuser(spec: Dictionary, rows: Array, c: Array, e: Array, push: Array) -
 		var keel := 1.35 if spec.get("keel", false) and x == 0.0 else 1.0
 		var yt: float = c[0].y - 0.01
 		var yb: float = e[0].y - 0.004
-		_plate([Vector3(x, yt, zt - 0.02), Vector3(x, yb, zb - 0.02), Vector3(x, yb, zb + float(push[0]) + reach * keel)], Vector3(1, 0, 0), 0.016 * keel, [0, 1])
+		_plate([Vector3(x, yt, zt - 0.02), Vector3(x, yb, zb - 0.02), Vector3(x, yb, zb + float(push[0]) + reach * keel)], Vector3(1, 0, 0), 0.016 * keel, [0, 1], TRIM, CARBON)
+	var tip_x: float = c[2].x * 0.6
+	var seg := 0 if tip_x < top[1].x else 1
+	var t_x := clampf(inverse_lerp(top[seg].x, top[seg + 1].x, tip_x), 0.0, 1.0)
+	var panel_z := lerpf(lerpf(top[seg].z, top[seg + 1].z, t_x), lerpf(bottom[seg].z, bottom[seg + 1].z, t_x), 0.5)
+	var tip_y := lerpf(e[0].y, c[0].y, 0.45)
+	var tip_z := panel_z + maxf(float(push[0]), 0.035) + 0.012
+	_extras[0].append(_exhaust.bind(Vector3(tip_x, tip_y, panel_z - 0.02), tip_z))
+	if _flare_out > 0.0:   # a Widebody has a rain light and a second pair
+		var y0: float = c[0].y - 0.035
+		var z0: float = top[0].z + 0.012
+		_extras[0].append(_face.bind([Vector3(0, y0, z0), Vector3(0.04, y0, z0), Vector3(0.04, y0 + 0.03, z0), Vector3(0, y0 + 0.03, z0)], Vector3.BACK, TRIM, RAIN))
+		_extras[0].append(_exhaust.bind(Vector3(tip_x - 0.105, tip_y, panel_z - 0.02), tip_z))
 	# side blades under the corners
 	var inner := _out_row(1, rows[4], push.map(func(o: float) -> float: return o * 0.8 - 0.015), 0.014)
 	var tip := _out_row(1, rows[4], push.map(func(o: float) -> float: return o + reach * 0.5), 0.02)
 	var edge := _out_row(1, rows[4], push.map(func(o: float) -> float: return o + reach * 0.5), 0.0)
-	_strip(inner, tip, Vector3.UP, TRIM, DARK, [0, 1])
-	_strip(tip, edge, Vector3.ZERO, TRIM, DARK, [0, 1])
-	_face([inner[2], tip[2], edge[2]], Vector3(-1, 0, 0), TRIM)
+	_strip(inner, tip, Vector3.UP, TRIM, CARBON, [0, 1])
+	_strip(tip, edge, Vector3.ZERO, TRIM, CARBON, [0, 1])
+	_face([inner[2], tip[2], edge[2]], Vector3(-1, 0, 0), TRIM, CARBON)
 	_end_cap([inner, tip, edge], inner.size() - 1, Vector3(0, 0, -1))
+
+
+## A five-sided chrome tip from `from` back to z = `to_z`, dark inside (mirrored like everything: one call, two tips).
+func _exhaust(from: Vector3, to_z: float) -> void:
+	const SIDES := 5
+	var r := 0.042
+	var ring := func(k: int, z: float) -> Vector3:
+		var a := TAU * k / SIDES
+		return Vector3(from.x + cos(a) * r, from.y + sin(a) * r, z)
+	var mouth: Array = []
+	for k in SIDES:
+		var a := TAU * (k + 0.5) / SIDES
+		_face([ring.call(k, from.z), ring.call(k + 1, from.z), ring.call(k + 1, to_z), ring.call(k, to_z)], Vector3(cos(a), sin(a), 0), TRIM, CHROME)
+		mouth.append(ring.call(k, to_z - 0.012))
+	_face(mouth, Vector3.BACK, TRIM, HOLE)
 
 
 ## A flat plate with thickness: `p` is its middle outline, `n` its face direction.
@@ -732,8 +780,8 @@ func _skirts(spec: Dictionary) -> void:
 			tip.append(d[i] + Vector3(plank * k, 0.012, 0))
 			edge.append(d[i] + Vector3(plank * k, -0.004, 0))
 		var root := d.map(func(p: Vector3) -> Vector3: return p + Vector3(-0.012, 0.02, 0))
-		_strip(root, tip, Vector3.UP, TRIM)
-		_strip(tip, edge, Vector3.RIGHT, TRIM)
+		_strip(root, tip, Vector3.UP, TRIM, CARBON)
+		_strip(tip, edge, Vector3.RIGHT, TRIM, CARBON)
 		last = edge
 	if plank <= 0.0:
 		_strip(last, inner, Vector3.DOWN, TRIM)
@@ -850,6 +898,15 @@ func _flare(s: int, spec: Dictionary) -> void:
 		_face([a[i], a[i + 1], b[i + 1], b[i]], in_, TRIM)
 		_face([b[i], b[i + 1], c[i + 1], c[i]], up.call(i), PAINT)
 		_face([c[i], c[i + 1], d[i + 1], d[i]], up.call(i) - in_ * 2.0, PAINT)
+	if kind in ["round", "swept"]:   # bolted on: a row of rivets
+		for i in range(1, segs):
+			var p: Vector3 = (b[i] as Vector3).lerp(c[i], 0.5) + Vector3(0.006, 0, 0)
+			_extras[2].append(_face.bind([p + Vector3(0, 0.011, -0.011), p + Vector3(0, 0.011, 0.011), p + Vector3(0, -0.011, 0.011), p + Vector3(0, -0.011, -0.011)], Vector3.RIGHT, TRIM, CHROME))
+	else:                            # cut for air: three slots behind the wheel
+		for k in 3:
+			var i := 1 + (k % 2)
+			var p: Vector3 = (b[i] as Vector3).lerp(c[i], 0.3 + 0.2 * k) + Vector3(0.006, 0, 0)
+			_extras[2].append(_face.bind([p + Vector3(0, 0.008, -0.035), p + Vector3(0, 0.008, 0.035), p + Vector3(0, -0.008, 0.035), p + Vector3(0, -0.008, -0.035)], Vector3.RIGHT, TRIM, HOLE))
 	# the open lower ends stand inside the skirt and the bumpers
 
 
@@ -939,7 +996,7 @@ func _tail_lip(spec: Dictionary, roof: bool) -> void:
 	if roof and spec.get("plates", false):
 		var t: Vector3 = rows[2][-1]
 		var root: Vector3 = rows[4][-1]
-		_plate([rows[1][-1] + Vector3(0, -0.02, 0), t + Vector3(0, 0.03, 0.01), t + Vector3(0, -0.07, 0.0), root + Vector3(0, -0.04, -0.03)], Vector3.RIGHT, 0.02)
+		_plate([rows[1][-1] + Vector3(0, -0.02, 0), t + Vector3(0, 0.03, 0.01), t + Vector3(0, -0.07, 0.0), root + Vector3(0, -0.04, -0.03)], Vector3.RIGHT, 0.02, [], TRIM, CARBON)
 	if str(spec.type) == "roof_split":   # a slot across the blade
 		var p0: Array = []
 		var p1: Array = []
@@ -952,7 +1009,7 @@ func _tail_lip(spec: Dictionary, roof: bool) -> void:
 		var y := float(rows[2][0].y) + 0.095
 		var z := float(rows[2][0].z)
 		_blade(tip.x + 0.02, y, z + 0.03, 0.2)
-		_plate([Vector3(tip.x, tip.y - 0.03, z - 0.14), Vector3(tip.x, tip.y - 0.03, z - 0.0), Vector3(tip.x + 0.01, y + 0.045, z + 0.05), Vector3(tip.x + 0.01, y + 0.02, z - 0.17)], Vector3.RIGHT, 0.02)
+		_plate([Vector3(tip.x, tip.y - 0.03, z - 0.14), Vector3(tip.x, tip.y - 0.03, z - 0.0), Vector3(tip.x + 0.01, y + 0.045, z + 0.05), Vector3(tip.x + 0.01, y + 0.02, z - 0.17)], Vector3.RIGHT, 0.02, [], TRIM, CARBON)
 
 
 ## An aerofoil across the car: leading edge, crown, trailing edge, underside.
@@ -965,9 +1022,9 @@ func _blade(span: float, y: float, z_back: float, chord: float) -> void:
 		le.append(Vector3(x, y - 0.012, z_back - chord))
 		top.append(Vector3(x, y + 0.012, z_back - chord * 0.72))
 		te.append(Vector3(x, y + 0.03, z_back))
-	_strip(le, top, Vector3.UP, TRIM)
-	_strip(top, te, Vector3.UP, TRIM)
-	_strip(te, le, Vector3.DOWN, TRIM)
+	_strip(le, top, Vector3.UP, TRIM, CARBON)
+	_strip(top, te, Vector3.UP, TRIM, CARBON)
+	_strip(te, le, Vector3.DOWN, TRIM, CARBON)
 
 
 func _wing(spec: Dictionary) -> void:
@@ -998,16 +1055,16 @@ func _wing(spec: Dictionary) -> void:
 		return Vector3(xp, (y_ if y_ < INF else deck) - 0.02, z)
 	if kind == "swan":
 		var n := Vector3.RIGHT
-		_plate([foot.call(zp - 0.2), foot.call(zp - 0.1), Vector3(xp, y + 0.03, zc - 0.09), Vector3(xp, y + 0.075, zc - 0.13)], n, 0.022, [0, 2])
-		_plate([Vector3(xp, y + 0.03, zc - 0.09), Vector3(xp, y + 0.0, zc + 0.03), Vector3(xp, y + 0.05, zc + 0.04), Vector3(xp, y + 0.075, zc - 0.13)], n, 0.022, [1, 3])
+		_plate([foot.call(zp - 0.2), foot.call(zp - 0.1), Vector3(xp, y + 0.03, zc - 0.09), Vector3(xp, y + 0.075, zc - 0.13)], n, 0.022, [0, 2], TRIM, CARBON)
+		_plate([Vector3(xp, y + 0.03, zc - 0.09), Vector3(xp, y + 0.0, zc + 0.03), Vector3(xp, y + 0.05, zc + 0.04), Vector3(xp, y + 0.075, zc - 0.13)], n, 0.022, [1, 3], TRIM, CARBON)
 		seams.append([foot.call(zp - 0.2), foot.call(zp - 0.1), 1, 1])
 	else:
 		var a: Vector3 = foot.call(zp - 0.12)
 		var b: Vector3 = foot.call(zp + 0.0)
-		_plate([a, b, Vector3(xp, y - 0.008, zc + 0.03), Vector3(xp, y - 0.008, zc - 0.05)], Vector3.RIGHT, 0.024, [0, 2])
+		_plate([a, b, Vector3(xp, y - 0.008, zc + 0.012), Vector3(xp, y - 0.008, zc - 0.034)], Vector3.RIGHT, 0.024, [0, 2], TRIM, CARBON)
 		seams.append([a, b, 1, 1])
 	var drop := 0.1 if kind == "gt" else 0.05
-	_plate([Vector3(span, y - drop, z_back - chord * 0.8), Vector3(span, y - drop, z_back - 0.02), Vector3(span, y + 0.07, z_back + 0.025), Vector3(span, y + 0.03, z_back - chord - 0.03)], Vector3.RIGHT, 0.018)
+	_plate([Vector3(span, y - drop, z_back - chord * 0.8), Vector3(span, y - drop, z_back - 0.02), Vector3(span, y + 0.07, z_back + 0.025), Vector3(span, y + 0.03, z_back - chord - 0.03)], Vector3.RIGHT, 0.018, [], TRIM, CARBON)
 
 
 func _flat_deck(x: float, z0: float, z1: float) -> bool:
@@ -1050,8 +1107,8 @@ func _factory_wing(spec: Dictionary) -> void:
 		_settle(a, 1, 1)
 		_seam(a, 1, 1)
 		_strip(a, b, Vector3(0, 1, -0.5), PAINT)
-		_strip(b, c, Vector3.UP, TRIM)
-		_strip(c, d, Vector3.BACK, TRIM)
+		_strip(b, c, Vector3.UP, TRIM, CARBON)
+		_strip(c, d, Vector3.BACK, TRIM, CARBON)
 		_end_cap([a, b, c, d], 2, Vector3.RIGHT)
 		return
 	var ysp := _h.top(span - 0.02, te - chord * 0.5)
@@ -1063,7 +1120,7 @@ func _factory_wing(spec: Dictionary) -> void:
 		up = 0.15
 		_blade(span + 0.005, y + 0.1, te + 0.035, minf(chord * 0.8, 0.19))
 	var x := span + 0.012   # flat against the blade's tip
-	_plate([Vector3(x, ysp - 0.06 * big, te - chord * 0.9), Vector3(x, ysp - 0.07 * big, te - 0.01), Vector3(x, ysp + up, te + 0.045), Vector3(x, ysp + up * 0.75, te - chord - 0.02 * big)], Vector3.RIGHT, 0.02)
+	_plate([Vector3(x, ysp - 0.06 * big, te - chord * 0.9), Vector3(x, ysp - 0.07 * big, te - 0.01), Vector3(x, ysp + up, te + 0.045), Vector3(x, ysp + up * 0.75, te - chord - 0.02 * big)], Vector3.RIGHT, 0.02, [], TRIM, CARBON)
 
 
 # --- hood --------------------------------------------------------------------------------------------------------------

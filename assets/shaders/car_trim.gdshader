@@ -34,7 +34,8 @@ void fragment() {
 
 	// Material class ID encoded in vertex COLOR.a:
 	// 0.00-0.15: Dark rubber tire
-	// 0.16-0.32: Matte charcoal trim / grille / diffuser
+	// 0.16-0.20: Satin carbon (body kits)
+	// 0.20-0.32: Matte charcoal trim / grille / diffuser
 	// 0.33-0.48: Tinted glass cabin
 	// 0.49-0.65: Brushed alloy / rim
 	// 0.66-0.82: Chrome / exhaust / badge
@@ -43,6 +44,11 @@ void fragment() {
 		out_metal = 0.0;
 		out_rough = 0.86;
 		out_spec = 0.25;
+	} else if (v_cls < 0.205) {
+		out_metal = 0.18;
+		out_rough = 0.32;
+		out_spec = 0.65;
+		out_emit = sky_ref * (0.015 + 0.10 * fresnel);
 	} else if (v_cls < 0.325) {
 		out_metal = 0.05;
 		out_rough = 0.62;

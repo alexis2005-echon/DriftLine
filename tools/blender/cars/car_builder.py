@@ -268,6 +268,34 @@ def _bumper_pt(x_frac, z, half_w, y_center, sweep_y, sweep_pow, belly_y, z_min, 
     return (x, y_plan + y_prof, z)
 
 
+ROCKER_TUCK = 0.025    # the sill between the wheels tucks in under the doors
+SHOULDER_AT = 0.6      # the shoulder crease, this far up from the middle line to the belt
+
+
+def shoulder(hwm, hwt, zm, zt, y, y_ra, end=False):
+    """The fourth ring of the flank: (x, z) of the shoulder, fuller over the rear wheel. Never wider than the body."""
+    x, z = lerp(hwm, hwt, SHOULDER_AT), lerp(zm, zt, SHOULDER_AT)
+    if not end:
+        x = min(x + 0.003 + 0.016 * math.exp(-((y - y_ra) / 0.42) ** 2), max(hwm, hwt))
+    return x, z
+
+
+def rear_end(mb, spec, rear_pt, rb_z_bot):
+    """A diffuser set into the rear bumper's curve and chrome exhaust tips, for cars that have none of their own."""
+    z0, z1 = rb_z_bot + 0.004, rb_z_bot + 0.13
+    if spec.get("new_diffuser"):
+        for u0, u1 in ((0.0, 0.34), (0.34, 0.66)):
+            mb.add_quad(offset_y(rear_pt(u1, z0), 0.012), offset_y(rear_pt(u0, z0), 0.012),
+                        offset_y(rear_pt(u0, z1), 0.012), offset_y(rear_pt(u1, z1), 0.012), "Grille_Dark")
+        for u in (0.11, 0.40):
+            a, b = rear_pt(u, z0), rear_pt(u, z1)
+            mb.add_quad(offset_y(a, 0.012), offset_y(a, 0.055), offset_y(b, 0.022), offset_y(b, 0.012), "Trim")
+    if spec.get("new_tips"):
+        p = rear_pt(0.53, rb_z_bot + 0.085)
+        mb.add_disc((p[0], p[1] + 0.045, p[2]), 1.0, 0.043, 6, "Rim", thickness=0.055, mirror_x=True)
+        mb.add_disc((p[0], p[1] + 0.047, p[2]), 1.0, 0.028, 6, "Grille_Dark", mirror_x=True)
+
+
 def build_standard_car_body(car_name, spec, mats):
     """
     Constructs a high-likeness low-poly flat-shaded car body from a spec dict.
@@ -405,9 +433,19 @@ def build_standard_car_body(car_name, spec, mats):
     sl = stations[-1]
     stations[-1] = (y_rb_corner, rb_z_bot, rb_z_mid, rb_z_top, rb_hw, sl[5], sl[6])
 
+    for i in range(1, len(stations) - 1):   # the rocker undercut, away from the wheel arches
+        if i not in fa_idx and i not in ra_idx:
+            y, zb, zm, zt, hwb, hwm, hwt = stations[i]
+            stations[i] = (y, zb, zm, zt, hwb - ROCKER_TUCK, hwm, hwt)
+
     def pt_bot(s):  return (s[4], s[0], s[1])
     def pt_mid(s):  return (s[5], s[0], s[2])
     def pt_belt(s): return (s[6], s[0], s[3])
+
+    def pt_sh(i):
+        s = stations[i]
+        x, z = shoulder(s[5], s[6], s[2], s[3], s[0], y_ra, i == 0 or i == len(stations) - 1)
+        return (x, s[0], z)
 
     lower_mat = spec.get("lower_cladding_mat")
     lower_clad_z = spec.get("lower_cladding_z", 0.0)
@@ -424,7 +462,11 @@ def build_standard_car_body(car_name, spec, mats):
             mb.add_quad(pa_c, pb_c, pt_mid(b), pt_mid(a), paint)
         else:
             mb.add_quad(pt_bot(a), pt_bot(b), pt_mid(b), pt_mid(a), use_bot_mat if use_bot_mat else paint)
-        mb.add_quad(pt_mid(a), pt_mid(b), pt_belt(b), pt_belt(a), paint)
+        if spec.get("shoulder", True):
+            mb.add_quad(pt_mid(a), pt_mid(b), pt_sh(i + 1), pt_sh(i), paint)
+            mb.add_quad(pt_sh(i), pt_sh(i + 1), pt_belt(b), pt_belt(a), paint)
+        else:
+            mb.add_quad(pt_mid(a), pt_mid(b), pt_belt(b), pt_belt(a), paint)
 
     # 2. Curved front bumper (4 horizontal bands)
     fx_fracs = (0.0, 0.28, 0.56, 0.80, 1.0)
@@ -669,6 +711,12 @@ def build_standard_car_body(car_name, spec, mats):
 
             mb.add_quad(g_b1_b, g_f_b, g_f_t, g_b1_t, "Car_Glass")
             mb.add_quad(g_r_b, g_b2_b, g_b2_t, g_r_t, "Car_Glass")
+            if spec.get("fill_rail_gap"):   # a long curved rail leaves a slit over the straight top of the windows
+                for t0, t1 in ((g_f_t, g_b1_t), (g_b2_t, g_r_t)):
+                    above = [(p[0] - recess, p[1], p[2] - 0.003) for p in rail_bot if t0[1] + 0.01 < p[1] < t1[1] - 0.01]
+                    chain = [t0] + above + [t1]
+                    for k in range(1, len(chain) - 1):
+                        mb.add_tri(t0, chain[k], chain[k + 1], "Car_Glass")
             off = 0.009
             mb.add_quad(
                 (g_b2_b[0] + off, g_b2_b[1], g_b2_b[2]),
@@ -784,6 +832,7 @@ def build_standard_car_body(car_name, spec, mats):
             mb.add_box((fx, dy + 0.01, (dz0 + dz1) * 0.5), (0.022, 0.08, dz1 - dz0 + 0.01), "Trim", mirror_x=False)
     for ex_x in spec.get("exhaust_tips", []):
         mb.add_disc((ex_x, y_rear + 0.025, rb_z_bot + 0.085), 1.0, 0.044, 8, "Rim", thickness=0.045, mirror_x=True)
+    rear_end(mb, spec, rear_pt, rb_z_bot)
 
     # 11. Car-specific bespoke geometry hook (push bar, spoiler, chrome bumpers, scoops, etc.)
     if spec.get("extra_fn"):
@@ -1133,6 +1182,11 @@ def run_car_build(nn, car_name, tier_folder, spec, script_path):
             if i + 1 < len(args):
                 return args[i + 1]
         return None
+
+    with open(script_path, encoding="utf-8") as f:
+        src = f.read().lower().replace("radiator exhaust", "")
+    spec["new_diffuser"] = "diffuser" not in src
+    spec["new_tips"] = "exhaust" not in src
 
     render_path = get_opt("--render")
     rear_path = get_opt("--rear")

@@ -71,9 +71,9 @@ static func places(key: String, car_id: int, maker_id: String, car: Dictionary) 
 	var rear := _near(car.soup, tail - 0.9, INF)
 	var out := {
 		"grille": _on_nose(front, _near(car.grille, -INF, nose + 0.8), nose, half, rule),
-		"trunk": _on_trunk(rear, car.trim, tail, half, rule),
 	}
 	var fix: Dictionary = rules().cars.get(str(car_id), {})
+	out["trunk"] = _on_trunk(rear, car.trim, tail, half, rule, float(fix.get("below", INF)))
 	for spot: String in out:
 		if fix.has(spot):   # [up, out] in metres
 			var xf: Transform3D = out[spot]
@@ -213,7 +213,16 @@ static func _on_nose(front: PackedVector3Array, grille: PackedVector3Array, nose
 
 
 ## The middle of the tail above the plate; on the lid, seen from above, where the tail is too low for it.
-static func _on_trunk(rear: PackedVector3Array, trim: PackedVector3Array, tail: float, half: Vector3, rule: Dictionary) -> Transform3D:
+static func _on_trunk(rear: PackedVector3Array, trim: PackedVector3Array, tail: float, half: Vector3, rule: Dictionary, below: float = INF) -> Transform3D:
+	var front_of := INF   # where a wing and its posts begin: the lid badge stays ahead of them
+	if below < INF:
+		var low := PackedVector3Array()
+		for i in range(0, rear.size(), 3):
+			if maxf(rear[i].y, maxf(rear[i + 1].y, rear[i + 2].y)) <= below:
+				low.append_array([rear[i], rear[i + 1], rear[i + 2]])
+			else:
+				front_of = minf(front_of, minf(rear[i].z, minf(rear[i + 1].z, rear[i + 2].z)))
+		rear = low
 	var floor_y := plate_top(trim, tail, rule) + float(rule.above_plate)
 	var best := {}
 	for scale: float in rule.scales:
@@ -222,8 +231,10 @@ static func _on_trunk(rear: PackedVector3Array, trim: PackedVector3Array, tail: 
 				return best.xf
 	var lid := {}
 	for scale: float in rule.scales:
-		for step in 12:
+		for step in (16 if below < INF else 12):   # a wing pushes the badge further forward
 			var z := tail - 0.06 - half.y * scale - step * 0.04
+			if z + half.y * scale > front_of - 0.02:
+				continue
 			if _try(rear, Vector3(0, 0, z), Vector3.UP, Vector3.FORWARD, half, scale, rule, lid) and (lid.xf as Transform3D).origin.y > floor_y:
 				return lid.xf
 	if lid.has("gap") and lid.gap < best.get("gap", INF):
