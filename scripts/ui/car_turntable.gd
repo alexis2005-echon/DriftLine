@@ -13,6 +13,7 @@ static func player_model(car_id: int, kit: Dictionary = {}) -> Node3D:
 	var decals := DecalSet.on(GameState.profile, car_id) if owned else []
 	var node := CarModels.instance_for(car_id, Config.car_models, col, kit, st if st is Color else Color.TRANSPARENT, decals)
 	if owned:
+		CarGlb.apply_finish(node, Paint.finish_for(GameState.profile, car_id, cfg))
 		WheelStyle.apply(node, Paint.wheels_of(GameState.profile, car_id))
 	return node
 

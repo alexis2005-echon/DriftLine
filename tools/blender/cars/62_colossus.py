@@ -17,7 +17,6 @@ def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
     mb.add_box((0.990, 0.68, 0.515), (0.032, 0.28, 0.380), "Grille_Dark", rot_euler=(-0.16, 0.0, 0.0))
     mb.add_box((0.998, 0.62, 0.515), (0.020, 0.04, 0.380), "Rim", rot_euler=(-0.16, 0.0, 0.0))
     # Rear lower carbon diffuser + big center exhaust
-    mb.add_box((0.0, 2.20, 0.240), (1.58, 0.10, 0.140), "Carbon", mirror_x=False)
     mb.add_box((0.0, 2.25, 0.255), (0.32, 0.04, 0.095), "Rim", mirror_x=False)
 
 
@@ -53,6 +52,7 @@ SPEC = {
     "headlights": {"kind": "thin_slit", "u0": 0.50, "u1": 0.90, "z_bot": 0.465, "z_top": 0.560},
     "taillights": {"kind": "full_width_bar", "u0": 0.0, "u1": 0.92, "z_bot": 0.700, "z_top": 0.805},
     "cam_loc": (-4.15, -4.25, 1.08), "cam_tgt": (0.0, -0.05, 0.52), "cam_lens": 45.0,
+    "diffuser_fins": 5, "coat_weight": 0.92, "coat_roughness": 0.06,
     "extra_fn": extra,
 }
 

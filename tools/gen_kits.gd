@@ -76,6 +76,11 @@ const TABLE: Array[String] = [
 	"67|open-top hybrid supercar|Silk Thread/Web Trap/Orb Weaver|skpd|bc5Sn|tvp7S",
 	"68|cab-forward supercar, wing|Faint Glow/Solar Wind/Polar Night|bkpw|tc5En|rvc7U",
 	"69|electric supercar, tall wing|Ash/Rebirth/Sunfeather|vkpw|wf5Gn|rtp7E",
+	"70|SUV patrol interceptor|Watchdog/Beat Duty/Task Force|klp0|bs3L0|sjw5D",
+	"71|highway muscle sedan|Badge Check/Speed Trap/Highway Boss|supd|sf3Dv|bds5D",
+	"72|autobahn pursuit coupe|Blue Flash/Autobahn Unit/Zero Pursuit|cupd|ts4Pv|rvs6S",
+	"73|mid-engine pursuit supercar|Code Three/High Alert/Lockdown|vucd|wf5Pn|rtc7S",
+	"74|aero hyper-interceptor|Siren Song/Red Line/Apex Authority|skpw|cf5En|tvp7E",
 ]
 const LIP := {"f": "flat", "c": "curled", "s": "split", "k": "chin", "b": "corner", "v": "vee"}
 const SLIM := {"t": "tapered", "k": "knife", "r": "rounded", "l": "level", "u": "upswept"}

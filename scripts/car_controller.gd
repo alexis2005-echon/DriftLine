@@ -15,6 +15,7 @@ var stats_override: CarStats    # player car with installed parts applied (null 
 var kit: Dictionary = {}         # the whole-car kit worn, {} = Stock (cosmetic)
 var stripe_color := Color(0, 0, 0, 0)   # livery stripe (garage paint); alpha 0 = none
 var body_color: Variant = null  # Color override (suspect red, police white); null = roster colour
+var paint_finish: Dictionary = {}   # shader finish & livery parameters from Paint.finish_for()
 var police := false
 var health_max := 100.0         # a hunted racer starts with less
 var vehicle := ""               # GDM-31: "police" or a traffic kind (VehicleModels) instead of the car's own model
@@ -687,6 +688,8 @@ func _build_visual() -> void:
 	var override: Variant = Color.WHITE if police else body_color
 	var node: Node3D = VehicleModels.instance(vehicle, body_color if body_color is Color else Color(0.8, 0.8, 0.8)) if vehicle != "" else CarModels.instance_for(car_id, Config.car_models, override, kit, stripe_color, decals)
 	add_child(node)
+	if not paint_finish.is_empty():
+		CarGlb.apply_finish(node, paint_finish)
 	WheelStyle.apply(node, wheel_look)
 	_paint = node.get_meta("paint", override if override is Color else Color(0.5, 0.5, 0.5))
 	_body = node.get_meta("body", null)   # hand-made scenes have no rig and stay rigid
@@ -707,16 +710,18 @@ func _build_visual() -> void:
 	_blob.setup(_length)
 	add_child(_blob)
 	_apply_blob()
-	if police and node.has_meta("bar"):
+	var is_pol := police or (_stats != null and _stats.police_car)
+	if is_pol and node.has_meta("bar"):
 		_bar_a = node.get_meta("bar")[0]
 		_bar_b = node.get_meta("bar")[1]
-	elif police:
-		_bar_a = _glow(Color(1.0, 0.1, 0.1))
-		_bar_b = _glow(Color(0.1, 0.3, 1.0))
-		var y := float(node.get_meta("roof_y", 1.5)) + 0.12
-		_light_box(Vector3(-0.45, y, 0.0), _bar_a)
-		_light_box(Vector3(0.45, y, 0.0), _bar_b)
-	set_process(police)
+	elif is_pol:
+		var bar := VehicleModels.lightbar_node(clampf(float(node.get_meta("width", 1.75)) * 0.64, 0.95, 1.24))
+		bar.position = Vector3(0.0, float(node.get_meta("roof_y", 1.4)) - 0.01, 0.04)
+		_sway.add_child(bar)
+		var pair: Array = bar.get_meta("bar")
+		_bar_a = pair[0]
+		_bar_b = pair[1]
+	set_process(is_pol)
 	# contact flash covers the whole car (kit and wheels too); rim light the car's own parts
 	for ch in node.find_children("*", "MeshInstance3D", true, false):
 		var mi := ch as MeshInstance3D
@@ -834,6 +839,7 @@ func _build_smoke() -> void:
 
 var _flame: CPUParticles3D
 var _sparks: CPUParticles3D
+var _spark_full := 1             # the most sparks one burst may have; spark_burst() lowers _sparks.amount for a light hit
 var _flame_cap := 20
 var _spark_cap := 12
 var _crash_spark_cap := 12
@@ -1189,7 +1195,8 @@ func _apply_fx_caps() -> void:
 		_flame.amount = maxi(_flame_cap, 1)
 	if _sparks:
 		var rival_cap := maxi(int(Config.feedback.get("sparks", {}).get("rival_amount", 8)), int(perf.get("crash_spark_max", 0)))
-		_sparks.amount = maxi(_crash_spark_cap if is_player else mini(_crash_spark_cap, rival_cap), 1)
+		_spark_full = maxi(_crash_spark_cap if is_player else mini(_crash_spark_cap, rival_cap), 1)
+		_sparks.amount = _spark_full
 
 
 func _wall_spark() -> Color:
@@ -1200,6 +1207,6 @@ func _wall_spark() -> Color:
 func spark_burst(col: Color = Color(0, 0, 0, 0), count: int = -1) -> void:
 	if _sparks and _crash_spark_cap > 0 and _seen:
 		(_sparks.material_override as ShaderMaterial).set_shader_parameter("tint", ViewRanges.debug_colour("sparks", col if col.a > 0.0 else _wall_spark()))
-		_sparks.amount_ratio = clampf(float(count) / float(maxi(_sparks.amount, 1)), 0.1, 1.0) if count > 0 else 1.0
+		_sparks.amount = clampi(count, 1, _spark_full) if count > 0 else _spark_full   # CPUParticles3D has no amount_ratio
 		_sparks.restart()
 		_sparks.emitting = true

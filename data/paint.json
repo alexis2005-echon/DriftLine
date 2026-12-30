@@ -4,108 +4,211 @@
     {
       "id": "stock",
       "name": "Stock",
-      "color": ""
+      "color": "",
+      "metallic": 0.36,
+      "roughness": 0.24,
+      "clearcoat": 0.85,
+      "flake": 0.15
     },
     {
       "id": "red",
       "name": "Red",
-      "color": "#d9322b"
+      "color": "#d9322b",
+      "metallic": 0.32,
+      "roughness": 0.2,
+      "clearcoat": 0.92,
+      "flake": 0.22
     },
     {
       "id": "orange",
       "name": "Orange",
-      "color": "#f08a24"
+      "color": "#f08a24",
+      "metallic": 0.42,
+      "roughness": 0.22,
+      "clearcoat": 0.9,
+      "flake": 0.3
     },
     {
       "id": "yellow",
       "name": "Yellow",
-      "color": "#f2cf2d"
+      "color": "#f2cf2d",
+      "metallic": 0.22,
+      "roughness": 0.22,
+      "clearcoat": 0.9,
+      "flake": 0.12
     },
     {
       "id": "green",
       "name": "Green",
-      "color": "#3aa65a"
+      "color": "#3aa65a",
+      "metallic": 0.44,
+      "roughness": 0.22,
+      "clearcoat": 0.9,
+      "flake": 0.28
     },
     {
       "id": "cyan",
       "name": "Cyan",
-      "color": "#2fc8d8"
+      "color": "#2fc8d8",
+      "metallic": 0.48,
+      "roughness": 0.2,
+      "clearcoat": 0.94,
+      "flake": 0.34,
+      "pearl": "#8df6ff"
     },
     {
       "id": "blue",
       "name": "Blue",
-      "color": "#2f64d8"
+      "color": "#2f64d8",
+      "metallic": 0.52,
+      "roughness": 0.2,
+      "clearcoat": 0.94,
+      "flake": 0.36,
+      "pearl": "#7cb8ff"
     },
     {
       "id": "pink",
       "name": "Pink",
-      "color": "#e8509f"
+      "color": "#e8509f",
+      "metallic": 0.4,
+      "roughness": 0.2,
+      "clearcoat": 0.92,
+      "flake": 0.32,
+      "pearl": "#ff9ed4"
     },
     {
       "id": "white",
       "name": "White",
-      "color": "#eceff4"
+      "color": "#eceff4",
+      "metallic": 0.18,
+      "roughness": 0.22,
+      "clearcoat": 0.9,
+      "flake": 0.18
     },
     {
       "id": "black",
       "name": "Black",
-      "color": "#1c1d22"
+      "color": "#1c1d22",
+      "metallic": 0.4,
+      "roughness": 0.18,
+      "clearcoat": 0.95,
+      "flake": 0.25
     }
   ],
   "liveries": {
     "king_F": {
       "name": "Tier F King",
       "color": "#7ad06a",
-      "stripe": "#f4f4f4"
+      "stripe": "#f4f4f4",
+      "metallic": 0.45,
+      "roughness": 0.2,
+      "clearcoat": 0.94,
+      "flake": 0.3,
+      "livery_id": 1
     },
     "king_D": {
       "name": "Tier D King",
       "color": "#4ab0e0",
-      "stripe": "#f4f4f4"
+      "stripe": "#f4f4f4",
+      "metallic": 0.48,
+      "roughness": 0.2,
+      "clearcoat": 0.94,
+      "flake": 0.35,
+      "livery_id": 2
     },
     "king_C": {
       "name": "Tier C King",
       "color": "#a06ae0",
-      "stripe": "#f2d84a"
+      "stripe": "#f2d84a",
+      "metallic": 0.52,
+      "roughness": 0.18,
+      "clearcoat": 0.95,
+      "flake": 0.4,
+      "livery_id": 5
     },
     "king_B": {
       "name": "Tier B King",
       "color": "#e0a030",
-      "stripe": "#15161a"
+      "stripe": "#15161a",
+      "metallic": 0.56,
+      "roughness": 0.18,
+      "clearcoat": 0.95,
+      "flake": 0.42,
+      "livery_id": 6
     },
     "king_A": {
       "name": "Tier A King",
       "color": "#e04a4a",
-      "stripe": "#f4f4f4"
+      "stripe": "#f4f4f4",
+      "metallic": 0.58,
+      "roughness": 0.18,
+      "clearcoat": 0.96,
+      "flake": 0.45,
+      "livery_id": 7
     },
     "king_S": {
       "name": "Tier S King",
       "color": "#f0e08a",
-      "stripe": "#15161a"
+      "stripe": "#15161a",
+      "metallic": 0.68,
+      "roughness": 0.16,
+      "clearcoat": 0.96,
+      "flake": 0.55,
+      "livery_id": 8
     },
     "story_F": {
       "name": "Sunset orange",
-      "color": "#FF9A4D"
+      "color": "#FF9A4D",
+      "metallic": 0.44,
+      "roughness": 0.22,
+      "clearcoat": 0.9,
+      "flake": 0.32,
+      "livery_id": 11
     },
     "story_D": {
       "name": "Dust brown",
-      "color": "#C98A4B"
+      "color": "#C98A4B",
+      "metallic": 0.38,
+      "roughness": 0.26,
+      "clearcoat": 0.85,
+      "flake": 0.25,
+      "livery_id": 10
     },
     "story_C": {
       "name": "Harbour teal",
-      "color": "#2E8F9E"
+      "color": "#2E8F9E",
+      "metallic": 0.48,
+      "roughness": 0.2,
+      "clearcoat": 0.92,
+      "flake": 0.34,
+      "livery_id": 9
     },
     "story_B": {
       "name": "Signal blue",
-      "color": "#3C4FD0"
+      "color": "#3C4FD0",
+      "metallic": 0.54,
+      "roughness": 0.18,
+      "clearcoat": 0.95,
+      "flake": 0.4,
+      "livery_id": 12
     },
     "story_A": {
       "name": "Summit silver",
-      "color": "#B9C7DA"
+      "color": "#B9C7DA",
+      "metallic": 0.66,
+      "roughness": 0.16,
+      "clearcoat": 0.96,
+      "flake": 0.48,
+      "livery_id": 1
     },
     "story_S": {
       "name": "Plate gold",
-      "color": "#C9A227"
+      "color": "#C9A227",
+      "metallic": 0.72,
+      "roughness": 0.14,
+      "clearcoat": 0.98,
+      "flake": 0.6,
+      "livery_id": 2
     }
   },
   "stripes": [
@@ -146,7 +249,15 @@
       "rank": 5
     }
   ],
-  "badge_tags": ["", "dking", "nowl", "tofu", "side", "lap1", "lbreak"],
+  "badge_tags": [
+    "",
+    "dking",
+    "nowl",
+    "tofu",
+    "side",
+    "lap1",
+    "lbreak"
+  ],
   "smokes": [
     {
       "id": "grey",

@@ -37,6 +37,7 @@ SPEC = {
     "rb_z_bot": 0.205, "rb_z_mid": 0.520, "rb_z_top": 0.895, "rb_upper_cut": 0.74, "rb_upper_pull": 0.05,
     "a_foot_y": -0.660, "c_foot_y": 1.440, "no_b_pillar": True, "c_pillar_w": 0.185,
     "hood_crown": 0.024, "deck_crown": 0.016, "side_strip": False,
+    "diffuser_fins": 5, "exhaust_tips": [0.42, 0.52], "coat_weight": 0.92, "coat_roughness": 0.06,
     "door_handle_ys": [0.220], "shut_line_ys": [-0.600, 0.320],
     "side_profile": [
         (-2.020, 0.165, 0.440, 0.650, 0.845, 0.900, 0.868),

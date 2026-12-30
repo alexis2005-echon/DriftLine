@@ -17,7 +17,7 @@ func before_all() -> void:
 
 
 func test_every_car_has_three_kits_and_no_two_in_a_category_are_alike() -> void:
-	assert_eq(_data.size(), 207)
+	assert_eq(_data.size(), 222)
 	var names := {}
 	var seen := {}
 	var roster: Array[CarStats] = CarDb.load_file("res://data/cars.json").roster
@@ -31,7 +31,7 @@ func test_every_car_has_three_kits_and_no_two_in_a_category_are_alike() -> void:
 				look += JSON.stringify(k[part])
 			assert_false(seen.has(look), "%s looks like %s" % [k.id, seen.get(look, "")])
 			seen[look] = k.id
-	assert_eq(names.size(), 207, "every kit has its own name")
+	assert_eq(names.size(), 222, "every kit has its own name")
 
 
 func test_every_kit_is_baked_inside_the_budget() -> void:

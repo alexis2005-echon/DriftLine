@@ -1,7 +1,8 @@
 class_name WheelStyle
 extends RefCounted
-## Big Rework page 8: the chosen rim and the look of the tyres on a car's wheels (data/wheels.json). Looks only. The new
-## triangles go into the wheel's own surface as vertex colours, so a styled car costs no extra draw call.
+## Concave 3D rims & 4 distinct tire profiles (data/wheels.json). Looks only.
+## All geometry goes into the wheel's single surface with vertex colors (RGB + COLOR.a material class ID
+## for car_trim.gdshader: 0.08 rubber tire, 0.24 rotor/dark hub, 0.56 alloy rim, 0.72 chrome lug/lip).
 
 static var _config: Dictionary = {}
 
@@ -43,27 +44,66 @@ static func _styled(mesh: Mesh, rim: int, color_i: int, tyre: String, sides: Arr
 		st.add_vertex(verts[i])
 	for side: float in sides:
 		var face := box.end.x if side > 0.0 else box.position.x
-		if tyre == "wall":
-			_ring(st, mid, face + side * 0.004, side, radius * 0.76, radius * 0.9, Color.html(str(config().wall_color)))
-		elif tyre == "chunky":
+		# 4 distinct tire sidewall profiles
+		if tyre == "wall":   # drift: stretched sidewall + cyan/teal rim-guard band
+			_ring_cls(st, mid, face + side * 0.004, side, radius * 0.74, radius * 0.88, Color.html(str(config().wall_color)), 0.24)
+			_ring_cls(st, mid, face + side * 0.002, side, radius * 0.66, radius * 0.74, Color(0.07, 0.072, 0.08), 0.08)
+		elif tyre == "chunky":   # offroad: chunky raised tread lugs around circumference
 			_tread(st, mid, face, side, radius)
+		elif tyre == "slick":   # sport: crisp low-profile dark satin ring
+			_ring_cls(st, mid, face + side * 0.003, side, radius * 0.78, radius * 0.83, Color(0.72, 0.74, 0.78), 0.56)
 		if rim > 0:
-			_rim(st, mid, face + side * 0.008, side, radius * float(config().rim_radius), config().rims[rim], color_i)
+			_rim_3d(st, mid, face + side * 0.006, side, radius * float(config().rim_radius), config().rims[rim], color_i)
 	st.index()
 	return st.commit()
 
 
-static func _rim(st: SurfaceTool, mid: Vector3, x: float, side: float, r: float, design: Dictionary, color_i: int) -> void:
+static func _rim_3d(st: SurfaceTool, mid: Vector3, x_lip: float, side: float, r: float, design: Dictionary, color_i: int) -> void:
 	var colors: Array = config().colors
 	var col := Color.html(str(colors[clampi(color_i, 0, colors.size() - 1)].color))
-	var dark := Color(0.05, 0.05, 0.06)
-	_ring(st, mid, x, side, 0.0, r, dark)
-	_ring(st, mid, x + side * 0.004, side, r * 0.84, r, col)
+	var dark := Color(0.06, 0.062, 0.07)
+	var rotor_col := Color(0.32, 0.34, 0.37)
+	var caliper_col := Color(0.82, 0.14, 0.12)
+	var dish_depth := r * 0.20
+	var x_bowl := x_lip - side * dish_depth
+	var x_rotor := x_lip - side * (dish_depth + 0.024)
+
+	# Dark inner wheel barrel back & brake rotor disc
+	_ring_cls(st, mid, x_rotor - side * 0.01, side, 0.0, r * 0.88, dark, 0.24)
+	_ring_cls(st, mid, x_rotor, side, r * 0.22, r * 0.68, rotor_col, 0.56)
+	# Painted brake caliper tucked behind spokes (upper-rear arc)
+	for k: int in [2, 3, 4]:
+		var a: float = TAU * float(k) / 16.0
+		var b: float = TAU * float(k + 1) / 16.0
+		_quad_cls(st,
+			_point(mid, x_rotor + side * 0.014, r * 0.42, a),
+			_point(mid, x_rotor + side * 0.014, r * 0.72, a),
+			_point(mid, x_rotor + side * 0.014, r * 0.72, b),
+			_point(mid, x_rotor + side * 0.014, r * 0.42, b),
+			Vector3(side, 0, 0), caliper_col, 0.24)
+
+	# Concave angled outer rim barrel lip (outer edge -> inner seat)
+	var r_lip_in := r * 0.84
+	for k in 16:
+		var a := TAU * k / 16.0
+		var b := TAU * (k + 1) / 16.0
+		var p0 := _point(mid, x_lip, r, a)
+		var p1 := _point(mid, x_lip, r, b)
+		var p2 := _point(mid, x_lip - side * dish_depth * 0.55, r_lip_in, b)
+		var p3 := _point(mid, x_lip - side * dish_depth * 0.55, r_lip_in, a)
+		var n := ((p1 - p0).cross(p3 - p0)).normalized()
+		if n.x * side < 0.0:
+			n = -n
+		_quad_cls(st, p0, p1, p2, p3, n, col.lightened(0.08), 0.72)
+
+	# Outer rim lip face
+	_ring_cls(st, mid, x_lip + side * 0.002, side, r * 0.90, r, col.lightened(0.12), 0.72)
+
 	if design.has("holes"):
-		_ring(st, mid, x + side * 0.004, side, 0.0, r * 0.84, col)
+		_ring_cls(st, mid, x_lip - side * dish_depth * 0.42, side, 0.0, r_lip_in, col, 0.56)
 		for k in int(design.holes):
-			var at := _point(mid, x + side * 0.007, r * 0.58, TAU * k / float(design.holes))
-			_ring(st, at, at.x, side, 0.0, r * 0.11, dark)
+			var at := _point(mid, x_lip - side * (dish_depth * 0.42 - 0.004), r * 0.56, TAU * k / float(design.holes))
+			_ring_cls(st, at, at.x, side, 0.0, r * 0.11, dark, 0.24)
 	else:
 		var s: Array = design.spokes
 		var pairs: Array = [-float(s[4]) * 0.5, float(s[4]) * 0.5] if float(s[4]) != 0.0 else [0.0]
@@ -73,48 +113,62 @@ static func _rim(st: SurfaceTool, mid: Vector3, x: float, side: float, r: float,
 				var turn := signf(p) if float(s[3]) != 0.0 else 0.0
 				var a0 := base + deg_to_rad(p * (1.0 if float(s[3]) == 0.0 else 0.0))
 				var a1 := a0 + deg_to_rad(float(s[3]) * turn)
-				_spoke(st, mid, x + side * 0.006, side, r * 0.12, r * 0.88, a0, a1, r * float(s[1]), r * float(s[2]), col)
-	_ring(st, mid, x + side * 0.009, side, 0.0, r * 0.18, col)
+				_spoke_concave(st, mid, x_bowl + side * 0.008, x_lip - side * 0.008, side, r * 0.16, r * 0.87, a0, a1, r * float(s[1]), r * float(s[2]), col)
+
+	# Recessed hub cap & subtle chrome lug ring
+	_ring_cls(st, mid, x_bowl + side * 0.012, side, 0.0, r * 0.20, col.darkened(0.12), 0.56)
+	_ring_cls(st, mid, x_bowl + side * 0.016, side, r * 0.08, r * 0.14, Color(0.84, 0.86, 0.90), 0.72)
 
 
 ## Blocks standing off the tread, over the outer part of the tyre.
 static func _tread(st: SurfaceTool, mid: Vector3, face: float, side: float, radius: float) -> void:
 	var col := Color.html(str(config().tread_color))
 	var n := int(config().tread_blocks)
-	var inner := face - side * 0.12
-	var outer := face + side * 0.012
+	var inner := face - side * 0.13
+	var outer := face + side * 0.015
 	for k in n:
 		var a := TAU * k / n
 		var b := a + TAU / n * 0.55
-		var p0 := _point(mid, inner, radius * 1.05, a)
-		var p1 := _point(mid, outer, radius * 1.05, a)
-		var p2 := _point(mid, outer, radius * 1.05, b)
-		var p3 := _point(mid, inner, radius * 1.05, b)
+		var p0 := _point(mid, inner, radius * 1.055, a)
+		var p1 := _point(mid, outer, radius * 1.055, a)
+		var p2 := _point(mid, outer, radius * 1.055, b)
+		var p3 := _point(mid, inner, radius * 1.055, b)
 		var up := (p1 - Vector3(outer, mid.y, mid.z)).normalized()
-		_quad(st, p0, p1, p2, p3, up, col)
-		_quad(st, p1, _point(mid, outer, radius * 0.9, a), _point(mid, outer, radius * 0.9, b), p2, Vector3(side, 0, 0), col)
+		_quad_cls(st, p0, p1, p2, p3, up, col, 0.08)
+		_quad_cls(st, p1, _point(mid, outer, radius * 0.90, a), _point(mid, outer, radius * 0.90, b), p2, Vector3(side, 0, 0), col, 0.08)
 
 
-## A point on the wheel's face: `radius` from the axle at angle a, in the plane at x.
 static func _point(mid: Vector3, x: float, radius: float, a: float) -> Vector3:
 	return Vector3(x, mid.y + cos(a) * radius, mid.z + sin(a) * radius)
 
 
-static func _ring(st: SurfaceTool, mid: Vector3, x: float, side: float, r0: float, r1: float, col: Color) -> void:
+static func _ring_cls(st: SurfaceTool, mid: Vector3, x: float, side: float, r0: float, r1: float, col: Color, cls_a: float) -> void:
 	for k in 16:
 		var a := TAU * k / 16.0
 		var b := TAU * (k + 1) / 16.0
-		_quad(st, _point(mid, x, r0, a), _point(mid, x, r1, a), _point(mid, x, r1, b), _point(mid, x, r0, b), Vector3(side, 0, 0), col)
+		_quad_cls(st, _point(mid, x, r0, a), _point(mid, x, r1, a), _point(mid, x, r1, b), _point(mid, x, r0, b), Vector3(side, 0, 0), col, cls_a)
 
 
-static func _spoke(st: SurfaceTool, mid: Vector3, x: float, side: float, r0: float, r1: float, a0: float, a1: float, w0: float, w1: float, col: Color) -> void:
+static func _spoke_concave(st: SurfaceTool, mid: Vector3, x0: float, x1: float, side: float, r0: float, r1: float, a0: float, a1: float, w0: float, w1: float, col: Color) -> void:
 	var h0 := w0 * 0.5 / maxf(r0 + w0, 0.01)
 	var h1 := w1 * 0.5 / maxf(r1, 0.01)
-	_quad(st, _point(mid, x, r0, a0 - h0), _point(mid, x, r1, a1 - h1), _point(mid, x, r1, a1 + h1), _point(mid, x, r0, a0 + h0), Vector3(side, 0, 0), col)
+	var p0 := _point(mid, x0, r0, a0 - h0)
+	var p1 := _point(mid, x1, r1, a1 - h1)
+	var p2 := _point(mid, x1, r1, a1 + h1)
+	var p3 := _point(mid, x0, r0, a0 + h0)
+	var slope := ((p1 - p0).cross(p3 - p0)).normalized()
+	var n := Vector3(side, 0, 0).lerp(slope if slope.x * side >= 0.0 else -slope, 0.35).normalized()
+	_quad_cls(st, p0, p1, p2, p3, n, col, 0.56)
 
 
-static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3, col: Color) -> void:
+static func _quad_cls(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3, col: Color, cls_a: float) -> void:
+	var vc := Color(col.r, col.g, col.b, cls_a)
+	# front faces are clockwise seen from where the normal points, whichever side of the car asked
+	if (c - a).cross(b - d).dot(normal) < 0.0:
+		var swap := b
+		b = d
+		d = swap
 	for v: Vector3 in [a, b, c, a, c, d]:
 		st.set_normal(normal)
-		st.set_color(col)
+		st.set_color(vc)
 		st.add_vertex(v)

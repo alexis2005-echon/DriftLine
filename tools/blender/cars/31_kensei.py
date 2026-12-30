@@ -25,10 +25,10 @@ def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
         x0_i, x1_i = x0_o - 0.26, x1_o - 0.26
         mb.add_quad((x0_o, y0, f_zb[i]), (x1_o, y1, f_zb[i + 1]), (x1_m, y1, f_zr[i + 1]), (x0_m, y0, f_zr[i]), paint)
         mb.add_quad((x0_m, y0, f_zr[i]), (x1_m, y1, f_zr[i + 1]), (x1_i, y1, f_zb[i + 1] - 0.010), (x0_i, y0, f_zb[i] - 0.010), paint)
-    # Sculpted wide rear haunch upper shoulders (kept clear above rear wheel arch!)
+    # Sculpted wide rear haunch upper shoulders (kept clear above rear wheel arch, blended flush)
     r_ys = (0.92, 1.18, 1.40, 1.64, 1.84)
-    r_dz = (0.008, 0.026, 0.032, 0.022, 0.006)
-    r_dx = (0.006, 0.022, 0.028, 0.018, 0.004)
+    r_dz = (0.006, 0.020, 0.024, 0.016, 0.004)
+    r_dx = (0.004, 0.014, 0.018, 0.012, 0.002)
     for i in range(len(r_ys) - 1):
         y0, y1 = r_ys[i], r_ys[i + 1]
         p0, p1 = interp_prof(y0, spec["side_profile"]), interp_prof(y1, spec["side_profile"])
@@ -56,6 +56,7 @@ SPEC = {
     "a_foot_y": -0.560, "c_foot_y": 1.735, "no_b_pillar": True, "c_pillar_w": 0.165, "c_win_end_y": 1.360,
     "rail_drop": 0.036, "a_pillar_w": 0.058,
     "hood_crown": 0.018, "deck_crown": 0.018, "side_strip": False,
+    "diffuser_fins": 4, "exhaust_tips": [0.54], "coat_weight": 0.92, "coat_roughness": 0.07,
     "door_handle_ys": [], "shut_line_ys": [-0.460, 0.560],
     "side_profile": [
         (-1.825, 0.160, 0.388, 0.562, 0.822, 0.880, 0.845),

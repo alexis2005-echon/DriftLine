@@ -32,8 +32,9 @@ SPEC = {
     "fb_z_bot": 0.175, "fb_z_mid": 0.445, "fb_z_top": 0.650, "fb_upper_cut": 0.52, "fb_upper_pull": 0.08,
     "rb_hw": 0.825, "rb_sweep": 0.18, "rb_pow": 1.78, "rb_belly": 0.024,
     "rb_z_bot": 0.210, "rb_z_mid": 0.520, "rb_z_top": 0.895, "rb_upper_cut": 0.74, "rb_upper_pull": 0.05,
-    "a_foot_y": -0.660, "b_pillar_y": 0.260, "c_foot_y": 1.440, "c_pillar_w": 0.185,
+    "a_foot_y": -0.660, "b_pillar_y": 0.260, "c_foot_y": 1.440, "c_pillar_w": 0.185, "c_win_end_y": 1.120,
     "hood_crown": 0.024, "deck_crown": 0.016, "side_strip": False,
+    "diffuser_fins": 4, "exhaust_tips": [0.46, 0.56], "coat_weight": 0.90, "coat_roughness": 0.07,
     "door_handle_ys": [0.220], "shut_line_ys": [-0.600, 0.320],
     "side_profile": [
         (-2.020, 0.175, 0.445, 0.650, 0.820, 0.875, 0.845),

@@ -93,9 +93,68 @@ def make_materials(car_name, spec):
         if ms["emit"] > 0.0:
             bsdf.inputs["Emission Color"].default_value = rgba
             bsdf.inputs["Emission Strength"].default_value = ms["emit"]
+        # Clearcoat for paint & glass in Blender 5.x Principled BSDF
+        if name.startswith("Paint_") and "Coat Weight" in bsdf.inputs:
+            bsdf.inputs["Coat Weight"].default_value = spec.get("coat_weight", 0.85)
+            bsdf.inputs["Coat Roughness"].default_value = spec.get("coat_roughness", 0.08)
+        elif name == "Car_Glass" and "Coat Weight" in bsdf.inputs:
+            bsdf.inputs["Coat Weight"].default_value = 1.0
+            bsdf.inputs["Coat Roughness"].default_value = 0.03
         nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
         mats[name] = mat
     return mats
+
+
+def mat_class_id(mat_name):
+    """Encodes material class ID in vertex COLOR.a for car_trim.gdshader."""
+    if mat_name == "Tire":
+        return 0.08
+    if mat_name == "Car_Glass":
+        return 0.40
+    if mat_name == "Rim":
+        return 0.56
+    if "Chrome" in mat_name or "Exhaust" in mat_name:
+        return 0.72
+    if mat_name in ("Head_Lamp", "Tail_Lamp", "Light_Red", "Light_Blue"):
+        return 0.92
+    return 0.24
+
+
+def set_smooth_by_crease(bm, angle_deg=36.0):
+    """Blender 5.x safe smooth-by-crease using split_edges (no removed use_auto_smooth)."""
+    thresh = math.radians(angle_deg)
+    bm.edges.ensure_lookup_table()
+    to_split = []
+    for e in bm.edges:
+        if len(e.link_faces) == 2:
+            f0, f1 = e.link_faces[0], e.link_faces[1]
+            if f0.material_index != f1.material_index or e.calc_face_angle(0.0) > thresh:
+                to_split.append(e)
+    if to_split:
+        bmesh.ops.split_edges(bm, edges=to_split)
+
+
+def bake_vertex_colors(mesh, mat_names):
+    """Bakes height/rocker AO in COLOR.r and material class ID in COLOR.a (corner domain)."""
+    col_attr = mesh.color_attributes.new(name="Col", type="BYTE_COLOR", domain="CORNER")
+    zs = [v.co.z for v in mesh.vertices]
+    z_min = min(zs) if zs else 0.0
+    z_max = max(zs) if zs else 1.5
+    z_span = max(0.01, z_max - z_min)
+    for poly in mesh.polygons:
+        mn = mat_names[poly.material_index] if poly.material_index < len(mat_names) else "Trim"
+        cls_a = mat_class_id(mn)
+        is_paint = mn.startswith("Paint_")
+        for li in poly.loop_indices:
+            v = mesh.vertices[mesh.loops[li].vertex_index].co
+            tz = (v.z - z_min) / z_span
+            ao = min(1.0, max(0.55, 0.62 + 0.38 * (tz ** 0.55)))
+            if abs(v.x) > 0.72 and v.z < 0.32:
+                ao *= 0.85
+            if is_paint:
+                col_attr.data[li].color = (ao, ao, ao, 1.0)
+            else:
+                col_attr.data[li].color = (1.0, 1.0, 1.0, cls_a)
 
 
 class MeshBuilder:
@@ -179,11 +238,13 @@ class MeshBuilder:
     def to_object(self, name, mats):
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=0.0005)
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        set_smooth_by_crease(self.bm, 36.0)
         mesh = bpy.data.meshes.new(name)
         self.bm.to_mesh(mesh)
         self.bm.free()
         for p in mesh.polygons:
-            p.use_smooth = False
+            p.use_smooth = True
+        bake_vertex_colors(mesh, self.mat_names)
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.collection.objects.link(obj)
         for mn in self.mat_names:
@@ -710,7 +771,21 @@ def build_standard_car_body(car_name, spec, mats):
             offset_y(rear_pt(0.0, rp_t), 0.012), offset_y(rear_pt(0.30, rp_t), 0.012), "Trim"
         )
 
-    # 10. Car-specific bespoke geometry hook (push bar, spoiler, chrome bumpers, scoops, etc.)
+    # 10. Optional sculpted finned diffuser & round exhaust tips (v2 default on new cars)
+    if spec.get("diffuser_fins", 0) > 0:
+        n_fins = spec["diffuser_fins"]
+        dz0 = rb_z_bot + 0.015
+        dz1 = rb_z_bot + 0.16
+        dy = y_rear + 0.018
+        span = rb_hw * 0.68
+        mb.add_box((0.0, dy - 0.03, (dz0 + dz1) * 0.5), (span * 2.0, 0.04, dz1 - dz0), "Grille_Dark", mirror_x=False)
+        for fi in range(n_fins):
+            fx = lerp(-span * 0.85, span * 0.85, fi / max(1, n_fins - 1)) if n_fins > 1 else 0.0
+            mb.add_box((fx, dy + 0.01, (dz0 + dz1) * 0.5), (0.022, 0.08, dz1 - dz0 + 0.01), "Trim", mirror_x=False)
+    for ex_x in spec.get("exhaust_tips", []):
+        mb.add_disc((ex_x, y_rear + 0.025, rb_z_bot + 0.085), 1.0, 0.044, 8, "Rim", thickness=0.045, mirror_x=True)
+
+    # 11. Car-specific bespoke geometry hook (push bar, spoiler, chrome bumpers, scoops, etc.)
     if spec.get("extra_fn"):
         spec["extra_fn"](mb, spec, front_pt, rear_pt, paint, accent, interp_prof)
 
@@ -968,11 +1043,13 @@ def build_wheel(name, location, is_left, mats, spec):
 
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    set_smooth_by_crease(bm, 38.0)
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
     for p in mesh.polygons:
-        p.use_smooth = False
+        p.use_smooth = True
+    bake_vertex_colors(mesh, mat_order)
 
     obj = bpy.data.objects.new(name, mesh)
     obj.location = Vector(location)

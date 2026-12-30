@@ -37,6 +37,7 @@ SPEC = {
     "a_foot_y": -0.960, "b_pillar_y": 0.240, "c_foot_y": 2.140, "c_pillar_w": 0.185, "c_win_end_y": 1.720,
     "rail_drop": 0.032, "a_pillar_w": 0.052, "ws_base_sweep": 0.080,
     "hood_crown": 0.038, "deck_crown": 0.018, "side_strip": False,
+    "diffuser_fins": 4, "coat_weight": 0.88, "coat_roughness": 0.07,
     "door_handle_ys": [0.160, 0.420], "handle_mat": "Trim",
     "shut_line_ys": [-0.820, 0.240, 1.240],
     "side_profile": [

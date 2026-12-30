@@ -406,6 +406,26 @@
     "9": {
       "body": "coupe",
       "color": "#51d6a5"
+    },
+    "70": {
+      "body": "suv",
+      "color": "#1a2230"
+    },
+    "71": {
+      "body": "sedan",
+      "color": "#161920"
+    },
+    "72": {
+      "body": "coupe",
+      "color": "#1d2638"
+    },
+    "73": {
+      "body": "supercar",
+      "color": "#141820"
+    },
+    "74": {
+      "body": "supercar",
+      "color": "#0e1218"
     }
   },
   "visual_scale": 1.15

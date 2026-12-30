@@ -14,7 +14,6 @@ def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
     mb.add_box((0.0, 2.24, 1.028), (1.46, 0.14, 0.032), paint, rot_euler=(0.06, 0.0, 0.0), mirror_x=False)
     mb.add_box((0.52, 2.22, 0.990), (0.042, 0.12, 0.068), paint)
     # Rear lower dark diffuser apron
-    mb.add_box((0.0, 2.31, 0.245), (1.44, 0.09, 0.135), "Trim", mirror_x=False)
 
 
 SPEC = {
@@ -50,6 +49,7 @@ SPEC = {
     "headlights": {"kind": "twin_round", "u0": 0.52, "u1": 0.92, "z_bot": 0.565, "z_top": 0.670},
     "taillights": {"kind": "thin_slit", "u0": 0.48, "u1": 0.92, "z_bot": 0.775, "z_top": 0.885},
     "cam_loc": (4.45, -4.55, 1.24), "cam_tgt": (0.0, -0.05, 0.62), "cam_lens": 45.0,
+    "diffuser_fins": 5, "coat_weight": 0.92, "coat_roughness": 0.06,
     "extra_fn": extra,
 }
 

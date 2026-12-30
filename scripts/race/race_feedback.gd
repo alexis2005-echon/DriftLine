@@ -3,6 +3,8 @@ extends RefCounted
 ## What the player sees, hears and feels of the car: effects, sounds, haptics and camera shake.
 ## Split from RaceDirector (CODE-01); `d` is the race it works for.
 
+const SMOKE_PUFFS := 8   # the most puffs one impact may have
+
 var d: RaceDirector
 var _rival_audio: Array[AudioStreamPlayer3D] = []
 var _passby_veh_cd := 0.0
@@ -57,7 +59,7 @@ func _setup_feedback() -> void:
 		p.one_shot = true
 		p.explosiveness = 0.85
 		p.local_coords = false
-		p.amount = 8
+		p.amount = SMOKE_PUFFS
 		p.lifetime = 0.85
 		p.direction = Vector3(0, 1, 0)
 		p.spread = 55.0
@@ -90,7 +92,7 @@ func _burst_smoke(at: Vector3, puffs: int) -> void:
 	var p := _impact_smoke[_smoke_i]
 	_smoke_i = (_smoke_i + 1) % _impact_smoke.size()
 	p.position = at + Vector3.UP * 0.5
-	p.amount_ratio = clampf(float(puffs) / float(maxi(p.amount, 1)), 0.125, 1.0)
+	p.amount = clampi(puffs, 1, SMOKE_PUFFS)   # CPUParticles3D has no amount_ratio
 	p.visible = true
 	p.restart()
 	p.emitting = true

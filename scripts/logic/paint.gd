@@ -50,6 +50,27 @@ static func color_for(p: Profile, car_id: int, cfg: Dictionary) -> Variant:
 	return null
 
 
+## Shader finish & multi-color livery parameters for `car_paint.gdshader`.
+static func finish_for(p: Profile, car_id: int, cfg: Dictionary) -> Dictionary:
+	var id := str(p.paint.get(str(car_id), {}).get("color", "stock"))
+	var row: Dictionary = {}
+	if id.begins_with("livery:") and p.liveries.has(id.substr(7)):
+		row = cfg.get("liveries", {}).get(id.substr(7), {})
+	else:
+		for s: Dictionary in cfg.get("swatches", []):
+			if str(s.id) == id:
+				row = s
+				break
+	return {
+		"metallic": float(row.get("metallic", 0.35)),
+		"roughness": float(row.get("roughness", 0.24)),
+		"clearcoat": float(row.get("clearcoat", 0.85)),
+		"flake": float(row.get("flake", 0.15)),
+		"pearl": str(row.get("pearl", "")),
+		"livery_id": int(row.get("livery_id", 0)),
+	}
+
+
 ## Stripe colour for a car (a centre stripe over hood and roof), or null for none. A quest livery brings its own
 ## stripe unless the player picked one.
 static func stripe_for(p: Profile, car_id: int, cfg: Dictionary) -> Variant:

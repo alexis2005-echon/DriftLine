@@ -107,9 +107,41 @@ def make_materials():
         if spec["emit"] > 0.0:
             bsdf.inputs["Emission Color"].default_value = rgba
             bsdf.inputs["Emission Strength"].default_value = spec["emit"]
+        if name.startswith("Paint_") and "Coat Weight" in bsdf.inputs:
+            bsdf.inputs["Coat Weight"].default_value = 0.88
+            bsdf.inputs["Coat Roughness"].default_value = 0.08
+        elif name == "Car_Glass" and "Coat Weight" in bsdf.inputs:
+            bsdf.inputs["Coat Weight"].default_value = 1.0
+            bsdf.inputs["Coat Roughness"].default_value = 0.03
         nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
         mats[name] = mat
     return mats
+
+
+def _v2_smooth_and_ao(bm, mesh, mat_names, angle_deg=36.0):
+    thresh = math.radians(angle_deg)
+    bm.edges.ensure_lookup_table()
+    to_split = [e for e in bm.edges if len(e.link_faces) == 2 and (e.link_faces[0].material_index != e.link_faces[1].material_index or e.calc_face_angle(0.0) > thresh)]
+    if to_split:
+        bmesh.ops.split_edges(bm, edges=to_split)
+    bm.to_mesh(mesh)
+    bm.free()
+    for p in mesh.polygons:
+        p.use_smooth = True
+    col_attr = mesh.color_attributes.new(name="Col", type="BYTE_COLOR", domain="CORNER")
+    zs = [v.co.z for v in mesh.vertices]
+    z_min = min(zs) if zs else 0.0
+    z_span = max(0.01, (max(zs) if zs else 1.5) - z_min)
+    cls_map = {"Tire": 0.08, "Car_Glass": 0.40, "Rim": 0.56, "Head_Lamp": 0.92, "Tail_Lamp": 0.92}
+    for poly in mesh.polygons:
+        mn = mat_names[poly.material_index] if poly.material_index < len(mat_names) else "Trim"
+        cls_a = cls_map.get(mn, 0.24)
+        is_paint = mn.startswith("Paint_")
+        for li in poly.loop_indices:
+            v = mesh.vertices[mesh.loops[li].vertex_index].co
+            tz = (v.z - z_min) / z_span
+            ao = min(1.0, max(0.55, 0.62 + 0.38 * (tz ** 0.55)))
+            col_attr.data[li].color = (ao, ao, ao, 1.0) if is_paint else (1.0, 1.0, 1.0, cls_a)
 
 
 class MeshBuilder:
@@ -195,10 +227,7 @@ class MeshBuilder:
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=0.0005)
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         mesh = bpy.data.meshes.new(name)
-        self.bm.to_mesh(mesh)
-        self.bm.free()
-        for p in mesh.polygons:
-            p.use_smooth = False
+        _v2_smooth_and_ao(self.bm, mesh, self.mat_names, 36.0)
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.collection.objects.link(obj)
         for mn in self.mat_names:
@@ -758,10 +787,7 @@ def build_wheel(name, location, is_left, mats):
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(name)
-    bm.to_mesh(mesh)
-    bm.free()
-    for p in mesh.polygons:
-        p.use_smooth = False
+    _v2_smooth_and_ao(bm, mesh, mat_order, 38.0)
 
     obj = bpy.data.objects.new(name, mesh)
     obj.location = Vector(location)

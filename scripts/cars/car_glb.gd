@@ -15,6 +15,70 @@ const MIRROR_Y := 0.7         # body width is measured below this height, so mir
 static var _roster: Array[CarStats] = []
 static var _cache: Dictionary = {}   # car id -> {mesh, paint, fit, paint_tris, wheels}
 static var _want_soup := false       # soup_for only: keep the body triangles of the next merge
+static var _paint_shader: Shader
+static var _trim_shader: Shader
+
+
+static func _get_paint_shader() -> Shader:
+	if _paint_shader == null:
+		_paint_shader = load("res://assets/shaders/car_paint.gdshader") as Shader
+	return _paint_shader
+
+
+static func _get_trim_shader() -> Shader:
+	if _trim_shader == null:
+		_trim_shader = load("res://assets/shaders/car_trim.gdshader") as Shader
+	return _trim_shader
+
+
+static func make_paint_material(col: Color, livery_id: int = 0) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = _get_paint_shader()
+	m.set_shader_parameter("albedo_color", col)
+	m.set_shader_parameter("metallic_val", 0.35)
+	m.set_shader_parameter("roughness_val", 0.24)
+	m.set_shader_parameter("clearcoat_val", 0.85)
+	m.set_shader_parameter("clearcoat_rough", 0.08)
+	m.set_shader_parameter("livery_id", livery_id)
+	return m
+
+
+static func make_trim_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = _get_trim_shader()
+	m.set_shader_parameter("lamp_power", 2.0)
+	return m
+
+
+## Applies finish & multi-color livery shader parameters from Paint.finish_for().
+static func apply_finish(root: Node3D, fin: Dictionary) -> void:
+	if root == null or fin.is_empty():
+		return
+	var mat: Variant = root.get_meta("paint_mat", null)
+	if not (mat is ShaderMaterial):
+		return
+	var sm := mat as ShaderMaterial
+	sm.set_shader_parameter("metallic_val", float(fin.get("metallic", 0.35)))
+	sm.set_shader_parameter("roughness_val", float(fin.get("roughness", 0.24)))
+	sm.set_shader_parameter("clearcoat_val", float(fin.get("clearcoat", 0.85)))
+	sm.set_shader_parameter("flake_strength", float(fin.get("flake", 0.15)))
+	sm.set_shader_parameter("livery_id", int(fin.get("livery_id", 0)))
+	var pearl := str(fin.get("pearl", ""))
+	sm.set_shader_parameter("pearl_tint", Color(Color.html(pearl), 0.75) if pearl != "" else Color(0, 0, 0, 0))
+
+
+static func _class_id(mat_name: String) -> float:
+	if mat_name == "Tire":
+		return 0.08
+	if mat_name == "Car_Glass":
+		return 0.40
+	if mat_name == "Rim":
+		return 0.56
+	if mat_name.contains("Chrome") or mat_name.contains("Exhaust"):
+		return 0.72
+	if mat_name == "Head_Lamp" or mat_name == "Tail_Lamp":
+		return 0.92
+	return 0.24   # Trim, Grille_Dark, Carbon, matte plastics
 
 
 ## "" when the car has no GLB (the specials).
@@ -52,19 +116,14 @@ static func build(car_id: int, path: String, color_override: Variant, vis_scale:
 	var d := _data(car_id, path)
 	var fit: Dictionary = d.fit
 	var root := Node3D.new()
-	var paint := _mat()
-	paint.albedo_color = color_override if color_override is Color else d.paint
-	paint.roughness = 0.4          # glossy paint highlight (ENV-07)
-	paint.metallic_specular = 0.6  # no metallic: the garage and shop previews have no sky to reflect
+	var paint_col: Color = color_override if color_override is Color else d.paint
+	var paint := make_paint_material(paint_col, int(d.get("livery_id", 0)))
 	var tail := _mat()
 	tail.albedo_color = Color(0.5, 0.0, 0.0)
 	tail.emission_enabled = true
 	tail.emission = Color(1.0, 0.1, 0.05)
 	tail.emission_energy_multiplier = 0.4
-	var rest := _mat()
-	rest.vertex_color_use_as_albedo = true
-	rest.vertex_color_is_srgb = true
-	rest.roughness = 0.45
+	var rest := make_trim_material()
 	var mi := MeshInstance3D.new()
 	mi.mesh = d.mesh
 	mi.set_surface_override_material(PAINT, paint)
@@ -93,10 +152,11 @@ static func build(car_id: int, path: String, color_override: Variant, vis_scale:
 		mi.add_child(strip)
 	root.scale = Vector3.ONE * vis_scale
 	root.set_meta("tail_mat", tail)
+	root.set_meta("paint_mat", paint)
 	root.set_meta("length", float(fit.length) * vis_scale)
 	root.set_meta("width", float(fit.width) * vis_scale)
 	root.set_meta("roof_y", float(fit.roof_h) * vis_scale)
-	root.set_meta("paint", color_override if color_override is Color else d.paint)
+	root.set_meta("paint", paint_col)
 	root.set_meta("tris", CarKit.triangle_count(root))
 	return root
 
@@ -183,11 +243,20 @@ static func _merge(path: String) -> Dictionary:
 			var arr := src.mesh.surface_get_arrays(s)
 			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var normals: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var vcols: Variant = arr[Mesh.ARRAY_COLOR]
+			var has_vcols: bool = vcols != null and (vcols as PackedColorArray).size() == verts.size()
 			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var cls_a := _class_id(mat_name)
 			for i in idx:
 				var v := xf * verts[i]
 				st.set_normal(xf.basis * normals[i])
-				st.set_color(mat.albedo_color)
+				if slot == PAINT:
+					var ao := (vcols as PackedColorArray)[i].r if has_vcols else 1.0
+					st.set_color(Color(ao, ao, ao, 1.0))
+				else:
+					var c_rgb := mat.albedo_color
+					var c_a := (vcols as PackedColorArray)[i].a if (has_vcols and (vcols as PackedColorArray)[i].a < 0.99) else cls_a
+					st.set_color(Color(c_rgb.r, c_rgb.g, c_rgb.b, c_a))
 				st.add_vertex(v - pivot)
 				if wheel:
 					tyre = Vector2(minf(tyre.x, absf(v.x)), maxf(tyre.y, absf(v.x)))

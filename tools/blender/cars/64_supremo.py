@@ -12,9 +12,8 @@ def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
     mb.add_box((0.0, -1.52, 0.655), (0.58, 0.28, 0.020), "Grille_Dark", rot_euler=(0.14, 0.0, 0.0), mirror_x=False)
     # Deep side aero intakes carved behind doors
     mb.add_box((0.975, 0.78, 0.500), (0.042, 0.42, 0.300), "Grille_Dark", rot_euler=(-0.18, 0.0, 0.0))
-    # Carbon side rocker skirts + rear diffuser
+    # Carbon side rocker skirts
     mb.add_box((0.960, 0.02, 0.155), (0.052, 1.98, 0.044), "Carbon")
-    mb.add_box((0.0, 2.28, 0.220), (1.58, 0.12, 0.150), "Carbon", mirror_x=False)
 
 
 SPEC = {
@@ -33,6 +32,7 @@ SPEC = {
     "a_foot_y": -0.880, "c_foot_y": 1.060, "no_b_pillar": True, "c_pillar_w": 0.220, "c_win_end_y": 0.640,
     "a_pillar_w": 0.060, "rail_drop": 0.032,
     "hood_crown": 0.016, "deck_crown": 0.014, "side_strip": False,
+    "diffuser_fins": 6, "exhaust_tips": [0.42, 0.54], "coat_weight": 0.94, "coat_roughness": 0.05,
     "door_handle_ys": [0.300], "shut_line_ys": [-0.740, 0.480],
     "side_profile": [
         (-2.031, 0.148, 0.355, 0.500, 0.900, 0.950, 0.918),

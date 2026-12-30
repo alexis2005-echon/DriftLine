@@ -19,7 +19,6 @@ def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
     mb.add_box((0.0, -2.05, 0.156), (1.36, 0.14, 0.028), "Trim", mirror_x=False)
     mb.add_box((0.53, -2.02, 0.268), (0.30, 0.05, 0.112), "Grille_Dark", rot_euler=(0.0, 0.0, 0.28))
     # Center twin exhaust tips + rear lower diffuser trim
-    mb.add_box((0.0, 2.18, 0.215), (0.98, 0.08, 0.105), "Trim", mirror_x=False)
     mb.add_disc((0.09, 2.22, 0.225), 1.0, 0.036, 8, "Rim", thickness=0.05)
 
 
@@ -58,6 +57,7 @@ SPEC = {
     "headlights": {"kind": "wide_rect", "u0": 0.52, "u1": 0.90, "z_bot": 0.440, "z_top": 0.545},
     "taillights": {"kind": "twin_round", "u0": 0.48, "u1": 0.92, "z_bot": 0.630, "z_top": 0.760},
     "cam_loc": (-4.10, -4.25, 1.92), "cam_tgt": (0.0, -0.05, 0.56), "cam_lens": 45.0,
+    "diffuser_fins": 5, "coat_weight": 0.92, "coat_roughness": 0.06,
     "extra_fn": extra,
 }
 

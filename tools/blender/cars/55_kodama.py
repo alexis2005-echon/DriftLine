@@ -53,6 +53,7 @@ SPEC = {
     "headlights": {"kind": "twin_round", "u0": 0.52, "u1": 0.92, "z_bot": 0.455, "z_top": 0.545},
     "taillights": {"kind": "full_width_bar", "u0": 0.0, "u1": 0.92, "z_bot": 0.720, "z_top": 0.815},
     "cam_loc": (4.20, -4.35, 1.08), "cam_tgt": (0.0, -0.05, 0.52), "cam_lens": 45.0,
+    "diffuser_fins": 5, "coat_weight": 0.92, "coat_roughness": 0.06,
     "extra_fn": extra,
 }
 

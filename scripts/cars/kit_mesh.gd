@@ -63,7 +63,9 @@ static func trim_material() -> StandardMaterial3D:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = false
-	m.roughness = 0.5
+	m.roughness = 0.36
+	m.metallic = 0.18
+	m.metallic_specular = 0.72
 	return m
 
 

@@ -15,8 +15,6 @@ def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
     mb.add_box((0.0, 2.04, 1.075), (1.58, 0.24, 0.038), "Carbon", rot_euler=(0.06, 0.0, 0.0), mirror_x=False)
     mb.add_box((0.79, 2.04, 1.080), (0.026, 0.28, 0.092), accent)
     mb.add_box((0.52, 1.98, 0.960), (0.044, 0.18, 0.220), "Carbon", rot_euler=(0.18, 0.0, 0.0))
-    # Lower rear carbon diffuser
-    mb.add_box((0.0, 2.08, 0.240), (1.48, 0.10, 0.145), "Carbon", mirror_x=False)
 
 
 SPEC = {
@@ -35,6 +33,7 @@ SPEC = {
     "a_foot_y": -1.040, "c_foot_y": 0.860, "no_b_pillar": True, "c_pillar_w": 0.255, "c_win_end_y": 0.580,
     "a_pillar_w": 0.060, "rail_drop": 0.034,
     "hood_crown": 0.008, "deck_crown": 0.010, "side_strip": False,
+    "diffuser_fins": 6, "exhaust_tips": [0.18, 0.30], "coat_weight": 0.72, "coat_roughness": 0.16,
     "door_handle_ys": [0.340], "shut_line_ys": [-0.880, 0.500],
     "side_profile": [
         (-1.890, 0.150, 0.350, 0.495, 0.895, 0.938, 0.908),

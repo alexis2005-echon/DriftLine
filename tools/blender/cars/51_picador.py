@@ -19,7 +19,6 @@ def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
     # Sharp side rocker blades
     mb.add_box((0.922, 0.02, 0.175), (0.045, 1.84, 0.060), paint)
     # Rear lower black diffuser + quad exhaust tips
-    mb.add_box((0.0, 2.11, 0.245), (1.42, 0.09, 0.145), "Grille_Dark", mirror_x=False)
     mb.add_disc((0.56, 2.16, 0.245), 1.0, 0.036, 8, "Rim", thickness=0.045)
     mb.add_disc((0.46, 2.16, 0.245), 1.0, 0.036, 8, "Rim", thickness=0.045)
 
@@ -57,6 +56,7 @@ SPEC = {
     "headlights": {"kind": "twin_round", "u0": 0.54, "u1": 0.92, "z_bot": 0.410, "z_top": 0.500},
     "taillights": {"kind": "three_square_dots", "u0": 0.50, "u1": 0.94, "z_bot": 0.720, "z_top": 0.840},
     "cam_loc": (4.20, -4.35, 1.06), "cam_tgt": (0.0, -0.05, 0.50), "cam_lens": 45.0,
+    "diffuser_fins": 5, "coat_weight": 0.92, "coat_roughness": 0.06,
     "extra_fn": extra,
 }
 

@@ -55,6 +55,7 @@ SPEC = {
     "headlights": {"kind": "thin_slit", "u0": 0.50, "u1": 0.90, "z_bot": 0.445, "z_top": 0.555},
     "taillights": {"kind": "full_width_bar", "u0": 0.0, "u1": 0.92, "z_bot": 0.600, "z_top": 0.735},
     "cam_loc": (3.55, -3.75, 1.08), "cam_tgt": (0.0, -0.05, 0.54), "cam_lens": 42.0,
+    "diffuser_fins": 5, "coat_weight": 0.92, "coat_roughness": 0.06,
     "extra_fn": extra,
 }
 

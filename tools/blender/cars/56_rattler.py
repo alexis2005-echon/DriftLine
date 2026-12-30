@@ -21,7 +21,6 @@ def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
     # Side-exit exhaust sill vents
     mb.add_box((0.955, 0.76, 0.220), (0.036, 0.34, 0.068), "Trim")
     # Rear lower diffuser
-    mb.add_box((0.0, 2.18, 0.235), (1.48, 0.10, 0.140), "Carbon", mirror_x=False)
 
 
 SPEC = {
@@ -58,6 +57,7 @@ SPEC = {
     "headlights": {"kind": "twin_round", "u0": 0.52, "u1": 0.92, "z_bot": 0.435, "z_top": 0.535},
     "taillights": {"kind": "stacked_bars", "u0": 0.48, "u1": 0.92, "z_bot": 0.690, "z_top": 0.815},
     "cam_loc": (-4.35, -4.45, 1.80), "cam_tgt": (0.0, 0.05, 0.56), "cam_lens": 45.0,
+    "diffuser_fins": 5, "coat_weight": 0.92, "coat_roughness": 0.06,
     "extra_fn": extra,
 }
 

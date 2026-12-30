@@ -28,29 +28,43 @@ static func fit(car: Node3D, distance: float) -> MeshInstance3D:
 			xform = (up as Node3D).transform * xform
 			up = up.get_parent()
 		for s in mi.mesh.get_surface_count():
-			var mat := mi.get_active_material(s) as BaseMaterial3D
+			var raw_mat := mi.get_active_material(s)
+			var mat := raw_mat as BaseMaterial3D
 			var arr := mi.mesh.surface_get_arrays(s)
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
 			var c: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 			var index: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 			var count := index.size() if not index.is_empty() else v.size()
-			var keep: bool = mat != null and mat in live
-			var albedo := mat.albedo_color if mat != null else Color(0.5, 0.5, 0.5)
-			var tinted := mat == null or mat.vertex_color_use_as_albedo
-			if keep and not own.has(mat):
-				own[mat] = [PackedVector3Array(), PackedVector3Array()]
+			var keep: bool = raw_mat != null and raw_mat in live
+			var albedo := Color(0.5, 0.5, 0.5)
+			var tinted := raw_mat == null
+			if mat != null:
+				albedo = mat.albedo_color
+				tinted = mat.vertex_color_use_as_albedo
+			elif raw_mat is ShaderMaterial:
+				var sm := raw_mat as ShaderMaterial
+				var p_col: Variant = sm.get_shader_parameter("albedo_color")
+				if p_col is Color:
+					albedo = p_col as Color
+					tinted = false
+				else:
+					albedo = Color.WHITE
+					tinted = true
+			if keep and not own.has(raw_mat):
+				own[raw_mat] = [PackedVector3Array(), PackedVector3Array()]
 			for k in count:
 				var i := index[k] if not index.is_empty() else k
 				var at := xform * v[i]
 				var normal := (xform.basis * (n[i] if not n.is_empty() else Vector3.UP)).normalized()
 				if keep:
-					own[mat][0].append(at)
-					own[mat][1].append(normal)
+					own[raw_mat][0].append(at)
+					own[raw_mat][1].append(normal)
 				else:
 					verts.append(at)
 					normals.append(normal)
-					colors.append(albedo * c[i] if tinted and not c.is_empty() else albedo)
+					var vc := c[i] if not c.is_empty() else Color.WHITE
+					colors.append(albedo * Color(vc.r, vc.g, vc.b, 1.0) if tinted and not c.is_empty() else albedo)
 	var mesh := ArrayMesh.new()
 	if not verts.is_empty():
 		var body := StandardMaterial3D.new()

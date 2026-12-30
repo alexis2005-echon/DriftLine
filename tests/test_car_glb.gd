@@ -13,7 +13,7 @@ func _mat(node: Node3D, surface: int) -> StandardMaterial3D:
 
 
 func test_all_roster_ids_use_a_glb_facing_minus_z() -> void:
-	for id in range(1, 70):
+	for id in range(1, 75):
 		assert_ne(CarGlb.path_for(id), "", "car %d has no GLB" % id)
 		var node := _car(id)
 		var mesh := (node.get_child(0) as MeshInstance3D).mesh
@@ -40,12 +40,19 @@ func test_specials_stay_on_the_kit() -> void:
 	assert_eq(CarGlb.path_for(101), "")
 
 
+func _paint_color(node: Node3D) -> Color:
+	var mat := (node.get_child(0) as MeshInstance3D).get_surface_override_material(CarGlb.PAINT)
+	if mat is ShaderMaterial:
+		return (mat as ShaderMaterial).get_shader_parameter("albedo_color") as Color
+	return (mat as StandardMaterial3D).albedo_color
+
+
 func test_painting_one_instance_leaves_the_other_alone() -> void:
 	var a := _car(1)
-	var stock := _mat(a, CarGlb.PAINT).albedo_color
+	var stock := _paint_color(a)
 	var b := _car(1, Color.RED)
-	assert_eq(_mat(b, CarGlb.PAINT).albedo_color, Color.RED)
-	assert_eq(_mat(a, CarGlb.PAINT).albedo_color, stock)
+	assert_eq(_paint_color(b), Color.RED)
+	assert_eq(_paint_color(a), stock)
 	assert_ne(a.get_meta("tail_mat"), b.get_meta("tail_mat"))
 
 

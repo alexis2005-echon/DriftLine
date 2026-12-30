@@ -19,7 +19,6 @@ def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
     # Compact rear ducktail lip on short rounded tail
     mb.add_box((0.0, 2.08, 0.900), (1.42, 0.12, 0.038), paint, rot_euler=(0.24, 0.0, 0.0), mirror_x=False)
     # Rear lower diffuser apron + twin exhaust tips
-    mb.add_box((0.0, 2.13, 0.225), (1.28, 0.09, 0.115), "Trim", mirror_x=False)
     mb.add_disc((0.52, 2.18, 0.225), 1.0, 0.040, 8, "Rim", thickness=0.05)
 
 
@@ -59,6 +58,7 @@ SPEC = {
     "headlights": {"kind": "twin_round", "u0": 0.54, "u1": 0.93, "z_bot": 0.490, "z_top": 0.595},
     "taillights": {"kind": "three_square_dots", "u0": 0.48, "u1": 0.92, "z_bot": 0.660, "z_top": 0.785},
     "cam_loc": (-3.85, -3.95, 1.08), "cam_tgt": (0.0, -0.05, 0.56), "cam_lens": 45.0,
+    "diffuser_fins": 5, "coat_weight": 0.92, "coat_roughness": 0.06,
     "extra_fn": extra,
 }
 

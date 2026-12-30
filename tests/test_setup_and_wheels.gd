@@ -60,6 +60,31 @@ func test_rims_and_tyre_looks_add_triangles_but_no_draw_calls() -> void:
 		assert_gt((wheel.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size(), before)
 
 
+func test_custom_wheel_faces_point_outwards_on_both_sides() -> void:
+	for tyre: String in ["offroad", "drift", "sport"]:
+		var car := CarModels.instance_for(1, Config.car_models)
+		autofree(car)
+		var stock: Array = car.get_meta("front_wheels").map(func(w: MeshInstance3D) -> int: return _wrong(w.mesh))
+		WheelStyle.apply(car, {"rim": 3, "color": 2, "tyre": tyre})
+		var wheels: Array = car.get_meta("front_wheels")
+		for k in wheels.size():
+			assert_eq(_wrong((wheels[k] as MeshInstance3D).mesh), stock[k], "%s wheel %d" % [tyre, k])
+
+
+## Triangles wound against their own normal.
+func _wrong(mesh: Mesh) -> int:
+	var arr := mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var out := 0
+	for i in range(0, idx.size(), 3):
+		var face := (v[idx[i + 2]] - v[idx[i]]).cross(v[idx[i + 1]] - v[idx[i]])
+		if face.dot(n[idx[i]] + n[idx[i + 1]] + n[idx[i + 2]]) < 0.0:
+			out += 1
+	return out
+
+
 func test_a_car_keeps_its_rim_and_shows_its_tyre_type() -> void:
 	var p := Profile.new_game(1)
 	Paint.set_rim(p, 1, 3, 2)
