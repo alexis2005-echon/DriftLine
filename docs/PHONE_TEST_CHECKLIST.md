@@ -125,3 +125,11 @@ Read speed, position, corner sign, messages and rival labels at arm's length, ou
 - [ ] Both thumbs reach them without letting go of steering for long; the height feels right.
 - [ ] Tapping both at once turns slow motion on once, not on and off.
 - [ ] No mistaken taps from Brake, Slide or the arrows, also with wheel, tilt, left-handed, the pursuit tools and largest text.
+
+## 12. Cockpit view rework
+
+- [ ] Check one car per interior: Hayate (`compact`), Touge (`classic`), Senko (`sport_import`), Wildhorse (`muscle`), Magnate (`saloon`), Regalia (`grand_tourer`), Picador (`supercar`), Carbonio (`racer`), Fulcrum (`hypercar`), Seraph (`electric`), Hauler (`worker`), Pipsqueak (`kart`, no roof/pillars/weather glass, front wheels turn).
+- [ ] Police equipment (e.g. Precinct or Marshal): dash radio and under-roof red/blue lamps flash only with the car's light bar (and respect Reduced motion). Fare shows its taxi meter.
+- [ ] Readouts (speed, gear, revs, turbo, Car health, Tyres, nitro) sit clear of the HUD buttons in tap, wheel and tilt control with the default layout, and hide cleanly when a part or mode is off.
+- [ ] Live rear mirror adopts the interior frame in cockpit view (normal frame on kart) and restores the default frame on leaving cockpit view.
+- [ ] Frame rate in cockpit view on Low quality stays smooth on both test phones.
