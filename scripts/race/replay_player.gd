@@ -117,7 +117,7 @@ func seek(to: float) -> void:
 	_cut = true
 	_pose_cars(true)
 	if hazards != null:
-		hazards.tick(t, [])
+		hazards.apply_replay(rec, t)
 	if train != null:
 		train.show_at(t)
 	if _smack_fx != null:
@@ -231,7 +231,7 @@ func _physics_process(dt: float) -> void:
 		t = minf(t + dt * (speed if photo == null else 1.0), rec.end_time() if photo == null else _photo_at)
 		_pose_cars(false)
 		if hazards != null:
-			hazards.tick(t, [])
+			hazards.apply_replay(rec, t)
 		if train != null:
 			train.show_at(t)
 		_play_events(before, t)
@@ -275,9 +275,30 @@ func _update_car_view() -> void:
 
 
 func _pose_cars(cut: bool) -> void:
+	var cr: Dictionary = RoadTraffic.config().get("crash", {})
+	var hop_g := float(cr.get("hop_gravity_mps2", 18.0))
+	var hop_max := float(cr.get("hop_max_m", 0.3))
 	for i in cars.size():
 		rec.read(i, t)
 		cars[i].show_pose(rec.pos, rec.heading, rec.vel, rec.steer, rec.flags, speed if playing else 0.0, cut)
+		if (rec.flags & RaceRecording.AWAY) != 0:
+			continue
+		var fk := rec.latest_vehicle_knock(0, i, t)
+		if not fk.is_empty():
+			var pose := SetHazards.tip_pose(t - float(fk.t), fk.vel as Vector2, float(fk.side))
+			var pp := SetHazards.clamp_to_road(track, (fk.origin as Vector2) + (pose.offset as Vector2))
+			if rec.pos.distance_to(pp) < 25.0:
+				cars[i].position = Vector3(pp.x, track.height_at(pp) + float(pose.y), pp.y)
+				cars[i].rotation = Vector3(0.0, -(float(fk.heading) + float(pose.yaw)), float(pose.roll))
+				RoadTraffic._set_load_visible(cars[i], false)
+				continue
+		RoadTraffic._set_load_visible(cars[i], true)
+		var lk := rec.latest_vehicle_knock(2, i, t)
+		if not lk.is_empty():
+			var dt_k := t - float(lk.t)
+			var h_max := minf(0.06 + (lk.vel as Vector2).length() * 0.01, hop_max)
+			var vy0 := sqrt(maxf(2.0 * hop_g * h_max, 0.0))
+			cars[i].position.y += maxf(vy0 * dt_k - 0.5 * hop_g * dt_k * dt_k, 0.0)
 	for i in _stage.size():
 		var m: Dictionary = rec.marks[i]
 		_stage[i].visible = t >= float(m.from) and t <= float(m.to)

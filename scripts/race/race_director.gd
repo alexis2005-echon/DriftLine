@@ -395,6 +395,10 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		if track.smacks != null:   # ENV-17: what gets knocked down goes into the footage
 			track.smacks.knocked.connect(_roads._on_knocked)
 			track.smacks.restored.connect(_roads._on_smacks_restored)
+		if road_traffic != null:
+			road_traffic.vehicle_knocked.connect(_roads._on_vehicle_knocked)
+		if hazards != null:
+			hazards.forklift_tipped.connect(_roads._on_forklift_tipped)
 
 	if LoadPacer.due():
 		await LoadPacer.frame()

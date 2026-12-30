@@ -226,6 +226,19 @@ func _on_smacks_restored() -> void:
 		d._rec.add_knock(d.race_time, -1, Vector2.ZERO)
 
 
+func _on_vehicle_knocked(idx: int, is_forklift: bool, vel: Vector2, side: float, origin: Vector2, base_heading: float) -> void:
+	if d._rec == null or d.road_traffic == null or idx < 0 or idx >= d.road_traffic.cars.size():
+		return
+	var rec_i := d._rec_cars.find(d.road_traffic.cars[idx])
+	if rec_i >= 0:
+		d._rec.add_vehicle_knock(d.race_time, 0 if is_forklift else 2, rec_i, vel, side, origin, base_heading)
+
+
+func _on_forklift_tipped(idx: int, vel: Vector2, side: float, origin: Vector2, base_heading: float) -> void:
+	if d._rec != null:
+		d._rec.add_vehicle_knock(d.race_time, 1, idx, vel, side, origin, base_heading)
+
+
 ## Remembers a roadblock or strip for the replay.
 func mark(h: RoadHazard) -> void:
 	if d.bot_enabled:

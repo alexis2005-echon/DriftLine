@@ -76,3 +76,22 @@ func test_events_keep_their_time_and_car() -> void:
 	r.note_counts(2.0, 0, 1, 0)
 	assert_eq(r.events_in(0.0, 3.0), [Vector2i(0, RaceRecording.WALL), Vector2i(1, RaceRecording.BUMP)] as Array[Vector2i])
 	assert_eq(r.events_in(1.0, 3.0).size(), 1)
+
+
+func test_vehicle_knocks_log_and_replay_seek() -> void:
+	var r := _rec()
+	var vel := Vector2(0.0, -(110.0 / 3.6))
+	r.add_vehicle_knock(10.0, 1, 0, vel, 1.0, Vector2(0.0, -50.0), 0.0)
+	assert_true(r.latest_vehicle_knock(1, 0, 9.9).is_empty(), "upright before hit")
+	var k := r.latest_vehicle_knock(1, 0, 10.2)
+	assert_false(k.is_empty(), "found after hit")
+	assert_almost_eq(float(k.t), 10.0, 0.001)
+	var mid := SetHazards.tip_pose(10.2 - float(k.t), k.vel as Vector2, float(k.side))
+	assert_gt(absf(float(mid.roll)), 0.1, "mid-roll during tip")
+	assert_gt(float(mid.hop), 0.05, "hopped off ground")
+	var done := SetHazards.tip_pose(14.0 - float(k.t), k.vel as Vector2, float(k.side))
+	assert_almost_eq(absf(float(done.roll)), deg_to_rad(90.0), 0.02, "settled on its side")
+	assert_almost_eq(float(done.lift), 0.7, 0.01, "lifted 0.7 m")
+	# Seeking back before the hit clears it cleanly.
+	assert_true(r.latest_vehicle_knock(1, 0, 5.0).is_empty())
+	assert_true(r.latest_vehicle_knock(0, 0, 12.0).is_empty(), "kind isolation")

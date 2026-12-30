@@ -12,12 +12,14 @@ const GUTTER_L := 32
 const WALL := 0     # event kinds
 const BUMP := 1
 const EVENTS := 4096
+const KNOCK_STRIDE := 9   # t, kind (0 traffic fork, 1 crossing fork, 2 loose car), index, vx, vy, side, ox, oy, base_h
 
 var cars := 0
 var count := 0              # samples held
 var marks: Array[Dictionary] = []   # GDM-31: roadblocks and strips: {kind, s, side, path, from, to, broken}
 var air := PackedFloat32Array()     # GDM-33: the chopper: t, x, y, z, target x, y, z, light
 var knocks := PackedFloat32Array()  # ENV-17: t, thing id (-1 = all back in place), velocity x, y of the car
+var vehicle_knocks := PackedFloat32Array()  # forklifts and loose traffic cars: KNOCK_STRIDE floats each
 var hz := 20.0
 var snap_m := 8.0
 
@@ -65,6 +67,7 @@ func setup(n_cars: int, p_hz: float = 20.0, minutes: float = 10.0, p_snap_m: flo
 	_next_t = 0.0
 	_ev_n = 0
 	knocks.clear()
+	vehicle_knocks.clear()
 
 
 ## Opens a sample at time `t` when one is due (or when `force`): fill it with set_car() for every car. A forced sample at
@@ -92,6 +95,29 @@ func add_air(t: float, at: Vector3, to: Vector3, light: float) -> void:
 
 func add_knock(t: float, id: int, vel: Vector2) -> void:
 	knocks.append_array(PackedFloat32Array([t, id, vel.x, vel.y]))
+
+
+## Logs a forklift tip or loose traffic car knock so replays can rebuild roll, hop and slide from any moment.
+## kind: 0 = traffic forklift (index = _rec_cars idx), 1 = crossing forklift (index = crossing idx), 2 = loose traffic car.
+func add_vehicle_knock(t: float, kind: int, index: int, vel: Vector2, side: float, origin: Vector2, base_heading: float) -> void:
+	vehicle_knocks.append_array(PackedFloat32Array([t, kind, index, vel.x, vel.y, side, origin.x, origin.y, base_heading]))
+
+
+## Returns the newest knock for `(kind, index)` at or before `at_t`, or `{}` if none.
+func latest_vehicle_knock(kind: int, index: int, at_t: float) -> Dictionary:
+	var n := vehicle_knocks.size() / KNOCK_STRIDE
+	for k in range(n - 1, -1, -1):
+		var o := k * KNOCK_STRIDE
+		var kt := vehicle_knocks[o]
+		if kt <= at_t and int(vehicle_knocks[o + 1]) == kind and int(vehicle_knocks[o + 2]) == index:
+			return {
+				"t": kt,
+				"vel": Vector2(vehicle_knocks[o + 3], vehicle_knocks[o + 4]),
+				"side": vehicle_knocks[o + 5],
+				"origin": Vector2(vehicle_knocks[o + 6], vehicle_knocks[o + 7]),
+				"heading": vehicle_knocks[o + 8],
+			}
+	return {}
 
 
 func has_air() -> bool:

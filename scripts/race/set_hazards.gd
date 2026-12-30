@@ -346,6 +346,29 @@ static func _set_load_visible(node: Node3D, on: bool) -> void:
 			lm.visible = on
 
 
+## Replays crossing forklifts purely from the recording's knock log so seeking works to any moment.
+func apply_replay(rec: RaceRecording, t: float) -> void:
+	for i in crossings.size():
+		var c := crossings[i]
+		var now := crossing_at(i, t, _cfg)
+		var way: Vector2 = (c.right as Vector2) * float(now.way)
+		var node: Node3D = c.node
+		var k := rec.latest_vehicle_knock(1, i, t) if rec != null else {}
+		if not k.is_empty() and int(crossing_at(i, float(k.t), _cfg).cycle) == int(now.cycle):
+			var pose := tip_pose(t - float(k.t), k.vel as Vector2, float(k.side))
+			var pp := clamp_to_road(_track, (k.origin as Vector2) + (pose.offset as Vector2))
+			node.position = Vector3(pp.x, _track.height_at(pp) + float(pose.y), pp.y)
+			node.rotation = Vector3(0.0, -(float(k.heading) + float(pose.yaw)), float(pose.roll))
+			_set_load_visible(node, false)
+		else:
+			var p: Vector2 = (c.at as Vector2) + (c.right as Vector2) * float(now.lat)
+			node.position = Vector3(p.x, _track.height_at(p), p.y)
+			node.rotation = Vector3(0.0, atan2(-way.x, -way.y), 0.0)
+			_set_load_visible(node, true)
+		(c.lamp as MeshInstance3D).visible = bool(now.warn) and int(t * 4.0) % 2 == 0
+	_tick_loads(t, [])
+
+
 func _tick_loads(t: float, sims: Array) -> void:
 	for i in loads.size():
 		var l := loads[i]

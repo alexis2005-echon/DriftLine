@@ -357,6 +357,7 @@ func touch(sim: VehicleSim) -> bool:
 		var throw_sign := 1.0 if (c.pos - sim.model.pos).dot(p_right) >= 0.0 else -1.0
 		var side_throw := p_right * throw_sign * (float(cr.get("side_base_mps", 3.5)) + float(cr.get("side_per_closing", 0.09)) * closing)
 		flow.knock_loose(c, c_vel + (-out) * c_take + side_throw, closing, throw_sign)
+		vehicle_knocked.emit(i, false, c.vel, throw_sign, c.pos, c.spin_base_h)
 		if sim.traffic_cd > 0.0:
 			continue
 		last_hit_index = i
