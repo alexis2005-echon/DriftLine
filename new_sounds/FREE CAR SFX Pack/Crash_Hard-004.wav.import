@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cm7t6qn0h6n22"
+path="res://.godot/imported/Crash_Hard-004.wav-eb5cea39f5d2e2e3dbf6d7499268c44a.sample"
+
+[deps]
+
+source_file="res://new_sounds/FREE CAR SFX Pack/Crash_Hard-004.wav"
+dest_files=["res://.godot/imported/Crash_Hard-004.wav-eb5cea39f5d2e2e3dbf6d7499268c44a.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

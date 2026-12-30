@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cu1wvb1tlo8wb"
+path="res://.godot/imported/Grinding (Loop).wav-36a0abe588ad3fb86e70d88320bb31f6.sample"
+
+[deps]
+
+source_file="res://new_sounds/FREE CAR SFX Pack/Grinding (Loop).wav"
+dest_files=["res://.godot/imported/Grinding (Loop).wav-36a0abe588ad3fb86e70d88320bb31f6.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -39,3 +39,7 @@ Claude outputs/**/*.tar.gz
 Claude outputs/**/*.tgz
 Claude outputs/**/*.zip
 Proposed-Cutscenes-NIS/*.tar.gz
+
+# Generated junk
+__pycache__/
+*.blend1

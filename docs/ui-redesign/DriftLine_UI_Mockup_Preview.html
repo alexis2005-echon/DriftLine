@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DriftLine — UI Redesign Mockup Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@500;700&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ===== STUDIO CHROME (Neutral wrapper) ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --studio-bg:#0d0e10;
+  --studio-bar:#15171a;
+  --studio-border:#26292e;
+  --studio-text:#e8eaed;
+  --studio-muted:#8a919c;
+  --studio-accent:#c8ff2e;
+}
+html,body{height:100%;background:var(--studio-bg);color:var(--studio-text);font-family:'Space Grotesk',system-ui,-apple-system,sans-serif;overflow:hidden}
+.studio{display:flex;flex-direction:column;height:100vh;width:100vw}
+.topbar{display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--studio-bar);border-bottom:1px solid var(--studio-border);flex-shrink:0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:20px;letter-spacing:.06em;text-transform:uppercase;color:#fff}
+.brand span{display:inline-block;padding:2px 8px;background:var(--studio-accent);color:#111315;font-size:11px;font-style:normal;letter-spacing:.12em;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.mode-tabs{display:flex;gap:4px;background:#0a0b0d;padding:3px;border:1px solid var(--studio-border)}
+.mode-btn{background:transparent;border:none;color:var(--studio-muted);padding:6px 14px;font:700 12px 'Space Grotesk',sans-serif;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:all .12s}
+.mode-btn.active{background:var(--studio-accent);color:#111315}
+.mode-btn:hover:not(.active){color:#fff}
+.controls{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:11px;color:var(--studio-muted)}
+.chip-toggle{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--studio-border);background:#1b1e23;color:#d0d5dd;font:600 11px 'Space Grotesk',sans-serif;cursor:pointer;user-select:none}
+.chip-toggle.on{border-color:var(--studio-accent);color:var(--studio-accent)}
+.workspace{display:flex;flex:1;min-height:0;overflow:hidden}
+.sidebar{width:238px;background:#121417;border-right:1px solid var(--studio-border);overflow-y:auto;padding:12px 10px;flex-shrink:0}
+.sb-group{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#666d78;padding:12px 8px 6px}
+.sb-group:first-child{padding-top:4px}
+.sb-item{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;background:transparent;border:1px solid transparent;color:#b8bec8;padding:7px 9px;font:600 12px 'Space Grotesk',sans-serif;cursor:pointer;margin-bottom:2px;border-left:2px solid transparent}
+.sb-item:hover{background:#1a1d22;color:#fff}
+.sb-item.active{background:#1c2119;color:var(--studio-accent);border-left-color:var(--studio-accent)}
+.sb-tag{font-size:9px;font-family:'JetBrains Mono',monospace;opacity:.65}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;overflow:auto;position:relative;background:radial-gradient(circle at 50% 45%,#1a1d22 0%,#0b0c0e 100%)}
+.stage.compare-mode{justify-content:flex-start;align-items:stretch;padding:16px 20px;gap:14px}
+
+/* Sub-toolbar inside stage */
+.subbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;justify-content:center}
+.subpill{background:#181b20;border:1px solid var(--studio-border);color:#bfc5cf;padding:5px 11px;font:700 11px 'Space Grotesk',sans-serif;text-transform:uppercase;letter-spacing:.05em;cursor:pointer}
+.subpill.active{background:#e8eaed;color:#111315;border-color:#e8eaed}
+.subnote{font-size:11px;color:var(--studio-muted);margin-left:8px}
+
+/* Phone Frame: 19.5:9 landscape (2340 x 1080 ratio) */
+.phone-wrap{position:relative;width:min(100%,1060px);aspect-ratio:2340/1080;flex-shrink:0;border-radius:26px;padding:10px;background:#050607;box-shadow:0 28px 80px rgba(0,0,0,.75),0 0 0 1px #2f333a}
+.phone-screen{position:relative;width:100%;height:100%;border-radius:18px;overflow:hidden;background:#111315;container-type:size}
+.phone-notch{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:11px;height:44px;border-radius:6px;background:#050607;z-index:80;pointer-events:none;border:1px solid #1f2226}
+.safe-guide{position:absolute;inset:0;pointer-events:none;z-index:90;display:none}
+.safe-guide.on{display:block}
+.safe-guide::before{content:"SAFE AREA (NOTCH + ROUNDED CORNERS)";position:absolute;inset:3.2% 3.6% 3.6% 4.2%;border:1.5px dashed rgba(200,255,46,.75);background:rgba(200,255,46,.04);color:rgba(200,255,46,.9);font:700 9px 'JetBrains Mono',monospace;padding:3px 6px}
+
+/* Compare Grid */
+.compare-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%}
+.compare-col{background:#121418;border:1px solid var(--studio-border);display:flex;flex-direction:column;overflow:hidden}
+.compare-head{padding:10px 14px;border-bottom:1px solid var(--studio-border);display:flex;justify-content:space-between;align-items:center}
+.compare-head h3{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.compare-head .rec{font:700 10px 'JetBrains Mono',monospace;background:#c8ff2e;color:#111315;padding:2px 6px}
+.compare-head .alt{font:700 10px 'JetBrains Mono',monospace;background:#26292e;color:#aeb5bf;padding:2px 6px}
+.compare-body{padding:12px;display:flex;flex-direction:column;gap:12px}
+.compare-label{font:700 10px 'JetBrains Mono',monospace;color:#8a919c;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px;display:flex;justify-content:space-between}
+.mini-phone{width:100%;aspect-ratio:2340/1080;border-radius:10px;overflow:hidden;border:1px solid #2b2f36;position:relative;container-type:size}
+.dir-specs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;font-size:11px}
+.spec-card{background:#121418;border:1px solid var(--studio-border);padding:12px 14px;line-height:1.45;color:#bcc2cc}
+.spec-card b{color:#fff}
+.swatches{display:flex;gap:5px;margin-top:8px}
+.sw{height:18px;flex:1;border:1px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font:700 8px monospace}
+
+/* ===== DIRECTION TOKENS ===== */
+/* A: TOUGE EDITORIAL (Recommended) */
+.theme-a{
+  --bg:#0f1113; --surface:#171a1e; --surface2:#21252b; --surface-glass:rgba(15,17,19,.84);
+  --line:#2e343d; --line-hi:#4d5664;
+  --text:#f4f2ec; --muted:#9da5b0;
+  --primary:#c8ff2e; --primary-ink:#0f1113;
+  --danger:#ff3b4e; --danger-text:#ff7a87;
+  --gold:#f5c542; --ok:#3be08a; --info:#f4f2ec; --locked:#59616d;
+  --font-head:'Barlow Condensed',system-ui,sans-serif;
+  --font-body:'Space Grotesk',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --radius:0px;
+  --clip-btn:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);
+  --clip-card:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));
+  --head-style:italic;
+  --shadow:none;
+}
+/* B: SUNLIT PADDOCK (Tactile Light Rally Print) */
+.theme-b{
+  --bg:#ede7db; --surface:#f7f3eb; --surface2:#e2dac9; --surface-glass:rgba(20,27,24,.82);
+  --line:#23302b; --line-hi:#16201c;
+  --text:#19231f; --muted:#4f5f58;
+  --primary:#d94125; --primary-ink:#faf7f2;
+  --danger:#b8251e; --danger-text:#b8251e;
+  --gold:#c7931f; --ok:#227a51; --info:#19231f; --locked:#7d857f;
+  --font-head:'Bricolage Grotesque',system-ui,sans-serif;
+  --font-body:'Plus Jakarta Sans',system-ui,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+  --radius:2px;
+  --clip-btn:none;
+  --clip-card:none;
+  --head-style:normal;
+  --shadow:3px 3px 0 #19231f;
+}
+/* C: NOCTURNE VOLT (Brutalist Street Zine) */
+.theme-c{
+  --bg:#08080a; --surface:#121216; --surface2:#1b1b21; --surface-glass:rgba(8,8,10,.86);
+  --line:#363640; --line-hi:#fafafa;
+  --text:#fafafa; --muted:#a1a1aa;
+  --primary:#ff2a85; --primary-ink:#08080a;
+  --danger:#ff3b3b; --danger-text:#ff6b6b;
+  --gold:#d9f93d; --ok:#4ade80; --info:#d9f93d; --locked:#52525b;
+  --font-head:'Archivo Black',system-ui,sans-serif;
+  --font-body:'DM Sans',system-ui,sans-serif;
+  --font-mono:'Space Mono',ui-monospace,monospace;
+  --radius:0px;
+  --clip-btn:none;
+  --clip-card:none;
+  --head-style:normal;
+  --shadow:none;
+}
+
+/* Shared scaled viewport base (uses cqw so mini & full phones render identically!) */
+.screen{position:relative;width:100%;height:100%;background:var(--bg);color:var(--text);font-family:var(--font-body);overflow:hidden;font-size:1.45cqw;line-height:1.25}
+.h-font{font-family:var(--font-head);font-style:var(--head-style);text-transform:uppercase;letter-spacing:.03em;line-height:.95}
+.m-font{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.safepad{position:absolute;inset:3.2% 3.6% 3.8% 4.2%;display:flex;flex-direction:column;gap:1.4cqw}
+
+/* Reusable primitive components inside .screen */
+.btn-p{background:var(--primary);color:var(--primary-ink);border:none;font-family:var(--font-head);font-style:var(--head-style);font-weight:800;text-transform:uppercase;letter-spacing:.04em;clip-path:var(--clip-btn);border-radius:var(--radius);padding:1.1cqw 2cqw;font-size:1.9cqw;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.8cqw;box-shadow:var(--shadow)}
+.theme-b .btn-p{border:1.5px solid #19231f}
+.btn-s{background:var(--surface2);color:var(--text);border:1.5px solid var(--line-hi);font-family:var(--font-head);font-style:var(--head-style);font-weight:700;text-transform:uppercase;letter-spacing:.04em;clip-path:var(--clip-btn);border-radius:var(--radius);padding:.9cqw 1.6cqw;font-size:1.45cqw;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.7cqw;box-shadow:var(--shadow)}
+.btn-d{background:transparent;color:var(--danger-text);border:1.5px solid var(--danger);font-family:var(--font-head);font-style:var(--head-style);font-weight:700;text-transform:uppercase;padding:.9cqw 1.5cqw;font-size:1.4cqw;display:inline-flex;align-items:center;justify-content:center;gap:.6cqw}
+.btn-g{background:var(--gold);color:#111;border:none;font-family:var(--font-head);font-style:var(--head-style);font-weight:800;text-transform:uppercase;clip-path:var(--clip-btn);padding:.95cqw 1.6cqw;font-size:1.5cqw;display:inline-flex;align-items:center;justify-content:center;gap:.6cqw;box-shadow:var(--shadow)}
+.card{background:var(--surface);border:1px solid var(--line);clip-path:var(--clip-card);border-radius:var(--radius);padding:1.4cqw;box-shadow:var(--shadow)}
+.card-hi{border-color:var(--primary)}
+.theme-a .card-hi{border-left:3px solid var(--primary)}
+.pill{display:inline-flex;align-items:center;gap:.5cqw;padding:.35cqw .9cqw;background:var(--surface2);border:1px solid var(--line);font-family:var(--font-mono);font-size:1.05cqw;font-weight:700;color:var(--text);white-space:nowrap}
+.tier-hex{display:inline-flex;align-items:center;justify-content:center;width:3cqw;height:2.6cqw;font-family:var(--font-head);font-style:var(--head-style);font-weight:800;font-size:1.65cqw;color:#111;clip-path:polygon(16% 0,84% 0,100% 50%,84% 100%,16% 100%,0 50%);flex-shrink:0}
+.t-f{background:#a3adb8}.t-d{background:#52d18c}.t-c{background:#66c2ff}.t-b{background:#c19bff}.t-a{background:#ff944d}.t-s{background:#f5c542}
+.top-strip{display:flex;align-items:center;justify-content:space-between;gap:1.2cqw;flex-shrink:0;padding-bottom:.8cqw;border-bottom:1px solid var(--line)}
+.hdr-title{font-size:2.7cqw;font-weight:800;line-height:1}
+.hdr-sub{font-size:1.05cqw;color:var(--muted);font-family:var(--font-mono);letter-spacing:.08em;text-transform:uppercase}
+.wallet{display:flex;align-items:center;gap:.8cqw}
+.coin{display:inline-flex;align-items:center;justify-content:center;width:1.6cqw;height:1.6cqw;font:800 .95cqw var(--font-mono);color:#111;background:var(--primary);border-radius:0}
+.coin.au{background:var(--gold);transform:rotate(45deg)}.coin.au span{transform:rotate(-45deg);display:block}
+.theme-b .coin{border-radius:50%}
+.statbar{height:.75cqw;background:var(--surface2);border:1px solid var(--line);position:relative;overflow:hidden;flex:1}
+.statbar > i{position:absolute;inset:0 auto 0 0;background:var(--primary);display:block}
+.statbar > i.gold{background:var(--gold)}
+.statbar > i.ok{background:var(--ok)}
+.statbar > i.bad{background:var(--danger)}
+.statbar > i.gain{background:var(--ok);opacity:.55}
+.dock{display:flex;align-items:stretch;gap:.5cqw;padding-top:.7cqw;border-top:1px solid var(--line);flex-shrink:0;height:6.6cqw}
+.dock-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25cqw;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-family:var(--font-head);font-style:var(--head-style);font-size:1.25cqw;letter-spacing:.06em;text-transform:uppercase;position:relative;clip-path:var(--clip-btn)}
+.dock-tab.on{background:var(--primary);color:var(--primary-ink);border-color:var(--primary);flex:1.28}
+.dock-tab .badge{position:absolute;top:-.45cqw;right:.8cqw;background:var(--danger);color:#fff;font:800 .9cqw var(--font-mono);padding:.1cqw .45cqw;font-style:normal}
+.theme-b .dock-tab.on{box-shadow:2px 2px 0 #19231f}
+.icon-btn{width:3.8cqw;height:3.8cqw;display:inline-flex;align-items:center;justify-content:center;background:var(--surface2);border:1px solid var(--line-hi);color:var(--text);flex-shrink:0;box-shadow:var(--shadow)}
+.seg{display:flex;gap:.35cqw;background:var(--bg);border:1px solid var(--line);padding:.3cqw}
+.seg > span{flex:1;text-align:center;padding:.55cqw .6cqw;font:700 1.05cqw var(--font-mono);text-transform:uppercase;color:var(--muted);letter-spacing:.04em}
+.seg > span.on{background:var(--primary);color:var(--primary-ink)}
+.theme-a .seg > span.on{clip-path:var(--clip-btn)}
+.toggle{width:6.2cqw;height:2.8cqw;border:1.5px solid var(--line-hi);background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:0 .55cqw;font:800 .95cqw var(--font-mono);color:var(--muted);flex-shrink:0}
+.toggle::after{content:"";width:1.7cqw;height:1.7cqw;background:var(--muted)}
+.toggle.on{background:var(--ok);border-color:var(--ok);color:#0b1410}
+.toggle.on::after{background:#0b1410}
+.toggle:not(.on){flex-direction:row-reverse}
+.slider{height:.7cqw;background:var(--bg);border:1px solid var(--line-hi);position:relative;flex:1}
+.slider i{position:absolute;inset:0 auto 0 0;background:var(--primary)}
+.slider b{position:absolute;top:50%;transform:translate(-50%,-50%);width:1.4cqw;height:2.3cqw;background:var(--text);border:2px solid var(--bg);display:block}
+.theme-b .slider b{border-radius:2px;background:var(--primary);border-color:#19231f}
+.lock-badge{display:inline-flex;align-items:center;gap:.4cqw;background:var(--bg);border:1px solid var(--danger);color:var(--danger-text);font:700 .95cqw var(--font-mono);padding:.25cqw .65cqw}
+.watermark{position:absolute;font-family:var(--font-head);font-style:var(--head-style);font-weight:800;font-size:18cqw;color:var(--text);opacity:.035;pointer-events:none;white-space:nowrap;line-height:.85;user-select:none}
+.theme-c .watermark{opacity:.07}
+
+/* Race HUD backdrops */
+.road-bg{position:absolute;inset:0;overflow:hidden}
+.road-bg.day{background:linear-gradient(180deg,#5f7c91 0%,#8ea6b5 36%,#3e5942 36.2%,#2e4231 58%,#22262b 58.2%,#171a1e 100%)}
+.road-bg.night{background:linear-gradient(180deg,#05080f 0%,#0c1424 38%,#0d1413 38.2%,#101318 56%,#090b0f 100%)}
+.road-bg.rain{background:linear-gradient(180deg,#1c252d 0%,#354450 38%,#1c2722 38.2%,#192026 60%,#11151a 100%)}
+.road-bg.fog{background:linear-gradient(180deg,#7b858d 0%,#b8bfc4 42%,#6d7479 42.2%,#474e54 64%,#2b3035 100%)}
+.road-bg svg{position:absolute;inset:0;width:100%;height:100%}
+
+/* Approved control positions overlay */
+.rctl{position:absolute;display:flex;align-items:center;justify-content:center;flex-direction:column;font-family:var(--font-head);font-style:var(--head-style);font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#f4f2ec;pointer-events:none}
+.rctl-steer{bottom:10%;width:10.5cqw;height:14cqw;background:rgba(12,15,18,.68);border:2px solid rgba(244,242,236,.72)}
+.theme-a .rctl-steer{clip-path:polygon(10% 0,100% 0,90% 100%,0 100%);border-color:rgba(200,255,46,.8)}
+.theme-b .rctl-steer{background:rgba(25,35,31,.76);border:2px solid #ede7db;border-radius:3px}
+.theme-c .rctl-steer{background:rgba(8,8,10,.78);border:2.5px solid #d9f93d}
+.rctl-steer.left{left:4.2%}
+.rctl-steer.right{right:4.2%}
+.rctl-hb{bottom:11%;width:8.6cqw;height:8.6cqw;background:rgba(255,59,78,.82);border:2px solid #fff;font-size:1.1cqw;color:#fff}
+.theme-a .rctl-hb{clip-path:polygon(18% 0,82% 0,100% 18%,100% 82%,82% 100%,18% 100%,0 82%,0 18%);background:rgba(200,255,46,.82);color:#0f1113;border-color:#0f1113}
+.theme-b .rctl-hb{border-radius:50%;background:rgba(217,65,37,.88);border:2.5px solid #ede7db}
+.theme-c .rctl-hb{border-radius:0;background:rgba(255,42,133,.88);border:2.5px solid #fafafa}
+.rctl-hb.l{left:20%}
+.rctl-hb.r{right:20%}
+.rctl-nitro{bottom:26%;left:50%;transform:translateX(-50%);width:7.2cqw;height:7.2cqw;border-radius:50%;background:rgba(12,15,18,.7);border:2px solid rgba(255,255,255,.3);font-size:1.05cqw}
+.rctl-speed{bottom:3.6%;left:50%;transform:translateX(-50%);width:24cqw;padding:.6cqw 1cqw;background:rgba(10,12,15,.82);border:1px solid rgba(255,255,255,.22)}
+.theme-a .rctl-speed{border-top:2px solid #c8ff2e;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.theme-b .rctl-speed{background:rgba(25,35,31,.88);border:2px solid #ede7db;border-radius:3px}
+.theme-c .rctl-speed{background:rgba(8,8,10,.9);border:2px solid #ff2a85}
+.rctl-wheel{bottom:8%;left:4.2%;width:13cqw;height:13cqw;border-radius:50%;background:rgba(12,15,18,.52);border:4px solid rgba(244,242,236,.75);display:flex;align-items:center;justify-content:center}
+
+/* Checkered accent */
+.check-bar{height:.55cqw;background:repeating-linear-gradient(90deg,var(--text) 0 1cqw,transparent 1cqw 2cqw);opacity:.18}
+.hazard-bar{height:.5cqw;background:repeating-linear-gradient(-45deg,var(--primary) 0 .7cqw,transparent .7cqw 1.4cqw);opacity:.9}
+
+/* Grid helpers */
+.row{display:flex;align-items:center;gap:1cqw}
+.col{display:flex;flex-direction:column;gap:.8cqw}
+.f1{flex:1;min-width:0}
+.muted{color:var(--muted)}
+.tiny{font-size:.95cqw}
+.sm{font-size:1.15cqw}
+.md{font-size:1.4cqw}
+.lg{font-size:2cqw}
+.xl{font-size:3cqw}
+.xxl{font-size:5.2cqw}
+.accent{color:var(--primary)}
+.gold{color:var(--gold)}
+.ok{color:var(--ok)}
+.danger{color:var(--danger-text)}
+.center{text-align:center}
+.right{text-align:right}
+.wrap{flex-wrap:wrap}
+
+/* Modal overlay inside phone */
+.modal-dim{position:absolute;inset:0;background:rgba(5,7,9,.78);display:flex;align-items:center;justify-content:center;padding:3cqw;z-index:40}
+.modal-box{width:68%;background:var(--surface);border:1.5px solid var(--line-hi);clip-path:var(--clip-card);padding:2.2cqw;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:1.3cqw}
+.theme-a .modal-box{border-top:3px solid var(--primary)}
+
+@media(max-width:1100px){
+  .compare-grid,.dir-specs{grid-template-columns:1fr}
+  .sidebar{width:190px}
+}
+</style>
+</head>
+<body>
+<div class="studio">
+  <header class="topbar">
+    <div class="brand">DRIFTLINE <span>UI REDESIGN MOCKUP</span></div>
+    <div class="mode-tabs">
+      <button class="mode-btn active" data-mode="compare" onclick="setMode('compare')">Compare 3 Directions</button>
+      <button class="mode-btn" data-mode="gallery" onclick="setMode('gallery')">All Screens (Recommended A)</button>
+    </div>
+    <div class="controls">
+      <button class="chip-toggle" id="safeToggle" onclick="toggleSafe()">&#9635; Safe Area</button>
+      <span style="opacity:.7">19.5:9 · 2340×1080 · Landscape Only</span>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar" id="sidebar" style="display:none"></aside>
+    <main class="stage compare-mode" id="stage"></main>
+  </div>
+</div>
+
+<script>
+// ===== INLINE SVG ASSETS (Original vector artwork, zero external deps) =====
+const svgs = {
+  carHero: (color='#d9e0e8', accent='#c8ff2e') => `
+    <svg viewBox="0 0 380 150" style="width:100%;height:100%;display:block">
+      <defs>
+        <linearGradient id="cg${color.slice(1)}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${color}"/>
+          <stop offset="65%" stop-color="${color}" stop-opacity=".78"/>
+          <stop offset="100%" stop-color="#22262d"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="190" cy="126" rx="158" ry="12" fill="rgba(0,0,0,.45)"/>
+      <path d="M28 102 L48 92 L92 86 L138 52 L242 48 L294 76 L342 84 L356 100 L350 114 L32 114 Z" fill="url(#cg${color.slice(1)})" stroke="rgba(0,0,0,.6)" stroke-width="2"/>
+      <path d="M144 55 L234 52 L274 76 L112 78 Z" fill="#182028" stroke="rgba(255,255,255,.2)" stroke-width="1"/>
+      <path d="M188 53 L194 77" stroke="#0d1115" stroke-width="4"/>
+      <path d="M28 96 L354 96" stroke="${accent}" stroke-width="4" opacity=".9"/>
+      <path d="M40 84 L34 62 L58 64 L54 88" fill="#181c22" stroke="${accent}" stroke-width="1.5"/>
+      <rect x="330" y="88" width="22" height="7" fill="#fff"/>
+      <rect x="32" y="90" width="16" height="8" fill="#ff3b4e"/>
+      <circle cx="96" cy="112" r="26" fill="#0d0f12" stroke="#343942" stroke-width="2"/>
+      <circle cx="96" cy="112" r="14" fill="#2c313a" stroke="${accent}" stroke-width="2"/>
+      <circle cx="284" cy="112" r="26" fill="#0d0f12" stroke="#343942" stroke-width="2"/>
+      <circle cx="284" cy="112" r="14" fill="#2c313a" stroke="${accent}" stroke-width="2"/>
+      <path d="M74 114 Q36 122 10 108" stroke="rgba(255,255,255,.28)" stroke-width="8" fill="none" stroke-linecap="round"/>
+    </svg>`,
+  roadScene: (mode='day') => {
+    const lineCol = mode==='night'?'#ffe8b0':mode==='fog'?'#dde2e6':'#f4f2ec';
+    const kerbA = mode==='night'?'#ff3b4e':'#d94125';
+    const headCone = mode==='night'?'<polygon points="480,230 220,90 740,90" fill="rgba(255,240,190,.16)"/>':'';
+    const rainDrops = mode==='rain' ? Array.from({length:28},(_,i)=>`<line x1="${(i*37)%960}" y1="${(i*41)%420}" x2="${(i*37)%960 - 18}" y2="${(i*41)%420 + 48}" stroke="rgba(210,230,250,.28)" stroke-width="1.5"/>`).join('') : '';
+    const fogVeil = mode==='fog' ? '<rect x="0" y="0" width="960" height="440" fill="rgba(205,212,218,.26)"/>' : '';
+    return `<svg viewBox="0 0 960 440" preserveAspectRatio="xMidYMid slice">
+      ${headCone}
+      <polygon points="420,165 540,165 920,440 40,440" fill="${mode==='night'?'#13171e':mode==='fog'?'#3b4248':'#262b31'}"/>
+      <polygon points="415,165 424,165 60,440 24,440" fill="${kerbA}" opacity=".75"/>
+      <polygon points="536,165 545,165 936,440 900,440" fill="${kerbA}" opacity=".75"/>
+      <line x1="480" y1="168" x2="480" y2="440" stroke="${lineCol}" stroke-width="4" stroke-dasharray="22 22" opacity=".55"/>
+      ${mode==='night'?'<circle cx="380" cy="145" r="3" fill="#ffd98a"/><circle cx="580" cy="145" r="3" fill="#ffd98a"/><circle cx="300" cy="175" r="4" fill="#ffd98a"/><circle cx="660" cy="175" r="4" fill="#ffd98a"/>':''}
+      <!-- Player car rear -->
+      <g transform="translate(382,250) scale(0.88)">
+        <ellipse cx="110" cy="116" rx="100" ry="12" fill="rgba(0,0,0,.55)"/>
+        <path d="M18 96 L38 56 L182 52 L202 96 L196 112 L24 112 Z" fill="#e6eaf0" stroke="#111" stroke-width="2"/>
+        <path d="M46 58 L174 55 L186 78 L34 80 Z" fill="#182028"/>
+        <rect x="26" y="88" width="32" height="9" fill="#ff2c3c"/>
+        <rect x="162" y="88" width="32" height="9" fill="#ff2c3c"/>
+        <rect x="30" y="50" width="160" height="6" fill="#111315"/>
+        <rect x="24" y="102" width="36" height="18" fill="#111"/>
+        <rect x="160" y="102" width="36" height="18" fill="#111"/>
+      </g>
+      ${rainDrops}${fogVeil}
+    </svg>`;
+  },
+  trackMini: (col='#f4f2ec', ahead='#c8ff2e', size=100) => `
+    <svg viewBox="0 0 120 100" style="width:100%;height:100%;display:block">
+      <path d="M22 76 L26 30 Q28 14 50 18 L86 24 Q104 28 96 48 L88 64 Q80 80 56 80 Z" fill="none" stroke="rgba(0,0,0,.75)" stroke-width="11" stroke-linejoin="round"/>
+      <path d="M22 76 L26 30 Q28 14 50 18 L86 24 Q104 28 96 48 L88 64 Q80 80 56 80 Z" fill="none" stroke="${col}" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M22 76 L26 30 Q28 14 50 18" fill="none" stroke="${ahead}" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="88" cy="64" r="5" fill="#ff3b4e" stroke="#000" stroke-width="2"/>
+      <polygon points="22,68 29,82 15,82" fill="${ahead}" stroke="#000" stroke-width="2"/>
+    </svg>`,
+  mapSheet: (accent='#c8ff2e', pins=false) => `
+    <svg viewBox="0 0 520 260" style="width:100%;height:100%;display:block;background:#14181d">
+      <g stroke="#242b33" stroke-width="1">
+        ${Array.from({length:12},(_,i)=>`<line x1="${i*48}" y1="0" x2="${i*48}" y2="260"/>`).join('')}
+        ${Array.from({length:6},(_,i)=>`<line x1="0" y1="${i*48}" x2="520" y2="${i*48}"/>`).join('')}
+      </g>
+      <path d="M40 210 C80 120 150 40 250 70 S390 190 480 60" fill="none" stroke="#2c3540" stroke-width="16" stroke-linecap="round"/>
+      <path d="M90 40 L210 130 L160 230" fill="none" stroke="#28303a" stroke-width="10" stroke-linecap="round"/>
+      <path d="M270 195 L410 195 L460 120" fill="none" stroke="#28303a" stroke-width="10" stroke-linecap="round"/>
+      <path d="M125 148 Q190 60 285 95 T430 105" fill="none" stroke="${accent}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      ${pins ? `
+        <g font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="15" text-anchor="middle">
+          <circle cx="125" cy="148" r="15" fill="#21252b" stroke="#9da5b0" stroke-width="2"/><text x="125" y="153" fill="#f4f2ec">1</text>
+          <circle cx="215" cy="84" r="15" fill="#21252b" stroke="#3be08a" stroke-width="2"/><text x="215" y="89" fill="#3be08a">2</text>
+          <circle cx="305" cy="100" r="18" fill="${accent}" stroke="#0f1113" stroke-width="2.5"/><text x="305" y="106" fill="#0f1113">3</text>
+          <circle cx="395" cy="116" r="15" fill="#21252b" stroke="#59616d" stroke-width="2"/><text x="395" y="121" fill="#8b94a0">4</text>
+          <polygon points="445,78 462,90 456,110 434,110 428,90" fill="#f5c542" stroke="#0f1113" stroke-width="2"/><text x="445" y="102" fill="#0f1113">K</text>
+        </g>` : `
+        <circle cx="125" cy="148" r="7" fill="#3be08a" stroke="#000" stroke-width="2"/>
+        <circle cx="430" cy="105" r="7" fill="${accent}" stroke="#000" stroke-width="2"/>
+      `}
+      <text x="16" y="24" fill="#6b7480" font-family="JetBrains Mono,monospace" font-size="11">SECTOR 03 // IRONHOOK PORT</text>
+      <text x="16" y="244" fill="#6b7480" font-family="JetBrains Mono,monospace" font-size="10">SCALE 1:2500 · ASPHALT / WET</text>
+    </svg>`,
+  wheel: () => {
+    const labels = ['500 DD','SPORT','PRO','GOLD','KIT','BIG DD','XP×2','WIZARD'];
+    const cols = ['#2b313a','#66c2ff','#c19bff','#f5c542','#52d18c','#ff944d','#f4f2ec','#c8ff2e'];
+    const wedges = labels.map((lb,i)=>{
+      const a0 = (i*45-90)*Math.PI/180, a1 = ((i+1)*45-90)*Math.PI/180, am=(a0+a1)/2;
+      const x0=100+92*Math.cos(a0), y0=100+92*Math.sin(a0), x1=100+92*Math.cos(a1), y1=100+92*Math.sin(a1);
+      const tx=100+60*Math.cos(am), ty=100+60*Math.sin(am);
+      const ink = (i===0)?'#f4f2ec':'#0f1113';
+      return `<path d="M100,100 L${x0},${y0} A92,92 0 0,1 ${x1},${y1} Z" fill="${cols[i]}" stroke="#0f1113" stroke-width="2.5"/>
+              <text x="${tx}" y="${ty}" fill="${ink}" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="12" text-anchor="middle" dominant-baseline="middle" transform="rotate(${i*45+22.5},${tx},${ty})">${lb}</text>`;
+    }).join('');
+    return `<svg viewBox="0 0 200 212" style="width:100%;height:100%;display:block">
+      <circle cx="100" cy="108" r="97" fill="none" stroke="#c8ff2e" stroke-width="3"/>
+      <g transform="translate(0,8)">${wedges}<circle cx="100" cy="100" r="18" fill="#0f1113" stroke="#c8ff2e" stroke-width="3"/></g>
+      <polygon points="100,24 88,2 112,2" fill="#f5c542" stroke="#0f1113" stroke-width="2"/>
+    </svg>`;
+  },
+  driverBust: (jacket='#c8ff2e') => `
+    <svg viewBox="0 0 180 220" style="width:100%;height:100%;display:block">
+      <ellipse cx="90" cy="204" rx="58" ry="10" fill="rgba(0,0,0,.45)"/>
+      <path d="M36 204 L48 118 L72 104 L108 104 L132 118 L144 204 Z" fill="${jacket}" stroke="#0f1113" stroke-width="3"/>
+      <path d="M72 104 L90 132 L108 104" fill="#171a1e"/>
+      <rect x="78" y="84" width="24" height="24" fill="#c98b5e"/>
+      <ellipse cx="90" cy="60" rx="26" ry="30" fill="#d9a074" stroke="#0f1113" stroke-width="2"/>
+      <path d="M62 56 Q62 24 90 22 Q118 24 118 56 Q104 42 74 44 Z" fill="#1c1f24"/>
+      <rect x="74" y="54" width="32" height="10" fill="#0f1113"/>
+      <line x1="78" y1="59" x2="102" y2="59" stroke="#c8ff2e" stroke-width="2"/>
+    </svg>`,
+  icon: (name, sz='1.5cqw') => {
+    const p = {
+      gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+      pause:'<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
+      back:'<path d="M15 5l-7 7 7 7"/>',
+      cam:'<path d="M4 7h4l2-2h4l2 2h4v12H4z"/><circle cx="12" cy="13" r="3.5"/>',
+      flag:'<path d="M5 3v18M5 4h12l-2 4 2 4H5"/>',
+      lock:'<rect x="6" y="11" width="12" height="9"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+      check:'<path d="M4 12l5 5L20 6"/>',
+      warn:'<path d="M12 3L2 20h20zM12 9v5M12 17h.01"/>',
+      star:'<polygon points="12,2 15,9 22,9 16.5,14 18.5,21 12,17 5.5,21 7.5,14 2,9 9,9"/>',
+      bolt:'<polygon points="13,2 4,14 11,14 10,22 20,10 13,10"/>',
+      crown:'<path d="M3 18L5 7l5 4 2-6 2 6 5-4 2 11z"/>',
+    };
+    return `<svg viewBox="0 0 24 24" style="width:${sz};height:${sz};fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:square;stroke-linejoin:miter;flex-shrink:0">${p[name]||p.flag}</svg>`;
+  }
+};
+
+// ===== CORE SCREEN BUILDERS (Direction-aware for Comparison) =====
+function buildHub(themeClass, accentHex) {
+  return `
+  <div class="screen ${themeClass}">
+    <div class="watermark" style="right:-2cqw;top:6cqw">DRIFT</div>
+    <div class="safepad">
+      <div class="top-strip">
+        <div class="row">
+          <div style="width:4cqw;height:4cqw;border:2.5px solid var(--primary);display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-style:var(--head-style);font-weight:800;font-size:2cqw">14</div>
+          <div class="col" style="gap:.2cqw">
+            <div class="hdr-sub">DRIVER // LV 14</div>
+            <div class="row" style="gap:.6cqw;width:14cqw"><div class="statbar"><i style="width:68%"></i></div><span class="m-font tiny muted">68%</span></div>
+          </div>
+        </div>
+        <div class="wallet">
+          <span class="pill"><span class="coin">D</span>14,850</span>
+          <span class="pill"><span class="coin au"><span>G</span></span>120</span>
+          <span class="icon-btn">${svgs.icon('gear','1.7cqw')}</span>
+        </div>
+      </div>
+
+      <div class="row f1" style="gap:1.8cqw;align-items:stretch;min-height:0">
+        <!-- Hero Car Stage -->
+        <div class="f1 card" style="display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;padding:1.4cqw">
+          <div class="row" style="justify-content:space-between">
+            <span class="pill" style="border-color:var(--primary);color:var(--primary)">${svgs.icon('bolt','1.1cqw')} DAILY CHALLENGE · 3/7</span>
+            <span class="m-font tiny muted">IRONHOOK PORT // NIGHT</span>
+          </div>
+          <div style="height:21cqw;margin:0 -1cqw">${svgs.carHero('#e6ebf0', accentHex)}</div>
+          <div class="row" style="justify-content:space-between;align-items:flex-end">
+            <div class="col" style="gap:.3cqw">
+              <div class="m-font tiny muted">KAZE MOTORS</div>
+              <div class="h-font" style="font-size:4.1cqw;font-weight:800">TSUBAME</div>
+              <div class="row" style="gap:.6cqw">
+                <span class="tier-hex t-c">C</span>
+                <span class="pill">PR 412</span>
+                <span class="pill">NITRO ×3</span>
+              </div>
+            </div>
+            <span class="btn-s" style="font-size:1.25cqw">SWITCH CAR</span>
+          </div>
+        </div>
+
+        <!-- Primary Action Column -->
+        <div class="col" style="width:36cqw;justify-content:flex-end;gap:1cqw">
+          <div class="card" style="padding:1.1cqw 1.3cqw">
+            <div class="row" style="justify-content:space-between;margin-bottom:.5cqw">
+              <span class="m-font tiny muted">NEXT LICENCE</span>
+              <span class="tier-hex t-b" style="width:2.4cqw;height:2.1cqw;font-size:1.3cqw">B</span>
+            </div>
+            <div class="m-font sm" style="margin-bottom:.5cqw"><b>LV 16</b> · 2,400 XP remaining</div>
+            <div class="statbar"><i class="gold" style="width:74%"></i></div>
+          </div>
+          <div class="btn-p" style="height:10.5cqw;flex-direction:column;align-items:flex-start;padding:1.4cqw 2cqw;justify-content:space-between">
+            <div class="row" style="width:100%;justify-content:space-between">
+              <span style="font-size:2.7cqw">CONTINUE STORY</span>
+              <span class="m-font" style="font-size:1.4cqw;font-style:normal">42/144 ★</span>
+            </div>
+            <span class="m-font" style="font-size:1.15cqw;font-style:normal;opacity:.85">3-4 DOCKSIDE HAIRPIN // PR 400</span>
+          </div>
+          <div class="btn-s" style="height:8.2cqw;justify-content:space-between;padding:1cqw 1.6cqw">
+            <div class="col" style="gap:.2cqw;text-align:left">
+              <span style="font-size:1.95cqw">QUICK RACE</span>
+              <span class="m-font tiny muted" style="font-style:normal">PIER LOOP · BAYLINE</span>
+            </div>
+            <div style="width:6.2cqw;height:5cqw">${svgs.trackMini('currentColor', accentHex)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock">
+        <div class="dock-tab">SHOP<span class="badge">2</span></div>
+        <div class="dock-tab">GARAGE</div>
+        <div class="dock-tab on">RACE</div>
+        <div class="dock-tab">EVENTS<span class="badge">3</span></div>
+        <div class="dock-tab">DRIVER</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function buildGarage(themeClass, accentHex) {
+  const cars = [
+    {n:'TSUBAME',t:'C',tc:'t-c',pr:'412',st:'ACTIVE',col:'#e6ebf0'},
+    {n:'KITSUNE',t:'D',tc:'t-d',pr:'308',st:'OWNED',col:'#ff8a3d'},
+    {n:'BLACKJACK',t:'C',tc:'t-c',pr:'8,500 DD',st:'BUY',col:'#44505e'},
+    {n:'TENJIN',t:'B',tc:'t-b',pr:'LV 18',st:'LOCK',col:'#606670'},
+  ];
+  return `
+  <div class="screen ${themeClass}">
+    <div class="safepad">
+      <div class="top-strip">
+        <div class="row">
+          <span class="icon-btn">${svgs.icon('back','1.6cqw')}</span>
+          <div><div class="h-font hdr-title">GARAGE</div><div class="hdr-sub">06 / 69 OWNED · WORKSHOP BAY</div></div>
+        </div>
+        <div class="wallet">
+          <span class="pill"><span class="coin">D</span>14,850</span>
+          <span class="pill"><span class="coin au"><span>G</span></span>120</span>
+        </div>
+      </div>
+      <div class="row f1" style="gap:1.4cqw;align-items:stretch;min-height:0">
+        <!-- Active Showcase -->
+        <div class="col f1" style="gap:.9cqw">
+          <div class="card card-hi f1" style="display:flex;flex-direction:column;justify-content:space-between;position:relative">
+            <div class="row" style="justify-content:space-between">
+              <div class="row"><span class="tier-hex t-c">C</span><span class="pill">IMPORT</span><span class="pill ok" style="color:var(--ok);border-color:var(--ok)">HP 94%</span></div>
+              <span class="icon-btn" style="width:3.2cqw;height:3.2cqw">${svgs.icon('cam','1.4cqw')}</span>
+            </div>
+            <div style="height:15.5cqw">${svgs.carHero('#e6ebf0', accentHex)}</div>
+            <div class="row" style="justify-content:space-between">
+              <div><div class="h-font" style="font-size:2.9cqw">TSUBAME</div><div class="m-font tiny muted">PR 412 · SPORT PARTS FITTED</div></div>
+              <div class="row" style="gap:.5cqw">
+                <span class="btn-s" style="font-size:1.1cqw;padding:.55cqw .9cqw">UPGRADE</span>
+                <span class="btn-s" style="font-size:1.1cqw;padding:.55cqw .9cqw">STYLE</span>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="padding:.85cqw 1.2cqw">
+            <div class="row" style="gap:1.2cqw">
+              ${[['SPD',68],['ACC',74],['GRP',62],['HND',71],['NOS',55]].map(([k,v])=>`
+                <div class="f1 col" style="gap:.25cqw"><div class="row m-font tiny" style="justify-content:space-between"><span class="muted">${k}</span><b>${v}</b></div><div class="statbar" style="height:.55cqw"><i style="width:${v}%"></i></div></div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+        <!-- Roster Column -->
+        <div class="col" style="width:41cqw;gap:.8cqw">
+          <div class="seg"><span class="on">ALL</span><span>OWNED</span><span>TIER C</span><span>IMPORT</span></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.8cqw;flex:1;min-height:0">
+            ${cars.map((c,i)=>`
+              <div class="card ${i===0?'card-hi':''}" style="display:flex;flex-direction:column;justify-content:space-between;padding:.8cqw;opacity:${c.st==='LOCK'?.62:1}">
+                <div class="row" style="justify-content:space-between">
+                  <span class="tier-hex ${c.tc}" style="width:2.3cqw;height:2cqw;font-size:1.2cqw">${c.t}</span>
+                  ${c.st==='LOCK'?`<span class="lock-badge">${svgs.icon('lock','.9cqw')}${c.pr}</span>`:`<span class="m-font tiny ${c.st==='ACTIVE'?'accent':'muted'}">${c.st}</span>`}
+                </div>
+                <div style="height:6.6cqw">${svgs.carHero(c.col, accentHex)}</div>
+                <div class="row" style="justify-content:space-between">
+                  <span class="h-font" style="font-size:1.45cqw">${c.n}</span>
+                  <span class="m-font tiny ${c.st==='BUY'?'gold':'muted'}">${c.st==='LOCK'?'':c.st==='BUY'?c.pr:'PR '+c.pr}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="btn-p" style="height:5.4cqw">DRIVE THIS CAR</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function buildRaceHud(themeClass, accentHex, env='day', mode='race', ctrl='tap') {
+  const warning = mode==='pursuit'
+    ? `<div class="pill" style="background:rgba(180,28,38,.9);border-color:#fff;color:#fff;font-size:1.15cqw;padding:.45cqw 1cqw">${svgs.icon('warn','1.2cqw')} ROADBLOCK AHEAD · 180M</div>`
+    : `<div class="pill" style="background:rgba(15,17,19,.86);border-color:var(--danger);color:var(--danger-text);font-size:1.1cqw;padding:.4cqw .9cqw">${svgs.icon('warn','1.1cqw')} SLOWED · WALL HIT</div>`;
+  const hudTitle = mode==='pursuit'
+    ? `<div class="h-font" style="font-size:2.9cqw;color:#fff">1:42</div><div class="col" style="gap:.25cqw;flex:1"><div class="row m-font tiny" style="justify-content:space-between;color:#fff"><span>TAKEDOWN</span><span style="color:#ff7a87">62 HP</span></div><div class="statbar" style="background:rgba(255,255,255,.2)"><i class="bad" style="width:62%"></i></div></div>`
+    : `<div class="h-font" style="font-size:3.2cqw;color:#fff">2<span style="font-size:1.5cqw;color:${accentHex}">ND</span><span class="m-font tiny" style="color:rgba(255,255,255,.6);margin-left:.3cqw">/6</span></div><div class="col" style="gap:.25cqw;flex:1"><div class="row m-font tiny" style="justify-content:space-between;color:#fff"><span>LAP 2 / 3</span><span>1:18.4</span></div><div class="statbar" style="background:rgba(255,255,255,.2)"><i style="width:54%;background:${accentHex}"></i></div></div>`;
+  const leftCtrl = ctrl==='wheel'
+    ? `<div class="rctl rctl-wheel"><div style="width:90%;height:3px;background:rgba(255,255,255,.7);transform:rotate(-20deg)"></div><div style="position:absolute;top:.4cqw;width:1.1cqw;height:1.1cqw;background:${accentHex}"></div></div>`
+    : ctrl==='tilt'
+    ? `<div class="rctl rctl-steer left" style="height:8.6cqw;font-size:1.15cqw;border-color:#ff7a87">BRAKE</div>`
+    : `<div class="rctl rctl-steer left"><span style="font-size:3.6cqw;line-height:1">&#9664;</span><span class="tiny m-font">STEER</span></div>`;
+  const rightCtrl = `<div class="rctl rctl-steer right"><span style="font-size:3.6cqw;line-height:1">&#9654;</span><span class="tiny m-font">STEER</span></div>`;
+  return `
+  <div class="screen ${themeClass}" style="background:#111">
+    <div class="road-bg ${env}">${svgs.roadScene(env)}</div>
+    <!-- Top Left Compact Telemetry Bar -->
+    <div style="position:absolute;left:4.2%;top:3.6%;display:flex;flex-direction:column;gap:.6cqw;width:36cqw;z-index:10">
+      <div style="display:flex;align-items:center;gap:1.1cqw;background:var(--surface-glass);border:1px solid rgba(255,255,255,.22);border-left:3px solid ${accentHex};padding:.55cqw .9cqw">
+        ${hudTitle}
+        <div class="icon-btn" style="width:3.2cqw;height:3.2cqw;background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.28)">${svgs.icon('pause','1.3cqw')}</div>
+      </div>
+      <div class="row" style="gap:.6cqw">${warning}</div>
+      ${mode==='pursuit' ? `<div class="pill" style="align-self:flex-start;background:rgba(12,15,18,.82);color:#fff;border-color:#4f9bff">HEAT <span style="color:#ff4336">&#9679;</span><span style="color:#4f9bff">&#9679;</span><span style="color:rgba(255,255,255,.25)">&#9679;</span></div>`:''}
+    </div>
+    <!-- Top Center Curve Arrow (High contrast) -->
+    <div style="position:absolute;top:3.6%;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.25cqw;z-index:10">
+      <div style="background:rgba(10,12,15,.82);border:1.5px solid #f5c542;padding:.35cqw 1cqw;display:flex;align-items:center;gap:.6cqw">
+        <span style="color:#f5c542;font-size:2cqw;line-height:1">&#8625;</span>
+        <span class="h-font" style="color:#fff;font-size:1.45cqw">TIGHT R · 80M</span>
+      </div>
+    </div>
+    <!-- Drift Score / Combo (Left Mid, off road center) -->
+    <div style="position:absolute;left:4.2%;top:32%;z-index:10">
+      <div class="h-font" style="font-size:3.2cqw;color:#f5c542;text-shadow:0 2px 6px rgba(0,0,0,.9)">+1,420</div>
+      <div class="row" style="gap:.4cqw;margin-top:.2cqw">
+        <span style="background:${accentHex};color:#0f1113;font:800 1.1cqw var(--font-mono);padding:.15cqw .55cqw">×3</span>
+        <span class="m-font tiny" style="color:#fff;background:rgba(0,0,0,.65);padding:.15cqw .45cqw">COMBO</span>
+      </div>
+    </div>
+    <!-- Top Right Bare Minimap -->
+    <div style="position:absolute;right:4.2%;top:3.6%;width:14cqw;z-index:10;display:flex;flex-direction:column;align-items:flex-end;gap:.5cqw">
+      <div style="width:13.5cqw;height:10.5cqw">${svgs.trackMini('#f4f2ec', accentHex)}</div>
+      <div class="row" style="gap:.4cqw">
+        <span class="m-font tiny" style="background:rgba(10,12,15,.75);color:#fff;padding:.2cqw .55cqw">21:40</span>
+        <span class="icon-btn" style="width:2.7cqw;height:2.7cqw;background:rgba(10,12,15,.75);color:#fff;border-color:rgba(255,255,255,.3)">${svgs.icon('cam','1.1cqw')}</span>
+      </div>
+    </div>
+
+    <!-- APPROVED CONTROL POSITIONS: L Steer left | R Steer right | Dual Handbrakes spaced | Nitro bottom-center | Speedo UNDER Nitro -->
+    ${leftCtrl}
+    <div class="rctl rctl-hb l">HB</div>
+    <div class="rctl rctl-hb r">HB</div>
+    ${rightCtrl}
+    <div class="rctl rctl-nitro">
+      <svg viewBox="0 0 60 60" style="position:absolute;inset:0;width:100%;height:100%">
+        <circle cx="30" cy="30" r="25" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="6"/>
+        <circle cx="30" cy="30" r="25" fill="none" stroke="${accentHex}" stroke-width="6" stroke-dasharray="105 160" transform="rotate(-90 30 30)"/>
+      </svg>
+      <span style="color:${accentHex};font-size:1.15cqw;z-index:2">N2O</span>
+      <span class="m-font" style="font-size:.82cqw;color:#fff;z-index:2">2/3</span>
+    </div>
+    <div class="rctl rctl-speed">
+      <div style="display:flex;width:100%;gap:2px;margin-bottom:.35cqw">
+        ${Array.from({length:14},(_,i)=>`<span style="flex:1;height:.42cqw;background:${i<11?(i>=9?'#ff3b4e':i>=7?'#f5c542':accentHex):'rgba(255,255,255,.18)'}"></span>`).join('')}
+      </div>
+      <div class="row" style="width:100%;justify-content:space-between;align-items:baseline">
+        <span class="h-font" style="font-size:2cqw;background:rgba(255,255,255,.12);padding:.1cqw .55cqw;color:#f5c542">4</span>
+        <span class="h-font" style="font-size:3cqw;line-height:.85;color:#fff">168</span>
+        <span class="m-font tiny" style="color:rgba(255,255,255,.7)">KM/H</span>
+      </div>
+      <div class="row m-font" style="width:100%;justify-content:space-between;font-size:.78cqw;color:rgba(255,255,255,.78);margin-top:.25cqw">
+        <span>CAR 94%</span><span>TYRES 81%</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ===== COMPARE VIEW =====
+function renderCompare() {
+  const stage = document.getElementById('stage');
+  stage.className = 'stage compare-mode';
+  stage.innerHTML = `
+    <div class="compare-grid">
+      ${[
+        {cls:'theme-a', name:'A · Touge Editorial', badge:'rec', btext:'RECOMMENDED', hex:'#c8ff2e',
+         swatches:['#0F1113','#171A1E','#C8FF2E','#FF3B4E','#F5C542','#F4F2EC'],
+         note:'<b>Concept:</b> Japanese circuit telemetry & pit-wall booklets. <b>Type:</b> Barlow Condensed Italic + Space Grotesk + JetBrains Mono. <b>Shape:</b> 6px chamfered cuts, thin 1–3px rails, zero chunky lips.'},
+        {cls:'theme-b', name:'B · Sunlit Paddock', badge:'alt', btext:'LIGHT EDITORIAL', hex:'#d94125',
+         swatches:['#EDE7DB','#F7F3EB','#19231F','#D94125','#C7931F','#227A51'],
+         note:'<b>Concept:</b> Daylight rally timing plaques & vintage workshop print. <b>Type:</b> Bricolage Grotesque + Plus Jakarta Sans + IBM Plex Mono. <b>Shape:</b> Crisp 2px cards + 3px solid offset shadow.'},
+        {cls:'theme-c', name:'C · Nocturne Volt', badge:'alt', btext:'STREET ZINE', hex:'#ff2a85',
+         swatches:['#08080A','#121216','#FF2A85','#D9F93D','#FAFAFA','#52525B'],
+         note:'<b>Concept:</b> Midnight underground drift poster & Swiss grid. <b>Type:</b> Archivo Black + DM Sans + Space Mono. <b>Shape:</b> 0px brutalist rectangles, inverted blocks, huge cropped indices.'},
+      ].map(d=>`
+        <div class="compare-col">
+          <div class="compare-head"><h3>${d.name}</h3><span class="${d.badge}">${d.btext}</span></div>
+          <div class="compare-body">
+            <div><div class="compare-label"><span>01 / MAIN MENU · HUB</span><span>19.5:9</span></div><div class="mini-phone">${buildHub(d.cls, d.hex)}</div></div>
+            <div><div class="compare-label"><span>02 / GARAGE &amp; ROSTER</span><span>19.5:9</span></div><div class="mini-phone">${buildGarage(d.cls, d.hex)}</div></div>
+            <div><div class="compare-label"><span>03 / RACE HUD (APPROVED POSITIONS)</span><span>NIGHT</span></div><div class="mini-phone">${buildRaceHud(d.cls, d.hex, 'night', 'race', 'tap')}</div></div>
+            <div style="font-size:11px;line-height:1.45;color:#bcc2cc">${d.note}
+              <div class="swatches">${d.swatches.map(s=>`<div class="sw" style="background:${s}"></div>`).join('')}</div>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <div style="font-size:11px;color:#8a919c;text-align:center;padding:4px 0">
+      Notice all three directions avoid the old ink-navy, drift orange, turbo cyan, Lilita One, Rubik, and chunky rounded lip buttons. Switch to <b>All Screens (Recommended A)</b> above to inspect every redesigned screen.
+    </div>`;
+}
+
+// ===== FULL GALLERY (Recommended Direction A: Touge Editorial) =====
+const SCREENS = [
+  {group:'Opening & Menus'},
+  {id:'splash', label:'Splash & Loading', tag:'UI-18/20'},
+  {id:'hub', label:'Main Menu / Hub', tag:'UI-13'},
+  {id:'driver', label:'Driver Profile & Editor', tag:'UI-16/24'},
+  {id:'settings', label:'Settings & Controls', tag:'UI-17'},
+  {id:'hudedit', label:'HUD Layout Editor', tag:'CTRL'},
+  {group:'Events & Modes'},
+  {id:'story', label:'Story Mode Map', tag:'UI-09'},
+  {id:'events', label:'Quick Race & Grid', tag:'UI-19'},
+  {id:'quests', label:'Quest Board & Daily', tag:'GDM'},
+  {id:'online', label:'Online Mode (UI Only)', tag:'UI-12'},
+  {group:'Cars & Upgrades'},
+  {id:'garage', label:'Garage & Car Shop', tag:'UI-14/23'},
+  {id:'upgrades', label:'Upgrades & Parts', tag:'PCU-02'},
+  {id:'roulette', label:'Roulette & Setup', tag:'UI-05'},
+  {id:'appearance', label:'Kits, Paint & Decals', tag:'UI-21'},
+  {group:'In-Race & After'},
+  {id:'race', label:'Race HUD (Interactive)', tag:'UI-02/03'},
+  {id:'pause', label:'Pause & Countdown', tag:'PAU'},
+  {id:'results', label:'Results & Level Up', tag:'UI-25'},
+  {id:'pinkslip', label:'King Pink Slip Pick', tag:'GDM-24'},
+  {id:'replay', label:'Replay & Photo Mode', tag:'UI-26'},
+  {group:'Shared System'},
+  {id:'dialogue', label:'Story Dialogue Card', tag:'GDM-16'},
+  {id:'dialogs', label:'Dialogs & States', tag:'SYS'},
+  {id:'tokens', label:'Component Specimen', tag:'THEME'},
+];
+
+let activeScreen = 'hub';
+let hudEnv = 'night';
+let hudMode = 'race';
+let hudCtrl = 'tap';
+let shopSub = 'parts';
+let resStep = 2;
+let slipPicked = false;
+
+function screenMarkup(id) {
+  switch(id) {
+    case 'hub': return buildHub('theme-a', '#c8ff2e');
+    case 'garage': return buildGarage('theme-a', '#c8ff2e');
+    case 'race': return buildRaceHud('theme-a', '#c8ff2e', hudEnv, hudMode, hudCtrl);
+    case 'splash': return `
+      <div class="screen theme-a" style="background:linear-gradient(115deg,#0f1113 55%,#1a1f16 100%)">
+        <div class="watermark" style="left:-2cqw;bottom:-4cqw;font-size:26cqw">01</div>
+        <div class="safepad" style="justify-content:space-between">
+          <div class="row" style="justify-content:space-between">
+            <div class="row"><span class="pill" style="border-color:var(--primary);color:var(--primary)">LANDSCAPE 19.5:9</span><span class="m-font tiny muted">LOADING RACE TELEMETRY</span></div>
+            <span class="btn-s" style="font-size:1.1cqw">TAP TO SKIP</span>
+          </div>
+          <div class="row" style="gap:2.5cqw;align-items:flex-end">
+            <div class="col f1" style="gap:1cqw">
+              <div class="h-font" style="font-size:6.2cqw;letter-spacing:.04em">IRONHOOK <span class="accent">PORT</span></div>
+              <div class="m-font sm muted">CIRCUIT · 3 LAPS · WET ASPHALT · TIER C</div>
+              <div class="row" style="gap:1cqw;margin-top:.8cqw">
+                <div class="card f1 row" style="padding:.8cqw 1cqw"><div style="width:4cqw;height:4cqw;background:#222830;border:1px solid var(--gold);display:flex;align-items:center;justify-content:center" class="h-font gold">JR</div><div><div class="h-font md">JACE R.</div><div class="m-font tiny gold">BLOCKER · GRUDGE 2</div></div></div>
+                <div class="card f1 row" style="padding:.8cqw 1cqw"><div style="width:4cqw;height:4cqw;background:#222830;border:1px solid var(--primary);display:flex;align-items:center;justify-content:center" class="h-font accent">ML</div><div><div class="h-font md">MARA L.</div><div class="m-font tiny accent">SHOWOFF · KITSUNE</div></div></div>
+              </div>
+            </div>
+            <div style="width:28cqw;height:12cqw">${svgs.carHero('#e6ebf0','#c8ff2e')}</div>
+          </div>
+          <div class="col" style="gap:.6cqw">
+            <div class="row" style="justify-content:space-between"><span class="m-font sm accent">BUILDING TRACK GEOMETRY...</span><span class="m-font sm">78%</span></div>
+            <div class="statbar" style="height:.9cqw"><i style="width:78%"></i></div>
+            <div class="m-font tiny muted">TIP: Hold handbrake while initiating steer, then release as the nose aligns with the exit.</div>
+          </div>
+        </div>
+      </div>`;
+    case 'story': return `
+      <div class="screen theme-a">
+        <div class="safepad">
+          <div class="top-strip">
+            <div class="row"><span class="icon-btn">${svgs.icon('back','1.5cqw')}</span><div><div class="h-font hdr-title">CHAPTER 03 // IRONHOOK</div><div class="hdr-sub">PORT DISTRICT · 8 EVENTS</div></div></div>
+            <div class="row"><span class="pill" style="color:var(--gold);border-color:var(--gold)">${svgs.icon('star','1.1cqw')} 14 / 24</span></div>
+          </div>
+          <div class="row f1" style="gap:1.4cqw;align-items:stretch;min-height:0">
+            <div class="col f1" style="gap:.8cqw">
+              <div class="card f1" style="padding:0;overflow:hidden;position:relative">${svgs.mapSheet('#c8ff2e', true)}</div>
+              <div class="row" style="gap:.5cqw">
+                <span class="icon-btn" style="width:3.6cqw;height:4.6cqw">${svgs.icon('back','1.4cqw')}</span>
+                ${[1,2,3,4,5,6,7,'K'].map((n,i)=>`<div class="card f1 center" style="padding:.5cqw 0;background:${i===2?'var(--primary)':i<2?'var(--surface2)':'var(--surface)'};color:${i===2?'var(--primary-ink)':'var(--text)'};border-color:${i===2?'var(--primary)':'var(--line)'}"><div class="h-font" style="font-size:1.55cqw">${n}</div><div class="tiny" style="color:${i===2?'#0f1113':i<2?'#f5c542':'#4d5664'}">${i<2?'★★★':i===2?'★★☆':'☆☆☆'}</div></div>`).join('')}
+                <span class="icon-btn" style="width:3.6cqw;height:4.6cqw;transform:scaleX(-1)">${svgs.icon('back','1.4cqw')}</span>
+              </div>
+            </div>
+            <div class="col" style="width:36cqw;justify-content:space-between">
+              <div class="card card-hi col" style="gap:.8cqw">
+                <div class="row" style="justify-content:space-between"><span class="h-font" style="font-size:2.4cqw">3-3 DOCKSIDE</span><span class="btn-s" style="font-size:1cqw;padding:.4cqw .7cqw">SCENE</span></div>
+                <div class="m-font tiny muted">1V1 DUEL · 2 LAPS · NIGHT · POLICE</div>
+                <div class="check-bar"></div>
+                ${[['Finish 1st',true],['Clean race (no wall hits)',true],['Bank 2,500+ drift score',false]].map(([t,d])=>`<div class="row sm"><span style="color:${d?'var(--gold)':'var(--line-hi)'}">${svgs.icon('star','1.2cqw')}</span><span class="${d?'':'muted'}">${t}</span></div>`).join('')}
+              </div>
+              <div class="card row" style="padding:.9cqw;gap:1cqw">
+                <div style="width:11cqw;height:4.5cqw">${svgs.carHero('#e6ebf0','#c8ff2e')}</div>
+                <div class="f1"><div class="h-font md">TSUBAME</div><div class="m-font tiny ok">PR 412 / NEEDS 390</div></div>
+                <span class="btn-s" style="font-size:1cqw;padding:.5cqw .8cqw">SWAP</span>
+              </div>
+              <div class="btn-p" style="height:6.4cqw;font-size:2.4cqw">GO · START RACE</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    case 'events': return `
+      <div class="screen theme-a">
+        <div class="safepad">
+          <div class="top-strip">
+            <div class="row"><span class="icon-btn">${svgs.icon('back','1.5cqw')}</span><div><div class="h-font hdr-title">QUICK RACE</div><div class="hdr-sub">11 LOCATIONS · SELECT MAP &amp; ROUTE</div></div></div>
+            <div class="row"><span class="pill">WINTER</span><span class="pill" style="color:var(--danger-text);border-color:var(--danger)">POLICE ACTIVE</span></div>
+          </div>
+          <div class="row f1" style="gap:1.4cqw;align-items:stretch;min-height:0">
+            <div class="col f1" style="gap:.8cqw">
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.7cqw">
+                ${['IRONHOOK PORT','BAYLINE','SWITCHBACKS','HIGHWAY 09'].map((m,i)=>`<div class="card ${i===0?'card-hi':''}" style="padding:.65cqw"><div class="m-font tiny ${i===0?'accent':'muted'}">0${i+1}</div><div class="h-font" style="font-size:1.35cqw">${m}</div><div class="m-font tiny muted">${i+4} ROUTES</div></div>`).join('')}
+              </div>
+              <div class="card f1" style="padding:0;overflow:hidden">${svgs.mapSheet('#c8ff2e', false)}</div>
+            </div>
+            <div class="col" style="width:39cqw;gap:.8cqw">
+              <div class="col" style="gap:.5cqw">
+                ${[['PIER LOOP','CIRCUIT · 3 LAPS',true],['NORTH RUN','SPRINT · 2.4 KM',false],['POLICE PURSUIT','HUNT · INTERCEPT',false],['TOUGE DUEL','1V1 · 2 RUNS',false]].map(([n,s,on])=>`
+                  <div class="card row" style="padding:.75cqw 1cqw;justify-content:space-between;background:${on?'var(--primary)':'var(--surface)'};color:${on?'#0f1113':'var(--text)'};border-color:${on?'var(--primary)':'var(--line)'}">
+                    <div><div class="h-font" style="font-size:1.55cqw">${n}</div><div class="m-font tiny" style="opacity:.75">${s}</div></div>
+                    <span class="m-font tiny" style="font-weight:800">${on?'SELECTED':'›'}</span>
+                  </div>`).join('')}
+              </div>
+              <div class="seg"><span>F</span><span>D</span><span class="on">C</span><span>B</span><span>A</span><span>S</span></div>
+              <div class="row" style="justify-content:space-between"><span class="pill"><span class="coin">D</span>2,400</span><span class="pill">+420 XP</span><span class="pill ok">PR 412 / 380</span></div>
+              <div class="btn-p" style="height:5.8cqw">START · TIER C</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    case 'quests': return `
+      <div class="screen theme-a">
+        <div class="safepad">
+          <div class="top-strip">
+            <div class="row"><span class="icon-btn">${svgs.icon('back','1.5cqw')}</span><div><div class="h-font hdr-title">EVENTS &amp; QUESTS</div><div class="hdr-sub">05 AVAILABLE · DAILY STREAK 3/7</div></div></div>
+            <div class="seg" style="width:36cqw"><span class="on">ALL</span><span>JOBS</span><span>KINGS</span><span>TRIAL</span></div>
+          </div>
+          <div class="row f1" style="gap:1.2cqw;align-items:stretch">
+            <div class="card card-hi col" style="width:30cqw;justify-content:space-between">
+              <div><div class="m-font tiny accent">DAILY CHALLENGE</div><div class="h-font" style="font-size:2.4cqw;margin-top:.3cqw">PORT DRIFT RUN</div><div class="sm muted" style="margin-top:.5cqw">Hit 4,000 pts in loaner Kitsune. Reset in 06h 14m.</div></div>
+              <div class="row" style="gap:.3cqw">${[1,2,3,4,5,6,7].map(d=>`<span style="flex:1;height:1.1cqw;background:${d<=3?'var(--primary)':'var(--surface2)'};border:1px solid var(--line)"></span>`).join('')}</div>
+              <div class="btn-p" style="height:5.2cqw">DRIVE DAILY</div>
+            </div>
+            <div class="f1" style="display:grid;grid-template-columns:1fr 1fr;gap:1cqw">
+              ${[['TIER C KING','1v1 · PR 420+','2,500 DD + SLIP','OPEN',true],['NEON DELIVERY','Zero-damage cargo','1,100 DD','OPEN',true],['TAXI RUSH','3 drops · 90s','900 DD','OPEN',true],['TIER B KING','1v1 · PR 540+','LV 16 REQ','LOCK',false]].map(([t,s,r,st,ok])=>`
+                <div class="card col" style="justify-content:space-between;opacity:${ok?1:.62}">
+                  <div class="row" style="justify-content:space-between"><div class="h-font" style="font-size:1.7cqw">${t}</div>${ok?'<span class="pill ok">READY</span>':'<span class="lock-badge">LV 16</span>'}</div>
+                  <div class="sm muted">${s}</div>
+                  <div class="row" style="justify-content:space-between"><span class="m-font tiny gold">${r}</span><span class="${ok?'btn-p':'btn-s'}" style="padding:.55cqw 1.1cqw;font-size:1.25cqw">${ok?'GO':'LOCKED'}</span></div>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    case 'online': return `
+      <div class="screen theme-a">
+        <div class="safepad">
+          <div class="top-strip">
+            <div class="row"><span class="icon-btn">${svgs.icon('back','1.5cqw')}</span><div><div class="h-font hdr-title">ONLINE &amp; LAN</div><div class="hdr-sub">PREVIEW ONLY · NO NETWORK CONNECTION</div></div></div>
+            <span class="pill" style="border-color:var(--gold);color:var(--gold)">COMING SOON</span>
+          </div>
+          <div class="seg" style="width:36cqw"><span class="on">RACE FRIENDS</span><span>LEADERBOARDS</span></div>
+          <div class="row f1" style="gap:1.4cqw;align-items:stretch">
+            <div class="card f1 col" style="justify-content:space-between">
+              <div><div class="h-font lg">HOST ROOM · WI-FI</div><div class="m-font tiny muted">SAME HOTSPOT OR LOCAL NETWORK · NO ACCOUNT</div></div>
+              <div class="row" style="justify-content:center;gap:1cqw">
+                ${['-','-','-','-'].map(x=>`<div class="card h-font xxl center" style="width:7.2cqw;height:8cqw;display:flex;align-items:center;justify-content:center;color:var(--muted)">${x}</div>`).join('')}
+              </div>
+              <div class="btn-s" style="opacity:.6">START ROOM · COMING SOON</div>
+            </div>
+            <div class="card col" style="width:42cqw;gap:.7cqw">
+              <div class="row" style="justify-content:space-between"><span class="h-font md">PLAYERS 1 / 6</span><span class="m-font tiny accent">CIRCUIT · TIER C</span></div>
+              <div class="card row" style="padding:.65cqw 1cqw;border-color:var(--primary);justify-content:space-between"><span>YOU · TSUBAME</span><span class="m-font tiny gold">HOST</span></div>
+              ${[2,3,4,5].map(()=>`<div class="card row muted" style="padding:.55cqw 1cqw;background:var(--bg)">OPEN SEAT</div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    case 'upgrades': return `
+      <div class="screen theme-a">
+        <div class="safepad">
+          <div class="top-strip">
+            <div class="row"><span class="icon-btn">${svgs.icon('back','1.5cqw')}</span><div><div class="h-font hdr-title">PERFORMANCE &amp; PARTS</div><div class="hdr-sub">TSUBAME · TIER C · PR 412</div></div></div>
+            <div class="wallet"><span class="pill"><span class="coin">D</span>14,850</span><span class="btn-s" style="font-size:1.1cqw;padding:.5cqw 1cqw">INVENTORY (3)</span></div>
+          </div>
+          <div class="seg" style="width:48cqw"><span class="on">PARTS</span><span>TYRES</span><span>SETUP</span><span>ROULETTE</span></div>
+          <div class="row f1" style="gap:1.4cqw;align-items:stretch">
+            <div class="col" style="width:36cqw">
+              <div class="card f1 col" style="justify-content:space-between">
+                <div class="row" style="justify-content:space-between"><span class="tier-hex t-c">C</span><span class="pill ok">PR 412 → 420</span></div>
+                <div style="height:14cqw">${svgs.carHero('#e6ebf0','#c8ff2e')}</div>
+                <div class="m-font tiny muted">PREVIEW: SPORT ENGINE (+8 ACC)</div>
+              </div>
+            </div>
+            <div class="col f1" style="gap:.65cqw">
+              ${[['ENGINE','SPORT','ACCEL 68 → 74','1 SPARE',true],['TRANSMISSION','BUDGET','TOP SPD 64','3,500 DD',false],['SUSPENSION','SPORT','HANDLING 71','8,750 DD',false],['BRAKES','STOCK','STOP 48 → 42M','3,500 DD',false],['TURBO','NONE','+EXTRA ACCEL','3,500 DD',false],['NITROUS','BUDGET','2 SHOTS/RACE','8,750 DD',false]].map(([n,t,st,act,sp])=>`
+                <div class="card row" style="padding:.65cqw 1cqw;justify-content:space-between;${sp?'border-left:3px solid var(--primary)':''}">
+                  <div class="col" style="gap:.15cqw"><div class="row"><span class="h-font md">${n}</span><span class="pill tiny">${t}</span></div><span class="m-font tiny muted">${st}</span></div>
+                  <span class="${sp?'btn-p':'btn-s'}" style="font-size:1.15cqw;padding:.55cqw 1.1cqw">${sp?'FIT SPARE':act}</span>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    case 'roulette': return `
+      <div class="screen theme-a">
+        <div class="safepad">
+          <div class="top-strip">
+            <div class="row"><span class="icon-btn">${svgs.icon('back','1.5cqw')}</span><div><div class="h-font hdr-title">PARTS ROULETTE</div><div class="hdr-sub">TICKETS: 2 · PITY GUARANTEED IN 8 SPINS</div></div></div>
+            <div class="wallet"><span class="pill"><span class="coin au"><span>G</span></span>120</span><span class="btn-s" style="font-size:1.1cqw">ODDS</span></div>
+          </div>
+          <div class="row f1" style="gap:2cqw;align-items:center">
+            <div style="width:28cqw;height:29cqw;margin:0 auto">${svgs.wheel()}</div>
+            <div class="col" style="width:44cqw;gap:1.1cqw">
+              <div class="card card-hi col" style="gap:.7cqw">
+                <div class="row" style="justify-content:space-between"><span class="h-font md">DRIFT WIZARD PITY</span><span class="m-font gold sm">12 / 20</span></div>
+                <div class="statbar" style="height:1cqw"><i class="gold" style="width:60%"></i></div>
+                <div class="m-font tiny muted">Guaranteed Drift Wizard tier part when filled.</div>
+              </div>
+              <div class="btn-p" style="height:6.5cqw;font-size:2.2cqw">SPIN · 1 TICKET</div>
+              <div class="btn-g" style="height:5.2cqw">10× SPIN · 180 GOLD</div>
+              <div class="card col" style="gap:.5cqw">
+                <div class="row m-font tiny" style="justify-content:space-between"><span>CAR SETUP · CAMBER</span><span class="accent">-3.5°</span></div>
+                <div class="slider"><i style="width:65%"></i><b style="left:65%"></b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    case 'appearance': return `
+      <div class="screen theme-a">
+        <div class="safepad">
+          <div class="top-strip">
+            <div class="row"><span class="icon-btn">${svgs.icon('back','1.5cqw')}</span><div><div class="h-font hdr-title">STYLE &amp; LIVERY</div><div class="hdr-sub">TSUBAME · XP STYLE MULT ×1.20</div></div></div>
+            <div class="seg" style="width:44cqw"><span>KITS</span><span>PAINT</span><span>RIMS</span><span class="on">DECALS</span></div>
+          </div>
+          <div class="row f1" style="gap:1.4cqw;align-items:stretch">
+            <div class="card f1 col" style="justify-content:space-between">
+              <div class="row" style="justify-content:space-between"><span class="pill">ZONE: DOORS</span><span class="m-font tiny accent">TRYING UNOWNED DECAL</span></div>
+              <div style="height:16cqw">${svgs.carHero('#1e2630','#c8ff2e')}</div>
+              <div class="seg"><span>FRONT</span><span class="on">SIDE</span><span>REAR</span><span>TOP</span><span>WHEEL</span></div>
+            </div>
+            <div class="col" style="width:42cqw;gap:.8cqw">
+              <div class="seg"><span class="on">CHOOSE</span><span>ADJUST</span><span>SAVED SETS (6)</span></div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.6cqw;flex:1">
+                ${['APEX','KANJI','BOLT','07','VOLT','TOUGE','LINE','FLAG'].map((d,i)=>`<div class="card center col" style="padding:.5cqw;justify-content:center;border-color:${i===0?'var(--primary)':'var(--line)'}"><div class="h-font md ${i===0?'accent':''}">${d}</div><div class="m-font tiny muted">${i<3?'OWNED':'600 DD'}</div></div>`).join('')}
+              </div>
+              <div class="btn-p" style="height:5.4cqw">BUY APEX · 600 DD</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    case 'driver': return `
+      <div class="screen theme-a">
+        <div class="safepad">
+          <div class="top-strip">
+            <div class="row"><span class="icon-btn">${svgs.icon('back','1.5cqw')}</span><div><div class="h-font hdr-title">DRIVER &amp; TROPHIES</div><div class="hdr-sub">RANK 4 · STREET PRO · DAY 4 STREAK</div></div></div>
+            <div class="seg" style="width:32cqw"><span class="on">OVERVIEW</span><span>TROPHIES 12/40</span></div>
+          </div>
+          <div class="row f1" style="gap:1.4cqw;align-items:stretch">
+            <div class="card col" style="width:28cqw;align-items:center;justify-content:space-between">
+              <div style="width:14cqw;height:18cqw">${svgs.driverBust('#c8ff2e')}</div>
+              <div class="btn-p" style="width:100%;height:4.8cqw;font-size:1.45cqw">CUSTOMIZE LOOK</div>
+            </div>
+            <div class="col f1" style="gap:.9cqw">
+              <div class="card row" style="gap:1.4cqw">
+                <div style="width:7cqw;height:7cqw;border:4px solid var(--primary);display:flex;align-items:center;justify-content:center" class="h-font xl">14</div>
+                <div class="col f1"><div class="h-font lg">2,400 XP TO LEVEL 15</div><div class="statbar"><i style="width:68%"></i></div><div class="row tiny m-font"><span class="gold">+1,500 DD</span><span class="gold">+10 GOLD</span><span class="accent">+1 TICKET</span></div></div>
+              </div>
+              <div class="card col" style="gap:.6cqw">
+                <div class="h-font md">TIER LADDER</div>
+                <div class="row">${['F','D','C','B','A','S'].map((t,i)=>`<div class="card f1 center" style="padding:.6cqw 0;background:${i===2?'var(--primary)':'var(--bg)'};color:${i===2?'#0f1113':'var(--text)'}"><div class="h-font md">${t}</div><div class="m-font tiny" style="opacity:.8">${i<=2?'OPEN':'LV '+(i*6+4)}</div></div>`).join('')}</div>
+              </div>
+              <div class="row" style="gap:.8cqw">
+                ${[['CARS','6 / 69'],['ROUTES','14 / 44'],['KINGS','2 / 6'],['QUESTS','9 / 28']].map(([k,v])=>`<div class="card f1"><div class="m-font tiny muted">${k}</div><div class="h-font lg">${v}</div></div>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    case 'settings': return `
+      <div class="screen theme-a">
+        <div class="safepad">
+          <div class="top-strip">
+            <div class="row"><span class="icon-btn">${svgs.icon('back','1.5cqw')}</span><div><div class="h-font hdr-title">SETTINGS</div><div class="hdr-sub">DRIVING · SOUND · DISPLAY · ACCESS</div></div></div>
+            <div class="seg" style="width:48cqw"><span class="on">DRIVING</span><span>SOUND</span><span>DISPLAY</span><span>ACCESS</span><span>MORE</span></div>
+          </div>
+          <div class="row f1" style="gap:1.4cqw;align-items:stretch">
+            <div class="card col f1" style="gap:1.1cqw">
+              <div><div class="h-font md">STEERING MODE</div><div class="m-font tiny muted">Choose one of three input schemes</div></div>
+              <div class="seg"><span class="on">TAP ARROWS</span><span>WHEEL</span><span>TILT</span></div>
+              <div class="row" style="justify-content:space-between"><span class="sm">Steering Strength</span><span class="m-font accent sm">105%</span></div>
+              <div class="slider"><i style="width:72%"></i><b style="left:72%"></b></div>
+              <div class="btn-s" style="margin-top:auto">EDIT HUD LAYOUT</div>
+            </div>
+            <div class="card col f1" style="gap:1cqw">
+              <div class="row" style="justify-content:space-between"><div><div class="sm"><b>Curve Arrow</b></div><div class="tiny muted">Next-corner chevron &amp; distance</div></div><div class="toggle on">ON</div></div>
+              <div class="row" style="justify-content:space-between"><div><div class="sm"><b>Best-Lap Ghost</b></div><div class="tiny muted">Show personal best replay car</div></div><div class="toggle on">ON</div></div>
+              <div class="row" style="justify-content:space-between"><div><div class="sm"><b>Reduced Motion</b></div><div class="tiny muted">Disable shake, flashes, slides</div></div><div class="toggle">OFF</div></div>
+              <div class="row" style="justify-content:space-between"><div><div class="sm"><b>Frame Rate Cap</b></div><div class="tiny muted">60 FPS / 30 FPS battery saver</div></div><div class="seg" style="width:14cqw"><span>30</span><span class="on">60</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    case 'hudedit': return `
+      <div class="screen theme-a" style="background:#0c0f13">
+        ${buildRaceHud('theme-a','#c8ff2e','day','race','tap')}
+        <div style="position:absolute;inset:3.2% 3.6% 3.8% 4.2%;border:2px dashed rgba(200,255,46,.55);pointer-events:none;z-index:25"></div>
+        <div style="position:absolute;top:5%;left:50%;transform:translateX(-50%);width:62cqw;z-index:50" class="card card-hi col">
+          <div class="row" style="justify-content:space-between"><span class="h-font md accent">HUD EDITOR · SELECTED: HANDBRAKE</span><span class="m-font tiny ok">NO OVERLAP</span></div>
+          <div class="row" style="gap:1.6cqw">
+            <div class="row f1"><span class="m-font tiny muted">SIZE</span><div class="slider"><i style="width:55%"></i><b style="left:55%"></b></div><span class="m-font tiny">105%</span></div>
+            <div class="row f1"><span class="m-font tiny muted">OPACITY</span><div class="slider"><i style="width:82%"></i><b style="left:82%"></b></div><span class="m-font tiny">82%</span></div>
+          </div>
+          <div class="row" style="gap:.6cqw"><span class="btn-s f1" style="font-size:1.1cqw">RESET</span><span class="btn-s f1" style="font-size:1.1cqw">MIRROR</span><span class="btn-s f1" style="font-size:1.1cqw">TEST</span><span class="btn-p f1" style="font-size:1.1cqw">SAVE</span></div>
+        </div>
+      </div>`;
+    case 'pause': return `
+      <div class="screen theme-a">
+        ${buildRaceHud('theme-a','#c8ff2e','night','race','tap')}
+        <div class="modal-dim">
+          <div class="row" style="width:88%;gap:2.5cqw;align-items:center">
+            <div class="card f1 col" style="gap:.8cqw">
+              <div class="m-font tiny accent">IRONHOOK PORT · PIER LOOP</div>
+              <div style="height:20cqw">${svgs.trackMini('#f4f2ec','#c8ff2e')}</div>
+              <div class="row m-font sm" style="justify-content:space-between"><span>LAP 2/3</span><span>2ND / 6</span><span class="accent">1:18.4</span></div>
+            </div>
+            <div class="col" style="width:32cqw;gap:.9cqw">
+              <div class="h-font xxl center">PAUSED</div>
+              <div class="btn-p" style="height:5.8cqw">RESUME</div>
+              <div class="row"><div class="btn-s f1">RESTART</div><div class="btn-s f1">SETTINGS</div></div>
+              <div class="btn-d">QUIT TO MENU</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    case 'results': return `
+      <div class="screen theme-a" style="background:linear-gradient(110deg,#0f1113 38%,#1b2217 100%)">
+        <div class="watermark" style="left:-2cqw;top:-2cqw;font-size:28cqw">1ST</div>
+        <div class="safepad">
+          <div class="row f1" style="gap:2cqw;align-items:stretch">
+            <div class="col f1" style="justify-content:space-between">
+              <div class="row" style="gap:1.6cqw">
+                <div class="h-font xxl accent" style="font-size:6.8cqw">1ST</div>
+                <div><div class="h-font lg">PIER LOOP · TIER C</div><div class="row gold" style="font-size:2.4cqw">★★★</div></div>
+              </div>
+              <div class="col" style="gap:.5cqw">
+                ${resStep===1 ? `
+                  <div class="card row" style="justify-content:space-between"><span class="muted h-font md">TIME</span><span class="h-font xl">1:42.8</span></div>
+                  <div class="card row" style="justify-content:space-between"><span class="muted h-font md">DRIFT SCORE</span><span class="h-font xl gold">4,680</span></div>
+                  <div class="card row" style="justify-content:space-between"><span class="muted h-font md">TOP SPEED</span><span class="h-font xl">194 KM/H</span></div>
+                ` : `
+                  ${[['1','YOU · TSUBAME','1:42.8',true],['2','JACE R.','+1.4s',false],['3','MARA L.','+2.9s',false],['4','DEX K.','+4.2s',false]].map(([p,n,t,me])=>`
+                    <div class="card row" style="padding:.65cqw 1cqw;background:${me?'var(--primary)':'var(--surface)'};color:${me?'#0f1113':'var(--text)'}"><span class="h-font md" style="width:2.5cqw">${p}</span><span class="f1 sm"><b>${n}</b></span><span class="m-font sm">${t}</span></div>`).join('')}
+                `}
+              </div>
+            </div>
+            <div class="col" style="width:36cqw;justify-content:space-between">
+              <div class="card card-hi col" style="gap:.8cqw">
+                <div class="row" style="justify-content:space-between"><span class="pill"><span class="coin">D</span>+2,640</span><span class="pill"><span class="coin au"><span>G</span></span>+10</span></div>
+                <div class="row m-font tiny" style="justify-content:space-between"><span>LEVEL 14 → 15</span><span class="accent">+480 XP</span></div>
+                <div class="statbar" style="height:.9cqw"><i style="width:92%"></i></div>
+                <div class="card row" style="padding:.6cqw .8cqw;border-color:var(--gold);background:var(--bg)"><span class="h-font xl gold">15</span><div><div class="h-font sm gold">LEVEL UP!</div><div class="m-font tiny muted">+1 Parts Package · Tier B Unlocked</div></div></div>
+              </div>
+              <div class="col" style="gap:.7cqw">
+                <div class="btn-p" style="height:5.8cqw">CONTINUE</div>
+                <div class="row"><div class="btn-s f1">RESTART</div><div class="btn-s f1">REPLAY</div><div class="icon-btn" style="width:4.4cqw">${svgs.icon('cam','1.5cqw')}</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    case 'pinkslip': return `
+      <div class="screen theme-a" style="background:linear-gradient(135deg,#1d0e15 0%,#0f1113 100%)">
+        <div class="safepad">
+          <div class="top-strip" style="border-color:rgba(249,168,196,.3)">
+            <div><div class="h-font hdr-title" style="color:#ff8fb1">KING DEFEATED // PICK A PINK SLIP</div><div class="hdr-sub">CERTIFICATE OF TITLE · CHOOSE 1 OF 3 (TIER C + SPORT PART)</div></div>
+          </div>
+          <div class="row f1" style="gap:1.8cqw;align-items:stretch">
+            ${[0,1,2].map(i=>`
+              <div class="card f1 col" style="justify-content:space-between;align-items:center;cursor:pointer;border-color:${slipPicked&&i===1?'#ff8fb1':slipPicked?'#343942':'#ff8fb1'};background:${slipPicked&&i===1?'#2a141f':'var(--surface)'};opacity:${slipPicked&&i!==1?.55:1}" onclick="slipPicked=true;renderGallery()">
+                <div class="m-font tiny" style="color:#ff8fb1">${slipPicked?(i===1?'YOURS TO KEEP':'MISSED'):'TITLE #0'+(i+1)}</div>
+                ${slipPicked ? `<div style="height:9cqw;width:100%">${svgs.carHero(i===1?'#ff8fb1':'#555c66','#c8ff2e')}</div><div class="h-font lg">${['KITSUNE','BLACKJACK','HAYATE'][i]}</div><div class="m-font tiny muted">SPORT ${['ENGINE','TURBO','SUSP.'][i]}</div>` : `<div class="h-font xxl" style="font-size:8cqw;color:#ff8fb1;opacity:.8">${i+1}</div><div class="m-font tiny muted">TAP TO CLAIM</div>`}
+              </div>`).join('')}
+          </div>
+          <div class="row" style="justify-content:center">${slipPicked?'<div class="btn-p" style="width:36cqw;height:5.4cqw">DRIVE THE BLACKJACK</div><div class="btn-s" style="height:5.4cqw" onclick="slipPicked=false;renderGallery()">RESET DEMO</div>':'<div class="m-font sm muted">Select any slip to reveal your prize.</div>'}</div>
+        </div>
+      </div>`;
+    case 'replay': return `
+      <div class="screen theme-a">
+        <div class="road-bg day">${svgs.roadScene('day')}</div>
+        <div class="safepad" style="justify-content:space-between">
+          <div class="row" style="justify-content:space-between">
+            <span class="pill" style="background:rgba(15,17,19,.82);color:#fff">TV CAM · TSUBAME</span>
+            <span class="btn-s" style="background:rgba(15,17,19,.82);color:#fff">CLOSE</span>
+          </div>
+          <div class="card col" style="background:rgba(15,17,19,.88);gap:.7cqw">
+            <div class="row" style="gap:1cqw"><span class="m-font tiny accent">0:42.4</span><div class="slider"><i style="width:48%"></i><b style="left:48%"></b></div><span class="m-font tiny muted">1:42.8</span></div>
+            <div class="row" style="gap:.6cqw">
+              <span class="btn-s f1" style="font-size:1.1cqw">-5S</span><span class="btn-p f1" style="font-size:1.15cqw">PAUSE</span><span class="btn-s f1" style="font-size:1.1cqw">&lt; CAR &gt;</span>
+              <div class="seg" style="width:20cqw"><span>0.25×</span><span>0.5×</span><span class="on">1×</span><span>2×</span></div>
+              <span class="btn-s" style="font-size:1.1cqw">${svgs.icon('cam','1.1cqw')} PHOTO</span>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    case 'dialogue': return `
+      <div class="screen theme-a" style="background:linear-gradient(125deg,#19231a 0%,#0f1113 65%)">
+        <div style="position:absolute;left:5%;bottom:0;width:28cqw;height:34cqw">${svgs.driverBust('#3be08a')}</div>
+        <div class="safepad" style="justify-content:space-between;padding-left:31cqw">
+          <div class="row" style="justify-content:space-between"><span class="m-font sm muted">SCENE 02 / 04</span><span class="btn-s" style="font-size:1.1cqw">SKIP</span></div>
+          <div class="card card-hi col" style="gap:.9cqw;padding:2cqw">
+            <div class="row" style="justify-content:space-between"><span class="h-font lg accent">NITA</span><span class="m-font tiny muted">CREW CHIEF · IRONHOOK</span></div>
+            <div style="font-size:1.85cqw;line-height:1.35">"Watch the wet patches off Pier 4. Hold the angle past the crane and Jace won't have room to block."</div>
+            <div class="m-font tiny muted right">TAP TO CONTINUE ›</div>
+          </div>
+        </div>
+      </div>`;
+    case 'dialogs': return `
+      <div class="screen theme-a">
+        <div class="safepad">
+          <div class="top-strip"><div><div class="h-font hdr-title">DIALOGS, TOASTS &amp; STATES</div><div class="hdr-sub">LOCKED · EMPTY · ERROR · CONFIRM · PR PROMPT</div></div></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.1cqw;flex:1">
+            <div class="card card-hi col" style="justify-content:space-between">
+              <div class="h-font md">UPGRADE ENGINE?</div>
+              <div class="row m-font tiny"><span>ACCEL</span><div class="statbar"><i style="width:62%"></i><i class="gain" style="width:74%"></i></div><span class="ok">62 → 74</span></div>
+              <div class="row"><span class="btn-s f1" style="font-size:1.1cqw">NOT NOW</span><span class="btn-p f1" style="font-size:1.1cqw">BUY 3,500 DD</span></div>
+            </div>
+            <div class="card col" style="border-color:var(--danger);justify-content:space-between">
+              <div class="h-font md danger">NOT ENOUGH DRIFT DOLLARS</div>
+              <div class="sm muted">Short by <b>1,250 DD</b>. Best pay right now: 3-2 Dockside (+2,400 DD).</div>
+              <div class="row"><span class="btn-s f1" style="font-size:1.1cqw">CLOSE</span><span class="btn-p f1" style="font-size:1.1cqw">GO RACE</span></div>
+            </div>
+            <div class="card col center" style="justify-content:center;gap:.6cqw;border-style:dashed">
+              <div class="muted">${svgs.icon('lock','2.2cqw')}</div>
+              <div class="h-font md">INVENTORY EMPTY</div>
+              <div class="tiny muted">Win parts from Roulette or Level-Up packages.</div>
+            </div>
+            <div class="card col" style="justify-content:center;gap:.7cqw;border-color:var(--gold)">
+              <div class="row"><span class="gold">${svgs.icon('crown','2cqw')}</span><div><div class="h-font md gold">TROPHY EARNED</div><div class="m-font tiny">One Breath · +450 DD · +5 Gold</div></div></div>
+              <div class="pill" style="border-color:var(--danger);color:var(--danger-text)">${svgs.icon('warn','1cqw')} ERROR: Save failed — retrying</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    case 'tokens': return `
+      <div class="screen theme-a">
+        <div class="safepad">
+          <div class="top-strip"><div><div class="h-font hdr-title">DESIGN SYSTEM SPECIMEN</div><div class="hdr-sub">TOUGE EDITORIAL · SHARED GODOT THEME</div></div></div>
+          <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:1.2cqw;flex:1">
+            <div class="card col" style="gap:.9cqw">
+              <div class="m-font tiny muted">BUTTON STATES (NORMAL / PRESSED / DISABLED / LOCKED)</div>
+              <div class="row wrap" style="gap:.7cqw">
+                <span class="btn-p">PRIMARY</span>
+                <span class="btn-p" style="filter:brightness(.82);transform:translateY(2px)">PRESSED</span>
+                <span class="btn-s" style="opacity:.4">DISABLED</span>
+                <span class="btn-d">DANGER</span>
+                <span class="btn-g">GOLD</span>
+              </div>
+              <div class="m-font tiny muted">TIER &amp; PR BADGES (SHAPE + LETTER + COLOR)</div>
+              <div class="row wrap" style="gap:.6cqw">
+                ${['F','D','C','B','A','S'].map(t=>`<span class="tier-hex t-${t.toLowerCase()}">${t}</span>`).join('')}
+                <span class="pill">PR 412</span>
+                <span class="lock-badge">${svgs.icon('lock','.9cqw')}LV 18</span>
+              </div>
+              <div class="m-font tiny muted">COLOR SEMANTICS</div>
+              <div class="row" style="gap:.4cqw">
+                <div class="card f1 center tiny m-font" style="padding:.5cqw;background:var(--primary);color:#0f1113">ACTION</div>
+                <div class="card f1 center tiny m-font" style="padding:.5cqw;background:var(--gold);color:#0f1113">REWARD</div>
+                <div class="card f1 center tiny m-font" style="padding:.5cqw;background:var(--danger);color:#fff">WARN</div>
+                <div class="card f1 center tiny m-font" style="padding:.5cqw;background:var(--ok);color:#0f1113">OK</div>
+              </div>
+            </div>
+            <div class="card col" style="gap:1cqw">
+              <div class="m-font tiny muted">CONTROLS, TOGGLES &amp; CURRENCY</div>
+              <div class="row" style="justify-content:space-between"><span class="pill"><span class="coin">D</span>14,850</span><span class="pill"><span class="coin au"><span>G</span></span>120</span><div class="toggle on">ON</div><div class="toggle">OFF</div></div>
+              <div class="seg"><span class="on">SELECTED</span><span>DEFAULT</span><span>LOCKED</span></div>
+              <div class="col" style="gap:.35cqw"><div class="row m-font tiny" style="justify-content:space-between"><span>NORMAL</span><span>72%</span></div><div class="statbar"><i style="width:72%"></i></div></div>
+              <div class="col" style="gap:.35cqw"><div class="row m-font tiny" style="justify-content:space-between"><span>UPGRADE DELTA</span><span class="ok">62 → 78</span></div><div class="statbar"><i style="width:62%"></i><i class="gain" style="width:78%"></i></div></div>
+              <div class="row" style="gap:1cqw"><span class="m-font tiny muted">SLIDER</span><div class="slider"><i style="width:60%"></i><b style="left:60%"></b></div></div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+  return buildHub('theme-a','#c8ff2e');
+}
+
+function renderSidebar() {
+  const sb = document.getElementById('sidebar');
+  sb.innerHTML = SCREENS.map(item => item.group
+    ? `<div class="sb-group">${item.group}</div>`
+    : `<button class="sb-item ${item.id===activeScreen?'active':''}" onclick="activeScreen='${item.id}';renderGallery()"><span>${item.label}</span><span class="sb-tag">${item.tag}</span></button>`
+  ).join('');
+}
+
+function renderGallery() {
+  renderSidebar();
+  const stage = document.getElementById('stage');
+  stage.className = 'stage';
+  let extraBar = '';
+  if (activeScreen === 'race') {
+    extraBar = `<div class="subbar">
+      ${['day','night','rain','fog'].map(e=>`<button class="subpill ${hudEnv===e?'active':''}" onclick="hudEnv='${e}';renderGallery()">${e}</button>`).join('')}
+      <span class="subnote">|</span>
+      ${['race','pursuit'].map(m=>`<button class="subpill ${hudMode===m?'active':''}" onclick="hudMode='${m}';renderGallery()">${m}</button>`).join('')}
+      <span class="subnote">|</span>
+      ${['tap','wheel','tilt'].map(c=>`<button class="subpill ${hudCtrl===c?'active':''}" onclick="hudCtrl='${c}';renderGallery()">${c}</button>`).join('')}
+    </div>`;
+  } else if (activeScreen === 'results') {
+    extraBar = `<div class="subbar">
+      <button class="subpill ${resStep===1?'active':''}" onclick="resStep=1;renderGallery()">Step 1: Numbers</button>
+      <button class="subpill ${resStep===2?'active':''}" onclick="resStep=2;renderGallery()">Step 2: Board &amp; Rewards</button>
+    </div>`;
+  }
+  const safeOn = document.getElementById('safeToggle').classList.contains('on');
+  stage.innerHTML = `
+    ${extraBar}
+    <div class="phone-wrap">
+      <div class="phone-screen">
+        <div class="phone-notch"></div>
+        ${screenMarkup(activeScreen)}
+        <div class="safe-guide ${safeOn?'on':''}"></div>
+      </div>
+    </div>
+    <div style="margin-top:10px;font-size:11px;color:#8a919c">
+      Previewing <b>Direction A · Touge Editorial</b> · Original DriftLine design · Approved race control placement preserved (L Steer, R Steer, Dual Handbrakes, Center N2O over Speedo).
+    </div>`;
+}
+
+function setMode(m) {
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active', b.dataset.mode===m));
+  document.getElementById('sidebar').style.display = m==='gallery' ? 'block' : 'none';
+  if (m==='compare') renderCompare(); else renderGallery();
+}
+
+function toggleSafe() {
+  document.getElementById('safeToggle').classList.toggle('on');
+  document.querySelectorAll('.safe-guide').forEach(g=>g.classList.toggle('on'));
+}
+
+renderCompare();
+</script>
+</body>
+</html>

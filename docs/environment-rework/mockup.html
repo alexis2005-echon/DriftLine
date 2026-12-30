@@ -1,0 +1,2048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DriftLine — Environment Art Rework Mockup (Current vs. Improved)</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0E1722;--ink:#14202E;--panel:#192637;--line:#2E4259;
+  --text:#F4F7FB;--muted:#9FB0C3;--orange:#FF7A1A;--lip:#B9520C;--cyan:#55C8F0;--gold:#FFD23F;--green:#45C486;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Overpass",system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(180deg,#152233,#0E1722);border-bottom:1px solid var(--line);padding:20px clamp(16px,4vw,44px) 16px}
+.wrap{max-width:1360px;margin:0 auto}
+.top-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px}
+h1{margin:0;font-size:clamp(22px,2.8vw,32px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+h1 span{color:var(--orange)}
+.subtitle{margin:5px 0 0;color:var(--muted);font-size:14px;max-width:74ch}
+.notice{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:#1F3147;border:1px solid #3B5470;font-size:12px;font-weight:700;color:var(--gold);white-space:nowrap}
+.global-bar{position:sticky;top:0;z-index:20;background:rgba(14,23,34,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px clamp(16px,4vw,44px)}
+.bar-in{max-width:1360px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}
+.grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grp label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+button{font:700 13px "Overpass",system-ui,sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:6px 12px;cursor:pointer;transition:transform .08s,background .12s}
+button:hover{border-color:#5A7696}
+button[aria-pressed=true]{background:var(--orange);color:#14202E;border-color:#FF9A4F;box-shadow:0 2px 0 var(--lip)}
+button:active{transform:translateY(1px)}
+main{padding:24px clamp(16px,4vw,44px) 56px;display:grid;gap:34px}
+section.card{background:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 12px 30px rgba(0,0,0,.28)}
+.sec-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:12px}
+h2{margin:0;font-size:20px;font-weight:800}
+.sec-desc{margin:2px 0 0;color:var(--muted);font-size:13px;max-width:74ch}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button{padding:7px 13px;font-size:12.5px}
+.map-tabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:6px;margin-bottom:12px}
+.map-tabs button{padding:7px 8px;font-size:12px;text-align:center}
+.stage{position:relative;width:100%;aspect-ratio:16/7.4;min-height:360px;max-height:560px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0A111A;touch-action:none}
+.stage.scene{aspect-ratio:16/7.6;min-height:380px;max-height:600px}
+.stage canvas.gl{width:100%;height:100%;display:block;cursor:grab}
+.stage canvas.gl:active{cursor:grabbing}
+.stage canvas.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.split-line{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--orange);pointer-events:none;box-shadow:0 0 10px rgba(0,0,0,.8);z-index:4}
+.split-handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:var(--orange);border:2px solid #fff;color:#14202E;font-weight:800;font-size:13px;display:grid;place-items:center;pointer-events:auto;cursor:ew-resize;box-shadow:0 3px 12px rgba(0,0,0,.55);z-index:5}
+.pill{position:absolute;top:12px;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:rgba(14,23,34,.84);border:1px solid rgba(255,255,255,.16);pointer-events:none;z-index:3}
+.pill.left{left:12px;color:#FFD3B6}
+.pill.right{right:12px;color:#A8F0CE;border-color:rgba(69,196,134,.5)}
+.hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(14,23,34,.75);color:var(--muted);pointer-events:none;z-index:3;white-space:nowrap}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.box{background:#121D2B;border:1px solid var(--line);border-radius:11px;padding:12px 14px}
+.box h3{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:center}
+.box.cur h3{color:#FFB888}.box.imp h3{color:var(--green)}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#1F3147;color:var(--text);font-weight:700;letter-spacing:0;text-transform:none}
+.box p{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.err{display:none;margin:16px 0;padding:14px;border-radius:10px;background:#3B1A1A;border:1px solid #B84242;color:#FFD6D6;font-size:14px}
+footer{padding:0 clamp(16px,4vw,44px) 32px;color:var(--muted);font-size:12.5px}
+@media(max-width:780px){
+  .meta{grid-template-columns:1fr}
+  .stage,.stage.scene{min-height:280px;aspect-ratio:16/10}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top-row">
+    <div>
+      <h1>DriftLine — <span>Environment Art Rework</span> Mockup</h1>
+      <p class="subtitle">Side-by-side preview of the <strong>current Godot 4.8 look</strong> vs. the <strong>proposed stylized low-poly rework</strong>. Unshadowed flat-shaded vertex colors, procedural grain textures, additive lamp pools, and mobile-safe horizon rings — matching entry-level Android budgets. No cars, no UI, no real brands.</p>
+    </div>
+    <div class="notice">Proposal Only · No Game Files Modified</div>
+  </div>
+</header>
+
+<div class="global-bar">
+  <div class="bar-in">
+    <div class="grp" id="tod-grp"><label>Time</label>
+      <button data-tod="day" aria-pressed="true">Day</button>
+      <button data-tod="dusk" aria-pressed="false">Dusk</button>
+      <button data-tod="night" aria-pressed="false">Night</button>
+    </div>
+    <div class="grp" id="sea-grp"><label>Season</label>
+      <button data-sea="summer" aria-pressed="true">Summer</button>
+      <button data-sea="spring" aria-pressed="false">Spring</button>
+      <button data-sea="autumn" aria-pressed="false">Autumn</button>
+      <button data-sea="winter" aria-pressed="false">Winter</button>
+    </div>
+    <div class="grp" id="wx-grp"><label>Weather</label>
+      <button data-wx="clear" aria-pressed="true">Clear</button>
+      <button data-wx="rain" aria-pressed="false">Rain</button>
+      <button data-wx="fog" aria-pressed="false">Fog</button>
+    </div>
+    <div class="grp" style="margin-left:auto">
+      <button id="spin-btn" aria-pressed="true">Auto-Rotate Close-Up</button>
+      <button id="mode-btn" aria-pressed="false">Swipe Split: Off</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div id="cdn-err" class="err"><strong>Three.js failed to load.</strong> Check your internet connection or allow access to <code>cdn.jsdelivr.net</code> and reload this file.</div>
+
+  <!-- CANVAS 1: UP-CLOSE ASSET INSPECTOR -->
+  <section class="card">
+    <div class="sec-head">
+      <div>
+        <h2>1. Up-Close Environment Asset Comparison</h2>
+        <p class="sec-desc">Inspect exact current primitive/GLB stand-ins on the left against redesigned mobile-ready low-poly kits on the right. Drag to orbit · Scroll to zoom.</p>
+      </div>
+    </div>
+    <div class="tabs" id="asset-tabs"></div>
+    <div class="stage" id="asset-stage">
+      <canvas class="gl" id="asset-gl" aria-label="Up-close current vs improved asset comparison"></canvas>
+      <div class="pill left">Current Look</div>
+      <div class="pill right">Improved Version</div>
+      <div class="split-line" id="asset-split"></div>
+      <div class="hint">Drag to orbit both · Scroll to zoom</div>
+    </div>
+    <div class="meta">
+      <div class="box cur"><h3>Current <span class="badge" id="asset-cur-stats"></span></h3><p id="asset-cur-desc"></p></div>
+      <div class="box imp"><h3>Improved <span class="badge" id="asset-imp-stats"></span></h3><p id="asset-imp-desc"></p></div>
+    </div>
+  </section>
+
+  <!-- CANVAS 2: ALL 12 MAPS CHASE-CAMERA PREVIEW -->
+  <section class="card">
+    <div class="sec-head">
+      <div>
+        <h2>2. Full Scene Chase-Camera Preview — All 12 Maps</h2>
+        <p class="sec-desc">Matches DriftLine's chase camera (<code>46° FOV</code>, <code>4.6 m</code> height, <code>10 m</code> back, aiming <code>9.5 m</code> ahead). Zero cars or HUD. Toggle <strong>Swipe Split</strong> above to drag the divider directly across the road.</p>
+      </div>
+      <div class="grp">
+        <button id="reset-cam-btn">Reset Chase View</button>
+      </div>
+    </div>
+    <div class="map-tabs" id="map-tabs"></div>
+    <div class="stage scene" id="scene-stage">
+      <canvas class="gl" id="scene-gl" aria-label="Chase camera current vs improved map preview"></canvas>
+      <canvas class="fx" id="scene-fx"></canvas>
+      <div class="pill left" id="scene-pill-l">Current Look</div>
+      <div class="pill right" id="scene-pill-r">Improved Version</div>
+      <div class="split-line" id="scene-split"></div>
+      <div class="split-handle" id="scene-handle" hidden>↔</div>
+      <div class="hint">Drag gently to peek left/right · Scroll to zoom · Reset returns to exact chase camera</div>
+    </div>
+    <div class="meta">
+      <div class="box cur"><h3>Current Map Scene <span class="badge" id="map-cur-stats"></span></h3><p id="map-cur-desc"></p></div>
+      <div class="box imp"><h3>Improved Map Scene <span class="badge" id="map-imp-stats"></span></h3><p id="map-imp-desc"></p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  Rendered with Three.js r160 using unshadowed flat-shaded vertex-colored Lambert materials, baked height AO, additive ground light pools, and low-poly horizon rings — intentionally mirroring Godot 4.8 Mobile Low/Medium quality on entry-level Android phones. See <code>critique-and-redesign.md</code> and <code>plan.md</code> in this folder for exact source citations and ROI-ordered steps.
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+if (typeof THREE === "undefined") {
+  document.getElementById("cdn-err").style.display = "block";
+  return;
+}
+const T = THREE;
+const $=id=>document.getElementById(id);
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const col=h=>new T.Color(h);
+
+// Shared state
+const state={
+  tod:"day", season:"summer", wx:"clear",
+  asset:"crops", map:"prairie_junction",
+  spin:true, swipe:false, splitFrac:0.5
+};
+
+// Deterministic PRNG
+function rng(seed){let s=seed|0||1;return()=>{s=(s*1664525+1013904223)|0;return((s>>>0)/4294967296);};}
+
+// Procedural subtle grain texture (mirrors DriftLine's detail textures at low cost)
+function makeGrainTex(seed,mode){
+  const sz=128, c=document.createElement("canvas"); c.width=c.height=sz;
+  const g=c.getContext("2d"), r=rng(seed);
+  g.fillStyle="#808080"; g.fillRect(0,0,sz,sz);
+  const img=g.getImageData(0,0,sz,sz), d=img.data;
+  for(let y=0;y<sz;y++){
+    for(let x=0;x<sz;x++){
+      let v=0.5+(r()-0.5)*0.22;
+      if(mode==="wood") v=0.5+Math.sin(x*0.42+Math.sin(y*0.09)*1.3)*0.08+(r()-0.5)*0.08;
+      else if(mode==="straw") v=0.5+Math.sin((x*0.9+y*0.2))*0.07+(r()-0.5)*0.1;
+      else if(mode==="road") v=0.5+(r()-0.5)*0.18+(Math.sin(x*0.2+y*0.1)*0.04);
+      else if(mode==="ground") v=0.5+(Math.sin(x*0.14)*Math.cos(y*0.14))*0.1+(r()-0.5)*0.12;
+      else if(mode==="rib") v=0.5+Math.sin(x*0.85)*0.18+(r()-0.5)*0.04;
+      const b=Math.round(clamp(v,0.18,0.88)*255), i=(y*sz+x)*4;
+      d[i]=d[i+1]=d[i+2]=b; d[i+3]=255;
+    }
+  }
+  g.putImageData(img,0,0);
+  const t=new T.CanvasTexture(c);
+  t.wrapS=t.wrapT=T.RepeatWrapping; t.colorSpace=T.SRGBColorSpace;
+  return t;
+}
+const TEX={
+  road:makeGrainTex(11,"road"),
+  ground:makeGrainTex(22,"ground"),
+  wood:makeGrainTex(33,"wood"),
+  straw:makeGrainTex(44,"straw"),
+  rib:makeGrainTex(55,"rib")
+};
+TEX.road.repeat.set(4,16);
+TEX.ground.repeat.set(16,16);
+
+// Additive light pool texture
+function makePoolTex(){
+  const c=document.createElement("canvas"); c.width=c.height=128;
+  const g=c.getContext("2d"), rg=g.createRadialGradient(64,64,2,64,64,64);
+  rg.addColorStop(0,"rgba(255,220,165,0.85)");
+  rg.addColorStop(0.45,"rgba(255,205,130,0.34)");
+  rg.addColorStop(1,"rgba(255,190,110,0)");
+  g.fillStyle=rg; g.fillRect(0,0,128,128);
+  const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; return t;
+}
+const POOL_TEX=makePoolTex();
+
+// Sky gradient dome texture generator
+function makeSkyDome(topHex,horHex,gndHex,cloudsOn,cloudTint){
+  const c=document.createElement("canvas"); c.width=4; c.height=256;
+  const g=c.getContext("2d"), gr=g.createLinearGradient(0,0,0,256);
+  gr.addColorStop(0,topHex);
+  gr.addColorStop(0.49,horHex);
+  gr.addColorStop(0.54,horHex);
+  gr.addColorStop(1,gndHex);
+  g.fillStyle=gr; g.fillRect(0,0,4,256);
+  const tex=new T.CanvasTexture(c); tex.colorSpace=T.SRGBColorSpace;
+  return tex;
+}
+
+// Material cache / helpers (honest Mobile Lambert flatShading)
+const MAT_FLAGS={
+  emissiveList:[],
+  poolList:[],
+  windowList:[],
+  snowList:[],
+  foliageList:[],
+  cloudList:[],
+  horizonList:[],
+  bareSwapList:[]
+};
+function resetLists(){
+  for(const k in MAT_FLAGS) MAT_FLAGS[k]=[];
+}
+
+function lam(hex,opts={}){
+  const m=new T.MeshLambertMaterial({
+    color:hex, flatShading:true, side:opts.side||T.DoubleSide,
+    map:opts.map||null, vertexColors:!!opts.vc,
+    transparent:!!opts.transparent, opacity:opts.opacity??1
+  });
+  m.userData.base=col(hex);
+  if(opts.snowCap) MAT_FLAGS.snowList.push(m);
+  if(opts.foliage) MAT_FLAGS.foliageList.push({mat:m,base:col(hex),kind:opts.foliage});
+  if(opts.emissive){
+    m.emissive=col(opts.emissive);
+    m.emissiveIntensity=0;
+    MAT_FLAGS.emissiveList.push({mat:m,day:opts.dayEmit??0,dusk:opts.duskEmit??0.85,night:opts.nightEmit??1.45});
+  }
+  return m;
+}
+function winMat(hexDay="#2E4257",hexGlow="#FFD280"){
+  const m=new T.MeshLambertMaterial({color:hexDay,flatShading:true,emissive:col(hexGlow),emissiveIntensity:0});
+  MAT_FLAGS.windowList.push({mat:m,day:0,dusk:0.75,night:1.25});
+  return m;
+}
+function poolMat(hex="#FFDAA6"){
+  const m=new T.MeshBasicMaterial({color:hex,map:POOL_TEX,blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:0,polygonOffset:true,polygonOffsetFactor:-3});
+  MAT_FLAGS.poolList.push(m);
+  return m;
+}
+
+// Geometry helpers with baked vertical height AO
+function applyAO(geom,strength=0.28,baseHex="#ffffff"){
+  geom=geom.index?geom.toNonIndexed():geom;
+  geom.computeBoundingBox();
+  const bb=geom.boundingBox, minY=bb.min.y, span=Math.max(bb.max.y-minY,0.01);
+  const pos=geom.attributes.position, n=pos.count, out=new Float32Array(n*3), bc=col(baseHex);
+  for(let i=0;i<n;i++){
+    const k=clamp((pos.getY(i)-minY)/span,0,1);
+    const f=1-strength*(1-k);
+    out[i*3]=bc.r*f; out[i*3+1]=bc.g*f; out[i*3+2]=bc.b*f;
+  }
+  geom.setAttribute("color",new T.BufferAttribute(out,3));
+  geom.computeVertexNormals();
+  return geom;
+}
+function addBox(parent,w,h,d,x,y,z,hex,opts={}){
+  const g=applyAO(new T.BoxGeometry(w,h,d),opts.ao??0.22,"#ffffff");
+  const m=opts.mat||lam(hex,{vc:true,map:opts.map,emissive:opts.emissive,dayEmit:opts.dayEmit,duskEmit:opts.duskEmit,nightEmit:opts.nightEmit,foliage:opts.foliage});
+  const mesh=new T.Mesh(g,m);
+  mesh.position.set(x,y,z);
+  if(opts.rx) mesh.rotation.x=opts.rx;
+  if(opts.ry) mesh.rotation.y=opts.ry;
+  if(opts.rz) mesh.rotation.z=opts.rz;
+  if(opts.mat){ mesh.material=opts.mat; }
+  else { mesh.material.color.set(hex); }
+  parent.add(mesh);
+  return mesh;
+}
+function addCyl(parent,rt,rb,h,seg,x,y,z,hex,opts={}){
+  const g=applyAO(new T.CylinderGeometry(rt,rb,h,seg),opts.ao??0.25,"#ffffff");
+  const m=opts.mat||lam(hex,{vc:true,map:opts.map,foliage:opts.foliage,emissive:opts.emissive,dayEmit:opts.dayEmit,duskEmit:opts.duskEmit,nightEmit:opts.nightEmit});
+  const mesh=new T.Mesh(g,m);
+  mesh.position.set(x,y,z);
+  if(opts.rx) mesh.rotation.x=opts.rx;
+  if(opts.ry) mesh.rotation.y=opts.ry;
+  if(opts.rz) mesh.rotation.z=opts.rz;
+  parent.add(mesh); return mesh;
+}
+function addCone(parent,r,h,seg,x,y,z,hex,opts={}){
+  return addCyl(parent,0,r,h,seg,x,y,z,hex,opts);
+}
+function addPyr(parent,w,d,h,x,y0,z,hex,opts={}){
+  const g=new T.BufferGeometry(), hw=w/2, hd=d/2;
+  const v=new Float32Array([
+    -hw,0,-hd,  hw,0,-hd,  0,h,0,
+     hw,0,-hd,  hw,0, hd,  0,h,0,
+     hw,0, hd, -hw,0, hd,  0,h,0,
+    -hw,0, hd, -hw,0,-hd,  0,h,0
+  ]);
+  g.setAttribute("position",new T.BufferAttribute(v,3));
+  g.computeVertexNormals();
+  const m=opts.mat||lam(hex,{snowCap:opts.snowCap!==false,map:opts.map,foliage:opts.foliage});
+  const mesh=new T.Mesh(g,m);
+  mesh.position.set(x,y0,z);
+  if(opts.ry) mesh.rotation.y=opts.ry;
+  parent.add(mesh); return mesh;
+}
+// Extruded gable or gambrel roof along Z
+function addGableRoof(parent,w,len,h,x,y0,z,hex,gambrel=false,opts={}){
+  const sh=new T.Shape(), hw=w/2;
+  if(gambrel){
+    sh.moveTo(-hw,0);
+    sh.lineTo(-hw*0.68,h*0.58);
+    sh.lineTo(0,h);
+    sh.lineTo(hw*0.68,h*0.58);
+    sh.lineTo(hw,0);
+  } else {
+    sh.moveTo(-hw,0); sh.lineTo(0,h); sh.lineTo(hw,0);
+  }
+  sh.closePath();
+  const g=new T.ExtrudeGeometry(sh,{depth:len,bevelEnabled:false});
+  g.translate(0,0,-len/2);
+  g.computeVertexNormals();
+  const mesh=new T.Mesh(g,lam(hex,{snowCap:true,map:opts.map}));
+  mesh.position.set(x,y0,z);
+  if(opts.ry) mesh.rotation.y=opts.ry;
+  parent.add(mesh); return mesh;
+}
+// Faceted low-poly rock/bush clump
+function addClump(parent,rad,yScale,det,x,y,z,hex,seed=1,opts={}){
+  const g=new T.IcosahedronGeometry(rad,det);
+  const p=g.attributes.position, r=rng(seed);
+  for(let i=0;i<p.count;i++){
+    const vx=p.getX(i), vy=p.getY(i), vz=p.getZ(i);
+    const n=0.84+0.3*Math.sin(vx*2.7+seed)*Math.cos(vz*2.3-seed*0.7);
+    p.setXYZ(i,vx*n,vy*yScale*(vy<0?0.7:1.0)*n,vz*n);
+  }
+  const ao=applyAO(g,0.34,"#ffffff");
+  const m=lam(hex,{vc:true,foliage:opts.foliage,map:opts.map});
+  const mesh=new T.Mesh(ao,m);
+  mesh.position.set(x,y,z);
+  mesh.rotation.y=r()*Math.PI*2;
+  parent.add(mesh); return mesh;
+}
+// Optional snow cap strip placed on roofs (hidden outside winter)
+function addSnowCap(parent,w,h,d,x,y,z,rx=0,rz=0,ry=0){
+  const m=new T.MeshLambertMaterial({color:"#EFF5FB",flatShading:true});
+  const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),m);
+  mesh.position.set(x,y,z); mesh.rotation.set(rx,ry,rz);
+  mesh.visible=false; mesh.userData.isSnowCap=true;
+  MAT_FLAGS.snowList.push(mesh);
+  parent.add(mesh); return mesh;
+}
+
+// =========================================================================
+// REUSABLE CURRENT & IMPROVED ASSET BUILDERS
+// =========================================================================
+
+// --- CROPS ---
+function buildCornRowCurrent(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  addBox(g,3.0,1.4,0.35,0,0.7,0,"#5f8f2f",{foliage:"green"});
+  for(const ox of [-1,0,1]){
+    addPyr(g,0.6,0.5,ox===0?0.55:0.5,ox,1.4,0,"#c9c255",{foliage:"cropTop"});
+  }
+  parent.add(g); return g;
+}
+function buildCornRowImproved(parent,x=0,z=0,ry=0,seed=1,tint=null){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  const r=rng(seed);
+  const stalkHex=tint||"#4E862B";
+  const leafHex="#65A139";
+  const tasselHex="#DEC658";
+  // subtle tilled dirt ridge base
+  addBox(g,3.0,0.14,0.52,0,0.07,0,"#5B4630");
+  // 5 staggered stalks with angled drooping leaf blades & tapered golden tassels
+  for(let i=0;i<5;i++){
+    const ox=-1.2+i*0.6+(r()-0.5)*0.12;
+    const oz=(r()-0.5)*0.18;
+    const h=1.5+r()*0.52;
+    addCyl(g,0.045,0.08,h,5,ox,h/2+0.05,oz,stalkHex,{foliage:"corn",ao:0.42});
+    // 2 angled drooping blade pairs per stalk
+    for(let b=0;b<2;b++){
+      const by=0.55+b*0.48+r()*0.15;
+      const side=(b%2===0?1:-1)*(i%2===0?1:-1);
+      const yaw=side*0.4+(r()-0.5)*0.7;
+      addBox(g,0.09,0.04,0.68,ox+Math.sin(yaw)*0.24,by,oz+Math.cos(yaw)*0.24,leafHex,{foliage:"corn",rx:0.48,ry:yaw});
+      addBox(g,0.08,0.04,0.58,ox-Math.sin(yaw)*0.2,by+0.12,oz-Math.cos(yaw)*0.2,stalkHex,{foliage:"corn",rx:-0.52,ry:yaw});
+    }
+    // golden tassel crown
+    addCone(g,0.11,0.34,4,ox,h+0.18,oz,tasselHex,{foliage:"cropTop"});
+  }
+  parent.add(g); return g;
+}
+function buildWheatRowCurrent(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  addBox(g,3.0,0.6,0.9,0,0.3,0,"#d8ac45");
+  addBox(g,3.0,0.14,0.6,0,0.66,0,"#ecc96a");
+  parent.add(g); return g;
+}
+function buildWheatRowImproved(parent,x=0,z=0,ry=0,seed=7){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  const r=rng(seed);
+  addBox(g,3.0,0.12,0.95,0,0.06,0,"#6E5632");
+  for(let i=0;i<5;i++){
+    const ox=-1.2+i*0.6;
+    const h=0.58+r()*0.18;
+    addCyl(g,0.28,0.36,h,5,ox,h/2+0.08,(r()-0.5)*0.12,i%2===0?"#D7AE46":"#E3BF58",{map:TEX.straw,ao:0.35});
+  }
+  addSnowCap(g,2.95,0.08,0.62,0,0.74,0);
+  parent.add(g); return g;
+}
+function buildSoyRowCurrent(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  addBox(g,3.0,0.36,0.7,0,0.18,0,"#5d8a35",{foliage:"green"});
+  addBox(g,2.8,0.14,0.4,0,0.42,0,"#77a544",{foliage:"green"});
+  parent.add(g); return g;
+}
+function buildSoyRowImproved(parent,x=0,z=0,ry=0,seed=13){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  addBox(g,3.0,0.12,0.72,0,0.06,0,"#57432E");
+  for(let i=0;i<4;i++){
+    const ox=-1.1+i*0.73;
+    addClump(g,0.34,0.72,0,ox,0.28,(i%2?0.06:-0.06),i%2?"#568A35":"#6DA041",seed+i*7,{foliage:"green"});
+  }
+  addSnowCap(g,2.8,0.08,0.46,0,0.52,0);
+  parent.add(g); return g;
+}
+
+// --- HOUSES ---
+function buildHouseCurrent(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  const wm=winMat("#435A70","#FFE094");
+  addBox(g,7.6,3.2,5.4,0,1.6,0,"#EDE4D0",{ao:0.25});
+  addGableRoof(g,8.2,6.0,2.3,0,3.2,0,"#A93F2E");
+  addBox(g,1.1,2.0,0.1,0,1.0,2.74,"#6B4229");
+  addBox(g,1.3,1.0,0.08,-2.2,1.9,2.73,"#435A70",{mat:wm});
+  addBox(g,1.3,1.0,0.08,2.2,1.9,2.73,"#435A70",{mat:wm});
+  addBox(g,2.4,0.14,1.2,0,2.4,3.2,"#8F867A");
+  addBox(g,0.65,1.5,0.65,2.2,4.6,-1.1,"#9B533F");
+  addSnowCap(g,8.1,0.14,5.9,0,4.45,0);
+  parent.add(g); return g;
+}
+function buildHousePrairie(parent,x=0,z=0,ry=0,wallHex="#E8E4D4",roofHex="#4E5864"){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  const wm=winMat("#334B60","#FFD884");
+  // foundation plinth
+  addBox(g,7.6,0.45,5.5,0,0.22,0,"#9A958B");
+  // clapboard main body
+  addBox(g,7.2,3.1,5.1,0,2.0,0,wallHex,{map:TEX.wood,ao:0.22});
+  // steep gabled roof + white eaves fascia
+  addGableRoof(g,7.9,5.8,2.6,0,3.55,0,roofHex,false,{map:TEX.wood});
+  // cross-gable dormer on front
+  addBox(g,2.4,1.4,1.7,0,4.2,1.3,wallHex);
+  addGableRoof(g,2.8,1.9,0.95,0,4.9,1.3,roofHex);
+  addBox(g,0.85,0.95,0.08,0,4.3,2.18,"#334B60",{mat:wm});
+  // covered front porch w/ posts & railing
+  addBox(g,7.4,0.22,1.8,0,0.35,3.2,"#8E7F6B");
+  addBox(g,7.6,0.16,2.0,0,2.75,3.25,roofHex,{rx:0.18});
+  for(const px of [-3.3,-1.2,1.2,3.3]){
+    addBox(g,0.18,2.4,0.18,px,1.55,3.95,"#F4F2EC");
+  }
+  addBox(g,2.1,0.1,0.12,-2.25,1.0,3.95,"#F4F2EC");
+  addBox(g,2.1,0.1,0.12,2.25,1.0,3.95,"#F4F2EC");
+  // door & windows
+  addBox(g,1.05,2.1,0.1,0,1.5,2.58,"#6B3A26");
+  addBox(g,1.25,1.15,0.08,-2.15,1.85,2.58,"#334B60",{mat:wm});
+  addBox(g,1.25,1.15,0.08,2.15,1.85,2.58,"#334B60",{mat:wm});
+  addBox(g,0.68,1.5,0.68,2.1,5.1,-1.0,"#8C4936");
+  addSnowCap(g,7.4,0.12,1.8,0,2.92,3.25,0.18,0,0);
+  parent.add(g); return g;
+}
+function buildHouseCoastal(parent,x=0,z=0,ry=0,trimHex="#2E9FA4",wallHex="#F6F2EA"){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  const wm=winMat("#2D5668","#FFE4A0");
+  addBox(g,7.4,0.38,5.4,0,0.19,0,"#D6C9A9");
+  addBox(g,7.0,3.0,4.8,0,1.88,0,wallHex,{ao:0.2});
+  // low-pitched terracotta hip/gable roof
+  addPyr(g,8.0,6.0,1.55,0,3.38,0,"#C96842");
+  // coastal pergola overhang & shutters
+  addBox(g,7.6,0.16,1.6,0,2.65,3.0,trimHex);
+  for(const px of [-3.2,-1.1,1.1,3.2]) addBox(g,0.2,2.4,0.2,px,1.45,3.55,"#F2EDE2");
+  addBox(g,1.1,2.1,0.1,0,1.45,2.44,trimHex);
+  addBox(g,1.2,1.1,0.08,-2.15,1.85,2.44,"#2D5668",{mat:wm});
+  addBox(g,1.2,1.1,0.08,2.15,1.85,2.44,"#2D5668",{mat:wm});
+  // coastal turquoise shutters
+  for(const sx of [-2.9,-1.4,1.4,2.9]) addBox(g,0.24,1.12,0.09,sx,1.85,2.45,trimHex);
+  // side upper turret/terrace box
+  addBox(g,2.6,1.15,2.6,-1.6,3.95,-0.5,wallHex);
+  addPyr(g,3.1,3.1,0.9,-1.6,4.52,-0.5,"#C96842");
+  parent.add(g); return g;
+}
+function buildHouseSuburbanImproved(parent,x=0,z=0,ry=0,wallHex="#DCE5EC",roofHex="#4E5B68"){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  const wm=winMat("#2C4359","#FFE098");
+  addBox(g,7.5,0.32,5.3,0,0.16,0,"#989FA6");
+  addBox(g,5.2,3.1,4.9,-1.0,1.85,0,wallHex,{map:TEX.wood,ao:0.22});
+  addGableRoof(g,5.8,5.5,2.1,-1.0,3.4,0,roofHex);
+  // attached side garage volume for varied silhouette
+  addBox(g,3.0,2.5,4.2,2.4,1.55,0.35,"#E9E4D8");
+  addGableRoof(g,3.5,4.8,1.25,2.4,2.8,0.35,roofHex);
+  addBox(g,2.2,1.95,0.08,2.4,1.3,2.48,"#C8D0D8");
+  addBox(g,0.95,2.05,0.1,-1.0,1.35,2.48,"#8F4132");
+  addBox(g,1.35,1.05,0.08,-2.5,1.9,2.48,"#2C4359",{mat:wm});
+  parent.add(g); return g;
+}
+
+// --- LANDMARKS & BUILDINGS ---
+function buildBarnCurrent(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  addBox(g,10,6,14,0,3,0,"#a9342a");
+  addPyr(g,11,15,3.6,0,6,0,"#5a2a22");
+  addBox(g,4,4.4,0.2,0,2.2,7.05,"#f4f4f0");
+  addBox(g,3.6,4.0,0.1,0,2.2,7.12,"#8c2a22");
+  addBox(g,0.3,4.0,0.06,0,4.0,7.14,"#f4f4f0");
+  parent.add(g); return g;
+}
+function buildBarnImproved(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  // stone foundation
+  addBox(g,10.2,0.55,14.2,0,0.27,0,"#7F7A72");
+  // barn body with vertical board grain
+  addBox(g,9.8,5.4,13.6,0,3.25,0,"#B0332A",{map:TEX.wood,ao:0.28});
+  // true gambrel roof!
+  addGableRoof(g,11.2,14.8,4.6,0,5.95,0,"#443634",true,{map:TEX.wood});
+  // ridge cupola
+  addBox(g,2.0,1.6,2.0,0,10.8,0,"#B0332A");
+  addPyr(g,2.7,2.7,1.1,0,11.6,0,"#443634");
+  // white corner trims
+  for(const cx of [-4.85,4.85]) for(const cz of [-6.75,6.75]) addBox(g,0.26,5.4,0.26,cx,3.25,cz,"#F3EFE6");
+  // hayloft opening + overhang hood
+  addBox(g,2.4,2.0,0.16,0,7.2,6.84,"#3A241E");
+  addBox(g,2.7,0.18,0.2,0,8.2,6.86,"#F3EFE6");
+  addBox(g,2.2,0.18,1.2,0,10.3,7.3,"#443634");
+  // X-braced double sliding doors
+  addBox(g,4.4,4.2,0.18,0,2.65,6.84,"#F3EFE6");
+  addBox(g,3.8,3.7,0.22,0,2.65,6.87,"#962A22");
+  addBox(g,0.22,3.7,0.25,0,2.65,6.89,"#F3EFE6");
+  addBox(g,0.2,4.4,0.25,-0.95,2.65,6.89,"#F3EFE6",{rz:0.46});
+  addBox(g,0.2,4.4,0.25,-0.95,2.65,6.89,"#F3EFE6",{rz:-0.46});
+  addBox(g,0.2,4.4,0.25,0.95,2.65,6.89,"#F3EFE6",{rz:0.46});
+  addBox(g,0.2,4.4,0.25,0.95,2.65,6.89,"#F3EFE6",{rz:-0.46});
+  // warm loft window
+  addBox(g,1.1,0.9,0.1,0,7.2,6.87,"#4D3A2A",{mat:winMat("#2A3642","#FFD27A")});
+  parent.add(g); return g;
+}
+function buildSilo(parent,x=0,z=0,h=10){
+  const g=new T.Group(); g.position.set(x,0,z);
+  addCyl(g,1.9,1.9,h,10,0,h/2,0,"#B8C0C8",{map:TEX.rib,ao:0.25});
+  for(let y=2;y<h;y+=2) addCyl(g,1.96,1.96,0.12,10,0,y,0,"#7E8791");
+  addCyl(g,0.2,2.02,1.6,10,0,h+0.8,0,"#87919B");
+  parent.add(g); return g;
+}
+function buildStorefrontRowCurrent(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  const cols=[["#b4563f","#f4f4f0","#2f7a6e"],["#d9c49a","#6b4a2e","#c8432b"],["#6f94a8","#f4f4f0","#e9b23c"]];
+  const wm=winMat("#2b4a66","#ffe3a3");
+  cols.forEach((c,i)=>{
+    const ox=(i-1)*10.8;
+    addBox(g,10,7.2,8,ox,3.6,0,c[0]);
+    addBox(g,10.3,0.5,8.3,ox,7.4,0,c[1]);
+    addBox(g,6,1.0,0.3,ox,7.9,4.0,c[1]);
+    addBox(g,3.8,2.2,0.08,ox-2.2,1.5,4.03,"#2b4a66",{mat:wm});
+    addBox(g,3.8,2.2,0.08,ox+2.2,1.5,4.03,"#2b4a66",{mat:wm});
+    addBox(g,9.2,0.16,1.3,ox,3.0,4.55,c[2]);
+    addBox(g,6.8,0.8,0.08,ox,4.0,4.06,"#f4f4f0");
+    for(const wx of [-3,0,3]) addBox(g,1.4,1.5,0.08,ox+wx,5.6,4.03,"#2b4a66",{mat:wm});
+  });
+  parent.add(g); return g;
+}
+function buildStorefrontRowImproved(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  const wm=winMat("#2C4359","#FFE090");
+  // A: stepped brick parapet
+  const a=new T.Group(); a.position.x=-11.2;
+  addBox(a,10,7.6,8,0,3.8,0,"#A8523E",{map:TEX.wood,ao:0.25});
+  addBox(a,10.4,0.45,8.4,0,7.75,0,"#EFE9DA");
+  addBox(a,6.0,1.15,0.5,0,8.4,3.9,"#A8523E");
+  addBox(a,6.4,0.3,0.65,0,9.0,3.9,"#EFE9DA");
+  addBox(a,8.8,0.22,1.6,0,3.15,4.65,"#2A6F62",{rx:0.2});
+  addBox(a,3.6,2.3,0.09,-2.1,1.55,4.04,"#2C4359",{mat:wm});
+  addBox(a,3.6,2.3,0.09,2.1,1.55,4.04,"#2C4359",{mat:wm});
+  addBox(a,6.4,0.75,0.1,0,4.1,4.05,"#F4EEDB");
+  addBox(a,1.8,0.3,0.12,-1.6,4.1,4.1,"#C8432B"); // original geometric emblem bar
+  addBox(a,1.8,0.3,0.12,1.6,4.1,4.1,"#2A6F62");
+  for(const wx of [-3,0,3]) addBox(a,1.3,1.6,0.09,wx,5.8,4.04,"#2C4359",{mat:wm});
+  g.add(a);
+  // B: peaked false-front general store (shorter, distinct silhouette)
+  const b=new T.Group(); b.position.x=0;
+  addBox(b,9.6,5.8,8,0,2.9,0,"#D9C69F",{map:TEX.wood,ao:0.25});
+  addBox(b,9.9,1.2,0.55,0,6.4,3.8,"#D9C69F");
+  addPyr(b,10.2,0.7,1.4,0,7.0,3.8,"#6B4A2E");
+  addBox(b,9.4,0.24,1.9,0,2.9,4.7,"#B93E2B",{rx:0.24});
+  addBox(b,1.2,2.2,0.12,0,1.1,4.04,"#5E3A24");
+  addBox(b,3.0,2.0,0.09,-2.6,1.45,4.04,"#2C4359",{mat:wm});
+  addBox(b,3.0,2.0,0.09,2.6,1.45,4.04,"#2C4359",{mat:wm});
+  addBox(b,4.2,0.7,0.1,0,3.95,4.06,"#344C60");
+  addBox(b,1.2,0.32,0.12,0,3.95,4.1,"#E8B33C");
+  g.add(b);
+  // C: taller corner chamfered teal/blue cafe shop
+  const c=new T.Group(); c.position.x=11.0;
+  addBox(c,10.2,8.4,8,0,4.2,0,"#5E889F",{ao:0.25});
+  addBox(c,10.6,0.5,8.4,0,8.55,0,"#E7E4DC");
+  addBox(c,10.2,0.26,1.7,0,3.25,4.6,"#E6AE35",{rx:0.22});
+  addBox(c,7.8,2.3,0.09,0,1.5,4.04,"#2C4359",{mat:wm});
+  addBox(c,3.2,0.9,0.1,0,4.3,4.06,"#222D38");
+  addBox(c,2.4,0.45,0.12,0,4.3,4.11,"#E6AE35",{emissive:"#FFBD45",duskEmit:0.7,nightEmit:1.2});
+  for(const wx of [-3.1,0,3.1]) for(const wy of [5.6,7.2]) addBox(c,1.3,1.15,0.09,wx,wy,4.04,"#2C4359",{mat:wm});
+  g.add(c);
+  parent.add(g); return g;
+}
+// Japanese Tea House (maple_switchbacks mismatch vs real upturned-eave teahouse)
+function buildSummitLookoutCurrent(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  addBox(g,7,2.4,7,0,1.2,0,"#7d7a76");
+  addBox(g,7.6,0.3,7.6,0,2.55,0,"#8a6a42");
+  for(const sx of [-3,3]){ addBox(g,0.25,3.2,0.25,sx,5.3,-3,"#6d5232"); }
+  addPyr(g,8.4,8.4,2.4,0,6.7,0,"#a9342a");
+  parent.add(g); return g;
+}
+function buildTeaHouseImproved(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  const sm=winMat("#E9D8AC","#FFD57E");
+  addBox(g,8.6,0.65,6.8,0,0.32,0,"#7B7770",{ao:0.3});
+  addBox(g,7.0,2.6,5.2,0,1.95,-0.2,"#E6DBC2",{map:TEX.wood});
+  // layered upturned hip roofs
+  addPyr(g,9.6,7.8,1.5,0,3.25,-0.2,"#2E3B47");
+  addPyr(g,10.6,8.8,0.45,0,3.15,-0.2,"#3B4C5B");
+  addBox(g,3.4,1.1,2.6,0,4.55,-0.2,"#E6DBC2");
+  addPyr(g,4.8,4.0,1.35,0,5.05,-0.2,"#2E3B47");
+  // dark timber framing + glowing shoji screens
+  for(const px of [-3.4,-1.7,0,1.7,3.4]) addBox(g,0.16,2.6,0.16,px,1.95,2.45,"#422D1D");
+  addBox(g,5.8,1.95,0.08,0,1.9,2.41,"#E9D8AC",{mat:sm});
+  // noren cloth strips
+  for(let i=0;i<5;i++) addBox(g,0.52,0.58,0.06,-1.2+i*0.6,2.75,2.52,"#C83B2E");
+  // red viewing bench + hanging paper lanterns
+  addBox(g,3.2,0.14,0.8,0,1.1,3.1,"#C83B2E");
+  addBox(g,0.14,0.45,0.7,-1.3,0.85,3.1,"#2C2E33");
+  addBox(g,0.14,0.45,0.7,1.3,0.85,3.1,"#2C2E33");
+  for(const lx of [-3.9,3.9]){
+    addCyl(g,0.2,0.2,0.52,7,lx,2.6,2.8,"#D84232",{emissive:"#FF6A3D",dayEmit:0.05,duskEmit:1.1,nightEmit:1.6});
+  }
+  parent.add(g); return g;
+}
+
+// --- TREES & BUSHES ---
+function buildBushCurrent(parent,x=0,z=0,s=1,hex="#3f8f3f"){
+  const g=new T.Group(); g.position.set(x,0,z); g.scale.setScalar(s);
+  addCyl(g,0.35,0.75,0.9,7,0,0.45,0,hex,{foliage:"green"});
+  addCyl(g,0.2,0.5,0.6,6,0.5,0.3,0.2,"#4a9a48",{foliage:"green"});
+  parent.add(g); return g;
+}
+function buildBushImproved(parent,x=0,z=0,s=1,seed=3,hex="#458D3B"){
+  const g=new T.Group(); g.position.set(x,0,z); g.scale.setScalar(s);
+  addClump(g,0.72,0.78,1,0,0.48,0,hex,seed,{foliage:"green"});
+  addClump(g,0.48,0.72,0,0.54,0.34,0.22,"#539C44",seed+4,{foliage:"green"});
+  addClump(g,0.44,0.68,0,-0.46,0.3,-0.18,"#367530",seed+9,{foliage:"green"});
+  parent.add(g); return g;
+}
+function buildHedgeCurrent(parent,x=0,z=0){
+  const g=new T.Group(); g.position.set(x,0,z);
+  addBox(g,3.0,1.0,0.8,0,0.5,0,"#2f7a3a",{foliage:"green"});
+  parent.add(g); return g;
+}
+function buildHedgeImproved(parent,x=0,z=0,seed=11){
+  const g=new T.Group(); g.position.set(x,0,z);
+  addBox(g,2.9,0.76,0.72,0,0.38,0,"#2B6A33",{foliage:"green",ao:0.35});
+  for(const ox of [-0.95,0,0.95]){
+    addClump(g,0.58,0.72,0,ox,0.68,0,ox===0?"#3F8E42":"#347E3A",seed+Math.round(ox*10),{foliage:"green"});
+  }
+  parent.add(g); return g;
+}
+function buildFlowerBedCurrent(parent,x=0,z=0){
+  const g=new T.Group(); g.position.set(x,0,z);
+  addBox(g,1.8,0.25,0.9,0,0.12,0,"#6a4a30");
+  const fc=["#d8453a","#ffd23f","#ff7aa8","#ffffff","#b66bd6"];
+  fc.forEach((c,i)=>addBox(g,0.16,0.16,0.16,-0.64+i*0.32,0.32,i%2?-0.18:0.18,c));
+  parent.add(g); return g;
+}
+function buildFlowerBedImproved(parent,x=0,z=0){
+  const g=new T.Group(); g.position.set(x,0,z);
+  addBox(g,2.1,0.32,1.15,0,0.16,0,"#8C7B65",{map:TEX.wood});
+  addBox(g,1.86,0.26,0.9,0,0.18,0,"#513A27");
+  const fc=["#E04F44","#FFD23F","#FF85B3","#F8F6F0","#BA74DF"];
+  fc.forEach((c,i)=>{
+    const ox=-0.68+i*0.34, oz=i%2?-0.18:0.16;
+    addClump(g,0.2,0.55,0,ox,0.34,oz,"#448238",50+i,{foliage:"green"});
+    addClump(g,0.11,0.85,0,ox+0.04,0.48,oz,c,80+i);
+    addClump(g,0.09,0.85,0,ox-0.06,0.44,oz+0.05,c,90+i);
+  });
+  parent.add(g); return g;
+}
+function buildTreeOakCurrent(parent,x=0,z=0,s=1,leafHex="#3D8337"){
+  const g=new T.Group(); g.position.set(x,0,z); g.scale.setScalar(s);
+  addCyl(g,0.22,0.36,2.3,6,0,1.15,0,"#6A4A2E",{map:TEX.wood});
+  addClump(g,1.65,0.82,1,0,3.2,0,leafHex,21,{foliage:"leaf"});
+  parent.add(g); return g;
+}
+function buildTreeFarConeCurrent(parent,x=0,z=0,s=1,leafHex="#4A8A3E"){
+  const g=new T.Group(); g.position.set(x,0,z); g.scale.setScalar(s);
+  addCyl(g,0.25,0.3,1.6,5,0,0.8,0,"#5B4029");
+  addCyl(g,0.4,1.5,1.6,6,0,2.2,0,leafHex,{foliage:"leaf"});
+  addCyl(g,0.1,1.0,1.3,6,0,3.25,0,leafHex,{foliage:"leaf"});
+  parent.add(g); return g;
+}
+function buildTreeMapleImproved(parent,x=0,z=0,s=1,leafHex="#D9602A",seed=5){
+  const g=new T.Group(); g.position.set(x,0,z); g.scale.setScalar(s);
+  addCyl(g,0.18,0.38,2.6,6,0,1.3,0,"#5A3E2A",{map:TEX.wood});
+  const tiers=[[0,2.7,0,1.95,0.42],[0.65,3.5,0.35,1.4,0.46],[-0.55,3.9,-0.25,1.2,0.44],[0.1,4.65,0.05,0.92,0.46]];
+  tiers.forEach((t,i)=>{
+    addClump(g,t[3],t[4],0,t[0],t[1],t[2],leafHex,seed+i*11,{foliage:"maple"});
+  });
+  parent.add(g); return g;
+}
+function buildTreeCottonwoodImproved(parent,x=0,z=0,s=1,seed=9){
+  const g=new T.Group(); g.position.set(x,0,z); g.scale.setScalar(s);
+  addCyl(g,0.22,0.42,3.1,6,0,1.55,0,"#6A523B",{map:TEX.wood});
+  addClump(g,1.55,1.15,1,0,4.1,0,"#588F3C",seed,{foliage:"leaf"});
+  addClump(g,1.15,0.95,0,0.9,3.6,0.4,"#6AA046",seed+3,{foliage:"leaf"});
+  addClump(g,1.05,0.9,0,-0.8,3.8,-0.35,"#497B32",seed+7,{foliage:"leaf"});
+  parent.add(g); return g;
+}
+function buildTreePine(parent,x=0,z=0,s=1,snow=false){
+  const g=new T.Group(); g.position.set(x,0,z); g.scale.setScalar(s);
+  addCyl(g,0.16,0.3,1.5,5,0,0.75,0,"#5B3E26");
+  const c=snow?"#375E49":"#265830";
+  addCone(g,1.75,2.1,6,0,2.1,0,c);
+  addCone(g,1.35,1.9,6,0,3.25,0,snow?"#45705A":"#2F6A3B");
+  addCone(g,0.88,1.7,6,0,4.3,0,snow?"#EEF4F9":"#3B7B47");
+  if(snow){ addCone(g,1.38,0.45,6,0,2.9,0,"#EEF4F9"); }
+  parent.add(g); return g;
+}
+function buildTreePalm(parent,x=0,z=0,s=1,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry; g.scale.setScalar(s);
+  let y=0, cx=0;
+  for(let i=0;i<5;i++){
+    addCyl(g,0.16-i*0.014,0.2-i*0.014,1.1,6,cx,y+0.55,0,"#8C6B43",{rz:-0.08*(i+1)*0.6});
+    cx+=0.14*(i+1)*0.32; y+=1.02;
+  }
+  for(let k=0;k<7;k++){
+    const a=k*Math.PI*2/7;
+    const f=addBox(g,0.42,0.07,2.1,cx+Math.sin(a)*0.95,y-0.08,Math.cos(a)*0.95,k%2?"#479E40":"#3A8734",{rx:0.35,ry:a});
+    f.rotation.order="YXZ";
+  }
+  parent.add(g); return g;
+}
+
+// --- ROADSIDE OBJECTS ---
+function buildGuardrailCurrent(parent,len=10,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  // deliberately buggy vertical flat strip lit as if facing UP
+  const m=new T.MeshLambertMaterial({color:"#52555E",flatShading:true,side:T.DoubleSide});
+  const geom=new T.PlaneGeometry(len,0.85);
+  const n=geom.attributes.normal;
+  for(let i=0;i<n.count;i++) n.setXYZ(i,0,1,0); // reproduces road_surface.gd line 331!
+  const face=new T.Mesh(geom,m); face.position.set(0,0.52,0); g.add(face);
+  addBox(g,len,0.06,0.28,0,0.97,0,"#6E727D");
+  parent.add(g); return g;
+}
+function buildGuardrailImproved(parent,len=10,x=0,z=0,ry=0,style="armco"){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  if(style==="timber"){
+    for(let px=-len/2+0.5;px<=len/2;px+=2.2) addBox(g,0.18,1.0,0.18,px,0.5,0,"#6C4E34",{map:TEX.wood});
+    addBox(g,len,0.18,0.12,0,0.78,0.1,"#8A6543",{map:TEX.wood});
+    addBox(g,len,0.14,0.1,0,0.42,0.1,"#78563A",{map:TEX.wood});
+  } else {
+    for(let px=-len/2+0.5;px<=len/2;px+=2.5){
+      addBox(g,0.16,0.95,0.18,px,0.48,-0.08,"#3C424D");
+      // tiny glowing reflector cap
+      addBox(g,0.08,0.12,0.08,px,0.86,0.12,"#FFB020",{emissive:"#FFB020",dayEmit:0,duskEmit:1.0,nightEmit:1.7});
+    }
+    // W-beam ridges with clean horizontal normals
+    addBox(g,len,0.14,0.14,0,0.8,0.08,"#CFD6DE");
+    addBox(g,len,0.12,0.09,0,0.66,0.03,"#88929E");
+    addBox(g,len,0.14,0.14,0,0.52,0.08,"#CFD6DE");
+  }
+  parent.add(g); return g;
+}
+function buildBarrierCurrent(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  addBox(g,2.0,1.2,0.6,0,0.6,0,"#D8453A");
+  parent.add(g); return g;
+}
+function buildBarrierImproved(parent,x=0,z=0,ry=0,hex="#D8453A"){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  const sh=new T.Shape();
+  sh.moveTo(-0.34,0); sh.lineTo(0.34,0); sh.lineTo(0.28,0.32); sh.lineTo(0.14,0.68);
+  sh.lineTo(0.12,1.15); sh.lineTo(-0.12,1.15); sh.lineTo(-0.14,0.68); sh.lineTo(-0.28,0.32);
+  sh.closePath();
+  const geom=new T.ExtrudeGeometry(sh,{depth:1.96,bevelEnabled:false});
+  geom.translate(0,0,-0.98); geom.rotateY(Math.PI/2); geom.computeVertexNormals();
+  const mesh=new T.Mesh(geom,lam(hex)); g.add(mesh);
+  addBox(g,1.98,0.12,0.28,0,1.08,0,"#F4F4F0");
+  addBox(g,0.26,0.14,0.3,0,1.18,0,"#FFB830",{emissive:"#FFB830",dayEmit:0,duskEmit:0.9,nightEmit:1.6});
+  parent.add(g); return g;
+}
+function buildLampCurrent(parent,x=0,z=0,ry=0,withPool=true){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  addCyl(g,0.09,0.14,6.3,6,0,3.15,0,"#3A404A");
+  addBox(g,0.14,0.14,1.6,0,6.25,0.75,"#3A404A");
+  addBox(g,0.45,0.16,0.75,0,6.15,1.45,"#FFDDA6",{emissive:"#FFDAA6",dayEmit:0,duskEmit:1.1,nightEmit:1.8});
+  if(withPool){
+    const p=new T.Mesh(new T.PlaneGeometry(10,10),poolMat("#FFDAA6"));
+    p.rotation.x=-Math.PI/2; p.position.set(0,0.08,2.2); g.add(p);
+  }
+  parent.add(g); return g;
+}
+function buildLampImproved(parent,x=0,z=0,ry=0,style="heritage",withPool=true){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  const hc=style==="coastal"?"#D8F4FF":style==="industrial"?"#FFE8B8":"#FFD392";
+  if(style==="heritage"){
+    addCyl(g,0.18,0.24,0.9,6,0,0.45,0,"#242B33");
+    addCyl(g,0.08,0.13,4.8,6,0,3.3,0,"#242B33");
+    addBox(g,0.12,0.12,1.1,0,5.65,0.5,"#242B33");
+    addBox(g,0.42,0.52,0.42,0,5.55,1.02,hc,{emissive:hc,dayEmit:0,duskEmit:1.15,nightEmit:1.8});
+    addPyr(g,0.68,0.68,0.28,0,5.8,1.02,"#242B33");
+  } else if(style==="timber"){
+    addBox(g,0.24,5.6,0.24,0,2.8,0,"#5E4229",{map:TEX.wood});
+    addBox(g,0.16,0.16,1.45,0,5.45,0.62,"#5E4229");
+    addBox(g,0.12,0.95,0.12,0,5.05,0.42,"#4F3621",{rx:0.78});
+    addCone(g,0.42,0.26,6,0,5.25,1.25,"#353B45");
+    addBox(g,0.34,0.22,0.34,0,5.05,1.25,hc,{emissive:hc,dayEmit:0,duskEmit:1.1,nightEmit:1.7});
+  } else if(style==="coastal"){
+    addCyl(g,0.09,0.16,5.8,7,0,2.9,0,"#E8EDF2");
+    addBox(g,0.12,0.12,1.5,0,5.85,0.65,"#E8EDF2",{rx:-0.18});
+    addCone(g,0.38,0.25,6,0,5.8,1.38,"#2D7E96");
+    addBox(g,0.28,0.22,0.28,0,5.62,1.38,hc,{emissive:hc,dayEmit:0,duskEmit:1.1,nightEmit:1.7});
+  } else {
+    // industrial flood mast
+    addCyl(g,0.12,0.22,7.6,6,0,3.8,0,"#58626E");
+    addBox(g,1.9,0.45,0.4,0,7.7,0.3,"#2E3540");
+    for(const fx of [-0.55,0.55]) addBox(g,0.55,0.28,0.14,fx,7.68,0.52,hc,{emissive:hc,dayEmit:0,duskEmit:1.1,nightEmit:1.9});
+  }
+  if(withPool){
+    const p=new T.Mesh(new T.PlaneGeometry(11,11),poolMat(hc));
+    p.rotation.x=-Math.PI/2; p.position.set(0,0.08,2.2); g.add(p);
+  }
+  parent.add(g); return g;
+}
+function buildBrakeMarkerCurrent(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  addBox(g,0.5,1.6,0.5,0,0.8,0,"#FF4033");
+  parent.add(g); return g;
+}
+function buildBrakeMarkerImproved(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  addBox(g,0.12,1.3,0.12,0,0.65,0,"#2F3640");
+  addBox(g,0.65,1.15,0.08,0,1.25,0.04,"#F4F4F0");
+  for(let i=0;i<3;i++) addBox(g,0.56,0.18,0.1,0,0.92+i*0.33,0.05,"#D8453A",{rz:-0.25});
+  parent.add(g); return g;
+}
+function buildWarnSignCurrent(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  addCyl(g,0.05,0.06,2.2,5,0,1.1,0,"#3b4350");
+  addBox(g,1.1,1.1,0.06,0,2.55,0,"#f2c230",{rz:Math.PI/4});
+  addBox(g,0.7,0.7,0.04,0,2.55,0.04,"#1b1d22",{rz:Math.PI/4});
+  parent.add(g); return g;
+}
+function buildWarnSignImproved(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  addCyl(g,0.05,0.07,2.2,6,0,1.1,0,"#444D5A");
+  addBox(g,1.22,1.22,0.08,0,2.6,0,"#1E232B",{rz:Math.PI/4});
+  addBox(g,1.06,1.06,0.07,0,2.6,0.03,"#F4C430",{rz:Math.PI/4,emissive:"#F4C430",dayEmit:0,duskEmit:0.15,nightEmit:0.35});
+  // crisp curved turn arrow icon
+  addBox(g,0.14,0.44,0.05,-0.08,2.45,0.07,"#181C22");
+  addBox(g,0.34,0.14,0.05,0.08,2.67,0.07,"#181C22",{rz:-0.45});
+  addBox(g,0.22,0.09,0.05,0.24,2.63,0.07,"#181C22",{rz:0.55});
+  parent.add(g); return g;
+}
+function buildHayBaleCurrent(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  addBox(g,1.2,1.0,1.6,0,0.5,0,"#d6b95a");
+  addBox(g,1.24,0.1,1.64,0,0.5,0,"#a98d3c");
+  parent.add(g); return g;
+}
+function buildHayBaleImproved(parent,x=0,z=0,ry=0){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  // rounded rolled bale with twin twine bands
+  addCyl(g,0.68,0.68,1.5,10,0,0.68,0,"#DAB952",{rx:Math.PI/2,map:TEX.straw,ao:0.3});
+  for(const oz of [-0.42,0.42]) addCyl(g,0.705,0.705,0.08,10,0,0.68,oz,"#8F6A32",{rx:Math.PI/2});
+  addSnowCap(g,1.05,0.09,1.4,0,1.34,0);
+  parent.add(g); return g;
+}
+function buildTyreStackCurrent(parent,x=0,z=0){
+  const g=new T.Group(); g.position.set(x,0,z);
+  addCyl(g,0.55,0.55,0.3,8,0,0.15,0,"#1b1b1e");
+  addCyl(g,0.55,0.55,0.3,8,0,0.45,0,"#f4f4f0");
+  addCyl(g,0.55,0.55,0.3,8,0,0.75,0,"#1b1b1e");
+  parent.add(g); return g;
+}
+function buildTyreStackImproved(parent,x=0,z=0){
+  const g=new T.Group(); g.position.set(x,0,z);
+  const cols=["#1D1F24","#F2F2EE","#D8453A"];
+  cols.forEach((c,i)=>{
+    const tg=new T.TorusGeometry(0.39,0.16,6,10);
+    tg.rotateX(Math.PI/2);
+    const m=new T.Mesh(applyAO(tg,0.2,"#ffffff"),lam(c,{vc:true}));
+    m.position.y=0.16+i*0.3; g.add(m);
+  });
+  parent.add(g); return g;
+}
+
+// --- BRIDGES ---
+function buildStoneBridge(parent,x=0,z=0,ry=0,improved=false){
+  const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry;
+  const sc=improved?"#968E80":"#807668", sd=improved?"#655E54":"#544D44";
+  // deck + parapets
+  addBox(g,16,0.9,28,0,3.6,0,sc);
+  for(const sx of [-7.7,7.7]){
+    addBox(g,0.55,1.15,28,sx,4.6,0,sc);
+    if(improved){
+      // coping cap overhang
+      addBox(g,0.82,0.22,28.4,sx,5.25,0,"#ABA394");
+    }
+  }
+  // end posts
+  for(const sx of [-7.7,7.7]) for(const sz of [-13.6,13.6]){
+    addBox(g,1.1,2.0,1.1,sx,5.0,sz,sd);
+    if(improved) addBox(g,1.35,0.26,1.35,sx,6.1,sz,"#B2AA9B");
+  }
+  // piers
+  for(const pz of [-13,0,13]){
+    addBox(g,16.4,4.2,2.0,0,1.2,pz,sd);
+    if(improved && pz===0){
+      // triangular pier cutwaters
+      for(const sx of [-8.8,8.8]){
+        addPyr(g,2.2,2.2,4.4,sx,-0.9,pz,sc,{ry:Math.PI/4});
+      }
+    }
+  }
+  // arch spandrels + voussoir keystones
+  for(const az of [-6.5,6.5]){
+    addBox(g,15.8,1.5,2.5,0,2.5,az-4.8,sc);
+    addBox(g,15.8,1.5,2.5,0,2.5,az+4.8,sc);
+    if(improved){
+      for(const sx of [-7.95,7.95]){
+        // stone arch voussoir ring & central keystone
+        for(let i=0;i<=8;i++){
+          const a=Math.PI*i/8;
+          addBox(g,0.34,0.48,0.65,sx,1.2+Math.sin(a)*1.95,az+Math.cos(a)*4.6,i===4?"#BDB5A5":"#7C756A",{rx:-(a-Math.PI/2)});
+        }
+      }
+    }
+  }
+  parent.add(g); return g;
+}
+function buildCableBridgePylon(parent,x=0,z=0,improved=false){
+  const g=new T.Group(); g.position.set(x,0,z);
+  const pc=improved?"#6F86A8":"#54638C";
+  for(const sx of [-8.5,8.5]){
+    addBox(g,1.4,24,1.6,sx,12,0,pc);
+    addBox(g,1.7,0.9,1.9,sx,24.2,0,"#FFB347",{emissive:"#FFB347",dayEmit:0.15,duskEmit:1.1,nightEmit:1.8});
+    if(improved){
+      // tapered footing & mid cross collar
+      addBox(g,2.4,4.2,2.6,sx,2.1,0,"#4C5A70");
+    }
+    for(const way of [-1,1]){
+      for(let k=1;k<=5;k++){
+        const pz=way*k*4.2;
+        const a=new T.Vector3(sx,22.5-k*0.6,0), b=new T.Vector3(sx*0.92,4.2,pz);
+        const dir=b.clone().sub(a), len=dir.length();
+        const cyl=new T.Mesh(new T.CylinderGeometry(0.08,0.08,len,4),lam("#EDF1F6"));
+        cyl.position.copy(a).add(b).multiplyScalar(0.5);
+        cyl.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize());
+        g.add(cyl);
+      }
+    }
+  }
+  if(improved){
+    // clean upper portal beam clear of chase camera (>18m up)
+    addBox(g,18.2,1.2,1.3,0,21.5,0,"#8BA0BF");
+  }
+  addBox(g,16.4,1.0,46,0,3.8,0,"#434955");
+  parent.add(g); return g;
+}
+
+// --- HORIZON SILHOUETTE RING & LOW-POLY CLOUDS ---
+function buildHorizonRing(parent,kind,hexNear,hexFar,nightWindows=false){
+  const g=new T.Group();
+  const addLayer=(rad,minH,maxH,segs,cHex,seed,city)=>{
+    const r=rng(seed), verts=[], idx=[];
+    for(let i=0;i<=segs;i++){
+      const a=(i/segs)*Math.PI*2;
+      const x=Math.cos(a)*rad, z=Math.sin(a)*rad;
+      let h=minH+r()*(maxH-minH);
+      if(city) h=Math.round(h/5)*5;
+      else if(kind==="peaks") h=minH+Math.pow(r(),0.8)*(maxH-minH);
+      else if(kind==="prairie") h=minH+(i%11===0?maxH*1.65:r()*(maxH-minH));
+      verts.push(x,-4,z, x,h,z);
+      if(city && i<segs){
+        const a2=((i+1)/segs)*Math.PI*2;
+        verts.push(Math.cos(a2)*rad,-4,Math.sin(a2)*rad, Math.cos(a2)*rad,h,Math.sin(a2)*rad);
+      }
+    }
+    const stride=city?4:2;
+    const steps=city?segs:segs;
+    for(let i=0;i<steps;i++){
+      const k=i*stride;
+      if(city){ idx.push(k,k+1,k+2, k+1,k+3,k+2); }
+      else { idx.push(k,k+1,k+2, k+1,k+3,k+2); }
+    }
+    const geom=new T.BufferGeometry();
+    geom.setAttribute("position",new T.Float32BufferAttribute(verts,3));
+    geom.setIndex(idx); geom.computeVertexNormals();
+    const m=new T.MeshBasicMaterial({color:cHex,side:T.DoubleSide,fog:true});
+    MAT_FLAGS.horizonList.push({mat:m,base:col(cHex)});
+    const mesh=new T.Mesh(geom,m);
+    g.add(mesh);
+  };
+  if(kind==="city"||kind==="bayline"){
+    addLayer(195,18,62,48,hexFar,101,true);
+    addLayer(162,12,44,36,hexNear,202,true);
+    if(nightWindows){
+      const r=rng(303), wm=new T.MeshBasicMaterial({color:"#FFD78E",transparent:true,opacity:0});
+      MAT_FLAGS.windowList.push({mat:wm,day:0,dusk:0.45,night:0.95});
+      const grp=new T.Group();
+      for(let i=0;i<60;i++){
+        const a=r()*Math.PI*2, rad=159, y=8+r()*28;
+        const d=new T.Mesh(new T.BoxGeometry(1.1,1.1,0.5),wm);
+        d.position.set(Math.cos(a)*rad,y,Math.sin(a)*rad);
+        d.lookAt(0,y,0); grp.add(d);
+      }
+      g.add(grp);
+    }
+  } else if(kind==="peaks"){
+    addLayer(210,36,88,40,hexFar,404,false);
+    addLayer(178,18,52,32,hexNear,505,false);
+  } else if(kind==="prairie"){
+    addLayer(215,3,10,44,hexFar,606,false);
+    addLayer(185,2,6,34,hexNear,707,false);
+  } else if(kind==="port"){
+    addLayer(205,10,38,44,hexFar,808,true);
+    addLayer(172,4,16,32,hexNear,909,false);
+  } else {
+    addLayer(210,16,46,38,hexFar,111,false);
+    addLayer(176,8,26,30,hexNear,222,false);
+  }
+  parent.add(g); return g;
+}
+
+function buildCloudBand(parent){
+  const g=new T.Group(), r=rng(888);
+  const cm=new T.MeshBasicMaterial({color:"#FFFDF6",transparent:true,opacity:0.86,fog:false});
+  MAT_FLAGS.cloudList.push(cm);
+  for(let i=0;i<14;i++){
+    const a=(i/14)*Math.PI*2+r()*0.25, rad=155+r()*40, y=42+r()*24;
+    const cg=new T.Group();
+    cg.position.set(Math.cos(a)*rad,y,Math.sin(a)*rad);
+    cg.lookAt(0,y,0);
+    const w=14+r()*16;
+    const p1=new T.Mesh(new T.BoxGeometry(w,3.8,6),cm);
+    const p2=new T.Mesh(new T.BoxGeometry(w*0.58,4.6,5.5),cm); p2.position.set(-w*0.14,2.8,0);
+    const p3=new T.Mesh(new T.BoxGeometry(w*0.42,3.4,5.0),cm); p3.position.set(w*0.24,1.9,0);
+    cg.add(p1,p2,p3); g.add(cg);
+  }
+  parent.add(g); return g;
+}
+
+// =========================================================================
+// LIGHTING / SEASON / WEATHER PRESETS
+// =========================================================================
+const SEASON_MOD={
+  summer:{groundTint:null,leaf:"#4E9B41",maple:"#D9602A",corn:"#4E862B",cropTop:"#DEC658",snow:false},
+  spring:{groundTint:"#7CC05A",leaf:"#F3B6CD",maple:"#8FCA66",corn:"#6DB044",cropTop:"#9AC95B",snow:false},
+  autumn:{groundTint:"#B98F42",leaf:"#DF7B2A",maple:"#D44A20",corn:"#C99A3B",cropTop:"#E3B652",snow:false},
+  winter:{groundTint:"#EDF3F9",leaf:"#EDF3F9",maple:"#E6EFF7",corn:"#9B9483",cropTop:"#DDE6EE",snow:true}
+};
+const TOD_MOD={
+  day:  {sunE:1.45,hemiE:0.95,fogMul:1.0, skyMix:0,     emitK:"day",   poolOp:0},
+  dusk: {sunE:1.05,hemiE:0.72,fogMul:0.88,skyMix:0.45,  emitK:"dusk",  poolOp:0.65},
+  night:{sunE:0.42,hemiE:0.55,fogMul:0.72,skyMix:0.9,   emitK:"night", poolOp:1.0}
+};
+
+function applyEnvToScene(scene,sun,hemi,skyMesh,mapCfg){
+  const tm=TOD_MOD[state.tod], sm=SEASON_MOD[state.season];
+  const base=mapCfg[state.tod]||mapCfg.day;
+  let skyTop=col(base.skyTop), skyHor=col(base.skyHor), fogCol=col(base.fog), sunCol=col(base.sun);
+  let sunE=base.sunE??tm.sunE, hemiE=base.hemiE??tm.hemiE;
+  let fogNear=base.fogNear??90, fogFar=base.fogFar??255;
+
+  if(state.season==="autumn"&&state.tod!=="night"){
+    skyHor.lerp(col("#E4CFA8"),0.28); fogCol.lerp(col("#D9C096"),0.32); sunCol.lerp(col("#FFD498"),0.35);
+  } else if(state.season==="winter"&&state.tod!=="night"){
+    skyTop.lerp(col("#9DB5CC"),0.45); skyHor.lerp(col("#D7E2EC"),0.5); fogCol.lerp(col("#CFDCE8"),0.55); sunE*=0.85;
+  } else if(state.season==="spring"&&state.tod!=="night"){
+    skyHor.lerp(col("#CBE4F2"),0.25);
+  }
+  if(state.wx==="rain"){
+    skyTop.lerp(col(state.tod==="night"?"#17202D":"#7E8C9A"),0.7);
+    skyHor.lerp(col(state.tod==="night"?"#233042":"#A9B6C1"),0.75);
+    fogCol.lerp(col(state.tod==="night"?"#1A2433":"#9BA9B6"),0.75);
+    fogNear=32; fogFar*=0.52; sunE*=0.55;
+  } else if(state.wx==="fog"){
+    skyTop.lerp(col(state.tod==="night"?"#202B3A":"#C2CDD4"),0.85);
+    skyHor.lerp(col(state.tod==="night"?"#253244":"#CFD8DD"),0.9);
+    fogCol.lerp(col(state.tod==="night"?"#222E40":"#CCD6DC"),0.92);
+    fogNear=14; fogFar=Math.min(fogFar,92); sunE*=0.45;
+  }
+
+  scene.background=fogCol;
+  scene.fog.color.copy(fogCol);
+  scene.fog.near=fogNear;
+  scene.fog.far=fogFar;
+  sun.color.copy(sunCol);
+  sun.intensity=sunE;
+  sun.position.set(base.sunPos[0],base.sunPos[1],base.sunPos[2]);
+  hemi.color.copy(skyTop).lerp(skyHor,0.5);
+  hemi.groundColor.copy(col(base.ground||"#5E6650"));
+  hemi.intensity=hemiE;
+  if(skyMesh){
+    skyMesh.material.map=makeSkyDome("#"+skyTop.getHexString(),"#"+skyHor.getHexString(),"#"+col(base.ground||"#5C6054").getHexString());
+    skyMesh.material.needsUpdate=true;
+  }
+
+  // Update dynamic materials registered on this scene
+  const lists=scene.userData.lists;
+  if(!lists) return;
+  lists.emissiveList.forEach(e=>{ e.mat.emissiveIntensity=e[tm.emitK]; });
+  lists.windowList.forEach(e=>{ e.mat.emissiveIntensity=e[tm.emitK]; });
+  lists.poolList.forEach(m=>{ m.opacity=tm.poolOp; });
+  lists.snowList.forEach(obj=>{ if(obj.userData?.isSnowCap) obj.visible=sm.snow; });
+  lists.foliageList.forEach(f=>{
+    if(f.kind==="green"||f.kind==="corn"){
+      f.mat.color.copy(f.base);
+      if(state.season==="spring") f.mat.color.lerp(col("#8CCB62"),0.4);
+      if(state.season==="autumn") f.mat.color.lerp(col(f.kind==="corn"?"#C99A3B":"#C08A3C"),0.65);
+      if(state.season==="winter") f.mat.color.lerp(col(f.kind==="corn"?"#9A9282":"#D8E4EE"),0.72);
+    } else if(f.kind==="cropTop"){
+      f.mat.color.copy(f.base);
+      if(state.season==="winter") f.mat.color.lerp(col("#E8EFF6"),0.85);
+      if(state.season==="spring") f.mat.color.lerp(col("#A5D462"),0.55);
+    } else if(f.kind==="maple"){
+      f.mat.color.copy(col(state.season==="summer"?"#4B9444":sm.maple));
+    } else if(f.kind==="leaf"){
+      f.mat.color.copy(col(state.season==="summer"?f.base.getStyle():sm.leaf));
+    }
+  });
+  lists.cloudList.forEach(m=>{
+    const cc=state.tod==="night"?col("#26354E"):(state.tod==="dusk"?col("#FFD1B0"):col("#FFFDF8"));
+    if(state.wx!=="clear") cc.lerp(col(state.tod==="night"?"#1E2836":"#B4BEC8"),0.7);
+    m.color.copy(cc);
+  });
+  lists.horizonList.forEach(h=>{
+    h.mat.color.copy(h.base).lerp(fogCol,state.tod==="night"?0.35:(state.wx==="clear"?0.18:0.65));
+  });
+}
+
+// =========================================================================
+// CANVAS 1 — UP-CLOSE ASSET INSPECTOR
+// =========================================================================
+const ASSETS=[
+  {id:"crops",label:"Cornfields & Crops",dist:9.8,height:3.6,target:[0,1.0,0],
+    curStats:"~62 tris · 3 flat kits",impStats:"~100 tris · 3 organic kits",
+    curDesc:"corn_row (22 tris) is a solid green slab topped with 3 yellow pyramids. wheat_row and soy_row are stacked boxes with zero tint variation, default family=0 shading, and curve artificially along road tangents.",
+    impDesc:"Clustered 5-stalk faceted corn clumps (angled drooping leaf blades, darker furrow base AO, golden tassels), undulating wheat sheaf ridge, and low faceted soy mounds. Reacts cleanly across Summer, Spring, Autumn, and Winter snow.",
+    buildCur(g){
+      addBox(g,12,0.16,10,0,-0.08,0,"#7E7B42",{map:TEX.ground});
+      buildCornRowCurrent(g,-1.8,-1.5); buildCornRowCurrent(g,1.4,-1.5);
+      buildCornRowCurrent(g,-1.8,0.1);  buildCornRowCurrent(g,1.4,0.1);
+      buildWheatRowCurrent(g,-1.8,1.8); buildSoyRowCurrent(g,1.6,1.8);
+    },
+    buildImp(g){
+      addBox(g,12,0.16,10,0,-0.08,0,"#6E753B",{map:TEX.ground});
+      buildCornRowImproved(g,-1.8,-1.5,0,1,"#4D872B"); buildCornRowImproved(g,1.4,-1.5,0,2,"#579231");
+      buildCornRowImproved(g,-1.8,0.1,0,3,"#559030");  buildCornRowImproved(g,1.4,0.1,0,4,"#497E28");
+      buildWheatRowImproved(g,-1.8,1.85,0,5); buildSoyRowImproved(g,1.6,1.85,0,6);
+    }
+  },
+  {id:"houses",label:"Houses",dist:19.5,height:6.5,target:[0,2.2,0],
+    curStats:"298 tris · 1 cloned GLB",impStats:"220–240 tris · 3 regional kits",
+    curDesc:"One untinted House_Suburban.glb (cream walls, red roof) is stamped 317× on Suburban, 46× on Prairie Junction, and 31× on Coastal — causing blatant repetition and beach theme mismatch.",
+    impDesc:"Regional kits sharing identical solid footprints: Midwestern Clapboard w/ porch & dormer (Prairie), Whitewashed Stucco Villa w/ terracotta roof & teal shutters (Coastal), and Gabled Craftsman w/ attached garage (Suburban).",
+    buildCur(g){
+      addBox(g,28,0.16,14,0,-0.08,0,"#5D8C46",{map:TEX.ground});
+      buildHouseCurrent(g,-9,0,0.08); buildHouseCurrent(g,0,0,-0.05); buildHouseCurrent(g,9,0,0.04);
+    },
+    buildImp(g){
+      addBox(g,28,0.16,14,0,-0.08,0,"#5D8C46",{map:TEX.ground});
+      buildHousePrairie(g,-9.2,0,0.06,"#E6E1CF","#465261");
+      buildHouseCoastal(g,0,0,0.0,"#2B9DA3","#F7F3EA");
+      buildHouseSuburbanImproved(g,9.2,0,-0.06,"#CFDDE6","#485463");
+    }
+  },
+  {id:"landmarks",label:"Buildings & Landmarks",dist:33,height:10,target:[0,4.2,0],
+    curStats:"44–110 tris · boxy slabs",impStats:"140–190 tris · true silhouettes",
+    curDesc:"barn is a box with a 4-sided pyramid roof. storefront_a/b/c share identical box geometry. maple_switchbacks assigns Alpine stone summit_lookout to its 'Tea House' landmark despite tea_house existing.",
+    impDesc:"Gambrel-roof barn with cupola & X-braced doors, 3 genuinely distinct Main Street storefront silhouettes (stepped brick, peaked false-front, corner cafe), and upturned-eave Japanese pass_teahouse with glowing shoji screens & noren.",
+    buildCur(g){
+      addBox(g,44,0.16,24,0,-0.08,0,"#6A7A4A",{map:TEX.ground});
+      buildBarnCurrent(g,-15,-1,0.2);
+      buildStorefrontRowCurrent(g,4,-2,0);
+      buildSummitLookoutCurrent(g,15,6,-0.3);
+    },
+    buildImp(g){
+      addBox(g,44,0.16,24,0,-0.08,0,"#6A7A4A",{map:TEX.ground});
+      buildBarnImproved(g,-15.5,-1,0.2); buildSilo(g,-9.5,-5.5,11);
+      buildStorefrontRowImproved(g,4,-2,0);
+      buildTeaHouseImproved(g,14.5,6.5,-0.25);
+    }
+  },
+  {id:"plants",label:"Trees & Bushes",dist:15,height:4.8,target:[0,2.2,0],
+    curStats:"10–304 tris · flat mat",impStats:"42–180 tris · shader snow & LOD",
+    curDesc:"hedge is a single box, round_bush is a flat-topped cylinder, flower_bed is 5 floating cubes. Trees use _flat_material() (missing snow/gradient) and snap harshly to stacked hex cones at 150 m.",
+    impDesc:"Multi-lobe faceted bushes, scalloped hedgerow, chamfered timber flower bed, layered asymmetric Maple, tall Prairie Cottonwood, and Pine with crisp winter snow caps.",
+    buildCur(g){
+      addBox(g,20,0.16,12,0,-0.08,0,"#5D8B46",{map:TEX.ground});
+      buildTreeOakCurrent(g,-5.2,-1.5,1.0);
+      buildTreeFarConeCurrent(g,-1.0,-1.8,1.1);
+      buildTreePine(g,3.2,-1.5,1.0,false);
+      buildBushCurrent(g,-4.5,2.2,1.1);
+      buildHedgeCurrent(g,0,2.2);
+      buildFlowerBedCurrent(g,4.2,2.2);
+    },
+    buildImp(g){
+      addBox(g,20,0.16,12,0,-0.08,0,"#5D8B46",{map:TEX.ground});
+      buildTreeMapleImproved(g,-5.4,-1.5,1.0,"#D9602A",7);
+      buildTreeCottonwoodImproved(g,-1.0,-1.8,1.0,15);
+      buildTreePine(g,3.6,-1.5,1.05,true);
+      buildBushImproved(g,-4.5,2.2,1.05,21);
+      buildHedgeImproved(g,0,2.2,33);
+      buildFlowerBedImproved(g,4.3,2.2);
+    }
+  },
+  {id:"roadside",label:"Roadside Objects",dist:16.5,height:4.4,target:[0,2.1,0],
+    curStats:"20–64 tris · broken rails",impStats:"22–96 tris · themed + reflectors",
+    curDesc:"Guardrails use Vector3.UP normals on vertical faces (flat muddy lighting). Barriers are brick boxes, brake posts are red cubes, tyre stacks are solid cylinders, hay bales are boxes, and one city steel lamp sits on every map.",
+    impDesc:"Fixed-normal W-beam Armco & timber guardrails with glowing reflectors, chamfered Jersey barriers, striped brake boards, arrow warning sign, hollow octagonal tyres, strapped rolled hay bale, and 4 regional street lamp families.",
+    buildCur(g){
+      addBox(g,22,0.16,14,0,-0.08,0,"#535862",{map:TEX.road});
+      buildGuardrailCurrent(g,8,-4.5,-2.8,0);
+      buildBarrierCurrent(g,-2.2,1.2,0);
+      buildBrakeMarkerCurrent(g,0.2,1.2,0);
+      buildWarnSignCurrent(g,2.2,1.2,0);
+      buildHayBaleCurrent(g,4.6,1.2,0.2);
+      buildTyreStackCurrent(g,6.8,1.2);
+      buildLampCurrent(g,-3.0,-2.0,0,true);
+      buildLampCurrent(g,2.6,-2.0,0,true);
+    },
+    buildImp(g){
+      addBox(g,22,0.16,14,0,-0.08,0,"#535862",{map:TEX.road});
+      buildGuardrailImproved(g,6,-5.8,-3.0,0,"armco");
+      buildGuardrailImproved(g,6,1.6,-3.0,0,"timber");
+      buildBarrierImproved(g,-2.4,1.5,0);
+      buildBrakeMarkerImproved(g,-0.1,1.5,0);
+      buildWarnSignImproved(g,1.9,1.5,0);
+      buildHayBaleImproved(g,4.3,1.5,0.25);
+      buildTyreStackImproved(g,6.6,1.5);
+      buildLampImproved(g,-5.5,-1.2,0,"heritage",true);
+      buildLampImproved(g,-1.4,-1.2,0,"coastal",true);
+      buildLampImproved(g,2.7,-1.2,0,"timber",true);
+      buildLampImproved(g,6.6,-1.2,0,"industrial",true);
+    }
+  },
+  {id:"bridges",label:"Bridges & Horizon",dist:42,height:13,target:[0,4.5,0],
+    curStats:"bare slabs · empty fog",impStats:"+~400 tris · cutwaters + sky ring",
+    curDesc:"Stone bridges have plain slab arches without keystones or cutwaters; cable pylons are bare rectangular bars; horizons clip straight into blank gradient fog.",
+    impDesc:"Stone arch voussoirs, coping overhangs, triangular river cutwaters, braced cable-stayed H-pylon, plus layered 360° horizon ring & faceted low-poly cloud band.",
+    buildCur(g){
+      const wt=new T.Mesh(new T.PlaneGeometry(80,60),lam("#23688A",{transparent:true,opacity:0.86}));
+      wt.rotation.x=-Math.PI/2; wt.position.y=-0.2; g.add(wt);
+      buildStoneBridge(g,-12,0,0,false);
+      buildCableBridgePylon(g,12,0,false);
+    },
+    buildImp(g){
+      const wt=new T.Mesh(new T.PlaneGeometry(80,60),lam("#23688A",{transparent:true,opacity:0.86}));
+      wt.rotation.x=-Math.PI/2; wt.position.y=-0.2; g.add(wt);
+      buildStoneBridge(g,-12,0,0,true);
+      buildCableBridgePylon(g,12,0,true);
+      buildCloudBand(g);
+    }
+  }
+];
+
+// =========================================================================
+// ALL 12 MAPS — CHASE CAMERA PREVIEW CONFIGS
+// =========================================================================
+function buildRoadScene(g,opts,isImp){
+  const L=240, hw=7, segs=60;
+  const cx=opts.curve||(s=>0);
+  const hd=s=>Math.atan2(cx(s+1)-cx(s-1),2);
+  // ground plane
+  const gg=new T.PlaneGeometry(420,420,28,28); gg.rotateX(-Math.PI/2);
+  const gp=gg.attributes.position, gc=[];
+  const baseC=col(isImp?(opts.groundImp||opts.ground):(opts.ground));
+  const hiC=col(opts.hill||opts.groundImp||opts.ground);
+  for(let i=0;i<gp.count;i++){
+    const x=gp.getX(i), z=gp.getZ(i), s=-z;
+    const roadX=cx(s);
+    const dRoad=Math.abs(x-roadX);
+    let y=opts.elevate?opts.elevate(x,s,dRoad):0;
+    if(!opts.flat && dRoad>hw+5){
+      y+=Math.sin(x*0.032)*Math.cos(z*0.028)*(opts.hillAmp??4.5)*clamp((dRoad-(hw+5))/24,0,1);
+    }
+    gp.setY(i,y);
+    let c=baseC.clone().lerp(hiC,clamp(y/16,0,1));
+    if(isImp){
+      // soft diagonal mottling instead of barcode stripes
+      const m=0.93+0.12*Math.sin((x+z)*0.075);
+      c.multiplyScalar(m);
+    } else if(opts.stripes){
+      const k=Math.floor(x/opts.stripes)%2===0?1.07:0.93;
+      c.multiplyScalar(k);
+    }
+    if(state.season==="autumn") c.lerp(col("#B98F42"),0.55);
+    if(state.season==="winter") c.lerp(col("#ECF2F8"),0.88);
+    if(state.season==="spring") c.lerp(col("#7CC05A"),0.28);
+    gc.push(c.r,c.g,c.b);
+  }
+  gg.setAttribute("color",new T.Float32BufferAttribute(gc,3));
+  gg.computeVertexNormals();
+  const gm=new T.Mesh(gg,lam("#ffffff",{vc:true,map:TEX.ground}));
+  gm.position.set(0,-0.08,-95);
+  g.add(gm);
+
+  // water if defined
+  if(opts.water){
+    const wc=isImp?(opts.waterImp||opts.water):opts.water;
+    const wm=new T.Mesh(new T.PlaneGeometry(opts.waterW||220,opts.waterL||280),lam(wc,{transparent:true,opacity:0.84}));
+    wm.rotation.x=-Math.PI/2;
+    wm.position.set(opts.waterX??0,opts.waterY??-0.25,opts.waterZ??-90);
+    g.add(wm);
+  }
+
+  // road ribbon + shoulders + lines + optional curbs
+  const buildRibbon=(o0,o1,yOff,cHex,dash=false,matTex=null)=>{
+    const p=[], id=[]; let j=0;
+    for(let i=0;i<segs;i++){
+      const s0=-20+i*(L/segs), s1=s0+L/segs;
+      if(dash && i%2===1) continue;
+      for(const s of [s0,s1]){
+        const a=hd(s), rx=cx(s), ry=opts.roadY?opts.roadY(s):0;
+        for(const o of [o0,o1]){
+          p.push(rx+o*Math.cos(a), ry+yOff, -s+o*Math.sin(a));
+        }
+      }
+      id.push(j,j+1,j+2, j+1,j+3,j+2); j+=4;
+    }
+    const bg=new T.BufferGeometry();
+    bg.setAttribute("position",new T.Float32BufferAttribute(p,3));
+    bg.setIndex(id); bg.computeVertexNormals();
+    const m=lam(cHex,{map:matTex});
+    g.add(new T.Mesh(bg,m));
+  };
+  const shCol=opts.shoulder||"#6E7F45";
+  buildRibbon(-hw-2.8,hw+2.8,0.03,state.season==="winter"?"#E8EFF6":shCol);
+  buildRibbon(-hw,hw,0.09,opts.roadCol||"#484C54",false,TEX.road);
+  buildRibbon(-0.14,0.14,0.13,opts.centreLine||"#F2CC40",true);
+  buildRibbon(-hw+0.4,-hw+0.68,0.13,"#ECECE4");
+  buildRibbon(hw-0.68,hw-0.4,0.13,"#ECECE4");
+  if(opts.curbs){
+    for(let i=0;i<segs;i++){
+      const s=-20+i*(L/segs), a=hd(s), rx=cx(s), cHex=i%2===0?"#D8453A":"#F4F4F0";
+      const ry=(opts.roadY?opts.roadY(s):0)+0.11;
+      for(const side of [-1,1]){
+        const b=addBox(g,1.15,0.08,L/segs+0.15,rx+side*(hw+0.55)*Math.cos(a),ry,-s+side*(hw+0.55)*Math.sin(a),cHex,{ry:-a});
+        b.rotation.y=-a;
+      }
+    }
+  }
+  return {cx,hd,hw};
+}
+
+const MAPS=[
+  {id:"prairie_junction",name:"Prairie Junction",
+    day:{skyTop:"#68A2D9",skyHor:"#FFE0AC",fog:"#EDD6A8",sun:"#FFD08A",sunPos:[50,38,40],ground:"#8F8145"},
+    dusk:{skyTop:"#4665AC",skyHor:"#FFB97A",fog:"#DFAC84",sun:"#FFA058",sunPos:[60,18,20],ground:"#6D5E46"},
+    night:{skyTop:"#050C1E",skyHor:"#172948",fog:"#0E1B30",sun:"#8CA6DE",sunPos:[30,40,30],ground:"#162030"},
+    curStats:"~42k tris · 54 DC (Low)",impStats:"~58k tris · 58 DC (Low)",
+    curDesc:"Wall+pyramid corn_row lined along curved road, bright cyan coastal creek (#52D6D2), boxy pyramid-roof barn, cloned white suburban houses, identical Main Street storefronts, and empty fog horizon.",
+    impDesc:"Clustered 5-stalk corn rows aligned straight to field axes, earthy Midwestern creek (#5B8C7A), gambrel-roof red barn + ribbed silos, clapboard houses, 3 varied storefronts, heritage coach lamps, grain-belt horizon ring & soft clouds.",
+    build(g,isImp){
+      const {cx,hd,hw}=buildRoadScene(g,{
+        curve:s=>10*Math.sin(s*0.028), ground:"#A3A456", groundImp:"#999C4F", hill:"#B09F58", stripes:12,
+        shoulder:isImp?"#768A48":"#5A7F3E", waterW:42, waterL:180, waterX:-36, waterZ:-68, waterY:-0.18,
+        water:"#52D6D2", waterImp:"#5B8C7A"
+      },isImp);
+      // crops flanking both sides
+      for(let row=0;row<22;row++){
+        const z=-row*3.4-6;
+        for(const side of [-1,1]){
+          const rx=cx(-z);
+          for(let c=0;c<4;c++){
+            const px=rx+side*(hw+5.2+c*3.4);
+            if(row<13){
+              if(isImp) buildCornRowImproved(g,px,z,0,row*13+c*7,c%2?"#4E882B":"#5C9732");
+              else buildCornRowCurrent(g,px,z,-hd(-z));
+            } else {
+              if(side===-1){ isImp?buildWheatRowImproved(g,px,z,0,row+c):buildWheatRowCurrent(g,px,z,-hd(-z)); }
+              else { isImp?buildSoyRowImproved(g,px,z,0,row+c):buildSoyRowCurrent(g,px,z,-hd(-z)); }
+            }
+          }
+        }
+      }
+      // farm on right
+      if(isImp){
+        buildBarnImproved(g,cx(62)+24,-62,-0.5);
+        buildSilo(g,cx(62)+30,-68,12);
+        buildHousePrairie(g,cx(42)+25,-42,-1.1,"#ECE7D7","#465261");
+        buildCottonwoodLine(g,cx(78)-26,-78,4);
+        buildStorefrontRowImproved(g,cx(120)-2,-120,0);
+        buildLampImproved(g,cx(18)+hw+2,-18,-Math.PI/2,"heritage");
+        buildLampImproved(g,cx(46)-hw-2,-46,Math.PI/2,"heritage");
+        buildHorizonRing(g,"prairie","#8A8A58","#D8C89C");
+        buildCloudBand(g);
+      } else {
+        buildBarnCurrent(g,cx(62)+24,-62,-0.5);
+        buildSilo(g,cx(62)+30,-68,10);
+        buildHouseCurrent(g,cx(42)+25,-42,-1.1);
+        buildStorefrontRowCurrent(g,cx(120)-2,-120,0);
+        buildLampCurrent(g,cx(18)+hw+2,-18,-Math.PI/2);
+        buildLampCurrent(g,cx(46)-hw-2,-46,Math.PI/2);
+      }
+    }
+  },
+  {id:"suburban",name:"Suburban",
+    day:{skyTop:"#5FA8E6",skyHor:"#D4EAF5",fog:"#CDE3EE",sun:"#FFF2D8",sunPos:[40,55,35],ground:"#6B8A4E"},
+    dusk:{skyTop:"#5E7FC0",skyHor:"#F5C78F",fog:"#D9B79A",sun:"#FFB878",sunPos:[50,22,30],ground:"#4A5A45"},
+    night:{skyTop:"#060C1C",skyHor:"#1D2A47",fog:"#101C30",sun:"#8AA4DA",sunPos:[30,45,25],ground:"#162234"},
+    curStats:"~48k tris · 56 DC (Low)",impStats:"~57k tris · 59 DC (Low)",
+    curDesc:"Every house is an identical untinted cream/red GLB, hedges are green boxes, bushes are flat cylinders, flower beds are cubes, and hills vanish into empty blue fog.",
+    impDesc:"Pastel-tinted Craftsman & Ranch variants with garages, scalloped hedges, multi-lobe yard bushes, chamfered flower beds, heritage coach lamps, and rolling wooded horizon hills.",
+    build(g,isImp){
+      const {cx,hw}=buildRoadScene(g,{curve:s=>8*Math.sin(s*0.03),ground:"#5C8C48",groundImp:"#5B8B46",stripes:7,shoulder:"#4E7A3A"},isImp);
+      const tints=["#D7E4EC","#EAE1CE","#D8E2D0","#E9DCD5"];
+      for(let i=0;i<6;i++){
+        const z=-20-i*18;
+        for(const side of [-1,1]){
+          const x=cx(-z)+side*(hw+13);
+          const ry=side<0?Math.PI/2:-Math.PI/2;
+          if(isImp){
+            if(i%2===0) buildHouseSuburbanImproved(g,x,z,ry,tints[(i+side+4)%tints.length],"#4A5866");
+            else buildHousePrairie(g,x,z,ry,tints[(i+2)%tints.length],"#5B4D46");
+            buildHedgeImproved(g,cx(-z)+side*(hw+5.2),z+4,i*9+side);
+            buildBushImproved(g,cx(-z)+side*(hw+5.5),z-3,1.0,i*7);
+            buildFlowerBedImproved(g,cx(-z)+side*(hw+5.5),z-6.5);
+            buildTreeCottonwoodImproved(g,cx(-z)+side*(hw+8.8),z+7,0.95,i*13);
+          } else {
+            buildHouseCurrent(g,x,z,ry);
+            buildHedgeCurrent(g,cx(-z)+side*(hw+5.2),z+4);
+            buildBushCurrent(g,cx(-z)+side*(hw+5.5),z-3,1.0);
+            buildFlowerBedCurrent(g,cx(-z)+side*(hw+5.5),z-6.5);
+            buildTreeOakCurrent(g,cx(-z)+side*(hw+8.8),z+7,0.95);
+          }
+        }
+        if(i%2===0){
+          isImp?buildLampImproved(g,cx(-z)+hw+2,z,-Math.PI/2,"heritage"):buildLampCurrent(g,cx(-z)+hw+2,z,-Math.PI/2);
+        }
+      }
+      if(isImp){ buildHorizonRing(g,"hills","#5C7852","#8FA89C"); buildCloudBand(g); }
+    }
+  },
+  {id:"city",name:"City",
+    day:{skyTop:"#5E9BC4",skyHor:"#D8E4EA",fog:"#AFC2CE",sun:"#FFF0D6",sunPos:[40,55,40],ground:"#565E68"},
+    dusk:{skyTop:"#345D7B",skyHor:"#F2AE72",fog:"#7B90A0",sun:"#FFB064",sunPos:[55,20,25],ground:"#2D3844"},
+    night:{skyTop:"#050B18",skyHor:"#1B2B44",fog:"#0E1A2B",sun:"#7F9BD8",sunPos:[30,45,25],ground:"#101826"},
+    curStats:"~64k tris · 64 DC (Low)",impStats:"~68k tris · 66 DC (Low)",
+    curDesc:"Shares identical day/dusk lighting with Midnight Bayline & Ironhook Port. Bare stone bridge arches and flat fog skyline cutoff.",
+    impDesc:"Warm amber-slate downtown palette, detailed stone river bridge with voussoirs & cutwaters ahead, stepped skyscraper horizon ring with faint night window specks, and cloud band.",
+    build(g,isImp){
+      const {cx,hw}=buildRoadScene(g,{curve:s=>0,ground:"#7A7E82",groundImp:"#74787D",shoulder:"#B4B2AA",roadCol:"#42464E",waterW:200,waterL:30,waterZ:-86,waterY:-0.3,water:"#2C6D84"},isImp);
+      const bCols=["#C9C2B5","#8C5A4C","#567C8C","#495A6E","#B8A582"];
+      const wm=winMat("#28394C","#FFD482");
+      for(let i=0;i<7;i++){
+        const z=-16-i*21;
+        if(Math.abs(z+86)<18) continue;
+        for(const side of [-1,1]){
+          const h=14+((i*7+side*3+12)%22), w=11, d=12;
+          addBox(g,w,h,d,side*(hw+11),h/2,z,bCols[(i+ (side>0?2:0))%bCols.length]);
+          addBox(g,w-1.4,h*0.76,d+0.15,side*(hw+11),h*0.5,z,"#28394C",{mat:wm});
+          if(isImp){
+            addBox(g,w+0.5,0.6,d+0.5,side*(hw+11),h+0.3,z,"#38404A");
+            buildHedgeImproved(g,side*(hw+3.6),z,i*5+side);
+          }
+        }
+        isImp?buildLampImproved(g,(i%2?1:-1)*(hw+2),z,i%2?-Math.PI/2:Math.PI/2,"industrial"):buildLampCurrent(g,(i%2?1:-1)*(hw+2),z,i%2?-Math.PI/2:Math.PI/2);
+      }
+      buildStoneBridge(g,0,-86,0,isImp);
+      if(isImp){ buildHorizonRing(g,"city","#3E5266","#6C8296",true); buildCloudBand(g); }
+    }
+  },
+  {id:"midnight_bayline",name:"Midnight Bayline",
+    day:{skyTop:"#4F8BC4",skyHor:"#C4DCEB",fog:"#9AB6CA",sun:"#FFF1DA",sunPos:[35,50,35],ground:"#4A5563"},
+    dusk:{skyTop:"#1E3868",skyHor:"#6F9CC2",fog:"#2D4B6E",sun:"#8EC9F0",sunPos:[55,22,25],ground:"#1B283A"},
+    night:{skyTop:"#030816",skyHor:"#122444",fog:"#0A162B",sun:"#6B9CE8",sunPos:[25,40,30],ground:"#0C1628"},
+    curStats:"~72k tris · 74 DC (Low)",impStats:"~80k tris · 76 DC (Low)",
+    curDesc:"Copy-pasted City day/dusk colors, bare vertical guardrail strip with UP normal, simple bridge pylons, and empty bay horizon.",
+    impDesc:"Distinct cool indigo-cyan bayfront atmosphere (#4FD8FF accents), W-beam guardrails w/ glowing reflectors, braced cable-stayed H-pylon ahead, dense night-lit skyline horizon ring.",
+    build(g,isImp){
+      const {cx,hw}=buildRoadScene(g,{curve:s=>6*Math.sin(s*0.02),ground:"#2A3544",groundImp:"#283444",shoulder:"#525966",roadCol:"#343942",waterW:360,waterL:300,waterY:-4.5,water:"#1B4B68"},isImp);
+      buildCableBridgePylon(g,cx(78),-78,isImp);
+      for(let i=0;i<14;i++){
+        const z=-i*12;
+        if(isImp){
+          buildGuardrailImproved(g,12.2,cx(-z)-hw-0.8,z,Math.PI/2,"armco");
+          buildGuardrailImproved(g,12.2,cx(-z)+hw+0.8,z,-Math.PI/2,"armco");
+        } else {
+          buildGuardrailCurrent(g,12.2,cx(-z)-hw-0.8,z,Math.PI/2);
+          buildGuardrailCurrent(g,12.2,cx(-z)+hw+0.8,z,-Math.PI/2);
+        }
+        if(i%2===0) buildLampCurrent(g,cx(-z)+(i%4?1:-1)*(hw+1.8),z,i%4?-Math.PI/2:Math.PI/2);
+      }
+      if(isImp){ buildHorizonRing(g,"bayline","#1E304B","#324D70",true); buildCloudBand(g); }
+    }
+  },
+  {id:"ironhook_port",name:"Ironhook Port",
+    day:{skyTop:"#6F8EA3",skyHor:"#C6CFD4",fog:"#A8B5BD",sun:"#FFE8C8",sunPos:[35,45,35],ground:"#4D535B"},
+    dusk:{skyTop:"#2C4558",skyHor:"#D89C66",fog:"#646E78",sun:"#FFA054",sunPos:[50,20,25],ground:"#2B313A"},
+    night:{skyTop:"#060C1A",skyHor:"#262C46",fog:"#131B2E",sun:"#7D95C8",sunPos:[25,40,25],ground:"#161E2B"},
+    curStats:"~64k tris · 68 DC (Low)",impStats:"~73k tris · 71 DC (Low)",
+    curDesc:"Copy-pasted City lighting, 34 raw _box_mesh() port buildings, plain cobra streetlamps, and empty harbor horizon.",
+    impDesc:"Steel-amber industrial atmosphere, corrugated shipping container canyon (container.gdshader look), gantry cranes, sawtooth shed silhouette, twin industrial flood masts, harbor horizon ring.",
+    build(g,isImp){
+      const {hw}=buildRoadScene(g,{curve:s=>0,ground:"#4A5058",groundImp:"#464C54",shoulder:"#7E7B73",roadCol:"#3E424A"},isImp);
+      const cc=["#1F8FA0","#C8452F","#2F6FB3","#D8962E","#2E8B63","#8B4A2F"];
+      for(let i=0;i<10;i++){
+        const z=-10-i*13;
+        for(const side of [-1,1]){
+          const h=(i%3+2)*2.6;
+          addBox(g,2.6,h,12.1,side*(hw+5.4),h/2,z,cc[(i+ (side>0?3:0))%cc.length],{map:isImp?TEX.rib:null});
+          if(isImp) addBox(g,2.6,h+2.6,12.1,side*(hw+8.3),(h+2.6)/2,z,cc[(i+2)%cc.length],{map:TEX.rib});
+        }
+        if(i%2===0){
+          isImp?buildLampImproved(g,(i%4?1:-1)*(hw+2),z,i%4?-Math.PI/2:Math.PI/2,"industrial"):buildLampCurrent(g,(i%4?1:-1)*(hw+2),z,i%4?-Math.PI/2:Math.PI/2);
+        }
+      }
+      // gantry crane framing ahead
+      const cx2=0, gz=-76;
+      for(const sx of [-13,13]) addBox(g,1.5,24,1.5,cx2+sx,12,gz,"#C8452F");
+      addBox(g,28,1.8,2.2,cx2,24,gz,"#C8452F");
+      if(isImp){
+        buildBarrierImproved(g,-hw-1.8,-22,Math.PI/2,"#F2B300");
+        buildBarrierImproved(g,hw+1.8,-28,Math.PI/2,"#F2B300");
+        buildHorizonRing(g,"port","#38414C","#636E7A",false);
+        buildCloudBand(g);
+      } else {
+        buildBarrierCurrent(g,-hw-1.8,-22,Math.PI/2);
+      }
+    }
+  },
+  {id:"coastal",name:"Coastal",
+    day:{skyTop:"#3DA6EA",skyHor:"#E8F4F2",fog:"#CEE6EC",sun:"#FFF1D0",sunPos:[50,48,30],ground:"#CFC092"},
+    dusk:{skyTop:"#466AB2",skyHor:"#FFC188",fog:"#E4B694",sun:"#FFAA66",sunPos:[60,18,20],ground:"#6E5E4A"},
+    night:{skyTop:"#040A1A",skyHor:"#17284A",fog:"#0D1A30",sun:"#86A0D8",sunPos:[30,38,30],ground:"#162230"},
+    curStats:"~46k tris · 52 DC (Low)",impStats:"~53k tris · 55 DC (Low)",
+    curDesc:"Stamps red-roofed suburban brick houses next to a tropical beach, flat city cobra lamps, and ocean ending abruptly in blank fog.",
+    impDesc:"Whitewashed stucco coastal villas with terracotta roofs & teal shutters, nautical white arc lamps, coastal timber rail, sandy beach + lighthouse, headland island horizon & clouds.",
+    build(g,isImp){
+      const {cx,hw}=buildRoadScene(g,{curve:s=>10*Math.sin(s*0.025),ground:"#D6C48F",groundImp:"#D8C692",hill:"#7E9F58",shoulder:"#D6C48F",waterW:180,waterL:260,waterX:82,waterY:-0.25,water:"#4CD2CC"},isImp);
+      for(let i=0;i<7;i++){
+        const z=-16-i*19;
+        const rx=cx(-z);
+        if(isImp){
+          buildHouseCoastal(g,rx-hw-12,z,Math.PI/2,i%2?"#2E9FA4":"#E06D44","#F7F3EA");
+          buildTreePalm(g,rx+hw+4.5,z,1.0,i*1.1);
+          buildGuardrailImproved(g,18,rx+hw+1.0,z,-Math.PI/2,"timber");
+          if(i%2===0) buildLampImproved(g,rx+hw+2.4,z,-Math.PI/2,"coastal");
+        } else {
+          buildHouseCurrent(g,rx-hw-12,z,Math.PI/2);
+          buildTreePalm(g,rx+hw+4.5,z,1.0,i*1.1);
+          buildGuardrailCurrent(g,18,rx+hw+1.0,z,-Math.PI/2);
+          if(i%2===0) buildLampCurrent(g,rx+hw+2.4,z,-Math.PI/2);
+        }
+      }
+      // lighthouse
+      const lx=cx(95)+hw+20;
+      addCyl(g,1.6,2.8,16,8,lx,8,-95,"#F4F4F0");
+      addCyl(g,2.05,2.25,3.2,8,lx,9.5,-95,"#D8453A");
+      addCyl(g,1.3,1.6,2.0,8,lx,17,-95,"#FFF0B8",{emissive:"#FFE596",dayEmit:0.1,duskEmit:1.1,nightEmit:1.8});
+      addCone(g,1.9,2.2,8,lx,19.1,-95,"#D8453A");
+      if(isImp){ buildHorizonRing(g,"hills","#568B9E","#9AC3CE"); buildCloudBand(g); }
+    }
+  },
+  {id:"mountain_pass",name:"Mountain Pass",
+    day:{skyTop:"#5A8FD0",skyHor:"#DCE6F0",fog:"#C9D6E4",sun:"#FFF4DC",sunPos:[40,48,25],ground:"#56664B"},
+    dusk:{skyTop:"#42578F",skyHor:"#F0B482",fog:"#B89A92",sun:"#FFA664",sunPos:[55,16,25],ground:"#3E3F44"},
+    night:{skyTop:"#04081A",skyHor:"#161F3E",fog:"#0C1426",sun:"#8CA4DC",sunPos:[25,36,20],ground:"#111724"},
+    curStats:"~62k tris · 58 DC (Low)",impStats:"~68k tris · 60 DC (Low)",
+    curDesc:"Boxy rock tunnel mouth, flat vertical guardrail ribbons, stark city cobra lamp, bare fog void behind hairpin.",
+    impDesc:"Snow-capped faceted peak horizon ring, low-poly clouds matching ground shadows, timber hooded mountain lamps, Armco hairpin guardrails w/ amber reflectors, arrow warning signs, crisp snow pines.",
+    build(g,isImp){
+      const {cx,hw}=buildRoadScene(g,{curve:s=>14*Math.sin(s*0.032),ground:"#586D4B",groundImp:"#586B4C",hill:"#7A7D82",hillAmp:11,shoulder:"#8C877C"},isImp);
+      for(let i=0;i<11;i++){
+        const z=-12-i*14, rx=cx(-z);
+        for(const side of [-1,1]){
+          buildTreePine(g,rx+side*(hw+7+i%3*2.5),z,1.1+(i%2)*0.25,true);
+          if(isImp){
+            buildGuardrailImproved(g,14,rx+side*(hw+0.9),z,side>0?-Math.PI/2:Math.PI/2,"armco");
+          } else {
+            buildGuardrailCurrent(g,14,rx+side*(hw+0.9),z,side>0?-Math.PI/2:Math.PI/2);
+          }
+        }
+        if(i===2||i===5){
+          isImp?buildWarnSignImproved(g,rx-hw-2.6,z,0.2):buildWarnSignCurrent(g,rx-hw-2.6,z,0.2);
+          isImp?buildLampImproved(g,rx+hw+2.2,z,-Math.PI/2,"timber"):buildLampCurrent(g,rx+hw+2.2,z,-Math.PI/2);
+        }
+      }
+      if(isImp){ buildHorizonRing(g,"peaks","#5D6C80","#C2D0DE"); buildCloudBand(g); }
+    }
+  },
+  {id:"maple_switchbacks",name:"Maple Switchbacks",
+    day:{skyTop:"#6391C4",skyHor:"#E8DFD2",fog:"#CFCBD0",sun:"#FFF0D2",sunPos:[40,42,30],ground:"#7E6838"},
+    dusk:{skyTop:"#465A92",skyHor:"#F2B47E",fog:"#D6A280",sun:"#FFA25E",sunPos:[55,17,25],ground:"#4E3F38"},
+    night:{skyTop:"#04081A",skyHor:"#161F3E",fog:"#0C1426",sun:"#8CA4DC",sunPos:[25,36,20],ground:"#161822"},
+    curStats:"~56k tris · 62 DC (Low)",impStats:"~64k tris · 64 DC (Low)",
+    curDesc:"Uses Alpine stone summit_lookout instead of Japanese Tea House, rounded oak canopies, stark steel city lamps, and empty mountain backdrop.",
+    impDesc:"Restores upturned-eave Japanese pass_teahouse with glowing shoji screens & red lanterns, tiered crimson/amber/gold maples, hooded timber lamps, misty layered autumn ridge horizon.",
+    build(g,isImp){
+      const {cx,hw}=buildRoadScene(g,{curve:s=>13*Math.sin(s*0.03),ground:"#786D38",groundImp:"#846A34",hill:"#9A6232",hillAmp:10,shoulder:"#8C877C"},isImp);
+      const mc=["#C8432B","#D9602A","#E88A2E","#E9B23C"];
+      for(let i=0;i<11;i++){
+        const z=-10-i*14, rx=cx(-z);
+        for(const side of [-1,1]){
+          if(isImp) buildTreeMapleImproved(g,rx+side*(hw+7.5),z,1.15,mc[(i+side+4)%4],i*5+side);
+          else buildTreeOakCurrent(g,rx+side*(hw+7.5),z,1.15,mc[(i+side+4)%4]);
+        }
+        if(i%3===1){
+          isImp?buildLampImproved(g,rx+hw+2.2,z,-Math.PI/2,"timber"):buildLampCurrent(g,rx+hw+2.2,z,-Math.PI/2);
+        }
+      }
+      if(isImp){
+        buildTeaHouseImproved(g,cx(54)-hw-11,-54,0.85);
+        buildHorizonRing(g,"peaks","#6E564C","#B89B8C");
+        buildCloudBand(g);
+      } else {
+        buildSummitLookoutCurrent(g,cx(54)-hw-11,-54,0.85);
+      }
+    }
+  },
+  {id:"patchwork_ridge",name:"Patchwork Ridge",
+    day:{skyTop:"#5896D4",skyHor:"#E0EDF6",fog:"#CDDCE8",sun:"#FFF0D2",sunPos:[35,44,35],ground:"#6E7C3F"},
+    dusk:{skyTop:"#465B8E",skyHor:"#E8B486",fog:"#CF9F84",sun:"#FFA666",sunPos:[55,18,25],ground:"#42443E"},
+    night:{skyTop:"#050A1C",skyHor:"#17223F",fog:"#0D1628",sun:"#8BA2D8",sunPos:[25,38,20],ground:"#121822"},
+    curStats:"~52k tris · 55 DC (Low)",impStats:"~58k tris · 58 DC (Low)",
+    curDesc:"6 raw _box_mesh() buildings, plain brick roadworks barriers, uniform scrub cones, stark city lamps, and bare fog cutoff.",
+    impDesc:"Mixed 30% tiered maples / 70% pines, chamfered roadworks Jersey barriers & warning signs, timber mountain lamps, ridge chalets, rolling wooded horizon mist.",
+    build(g,isImp){
+      const {cx,hw}=buildRoadScene(g,{curve:s=>10*Math.sin(s*0.029),ground:"#687A3C",groundImp:"#6A7D3D",hill:"#8C7842",hillAmp:8,shoulder:"#7A7D68",roadCol:"#525254"},isImp);
+      for(let i=0;i<10;i++){
+        const z=-12-i*15, rx=cx(-z);
+        for(const side of [-1,1]){
+          if(i%3===0 && isImp) buildTreeMapleImproved(g,rx+side*(hw+8),z,1.05,"#D9602A",i*3+side);
+          else buildTreePine(g,rx+side*(hw+8),z,1.05,false);
+          isImp?buildBushImproved(g,rx+side*(hw+4.5),z+4,0.85,i*6):buildBushCurrent(g,rx+side*(hw+4.5),z+4,0.85,"#6D7A3A");
+        }
+        if(i===2||i===3){
+          isImp?buildBarrierImproved(g,rx+hw*0.45,z,0):buildBarrierCurrent(g,rx+hw*0.45,z,0);
+        }
+        if(i===4) isImp?buildWarnSignImproved(g,rx-hw-2.4,z,0.2):buildWarnSignCurrent(g,rx-hw-2.4,z,0.2);
+      }
+      if(isImp){
+        buildTeaHouseImproved(g,cx(76)+hw+12,-76,-0.9);
+        buildHorizonRing(g,"hills","#4F694E","#9AB2B2");
+        buildCloudBand(g);
+      } else {
+        addBox(g,8,3.6,6,cx(76)+hw+12,1.8,-76,"#B6A68C");
+        addPyr(g,9,7,2.1,cx(76)+hw+12,3.6,-76,"#6A4234");
+      }
+    }
+  },
+  {id:"pinewood_ring",name:"Pinewood Ring",
+    day:{skyTop:"#6EA0C8",skyHor:"#E0EAE4",fog:"#C9DBD2",sun:"#FFF4DA",sunPos:[35,52,30],ground:"#4D763D"},
+    dusk:{skyTop:"#4C6EB2",skyHor:"#F2C28C",fog:"#DCB696",sun:"#FFAE70",sunPos:[50,18,30],ground:"#465240"},
+    night:{skyTop:"#040A1C",skyHor:"#162648",fog:"#0C1830",sun:"#88A2DA",sunPos:[28,40,28],ground:"#0F1926"},
+    curStats:"~50k tris · 52 DC (Low)",impStats:"~56k tris · 54 DC (Low)",
+    curDesc:"Boxy slab grandstands, solid cylinder tyre stacks, flat green verge hedges, and pines clipping into blank mist.",
+    impDesc:"Hollow octagonal tyre stacks, scalloped forest-edge hedges, Armco guardrails w/ reflectors, crisp layered pine ridge bowl enclosing the valley.",
+    build(g,isImp){
+      const {cx,hw}=buildRoadScene(g,{curve:s=>9*Math.sin(s*0.025),ground:"#4B753C",groundImp:"#4B743D",hill:"#5A8144",hillAmp:6,shoulder:"#4E7A3A"},isImp);
+      for(let i=0;i<11;i++){
+        const z=-10-i*14, rx=cx(-z);
+        for(const side of [-1,1]){
+          buildTreePine(g,rx+side*(hw+7.5),z,1.15+(i%2)*0.2,false);
+          if(isImp) buildGuardrailImproved(g,14,rx+side*(hw+1.0),z,side>0?-Math.PI/2:Math.PI/2,"armco");
+          else buildGuardrailCurrent(g,14,rx+side*(hw+1.0),z,side>0?-Math.PI/2:Math.PI/2);
+        }
+        if(i===3||i===6){
+          isImp?buildTyreStackImproved(g,rx-hw-2.5,z):buildTyreStackCurrent(g,rx-hw-2.5,z);
+        }
+      }
+      // hilltop stone keep ruin
+      const rx2=cx(92)+20;
+      addCyl(g,4.0,4.6,18,10,rx2,9,-92,"#8A8F98");
+      if(isImp){ buildHorizonRing(g,"hills","#38573B","#6A8972"); buildCloudBand(g); }
+    }
+  },
+  {id:"dirt_rally",name:"Dirt Rally",
+    day:{skyTop:"#78ADD2",skyHor:"#EFE0C0",fog:"#E0CCA0",sun:"#FFE6B8",sunPos:[45,44,30],ground:"#B59C62"},
+    dusk:{skyTop:"#586DA6",skyHor:"#F4B476",fog:"#DCAA82",sun:"#FF9C58",sunPos:[55,17,25],ground:"#5A4A3A"},
+    night:{skyTop:"#060A18",skyHor:"#1A2542",fog:"#101A2E",sun:"#8AA2D6",sunPos:[30,40,30],ground:"#161A20"},
+    curStats:"~48k tris · 50 DC (Low)",impStats:"~54k tris · 52 DC (Low)",
+    curDesc:"Box hay bales, boxy pyramid-roof barn, flat scrub cylinders, and gravel road ending in blank tan fog.",
+    impDesc:"Rounded strapped hay bales, true gambrel red barn + corrugated silo, faceted dry sage scrub, warm ochre mesa bluffs & low clouds.",
+    build(g,isImp){
+      const {cx,hw}=buildRoadScene(g,{curve:s=>11*Math.sin(s*0.03),ground:"#B8A266",groundImp:"#B59C60",hill:"#A68452",hillAmp:7,stripes:16,shoulder:"#8C877C",roadCol:"#7A5F45"},isImp);
+      for(let i=0;i<10;i++){
+        const z=-10-i*14, rx=cx(-z);
+        for(const side of [-1,1]){
+          isImp?buildHayBaleImproved(g,rx+side*(hw+3.4),z,i*0.6):buildHayBaleCurrent(g,rx+side*(hw+3.4),z,i*0.6);
+          isImp?buildBushImproved(g,rx+side*(hw+6.8),z+3,0.9,i*11,"#8A8442"):buildBushCurrent(g,rx+side*(hw+6.8),z+3,0.9,"#7a7a3c");
+          if(i%2===0) buildTreePine(g,rx+side*(hw+11),z,1.05,false);
+        }
+      }
+      if(isImp){
+        buildBarnImproved(g,cx(64)+20,-64,-0.6);
+        buildSilo(g,cx(64)+26,-70,11);
+        buildHorizonRing(g,"hills","#96764C","#CBB288");
+        buildCloudBand(g);
+      } else {
+        buildBarnCurrent(g,cx(64)+20,-64,-0.6);
+        buildSilo(g,cx(64)+26,-70,10);
+      }
+    }
+  },
+  {id:"closed_circuit",name:"Closed Circuit",
+    day:{skyTop:"#509EE8",skyHor:"#E0ECF5",fog:"#D0DFEA",sun:"#FFF4DA",sunPos:[35,54,30],ground:"#5B8F45"},
+    dusk:{skyTop:"#4E70B8",skyHor:"#F7C690",fog:"#E0B898",sun:"#FFAE70",sunPos:[50,18,30],ground:"#4A5842"},
+    night:{skyTop:"#040A1C",skyHor:"#162648",fog:"#0C1830",sun:"#88A2DA",sunPos:[28,40,28],ground:"#0F1A28"},
+    curStats:"~42k tris · 48 DC (Low)",impStats:"~48k tris · 50 DC (Low)",
+    curDesc:"Rigid north-south mower barcode stripes, red cube brake markers, cylinder tyre stacks, boxy grandstands, and empty horizon.",
+    impDesc:"Soft diagonal manicured turf, Armco rails w/ reflectors, striped brake marker boards, hollow octagonal tyre stacks, stadium hillside bowl horizon & clouds.",
+    build(g,isImp){
+      const {cx,hw}=buildRoadScene(g,{curve:s=>6*Math.sin(s*0.025),ground:"#599044",groundImp:"#588E42",hill:"#628F4A",hillAmp:4,stripes:9,curbs:true,shoulder:"#8C877C",roadCol:"#45484F"},isImp);
+      for(let i=0;i<10;i++){
+        const z=-10-i*14, rx=cx(-z);
+        for(const side of [-1,1]){
+          isImp?buildGuardrailImproved(g,14,rx+side*(hw+2.4),z,side>0?-Math.PI/2:Math.PI/2,"armco"):buildGuardrailCurrent(g,14,rx+side*(hw+2.4),z,side>0?-Math.PI/2:Math.PI/2);
+        }
+        if(i===1||i===2){
+          isImp?buildBrakeMarkerImproved(g,rx+hw+1.5,z,-Math.PI/2):buildBrakeMarkerCurrent(g,rx+hw+1.5,z,-Math.PI/2);
+          isImp?buildTyreStackImproved(g,rx-hw-1.8,z):buildTyreStackCurrent(g,rx-hw-1.8,z);
+        }
+      }
+      // sponsor-free footbridge overhead (>6.8m clear)
+      const fz=-72, fx=cx(72);
+      addBox(g,1.2,7.4,2.8,fx-hw-2.0,3.7,fz,"#3B4350");
+      addBox(g,1.2,7.4,2.8,fx+hw+2.0,3.7,fz,"#3B4350");
+      addBox(g,hw*2+5.4,1.2,3.0,fx,7.2,fz,"#C8CED4");
+      addBox(g,hw*1.7,0.8,0.14,fx,7.5,fz+1.55,"#D8453A");
+      if(isImp){ buildHorizonRing(g,"hills","#4E7546","#88A89A"); buildCloudBand(g); }
+    }
+  }
+];
+function buildCottonwoodLine(parent,x,z,n){
+  for(let i=0;i<n;i++) buildTreeCottonwoodImproved(parent,x,z-i*9,1.0+(i%2)*0.18,i*17+3);
+}
+
+// =========================================================================
+// DUAL-VIEW RENDERER CONTROLLER (2 WebGL Contexts Total!)
+// =========================================================================
+function createDualView(canvas,stage,opts){
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:"low-power"});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.outputColorSpace=T.SRGBColorSpace;
+  renderer.toneMapping=T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.0;
+
+  const sceneL=new T.Scene(), sceneR=new T.Scene();
+  sceneL.fog=new T.Fog("#CBDCE8",80,260);
+  sceneR.fog=new T.Fog("#CBDCE8",80,260);
+
+  const cam=new T.PerspectiveCamera(opts.fov||42,1,0.2,480);
+  const sunL=new T.DirectionalLight("#FFF4D8",1.4), hemiL=new T.HemisphereLight("#A8D0F0","#5C6A48",0.9);
+  const sunR=new T.DirectionalLight("#FFF4D8",1.4), hemiR=new T.HemisphereLight("#A8D0F0","#5C6A48",0.9);
+  sceneL.add(sunL,hemiL); sceneR.add(sunR,hemiR);
+
+  const skyGeo=new T.SphereGeometry(290,16,12);
+  const skyL=new T.Mesh(skyGeo,new T.MeshBasicMaterial({side:T.BackSide,fog:false}));
+  const skyR=new T.Mesh(skyGeo,new T.MeshBasicMaterial({side:T.BackSide,fog:false}));
+  sceneL.add(skyL); sceneR.add(skyR);
+
+  const rootL=new T.Group(), rootR=new T.Group();
+  sceneL.add(rootL); sceneR.add(rootR);
+
+  const orbit={yaw:opts.yaw??0.45,pitch:opts.pitch??0.3,dist:opts.dist??14,target:new T.Vector3(0,2,0)};
+  let dragging=false, lx=0, ly=0;
+
+  canvas.addEventListener("pointerdown",e=>{dragging=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId);});
+  canvas.addEventListener("pointermove",e=>{
+    if(!dragging) return;
+    const dx=e.clientX-lx, dy=e.clientY-ly; lx=e.clientX; ly=e.clientY;
+    if(opts.chase){
+      orbit.yaw=clamp(orbit.yaw-dx*0.004,-0.55,0.55);
+      orbit.pitch=clamp(orbit.pitch+dy*0.003,-0.12,0.35);
+    } else {
+      orbit.yaw-=dx*0.007;
+      orbit.pitch=clamp(orbit.pitch+dy*0.005,0.08,1.15);
+    }
+  });
+  canvas.addEventListener("pointerup",()=>{dragging=false;});
+  canvas.addEventListener("wheel",e=>{
+    e.preventDefault();
+    orbit.dist=clamp(orbit.dist+e.deltaY*0.015,opts.minD??4,opts.maxD??75);
+  },{passive:false});
+
+  function clearGroup(grp){
+    while(grp.children.length){
+      const ch=grp.children[0]; grp.remove(ch);
+      ch.traverse?.(o=>{
+        if(o.geometry) o.geometry.dispose();
+        if(o.material){
+          if(Array.isArray(o.material)) o.material.forEach(m=>m.dispose());
+          else o.material.dispose();
+        }
+      });
+    }
+  }
+  function resize(){
+    const w=Math.max(stage.clientWidth,300), h=Math.max(stage.clientHeight,240);
+    renderer.setSize(w,h,false);
+  }
+  function renderFrame(splitFrac,sideBySide){
+    const w=renderer.domElement.clientWidth, h=renderer.domElement.clientHeight;
+    if(!w||!h) return;
+    renderer.setScissorTest(true);
+    if(opts.chase){
+      cam.aspect=(sideBySide?w/2:w)/h; cam.updateProjectionMatrix();
+      const eye=new T.Vector3(Math.sin(orbit.yaw)*orbit.dist,4.6+Math.sin(orbit.pitch)*8.0,Math.cos(orbit.yaw)*orbit.dist);
+      cam.position.copy(eye);
+      cam.lookAt(orbit.target.x-Math.sin(orbit.yaw)*8,orbit.target.y,orbit.target.z);
+    } else {
+      cam.aspect=(w/2)/h; cam.updateProjectionMatrix();
+      const ex=orbit.target.x+Math.sin(orbit.yaw)*Math.cos(orbit.pitch)*orbit.dist;
+      const ey=orbit.target.y+Math.sin(orbit.pitch)*orbit.dist;
+      const ez=orbit.target.z+Math.cos(orbit.yaw)*Math.cos(orbit.pitch)*orbit.dist;
+      cam.position.set(ex,ey,ez);
+      cam.lookAt(orbit.target);
+    }
+    if(sideBySide){
+      const half=Math.floor(w/2);
+      renderer.setViewport(0,0,half,h); renderer.setScissor(0,0,half,h);
+      renderer.render(sceneL,cam);
+      renderer.setViewport(half,0,w-half,h); renderer.setScissor(half,0,w-half,h);
+      renderer.render(sceneR,cam);
+    } else {
+      const sx=Math.floor(w*splitFrac);
+      renderer.setViewport(0,0,w,h);
+      renderer.setScissor(0,0,sx,h); renderer.render(sceneL,cam);
+      renderer.setScissor(sx,0,w-sx,h); renderer.render(sceneR,cam);
+    }
+    renderer.setScissorTest(false);
+  }
+  return {renderer,sceneL,sceneR,rootL,rootR,sunL,sunR,hemiL,hemiR,skyL,skyR,orbit,clearGroup,resize,renderFrame,isDragging:()=>dragging};
+}
+
+const assetView=createDualView($("asset-gl"),$("asset-stage"),{fov:40,yaw:0.45,pitch:0.32,dist:11,minD:4,maxD:62});
+const sceneView=createDualView($("scene-gl"),$("scene-stage"),{fov:46,yaw:0,pitch:0,dist:10,minD:6,maxD:26,chase:true});
+sceneView.orbit.target.set(0,1.6,-36);
+
+// =========================================================================
+// REBUILD FUNCTIONS
+// =========================================================================
+const DEFAULT_ASSET_LIGHT={
+  day:{skyTop:"#5FA8E6",skyHor:"#DCEBF4",fog:"#CEDEE8",sun:"#FFF4DC",sunPos:[24,30,22],ground:"#687654"},
+  dusk:{skyTop:"#4662A6",skyHor:"#F5B884",fog:"#C99E86",sun:"#FFA866",sunPos:[35,14,16],ground:"#4A4640"},
+  night:{skyTop:"#060C1E",skyHor:"#172848",fog:"#0E1B30",sun:"#8AA6DE",sunPos:[16,28,20],ground:"#161F2D"}
+};
+
+function loadAssetTab(id){
+  state.asset=id;
+  const def=ASSETS.find(a=>a.id===id)||ASSETS[0];
+  document.querySelectorAll("#asset-tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
+  $("asset-cur-stats").textContent=def.curStats;
+  $("asset-imp-stats").textContent=def.impStats;
+  $("asset-cur-desc").textContent=def.curDesc;
+  $("asset-imp-desc").textContent=def.impDesc;
+
+  assetView.clearGroup(assetView.rootL);
+  assetView.clearGroup(assetView.rootR);
+  resetLists(); def.buildCur(assetView.rootL);
+  assetView.sceneL.userData.lists={emissiveList:MAT_FLAGS.emissiveList.slice(),windowList:MAT_FLAGS.windowList.slice(),poolList:MAT_FLAGS.poolList.slice(),snowList:MAT_FLAGS.snowList.slice(),foliageList:MAT_FLAGS.foliageList.slice(),cloudList:MAT_FLAGS.cloudList.slice(),horizonList:MAT_FLAGS.horizonList.slice()};
+
+  resetLists(); def.buildImp(assetView.rootR);
+  assetView.sceneR.userData.lists={emissiveList:MAT_FLAGS.emissiveList.slice(),windowList:MAT_FLAGS.windowList.slice(),poolList:MAT_FLAGS.poolList.slice(),snowList:MAT_FLAGS.snowList.slice(),foliageList:MAT_FLAGS.foliageList.slice(),cloudList:MAT_FLAGS.cloudList.slice(),horizonList:MAT_FLAGS.horizonList.slice()};
+
+  assetView.orbit.dist=def.dist;
+  assetView.orbit.target.set(def.target[0],def.target[1],def.target[2]);
+  assetView.orbit.pitch=0.3;
+  refreshLighting();
+}
+
+function loadMapTab(id){
+  state.map=id;
+  const def=MAPS.find(m=>m.id===id)||MAPS[0];
+  document.querySelectorAll("#map-tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
+  $("map-cur-stats").textContent=def.curStats;
+  $("map-imp-stats").textContent=def.impStats;
+  $("map-cur-desc").textContent=def.curDesc;
+  $("map-imp-desc").textContent=def.impDesc;
+
+  sceneView.clearGroup(sceneView.rootL);
+  sceneView.clearGroup(sceneView.rootR);
+  resetLists(); def.build(sceneView.rootL,false);
+  sceneView.sceneL.userData.lists={emissiveList:MAT_FLAGS.emissiveList.slice(),windowList:MAT_FLAGS.windowList.slice(),poolList:MAT_FLAGS.poolList.slice(),snowList:MAT_FLAGS.snowList.slice(),foliageList:MAT_FLAGS.foliageList.slice(),cloudList:MAT_FLAGS.cloudList.slice(),horizonList:MAT_FLAGS.horizonList.slice()};
+
+  resetLists(); def.build(sceneView.rootR,true);
+  sceneView.sceneR.userData.lists={emissiveList:MAT_FLAGS.emissiveList.slice(),windowList:MAT_FLAGS.windowList.slice(),poolList:MAT_FLAGS.poolList.slice(),snowList:MAT_FLAGS.snowList.slice(),foliageList:MAT_FLAGS.foliageList.slice(),cloudList:MAT_FLAGS.cloudList.slice(),horizonList:MAT_FLAGS.horizonList.slice()};
+
+  resetChaseCam();
+  refreshLighting();
+}
+
+function resetChaseCam(){
+  sceneView.orbit.yaw=0; sceneView.orbit.pitch=0; sceneView.orbit.dist=10;
+  sceneView.orbit.target.set(0,1.6,-36);
+}
+
+function refreshLighting(){
+  const mDef=MAPS.find(m=>m.id===state.map)||MAPS[0];
+  applyEnvToScene(assetView.sceneL,assetView.sunL,assetView.hemiL,assetView.skyL,DEFAULT_ASSET_LIGHT);
+  applyEnvToScene(assetView.sceneR,assetView.sunR,assetView.hemiR,assetView.skyR,DEFAULT_ASSET_LIGHT);
+  applyEnvToScene(sceneView.sceneL,sceneView.sunL,sceneView.hemiL,sceneView.skyL,mDef);
+  applyEnvToScene(sceneView.sceneR,sceneView.sunR,sceneView.hemiR,sceneView.skyR,mDef);
+}
+
+// =========================================================================
+// RAIN / SNOW STREAKS 2D OVERLAY (matches weather.json streaks)
+// =========================================================================
+const fxCanvas=$("scene-fx"), fxCtx=fxCanvas.getContext("2d");
+const drops=Array.from({length:120},()=>({x:Math.random(),y:Math.random(),sp:0.5+Math.random()*0.9,len:10+Math.random()*16}));
+function drawWeatherFX(dt){
+  const w=fxCanvas.width=fxCanvas.clientWidth, h=fxCanvas.height=fxCanvas.clientHeight;
+  fxCtx.clearRect(0,0,w,h);
+  if(state.wx!=="rain") return;
+  const isSnow=state.season==="winter";
+  fxCtx.strokeStyle=isSnow?"rgba(240,248,255,0.85)":"rgba(205,226,245,0.52)";
+  fxCtx.fillStyle="rgba(240,248,255,0.85)";
+  fxCtx.lineWidth=1.3;
+  for(const d of drops){
+    d.y+=dt*d.sp*(isSnow?0.32:1.65);
+    d.x+=dt*(isSnow?Math.sin(d.y*12)*0.03:0.06);
+    if(d.y>1){d.y=-0.04;d.x=Math.random();}
+    if(d.x>1) d.x-=1;
+    const px=d.x*w, py=d.y*h;
+    if(isSnow){ fxCtx.beginPath(); fxCtx.arc(px,py,2.1,0,Math.PI*2); fxCtx.fill(); }
+    else { fxCtx.beginPath(); fxCtx.moveTo(px,py); fxCtx.lineTo(px+2.5,py+d.len); fxCtx.stroke(); }
+  }
+}
+
+// =========================================================================
+// WIRE UP CONTROLS & TABS
+// =========================================================================
+const atEl=$("asset-tabs");
+ASSETS.forEach(a=>{
+  const b=document.createElement("button"); b.textContent=a.label; b.dataset.id=a.id;
+  b.setAttribute("aria-pressed",a.id===state.asset);
+  b.onclick=()=>loadAssetTab(a.id); atEl.appendChild(b);
+});
+const mtEl=$("map-tabs");
+MAPS.forEach(m=>{
+  const b=document.createElement("button"); b.textContent=m.name; b.dataset.id=m.id;
+  b.setAttribute("aria-pressed",m.id===state.map);
+  b.onclick=()=>loadMapTab(m.id); mtEl.appendChild(b);
+});
+
+document.querySelectorAll("#tod-grp button").forEach(b=>b.onclick=()=>{
+  state.tod=b.dataset.tod;
+  document.querySelectorAll("#tod-grp button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  refreshLighting();
+});
+document.querySelectorAll("#sea-grp button").forEach(b=>b.onclick=()=>{
+  state.season=b.dataset.sea;
+  document.querySelectorAll("#sea-grp button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  loadAssetTab(state.asset); loadMapTab(state.map);
+});
+document.querySelectorAll("#wx-grp button").forEach(b=>b.onclick=()=>{
+  state.wx=b.dataset.wx;
+  document.querySelectorAll("#wx-grp button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  refreshLighting();
+});
+$("spin-btn").onclick=e=>{
+  state.spin=!state.spin; e.currentTarget.setAttribute("aria-pressed",state.spin);
+};
+$("reset-cam-btn").onclick=resetChaseCam;
+
+const splitEl=$("scene-split"), handleEl=$("scene-handle");
+function updateSplitUI(){
+  const pct=(state.swipe?state.splitFrac:0.5)*100+"%";
+  splitEl.style.left=pct;
+  handleEl.style.left=pct;
+  handleEl.hidden=!state.swipe;
+}
+$("mode-btn").onclick=e=>{
+  state.swipe=!state.swipe;
+  e.currentTarget.textContent=state.swipe?"Swipe Split: On":"Swipe Split: Off";
+  e.currentTarget.setAttribute("aria-pressed",state.swipe);
+  updateSplitUI();
+};
+let dragSplit=false;
+handleEl.addEventListener("pointerdown",e=>{dragSplit=true;handleEl.setPointerCapture(e.pointerId);e.stopPropagation();});
+handleEl.addEventListener("pointermove",e=>{
+  if(!dragSplit) return;
+  const r=$("scene-stage").getBoundingClientRect();
+  state.splitFrac=clamp((e.clientX-r.left)/r.width,0.08,0.92);
+  updateSplitUI();
+});
+handleEl.addEventListener("pointerup",()=>{dragSplit=false;});
+
+window.addEventListener("resize",()=>{assetView.resize();sceneView.resize();});
+assetView.resize(); sceneView.resize();
+loadAssetTab("crops");
+loadMapTab("prairie_junction");
+updateSplitUI();
+
+let prev=performance.now();
+function loop(now){
+  const dt=Math.min((now-prev)/1000,0.05); prev=now;
+  if(state.spin && !assetView.isDragging()) assetView.orbit.yaw+=dt*0.28;
+  assetView.renderFrame(0.5,true);
+  sceneView.renderFrame(state.splitFrac,!state.swipe);
+  drawWeatherFX(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,754 @@
+{
+ "_comment": "Exact content of DRIFTLINE_Chase_Tutorial_Plan.pdf: shots, lesson steps and tour steps. node = the control's name in the code on 2026-12-29, empty where it has none yet; check it against the current screens.",
+ "films": {
+  "start_patrol": {
+   "name": "Pursuit start, on patrol",
+   "shots": [
+    {
+     "id": "P1a",
+     "seconds": 1.8,
+     "title": "On patrol",
+     "camera": "Beside the car, travelling with it, front three-quarter.",
+     "action": "The police car cruises at about 30 km/h. Light bar off.",
+     "sound": "Low engine, radio chatter",
+     "transition": "Fade in from the loading screen"
+    },
+    {
+     "id": "P2",
+     "seconds": 1.3,
+     "title": "The speeder flies past",
+     "camera": "Fixed camera behind the police car, low. It turns with the suspect as it passes.",
+     "action": "Suspect enters from behind the camera at chase speed and is gone in under a second. The police car rocks slightly.",
+     "sound": "Suspect engine by, whoosh",
+     "transition": "Hard cut"
+    },
+    {
+     "id": "P3",
+     "seconds": 1.1,
+     "title": "Siren and lights on",
+     "camera": "Close on the front of the police car, slight tilt.",
+     "action": "Light bar starts: red, blue, red. Headlights come on.",
+     "sound": "switch, then siren",
+     "transition": "Hard cut, on the siren",
+     "radio": "Dispatch: \"All units: {car} ahead, not stopping. Bring it in.\""
+    },
+    {
+     "id": "P4",
+     "seconds": 1.6,
+     "title": "Pull out",
+     "camera": "Low behind the police car, moving forward with it.",
+     "action": "Wheels spin, the car swings onto the road. The suspect is already small in the distance.",
+     "sound": "Engine rev, tyre skid, siren",
+     "transition": "Whip pan"
+    },
+    {
+     "id": "P5",
+     "seconds": 2.0,
+     "title": "Hand over to the player",
+     "camera": "Slides into the race camera behind the player and stops exactly on it.",
+     "action": "Both cars are moving. At the last frame the cars, speeds and camera equal the first frame of play. HUD fades in, \"GO!\"",
+     "sound": "Siren drops to race level, pursuit music starts",
+     "transition": "No cut: the race camera takes over"
+    }
+   ]
+  },
+  "start_parked": {
+   "name": "Pursuit start, parked",
+   "shots": [
+    {
+     "id": "P1b",
+     "seconds": 1.8,
+     "title": "Parked at the roadside",
+     "camera": "Slow push in from the road, front three-quarter.",
+     "action": "The police car stands on the verge, engine idling, nose toward the road.",
+     "sound": "Idle engine, radio chatter",
+     "transition": "Fade in from the loading screen"
+    },
+    {
+     "id": "P2",
+     "seconds": 1.3,
+     "title": "The speeder flies past",
+     "camera": "Fixed camera behind the police car, low. It turns with the suspect as it passes.",
+     "action": "Suspect enters from behind the camera at chase speed and is gone in under a second. The police car rocks slightly.",
+     "sound": "Suspect engine by, whoosh",
+     "transition": "Hard cut"
+    },
+    {
+     "id": "P3",
+     "seconds": 1.1,
+     "title": "Siren and lights on",
+     "camera": "Close on the front of the police car, slight tilt.",
+     "action": "Light bar starts: red, blue, red. Headlights come on.",
+     "sound": "switch, then siren",
+     "transition": "Hard cut, on the siren",
+     "radio": "Dispatch: \"All units: {car} ahead, not stopping. Bring it in.\""
+    },
+    {
+     "id": "P4",
+     "seconds": 1.6,
+     "title": "Pull out",
+     "camera": "Low behind the police car, moving forward with it.",
+     "action": "Wheels spin, the car swings onto the road. The suspect is already small in the distance.",
+     "sound": "Engine rev, tyre skid, siren",
+     "transition": "Whip pan"
+    },
+    {
+     "id": "P5",
+     "seconds": 2.0,
+     "title": "Hand over to the player",
+     "camera": "Slides into the race camera behind the player and stops exactly on it.",
+     "action": "Both cars are moving. At the last frame the cars, speeds and camera equal the first frame of play. HUD fades in, \"GO!\"",
+     "sound": "Siren drops to race level, pursuit music starts",
+     "transition": "No cut: the race camera takes over"
+    }
+   ]
+  },
+  "take_police": {
+   "name": "Takedown, you are the police",
+   "shots": [
+    {
+     "id": "T1",
+     "seconds": 1.2,
+     "title": "The final hit",
+     "camera": "Road level, side on, between both cars. Half speed.",
+     "action": "The last 0.6 s before the hit are replayed from the race recording: your bumper meets the suspect, sparks fly.",
+     "sound": "impact, metal_clang, siren muffled",
+     "transition": "Flash on the hit"
+    },
+    {
+     "id": "T2",
+     "seconds": 1.5,
+     "title": "Spin out",
+     "camera": "In front of the suspect, backing away.",
+     "action": "The suspect spins and slides, tyre smoke, brake lights on. It stays on the road and never enters a wall.",
+     "sound": "Tyre skid, engine cuts out",
+     "transition": "Hard cut"
+    },
+    {
+     "id": "T3",
+     "seconds": 1.1,
+     "title": "Disabled",
+     "camera": "From the police car, looking at the suspect.",
+     "action": "The suspect rolls to a stop, engine smoking, headlights off. The police car stops behind it.",
+     "sound": "Skid stops, siren loop",
+     "transition": "Hard cut into the arrest",
+     "radio": "Dispatch: \"Suspect vehicle disabled.\""
+    }
+   ]
+  },
+  "arrest_police": {
+   "name": "Arrest, you are the police",
+   "shots": [
+    {
+     "id": "A1",
+     "seconds": 1.6,
+     "title": "Hands up",
+     "camera": "Wide, across the road, slow push in.",
+     "action": "The suspect stands beside the car with raised hands. The officer faces them.",
+     "sound": "Siren winds down, radio",
+     "transition": "Hard cut"
+    },
+    {
+     "id": "A2",
+     "seconds": 2.2,
+     "title": "In custody",
+     "camera": "Chest height on both figures, almost still.",
+     "action": "Hands behind the back, the officer beside the suspect. Lights sweep over both.",
+     "sound": "cloth, clink (cuffs)",
+     "transition": "Hard cut",
+     "radio": "Dispatch: \"One in custody. Good work.\""
+    },
+    {
+     "id": "A3",
+     "seconds": 2.0,
+     "title": "Pull away",
+     "camera": "Rises up and back over the scene.",
+     "action": "The whole stop is visible: cars, figures, flashing lights.",
+     "sound": "Results music starts under it",
+     "transition": "Fade to ink, then the event summary opens"
+    }
+   ]
+  },
+  "take_player": {
+   "name": "Takedown, you are chased",
+   "shots": [
+    {
+     "id": "T1",
+     "seconds": 1.2,
+     "title": "The final hit",
+     "camera": "Road level, side on, between both cars. Half speed.",
+     "action": "The last 0.6 s are replayed: the patrol car hits your car. The version shown matches what really ended it (patrol car, spikes, roadblock or wall).",
+     "sound": "impact, metal_clang, siren muffled",
+     "transition": "Flash on the hit"
+    },
+    {
+     "id": "T2",
+     "seconds": 1.5,
+     "title": "Spin out",
+     "camera": "In front of your car, backing away.",
+     "action": "Your car, with your paint, kit, decals and rims, spins and slides to a stop.",
+     "sound": "Tyre skid, engine cuts out",
+     "transition": "Hard cut"
+    },
+    {
+     "id": "T3",
+     "seconds": 1.1,
+     "title": "Boxed in",
+     "camera": "From the first patrol car, looking at your car.",
+     "action": "Patrol cars stop in front and behind. Your engine smokes.",
+     "sound": "Sirens, brakes",
+     "transition": "Hard cut into the arrest",
+     "radio": "Dispatch: \"Vehicle stopped. Move in.\""
+    }
+   ]
+  },
+  "take_spikes": {
+   "name": "Takedown, you are chased (spike strip version)",
+   "shots": [
+    {
+     "id": "T1",
+     "seconds": 1.2,
+     "title": "The final hit: spikes",
+     "camera": "Road level in front of your car. Half speed.",
+     "action": "The tyres cross the strip and spark. Patrol car behind.",
+     "sound": "impact, blowoff (air), metal_clang",
+     "transition": "Flash on the hit"
+    },
+    {
+     "id": "T2",
+     "seconds": 1.5,
+     "title": "Spin out",
+     "camera": "In front of your car, backing away.",
+     "action": "Your car, with your paint, kit, decals and rims, spins and slides to a stop.",
+     "sound": "Tyre skid, engine cuts out",
+     "transition": "Hard cut"
+    },
+    {
+     "id": "T3",
+     "seconds": 1.1,
+     "title": "Boxed in",
+     "camera": "From the first patrol car, looking at your car.",
+     "action": "Patrol cars stop in front and behind. Your engine smokes.",
+     "sound": "Sirens, brakes",
+     "transition": "Hard cut into the arrest",
+     "radio": "Dispatch: \"Vehicle stopped. Move in.\""
+    }
+   ]
+  },
+  "arrest_player": {
+   "name": "Arrest, you are chased",
+   "shots": [
+    {
+     "id": "A1",
+     "seconds": 1.6,
+     "title": "Hands up",
+     "camera": "Wide, across the road, slow push in.",
+     "action": "Your driver, as you dressed them, stands beside the car with raised hands. The officer faces them.",
+     "sound": "Sirens wind down, radio",
+     "transition": "Hard cut"
+    },
+    {
+     "id": "A2",
+     "seconds": 2.2,
+     "title": "In custody",
+     "camera": "Chest height on both figures, almost still.",
+     "action": "Hands behind the back, the officer beside your driver.",
+     "sound": "cloth, clink (cuffs)",
+     "transition": "Hard cut",
+     "radio": "Dispatch: \"Got the driver. One in custody.\""
+    },
+    {
+     "id": "A3",
+     "seconds": 2.0,
+     "title": "Pull away",
+     "camera": "Rises up and back over the scene.",
+     "action": "The whole stop is visible.",
+     "sound": "Results music starts under it",
+     "transition": "Fade to ink, then the event summary opens"
+    }
+   ]
+  }
+ },
+ "lessons": [
+  {
+   "id": "gutter",
+   "no": 7,
+   "name": "Gutters",
+   "map": "Prairie Junction: Main Street Loop, day",
+   "steps": [
+    {
+     "kind": "card",
+     "text": "A gutter is the drain on the inside of a bend. Four yellow marks lead into it. Use it when you want to leave a bend faster.",
+     "complete_when": "Tap GOT IT"
+    },
+    {
+     "kind": "drive",
+     "text": "Follow the yellow marks. Put your inside wheels in the gutter at 40 km/h or more, straight along it.",
+     "complete_when": "Enter a gutter (a missed one gives another try at the next bend)"
+    },
+    {
+     "kind": "drive",
+     "text": "You are in! Stay in for the full bonus: 15% more speed. Do not steer away or pull the HANDBRAKE.",
+     "complete_when": "Stay in for half a second, until the bonus is full"
+    },
+    {
+     "kind": "card",
+     "text": "A bad angle costs a little speed. Too fast, and the bend throws you out. Each gutter gives its bonus once per pass.",
+     "complete_when": "Tap GOT IT"
+    }
+   ]
+  },
+  {
+   "id": "blind",
+   "no": 8,
+   "name": "Blind attack",
+   "map": "Prairie Junction: Main Street Loop, night",
+   "steps": [
+    {
+     "kind": "card",
+     "text": "Blind attack: at night, turn your headlights off so a rival loses sight of you. It gives NO speed boost, and you see less of the road too.",
+     "complete_when": "Tap GOT IT"
+    },
+    {
+     "kind": "drive",
+     "text": "Get within 20 m behind the rival. The tag shows that it sees you and blocks your line.",
+     "complete_when": "Come within 20 m behind the rival"
+    },
+    {
+     "kind": "drive",
+     "text": "Tap the LIGHTS button. After one second the rival loses you.",
+     "complete_when": "Lights off until the tag says \"Lost you\""
+    },
+    {
+     "kind": "drive",
+     "text": "Now pass it. It does not know which side you will take.",
+     "complete_when": "Overtake the rival with the lights off"
+    },
+    {
+     "kind": "drive",
+     "text": "Well done. Lights back ON, so you can see the road again.",
+     "complete_when": "Turn the lights on"
+    }
+   ]
+  },
+  {
+   "id": "cops",
+   "no": 9,
+   "name": "Chased by cops",
+   "map": "Prairie Junction: Main Street Loop, day",
+   "steps": [
+    {
+     "kind": "card",
+     "text": "Cops can join a Circuit or Sprint. First a patrol car, then spike strips and a chopper, then roadblocks. The lamps show how hot it is.",
+     "complete_when": "Tap GOT IT"
+    },
+    {
+     "kind": "drive",
+     "text": "CAR is your health. Rams, walls, traffic, spikes and roadblocks take some. Low health slows you. At 0 you are taken down and arrested.",
+     "complete_when": "Stay above 50 health for 12 seconds with a patrol car behind you"
+    },
+    {
+     "kind": "drive",
+     "text": "Spike strip! Read which side is free and move over early. Spikes make you slow for 4 seconds.",
+     "complete_when": "Pass a spike strip without touching it"
+    },
+    {
+     "kind": "drive",
+     "text": "Roadblock! There is always a gap on one side. Brake a little and drive through it.",
+     "complete_when": "Pass a roadblock through the gap"
+    },
+    {
+     "kind": "drive",
+     "text": "Cops never give up on the road. Reach the FINISH and you have escaped. Stay near a rival and they may chase the rival instead.",
+     "complete_when": "Reach the finish line"
+    }
+   ]
+  }
+ ],
+ "tour": [
+  {
+   "screen": "hub_race",
+   "target": "tab_shop",
+   "node": "Tab_shop",
+   "label": "Shop tab",
+   "text": "This is the SHOP. Everything for your cars is here.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "hub_shop",
+   "target": "wallet",
+   "node": "",
+   "label": "Wallet",
+   "text": "DD is Drift Dollars. You earn them by racing. GOLD is rare, and the game always asks before it spends any.",
+   "advance": "next"
+  },
+  {
+   "screen": "hub_shop",
+   "target": "next",
+   "node": "NextCar",
+   "label": "Next car",
+   "text": "The next car to save for. The bar fills as you earn DD.",
+   "advance": "next"
+  },
+  {
+   "screen": "hub_shop",
+   "target": "package",
+   "node": "Package",
+   "label": "Parts package",
+   "text": "A parts package holds 3 random parts. This one is your lesson reward. Open it!",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "dlg_package",
+   "target": "yes",
+   "node": "",
+   "label": "Package reward",
+   "text": "Won parts wait in your INVENTORY until you fit them.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "hub_shop",
+   "target": "roulette",
+   "node": "Roulette",
+   "label": "Roulette card",
+   "text": "The parts roulette. Tap it to look inside.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "roulette",
+   "target": "spin",
+   "node": "Spin",
+   "label": "Spin and 10x spin",
+   "text": "One spin costs 60 Gold or 1 ticket. Ten spins cost 540 Gold and always include a Pro part.",
+   "advance": "next"
+  },
+  {
+   "screen": "roulette",
+   "target": "pity",
+   "node": "",
+   "label": "Drift Wizard bar",
+   "text": "DRIFT WIZARD parts, the best ones, come only from here. When this bar is full, one is guaranteed.",
+   "advance": "next"
+  },
+  {
+   "screen": "roulette",
+   "target": "odds",
+   "node": "Odds",
+   "label": "Odds button",
+   "text": "Tap to see every prize and its chance.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "dlg_odds",
+   "target": "no",
+   "node": "",
+   "label": "Odds window",
+   "text": "Parts, DD, Gold, kits and XP boosters. Close it when you have looked.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "roulette",
+   "target": "tab_kits",
+   "node": "",
+   "label": "Kits tab",
+   "text": "Next: KITS.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "kits",
+   "target": "kit_sport",
+   "node": "Kit_<car>_sport",
+   "label": "Try a kit",
+   "text": "Kits change the whole body: Minimal, Sport and Widebody. Tap one to try it on. Trying is free.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "kits",
+   "target": "kitinfo",
+   "node": "OpenKitToken",
+   "label": "Style, price and kit token",
+   "text": "Kits do not change speed. A better kit gives more Style, and Style gives more XP. A kit token opens a random kit.",
+   "advance": "next"
+  },
+  {
+   "screen": "kits",
+   "target": "tab_paint",
+   "node": "",
+   "label": "Paint tab",
+   "text": "Next: PAINT.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "paint",
+   "target": "colours",
+   "node": "Swatch_*",
+   "label": "Colour, stripe, smoke",
+   "text": "Body colours are free. Pick one! Stripes and tyre smoke are below. Some open at a higher Driver Rank.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "paint",
+   "target": "tab_decals",
+   "node": "",
+   "label": "Decals tab",
+   "text": "Next: DECALS.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "decals",
+   "target": "zones",
+   "node": "Zone_*",
+   "label": "Places",
+   "text": "Pick a place first: doors, quarters, hood, windshield, rear window or rear bumper.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "decals",
+   "target": "tray",
+   "node": "",
+   "label": "Choose",
+   "text": "Then pick a decal. You can try any. Buy it once and it works on every car.",
+   "advance": "next"
+  },
+  {
+   "screen": "decals",
+   "target": "modes",
+   "node": "",
+   "label": "Adjust and Saved sets",
+   "text": "ADJUST sets size, place and turn. SAVED SETS keeps six designs you can copy to any car.",
+   "advance": "next"
+  },
+  {
+   "screen": "decals",
+   "target": "tab_rims",
+   "node": "",
+   "label": "Rims tab",
+   "text": "Next: RIMS.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "rims",
+   "target": "rims",
+   "node": "Rim_*",
+   "label": "Rims",
+   "text": "Seven rims in five colours. Free, looks only.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "rims",
+   "target": "back",
+   "node": "",
+   "label": "Back",
+   "text": "That is the look of your car. Now what makes it fast. Go back.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "hub_shop",
+   "target": "tab_garage",
+   "node": "Tab_garage",
+   "label": "Garage tab",
+   "text": "Open the GARAGE.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "garage",
+   "target": "active",
+   "node": "ActiveCar",
+   "label": "Active car and PR",
+   "text": "Your car. PR is its rating. Every event asks for a minimum PR, and parts raise it.",
+   "advance": "next"
+  },
+  {
+   "screen": "garage",
+   "target": "repair",
+   "node": "Repair",
+   "label": "Repair",
+   "text": "Damage stays after a race and slows the car. Repair it here. Up to 40 health is patched for free.",
+   "advance": "next"
+  },
+  {
+   "screen": "garage",
+   "target": "perf",
+   "node": "Shop_parts",
+   "label": "Customize performance",
+   "text": "Tap CUSTOMIZE PERFORMANCE.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "parts",
+   "target": "p_engine",
+   "node": "Part_engine",
+   "label": "Engine",
+   "text": "ENGINE: more acceleration.",
+   "advance": "next"
+  },
+  {
+   "screen": "parts",
+   "target": "p_transmission",
+   "node": "Part_transmission",
+   "label": "Transmission",
+   "text": "TRANSMISSION: higher top speed and faster gear shifts.",
+   "advance": "next"
+  },
+  {
+   "screen": "parts",
+   "target": "p_suspension",
+   "node": "Part_suspension",
+   "label": "Suspension",
+   "text": "SUSPENSION: better handling in bends.",
+   "advance": "next"
+  },
+  {
+   "screen": "parts",
+   "target": "p_brakes",
+   "node": "Part_brakes",
+   "label": "Brakes",
+   "text": "BRAKES: you stop in a shorter distance.",
+   "advance": "next"
+  },
+  {
+   "screen": "parts",
+   "target": "p_turbo",
+   "node": "Part_turbo",
+   "label": "Turbo",
+   "text": "TURBO: extra push that builds up by itself while you accelerate.",
+   "advance": "next"
+  },
+  {
+   "screen": "parts",
+   "target": "p_nitrous",
+   "node": "Part_nitrous",
+   "label": "Nitrous",
+   "text": "NITROUS: a few short speed shots per race. You fire them with the NITRO button.",
+   "advance": "next"
+  },
+  {
+   "screen": "parts",
+   "target": "up_engine",
+   "node": "Upgrade_engine",
+   "label": "Upgrade button",
+   "text": "Tap UPGRADE to see the part tiers.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "dlg_tiers",
+   "target": "tiers",
+   "node": "",
+   "label": "Tiers and level requirements",
+   "text": "BUDGET MEAL, then SPORT at level 8, then PRO at level 18. Each shows its price and your new PR. DRIFT WIZARD is roulette only.",
+   "advance": "next"
+  },
+  {
+   "screen": "dlg_tiers",
+   "target": "no",
+   "node": "",
+   "label": "Close",
+   "text": "Close it. You already own a part.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "parts",
+   "target": "inventory",
+   "node": "Inventory",
+   "label": "Inventory",
+   "text": "Your INVENTORY holds spare parts and tyres. Open it.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "dlg_inventory",
+   "target": "fit",
+   "node": "Fit_<slot>_<tier>",
+   "label": "Fit a part",
+   "text": "Fit the part from your package. It is free!",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "parts",
+   "target": "tab_tyres",
+   "node": "",
+   "label": "Tyres tab",
+   "text": "Your PR went up. Next: TYRES.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "tyres",
+   "target": "own",
+   "node": "Set_0",
+   "label": "Your set and wear",
+   "text": "The set on your car and how worn it is. Only drifting wears tyres. Past 60% they lose grip.",
+   "advance": "next"
+  },
+  {
+   "screen": "tyres",
+   "target": "types",
+   "node": "Tyre_*",
+   "label": "Tyre types",
+   "text": "STREET does everything. SPORT grips best on tarmac. OFF-ROAD is for dirt and gravel. DRIFT slides wider and sooner.",
+   "advance": "next"
+  },
+  {
+   "screen": "tyres",
+   "target": "quality",
+   "node": "Quality_*",
+   "label": "Tyre quality",
+   "text": "Better quality lasts longer and, except for Drift tyres, grips more. Swapping between sets you own is free.",
+   "advance": "next"
+  },
+  {
+   "screen": "tyres",
+   "target": "tab_setup",
+   "node": "",
+   "label": "Setup tab",
+   "text": "Last one: SETUP.",
+   "advance": "tap_target"
+  },
+  {
+   "screen": "setup",
+   "target": "s_grip",
+   "node": "Setup_grip",
+   "label": "Grip balance",
+   "text": "GRIP BALANCE: Stable holds the road. Loose slides sooner.",
+   "advance": "next"
+  },
+  {
+   "screen": "setup",
+   "target": "s_steering",
+   "node": "Setup_steering",
+   "label": "Steering",
+   "text": "STEERING: Calm or Quick, how fast the wheels turn in.",
+   "advance": "next"
+  },
+  {
+   "screen": "setup",
+   "target": "s_angle",
+   "node": "Setup_angle",
+   "label": "Drift angle",
+   "text": "DRIFT ANGLE: how far the tail swings out.",
+   "advance": "next"
+  },
+  {
+   "screen": "setup",
+   "target": "s_brake",
+   "node": "Setup_brake",
+   "label": "Brake balance",
+   "text": "BRAKE BALANCE: Straight stops shorter. Turn in helps the car into a bend.",
+   "advance": "next"
+  },
+  {
+   "screen": "setup",
+   "target": "reset",
+   "node": "ResetSetup",
+   "label": "Reset",
+   "text": "RESET puts it all back. Setup is free, saved for each car, and off in time trials and the daily challenge.",
+   "advance": "next"
+  },
+  {
+   "screen": "done",
+   "target": "race",
+   "node": "",
+   "label": "Finish",
+   "text": "You know it all now. Go race!",
+   "advance": "tap_target"
+  }
+ ]
+}

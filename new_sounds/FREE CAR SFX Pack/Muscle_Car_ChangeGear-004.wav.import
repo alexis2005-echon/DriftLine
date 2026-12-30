@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://c2l5w4mkjxnjk"
+path="res://.godot/imported/Muscle_Car_ChangeGear-004.wav-26625de7d96c4bc101de252cc4894069.sample"
+
+[deps]
+
+source_file="res://new_sounds/FREE CAR SFX Pack/Muscle_Car_ChangeGear-004.wav"
+dest_files=["res://.godot/imported/Muscle_Car_ChangeGear-004.wav-26625de7d96c4bc101de252cc4894069.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2
