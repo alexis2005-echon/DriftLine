@@ -123,6 +123,13 @@ func _build_buttons() -> void:
 	_thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(_thumb)
 	frame.visible = false
+	var existing := PhotoStore.album()
+	if not existing.is_empty():
+		var prev := Image.load_from_file(existing[0])
+		if prev != null:
+			prev.resize(maxi(prev.get_width() / 6, 1), maxi(prev.get_height() / 6, 1), Image.INTERPOLATE_BILINEAR)
+			_thumb.texture = ImageTexture.create_from_image(prev)
+			frame.visible = true
 	frame.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed:
 			open_album())
@@ -280,7 +287,7 @@ func take() -> void:
 		small.resize(maxi(img.get_width() / 6, 1), maxi(img.get_height() / 6, 1), Image.INTERPOLATE_BILINEAR)
 		_thumb.texture = ImageTexture.create_from_image(small)
 		(_ui.find_child("Album", true, false) as Control).visible = true
-		_msg.text = "Saved in the game's album. The phone's Pictures folder did not take it." if last.in_game else "Saved to Pictures, DriftLine"
+		_msg.text = "Saved to Pictures, DriftLine" if last.get("saved_to_device", false) else "Saved in the game's album."
 	else:
 		_msg.text = "The picture could not be saved. Is the phone full?"
 	_msg.modulate.a = 1.0
@@ -303,9 +310,8 @@ func take() -> void:
 func open_album() -> void:
 	_close_album()
 	var paths: Array = []
-	if last.get("in_game", false):
-		paths.assign(PhotoStore.album())
-	elif last.get("ok", false):
+	paths.assign(PhotoStore.album())
+	if paths.is_empty() and last.get("ok", false):
 		paths = [last.path]
 	if paths.is_empty():
 		return

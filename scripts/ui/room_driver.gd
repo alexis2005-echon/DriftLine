@@ -20,7 +20,12 @@ func setup(owner_hub: HubScreen) -> void:
 	var middle := _column(split)
 	middle.add_child(_level_sign(p))
 	middle.add_child(_rank_card(p))
-	middle.add_child(_trophies_button(p))
+	var nav := HBoxContainer.new()
+	nav.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	nav.add_theme_constant_override("separation", 20)
+	nav.add_child(_trophies_button(p))
+	nav.add_child(_album_button())
+	middle.add_child(nav)
 	var right := _column(split)
 	right.add_child(_ladder_card(p))
 	right.add_child(_stats(p))
@@ -147,28 +152,60 @@ func _trophies_button(p: Profile) -> Control:
 	var b := soft(UiWidgets.button("", "secondary", 150, 36))
 	b.name = "Trophies"
 	b.tooltip_text = "Trophies"
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 28
-	row.offset_right = -28
-	row.add_theme_constant_override("separation", 24)
+	row.offset_left = 24
+	row.offset_right = -20
+	row.add_theme_constant_override("separation", 18)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
-	var cup := UiWidgets.icon_rect("trophy", UiTheme.WHITE, 72)
+	var cup := UiWidgets.icon_rect("trophy", UiTheme.WHITE, 64)
 	cup.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(cup)
 	var words := _box(row, 0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	words.add_child(UiWidgets.label("Trophies", 42, &"Heading"))
-	var count := UiWidgets.label("%d of %d" % [p.trophies.size(), (Trophies.config().trophies as Array).size()], 30, &"Muted")
+	words.add_child(UiWidgets.label("Trophies", 38, &"Heading"))
+	var count := UiWidgets.label("%d of %d" % [p.trophies.size(), (Trophies.config().trophies as Array).size()], 28, &"Muted")
 	count.name = "Count"
 	words.add_child(count)
-	var go := UiWidgets.icon_rect("next", UiTheme.WHITE, 56)
+	var go := UiWidgets.icon_rect("next", UiTheme.WHITE, 48)
 	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(go)
 	b.pressed.connect(func() -> void: hub.open.emit("trophies", {}))
+	return b
+
+
+func _album_button() -> Control:
+	var b := soft(UiWidgets.button("", "secondary", 150, 36))
+	b.name = "Album"
+	b.tooltip_text = "Album"
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 24
+	row.offset_right = -20
+	row.add_theme_constant_override("separation", 18)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(row)
+	var cam := UiWidgets.icon_rect("camera", UiTheme.WHITE, 64)
+	cam.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(cam)
+	var words := _box(row, 0)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_child(UiWidgets.label("Album", 38, &"Heading"))
+	var n := PhotoStore.count()
+	var count := UiWidgets.label("%d photo%s" % [n, "" if n == 1 else "s"], 28, &"Muted")
+	count.name = "AlbumCount"
+	words.add_child(count)
+	var go := UiWidgets.icon_rect("next", UiTheme.WHITE, 48)
+	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(go)
+	b.pressed.connect(func() -> void: hub.open.emit("album", {}))
 	return b
 
 

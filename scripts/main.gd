@@ -11,6 +11,7 @@ var _garage: CarSelect
 var _shop: ShopScreen
 var _daily: DailyScreen
 var _trophy_screen: TrophiesScreen
+var _album_screen: AlbumScreen
 var _quests: QuestBoard
 var _driver_editor: DriverEditor
 var _events: EventSelect
@@ -235,6 +236,9 @@ func _notification(what: int) -> void:
 		"online":
 			if _online == null or not _online.step_back():
 				_back_to_hub()
+		"album":
+			if _album_screen == null or not _album_screen.step_back():
+				_back_to_hub()
 		"story_card":
 			if _card:
 				_card.end()
@@ -249,7 +253,7 @@ func _clear() -> void:
 	if Tips.dirty:   # ONB-01: a tip shown on the screen or in the race just left
 		Tips.dirty = false
 		GameState.save()
-	for n in [_hub, _garage, _shop, _quests, _events, _settings, _driver_editor, _slips, _story, _trial, _online, _daily, _trophy_screen, _card, _film, _director, _picker]:
+	for n in [_hub, _garage, _shop, _quests, _events, _settings, _driver_editor, _slips, _story, _trial, _online, _daily, _trophy_screen, _album_screen, _card, _film, _director, _picker]:
 		if n:
 			n.queue_free()
 	_hub = null
@@ -266,6 +270,7 @@ func _clear() -> void:
 	_online = null
 	_daily = null
 	_trophy_screen = null
+	_album_screen = null
 	_card = null
 	if _film != null:
 		AudioManager.hold_music(false)
@@ -278,7 +283,7 @@ func _clear() -> void:
 ## Entrance animation per screen (data/feedback.json -> screen_anim): the new screen slides in while the fade clears.
 ## Skipped with Reduced motion.
 func _enter_anim() -> void:
-	var nodes := {"hub": _hub, "garage": _garage, "shop": _shop, "quests": _quests, "events": _events, "settings": _settings, "driver": _driver_editor, "story": _story, "trial": _trial, "online": _online, "daily": _daily, "trophies": _trophy_screen}
+	var nodes := {"hub": _hub, "garage": _garage, "shop": _shop, "quests": _quests, "events": _events, "settings": _settings, "driver": _driver_editor, "story": _story, "trial": _trial, "online": _online, "daily": _daily, "trophies": _trophy_screen, "album": _album_screen}
 	var node: CanvasLayer = nodes.get(_screen)
 	ScreenTransition.enter(node, str(Config.feedback.get("screen_anim", {}).get(_screen, "")), bool(Prefs.get_s("reduced_motion")))   # UI-07
 
@@ -352,6 +357,8 @@ func _on_hub_open(target: String, args: Dictionary) -> void:
 			_go(_show_driver)
 		"trophies":
 			_go(_show_trophies)
+		"album":
+			_go(_show_album)
 		"testdrive":
 			_hub_drive = true
 			_go(_start.bind("testdrive", int(args.get("car", GameState.profile.active_car))))
@@ -385,6 +392,14 @@ func _show_trophies() -> void:
 	_trophy_screen = TrophiesScreen.new()
 	add_child(_trophy_screen)
 	_trophy_screen.back.connect(_back_to_hub)
+
+
+func _show_album() -> void:
+	_clear()
+	_screen = "album"
+	_album_screen = AlbumScreen.new()
+	add_child(_album_screen)
+	_album_screen.back.connect(_back_to_hub)
 
 
 ## Big Rework page 11: today's challenge, its car and the days in a row; Drive starts it.
