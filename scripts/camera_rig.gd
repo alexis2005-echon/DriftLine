@@ -16,6 +16,10 @@ var view := "chase"
 var cockpit: Cockpit
 var wet := 0.0                  # rain or snow on the windscreen, 0..1
 var snow := false
+var tyre_set := {}              # GDM-34: shared with RaceHud for cockpit tyre readout
+var tyre_road := ""
+var taxi_reward := 0
+var in_replay := false
 var _seat: CarController        # the car whose body is hidden or whose cockpit is shown
 var _base: Dictionary = {}
 var _top := 0.0                 # the bonnet under the bonnet camera
@@ -72,14 +76,16 @@ func _take_seat() -> void:
 	_seat = target if rides() else null
 	if _seat == null:
 		return
-	_seat.hide_body(view == "cockpit")
 	if view == "cockpit":
 		cockpit = Cockpit.new()
-		cockpit.setup(_seat, GameState.profile.driver_look if _seat.is_player else {})
+		cockpit.setup(_seat, GameState.profile.driver_look if _seat.is_player else {}, {"taxi_reward": taxi_reward})
 		cockpit.set_weather(wet, snow)
 		add_child(cockpit)   # it moves with the eye
-	elif view == "hood":
-		_top = _seat.top_ahead(float(cfg.back_share))
+		_seat.hide_body(true)
+	else:
+		_seat.hide_body(false)
+		if view == "hood":
+			_top = _seat.top_ahead(float(cfg.back_share))
 
 
 func _exit_tree() -> void:
@@ -94,7 +100,7 @@ func _ride(dt: float) -> void:
 	match view:
 		"hood": at = Vector3(0.0, _top + float(cfg.up_m), -len_ * float(cfg.back_share))
 		"bumper": at = Vector3(0.0, float(cfg.up_m), -len_ * 0.5 - 0.12)
-		"cockpit": at = Vector3(0.0, target.roof_m() - float(cfg.roof_m), len_ * float(cfg.back_share))
+		"cockpit": at = Vector3(cockpit.seat_x if cockpit != null else 0.0, target.roof_m() - float(cfg.roof_m), len_ * float(cfg.back_share))
 	var b := target.global_transform.basis.orthonormalized()
 	global_transform = Transform3D(b * Basis(Vector3.RIGHT, -deg_to_rad(float(cfg.tilt_deg))), target.global_position + b * at)
 	fov = _base_fov + (juice.fov_add() if juice != null else 0.0)
@@ -104,7 +110,7 @@ func _ride(dt: float) -> void:
 		rotate_object_local(Vector3(0, 0, 1), -deg_to_rad(_roll * 0.6))
 	_prev_heading = target.model.heading
 	if cockpit != null:
-		cockpit.tick(target, dt, _dash.shown + 0.001)
+		cockpit.tick(target, dt, _dash.shown + 0.001, {"tyre_set": tyre_set, "tyre_road": tyre_road, "replay": in_replay})
 	if not _ready_pose:
 		_ready_pose = true
 		reset_physics_interpolation()

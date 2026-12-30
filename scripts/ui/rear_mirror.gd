@@ -36,9 +36,28 @@ func _init() -> void:
 	_frame.border_color = UiTheme.HUD_LINE
 	_frame.set_border_width_all(3)
 	_frame.set_corner_radius_all(int(RADIUS))
-	_glass = glass(Rect2(Vector2.ZERO, SIZE).grow(-EDGE), RADIUS - EDGE)
+	_set_glass_radius(RADIUS)
+
+
+func _set_glass_radius(r: float) -> void:
+	_glass = glass(Rect2(Vector2.ZERO, SIZE).grow(-EDGE), maxf(r - EDGE, 4.0))
+	_uv.clear()
 	for p in _glass:
 		_uv.append(Vector2(1.0 - p.x / SIZE.x, p.y / SIZE.y))   # 1 - x: the mirror image
+
+
+## GDM-34: cockpit view gives the live mirror a frame in the interior's colour and corner shape.
+func set_cockpit_frame(bg: Color, border: Color, radius: float) -> void:
+	_frame.bg_color = bg
+	_frame.border_color = border
+	_frame.set_corner_radius_all(int(radius))
+	_set_glass_radius(radius)
+	queue_redraw()
+
+
+## Restores the default HUD mirror frame outside the cockpit view (and for the kart).
+func reset_frame() -> void:
+	set_cockpit_frame(UiTheme.INK, UiTheme.HUD_LINE, RADIUS)
 
 
 func _ready() -> void:

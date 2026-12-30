@@ -42,6 +42,7 @@ var _scrape: CPUParticles3D     # sparks (dust on dirt) from the inside wheels
 var _light_t := 0.0
 var _length := 4.6
 var _roof := 1.4
+var _width := 1.9
 var _flash_left := 0.0           # ENV-07 paint flash on contact
 var _flash_mat: StandardMaterial3D
 var _body_meshes: Array[MeshInstance3D] = []
@@ -588,6 +589,56 @@ func roof_m() -> float:
 	return _roof
 
 
+func width_m() -> float:
+	return _width
+
+
+## Police light bar flash state: -1.0 when off, 1.0 when red is lit, 0.0 when blue is lit.
+func siren_phase() -> float:
+	if not police or _bar_a == null:
+		return -1.0
+	if _bar_a.emission_energy_multiplier <= 1.0 and _bar_b.emission_energy_multiplier <= 1.0:
+		return -1.0
+	return 1.0 if _bar_a.emission_energy_multiplier > _bar_b.emission_energy_multiplier else 0.0
+
+
+## Samples 5 slices of the car's own bonnet from windscreen to nose in eye space (call before hide_body).
+func sample_bonnet(eye_y: float, eye_z: float) -> Array:
+	var inv := global_transform.affine_inverse()
+	var z_start := -_length * 0.14
+	var z_end := -_length * 0.49
+	var n_slices := 5
+	var tops := PackedFloat32Array()
+	var hws := PackedFloat32Array()
+	tops.resize(n_slices)
+	hws.resize(n_slices)
+	tops.fill(-INF)
+	hws.fill(0.0)
+	var span := maxf(absf(z_end - z_start), 0.1)
+	for mi in _body_meshes:
+		if not is_instance_valid(mi) or mi.mesh == null:
+			continue
+		var xf := inv * mi.global_transform
+		for s in mi.mesh.get_surface_count():
+			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			for v: Vector3 in verts:
+				var p := xf * v
+				if p.z > z_start + 0.08 or p.z < z_end - 0.08 or p.y > _roof * 0.85 or p.y < 0.25:
+					continue
+				var idx := clampi(roundi((z_start - p.z) / span * float(n_slices - 1)), 0, n_slices - 1)
+				if absf(p.x) < _width * 0.42:
+					tops[idx] = maxf(tops[idx], p.y)
+				if p.y > 0.35:
+					hws[idx] = maxf(hws[idx], absf(p.x))
+	var out: Array = []
+	for i in n_slices:
+		if tops[i] <= -1e8 or hws[i] < 0.25:
+			continue
+		var z_car := lerpf(z_start, z_end, float(i) / float(n_slices - 1))
+		out.append({"z": z_car - eye_z, "y": tops[i] - eye_y, "hw": clampf(hws[i] * 0.92, 0.35, 1.05)})
+	return out
+
+
 func paint_color() -> Color:
 	return _paint
 
@@ -706,6 +757,7 @@ func _build_visual() -> void:
 	_blinkers = node.get_meta("blinkers", [])
 	_length = float(node.get_meta("length", 4.6))
 	_roof = float(node.get_meta("roof_y", 1.4))
+	_width = float(node.get_meta("width", 1.9))
 	_blob = BlobShadow.new()
 	_blob.setup(_length)
 	add_child(_blob)

@@ -885,9 +885,20 @@ func _input(event: InputEvent) -> void:
 		view_pressed.emit()
 
 
-## GDM-34: the speed is on the dashboard in the cockpit.
+## GDM-34: the speed is on the dashboard in the cockpit, and the live mirror wears the interior's frame.
 func set_view(view: String) -> void:
 	_gauge.visible = view != "cockpit"
+	if _mirror == null:
+		return
+	if view == "cockpit" and is_instance_valid(_mirror.car):
+		var interior := str(Config.cockpit_for(_mirror.car.car_id).get("interior", "saloon"))
+		if interior == "kart":
+			_mirror.reset_frame()
+		else:
+			var st := CockpitInteriors.style_of(interior)
+			_mirror.set_cockpit_frame(st.mirror_bg, st.mirror_edge, float(st.mirror_r))
+	else:
+		_mirror.reset_frame()
 
 
 ## left, right: metres to the nearest car beside or just behind on that side, below 0 = none. police: metres to the police
@@ -1035,9 +1046,7 @@ func _process(dt: float) -> void:
 	_acc = 0.0
 	var box := sim.model.gearbox
 	_gauge.set_drive(box.revs, box.gear, box.upshifts, box.spool if box.push > 0.0 else -1.0)
-	var tyre_left := -1
-	if not tyre_set.is_empty():
-		tyre_left = floori(clampf(1.0 - float(tyre_set.wear) - Tyres.race_wear(tyre_set, sim.slide_m, tyre_road), 0.0, 1.0) * 100.0)
+	var tyre_left := Tyres.left_percent(tyre_set, sim.slide_m, tyre_road)
 	_gauge.set_car_state(-1.0 if sim.health == null else sim.health.health / float(CarHealth.config().max), tyre_left)
 	var b := sim.nitrous   # no Nitrous part = no nitro button at all
 	_controls.set_boost(b.equipped(), b.shots, b.left, b.is_active(), b.flash_left > 0.0)
