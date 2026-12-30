@@ -14,13 +14,17 @@ func _pair(closing: float) -> Array[VehicleSim]:
 	return out
 
 
-func test_a_hard_hit_slows_the_hitter_and_takes_the_other_s_control() -> void:
+func test_a_hard_hit_slows_hitter_by_closing_speed_and_shoves_victim() -> void:
 	var sims := _pair(20.0)
+	var v_riv := sims[1].model.speed()
 	var bumped: Array[int] = []
 	CarCollision.resolve_all(sims, Config.physics.walls.collision, bumped)
-	assert_almost_eq(sims[0].model.speed(), 30.0 * 0.25, 0.01, "keeps a quarter")
+	assert_gte(sims[0].model.speed(), 30.0 * 0.70 - 0.8, "hitter keeps at least ~70% minus scrub")
+	assert_lte(sims[1].model.speed(), v_riv + 0.001, "victim real speed never rises")
+	assert_gt(sims[1]._shove.length(), 1.0, "victim receives a shove")
+	assert_almost_eq(sims[1]._shove_dur, 0.6, 0.001)
 	assert_eq(sims[0].stun_t, 0.0)
-	assert_almost_eq(sims[1].stun_t, 2.0, 0.001)
+	assert_between(sims[1].stun_t, 0.2, 0.8)
 	assert_eq(sims[1].wall_event, "stun")
 	var h: Dictionary = Config.physics.walls.collision.hit
 	assert_lte(absf(sims[1]._kick), deg_to_rad(float(h.kick_deg)) + 0.001)
@@ -32,21 +36,97 @@ func test_a_hard_hit_slows_the_hitter_and_takes_the_other_s_control() -> void:
 	var pose := t.grid_pose(t.player_slot)
 	sim.model.pos = pose.pos
 	sim.model.heading = pose.heading
+	sim.model.vel = Vector2(sin(pose.heading), -cos(pose.heading)) * 20.0
+	var vel_dir_before := sim.model.vel.normalized()
+	var kick_before := sim._kick
+	sim.drive_player(1.0, false, false, 1.0 / 60.0)
+	assert_lt(absf(sim._kick), absf(kick_before), "kick decays")
+	assert_almost_eq(sim.model.vel.normalized().angle_to(vel_dir_before), 0.0, 0.05, "kick turns body, not velocity")
+	sim._kick = 0.0
 	sim.model.vel = Vector2.ZERO
-	var held := VehicleSim.new()   # the same car with its control, for the same input
+	var held := VehicleSim.new()
 	held.configure(Config.car(1), Config.physics, Config.surfaces)
 	held.attach(t)
 	held.place(pose.pos, pose.heading)
-	sim._kick = 0.0
-	for tick in 30:
+	for tick in 20:
 		sim.drive_player(1.0, true, false, 1.0 / 60.0)
 		held.drive_player(1.0, false, false, 1.0 / 60.0)
-	assert_lt(sim.model.speed(), held.model.speed(), "half throttle")
-	assert_lt(absf(sim.model.steer), absf(held.model.steer), "a quarter of the steering")
+	assert_lt(sim.model.speed(), held.model.speed(), "softer throttle")
+	assert_lt(absf(sim.model.steer), absf(held.model.steer), "softer steering")
 	assert_false(sim.model.drifting, "no handbrake")
-	for tick in 100:
+	for tick in 60:
 		sim.drive_player(0.0, false, false, 1.0 / 60.0)
 	assert_lte(sim.stun_t, 0.0, "control comes back")
+	assert_lte(sim._shove_t, 0.0, "shove faded to zero")
+
+
+func test_per_pair_same_contact_cooldown_allows_third_car() -> void:
+	var t := _straight_track()
+	autofree(t)
+	var a := VehicleSim.new()
+	var b := VehicleSim.new()
+	var c := VehicleSim.new()
+	for sim in [a, b, c]:
+		sim.configure(Config.car(1), Config.physics, Config.surfaces)
+		sim.attach(t)
+	a.place(Vector2(0, -100.0), 0.0)
+	b.place(Vector2(0, -104.2), 0.0)
+	c.place(Vector2(0, -200.0), 0.0)
+	a.model.vel = Vector2(0, -30.0)
+	b.model.vel = Vector2(0, -15.0)
+	var bumped: Array[int] = []
+	var ab: Array[VehicleSim] = [a, b]
+	CarCollision.resolve_all(ab, Config.physics.walls.collision, bumped)
+	assert_eq(bumped.size(), 2, "first hit counts")
+	var bumps_after_first := a.car_bumps
+	a.model.pos = Vector2(0, -100.0)
+	b.model.pos = Vector2(0, -104.2)
+	a.model.vel = Vector2(0, -30.0)
+	b.model.vel = Vector2(0, -15.0)
+	CarCollision.resolve_all(ab, Config.physics.walls.collision, bumped)
+	assert_eq(bumped.size(), 0, "repeat hit with same rival suppressed")
+	assert_eq(a.car_bumps, bumps_after_first)
+	# A third rival within the same second MUST still react.
+	a.model.pos = Vector2(0, -100.0)
+	a.model.vel = Vector2(0, -30.0)
+	c.place(Vector2(0, -104.2), 0.0)
+	c.model.vel = Vector2(0, -15.0)
+	var ac: Array[VehicleSim] = [a, c]
+	CarCollision.resolve_all(ac, Config.physics.walls.collision, bumped)
+	assert_eq(bumped.size(), 2, "hit with a different rival reacts")
+	assert_eq(a.car_bumps, bumps_after_first + 1)
+
+
+func test_head_on_splits_equally_and_light_mode_unchanged() -> void:
+	var t := _straight_track()
+	autofree(t)
+	var a := VehicleSim.new()
+	var b := VehicleSim.new()
+	for sim in [a, b]:
+		sim.configure(Config.car(1), Config.physics, Config.surfaces)
+		sim.attach(t)
+	a.place(Vector2(0, -100.0), 0.0)
+	b.place(Vector2(0, -104.0), PI)
+	a.model.vel = Vector2(0, -30.0)
+	b.model.vel = Vector2(0, 30.0)
+	var bumped: Array[int] = []
+	var pair: Array[VehicleSim] = [a, b]
+	CarCollision.resolve_all(pair, Config.physics.walls.collision, bumped)
+	assert_almost_eq(a.model.speed(), b.model.speed(), 0.01, "true head-on splits equally")
+	assert_lt(a.model.speed(), 5.0, "no 30% cap on true head-on")
+
+	var la := VehicleSim.new()
+	var lb := VehicleSim.new()
+	for sim in [la, lb]:
+		sim.configure(Config.car(1), Config.physics, Config.surfaces)
+	la.model.reset(Vector2(0, 0), 0.0)
+	lb.model.reset(Vector2(0, -4.2), 0.0)
+	la.model.vel = Vector2(0, -30.0)
+	lb.model.vel = Vector2(0, -10.0)
+	var lpair: Array[VehicleSim] = [la, lb]
+	CarCollision.resolve_all(lpair, Config.physics.walls.collision, bumped, 0.0, false)
+	assert_eq([la.stun_t, lb.stun_t], [0.0, 0.0], "hard=false has no stun")
+	assert_gt(lb.model.speed(), 10.0, "hard=false keeps old bounce path")
 
 
 func test_a_light_rub_does_neither() -> void:

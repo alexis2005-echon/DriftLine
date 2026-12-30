@@ -65,7 +65,23 @@ var _graze_cd := 0.0
 var _bump_cd := 0.0
 var _slow_t := 0.0
 var traffic_cd := 0.0        # GDM-33: seconds until traffic can hit this car again
+const PAIR_SLOTS := 8
+var _sim_t := 0.0
+var _pair_id := PackedInt64Array()
+var _pair_until := PackedFloat64Array()
+var _shove := Vector2.ZERO
+var _shove_t := 0.0
+var _shove_dur := 0.6
+var last_closing := 0.0      # closing speed of the most recent impact, for RUB/HIT/CRASH feedback
+var last_impact_kind := ""   # "rival" | "traffic" | "traffic_heavy" | ""
 var _hints := PackedInt32Array()
+
+
+func _init() -> void:
+	_pair_id.resize(PAIR_SLOTS)
+	_pair_until.resize(PAIR_SLOTS)
+	_pair_id.fill(0)
+	_pair_until.fill(-1.0)
 var _surfaces: Dictionary = {}
 var _g := 9.81
 var _k_b := 3.0
@@ -195,6 +211,12 @@ func place(pos: Vector2, heading: float) -> void:
 	stun_t = 0.0
 	_stun_cd = 0.0
 	_kick = 0.0
+	_shove = Vector2.ZERO
+	_shove_t = 0.0
+	_pair_id.fill(0)
+	_pair_until.fill(-1.0)
+	last_closing = 0.0
+	last_impact_kind = ""
 	smack_event = ""   # the counts stay: a respawn is not a new race (new_race())
 	landed_s = 0.0
 	bump_event = ""
@@ -342,6 +364,7 @@ func _wall_ahead(spd: float) -> bool:
 
 
 func _step(p_steer: float, p_handbrake: bool, throttle: float, brake: float, fire_boost: bool, dt: float, reverse: bool = false) -> void:
+	_sim_t += dt
 	handbrake = p_handbrake
 	leaf_left = maxf(leaf_left - dt, 0.0)
 	flat_left = maxf(flat_left - dt, 0.0)
@@ -369,7 +392,9 @@ func _step(p_steer: float, p_handbrake: bool, throttle: float, brake: float, fir
 		var turn := _kick * (1.0 - exp(-float(_stun.kick_rate) * dt))
 		_kick = 0.0 if absf(_kick - turn) < 0.001 else _kick - turn
 		model.heading += turn
-		model.vel = model.vel.rotated(turn * 0.5)
+		var turn_share := float(_stun.get("kick_turn_share", 0.5))
+		if turn_share != 0.0:
+			model.vel = model.vel.rotated(turn * turn_share)
 	if flying:   # no steering, braking, push or grip: the car keeps its heading and its line
 		model.pos += model.vel * dt
 	else:
@@ -381,6 +406,8 @@ func _step(p_steer: float, p_handbrake: bool, throttle: float, brake: float, fir
 			model.vel *= maxf(1.0 - float(flat_cfg.drag) * dt, 0.0)
 		_offroad_pass(dt)
 	steer = model.steer
+	if _shove_t > 0.0:
+		_apply_shove(dt)
 	best_speed = maxf(best_speed, model.speed())
 	_air_pass(dt)
 	_touch_t -= dt
@@ -733,11 +760,14 @@ func note_wall(graze: bool = false, kind: String = "wall", speed_mps: float = -1
 
 
 ## Car-to-car contact (CarCollision). `impulse` = velocity change for this car, `speed_loss` = fraction of speed lost.
+## cooldown_s <= 0 skips the global cooldown so per-pair tracking handles repeated hits with one car only.
 func apply_bump(impulse: Vector2, speed_loss: float, cooldown_s: float, rammed: bool = true, closing: float = 0.0, floor_hp: float = 0.0) -> bool:
-	if _bump_cd > 0.0:
+	if cooldown_s > 0.0 and _bump_cd > 0.0:
 		return false
 	hurt("bump", closing, rammed, floor_hp)
-	_bump_cd = cooldown_s
+	if cooldown_s > 0.0:
+		_bump_cd = cooldown_s
+	last_closing = closing
 	model.vel = model.vel * (1.0 - speed_loss) + impulse
 	car_bumps += 1
 	wall_event = "bump"
@@ -745,20 +775,79 @@ func apply_bump(impulse: Vector2, speed_loss: float, cooldown_s: float, rammed: 
 	return true
 
 
-## Hit by another car (CarCollision): control is gone for stun_s x `power` (0..1), with a yaw kick away from the hit.
+## True while `other` is within the per-pair same-contact window.
+func same_contact_active(other: VehicleSim) -> bool:
+	var oid := other.get_instance_id()
+	for i in PAIR_SLOTS:
+		if _pair_id[i] == oid and _sim_t < _pair_until[i]:
+			return true
+	return false
+
+
+## Records that this car contacted `other`, suppressing extra penalties between this pair for `dur` seconds.
+func mark_pair_contact(other: VehicleSim, dur: float) -> void:
+	var oid := other.get_instance_id()
+	var until := _sim_t + dur
+	var slot := 0
+	var oldest := INF
+	for i in PAIR_SLOTS:
+		if _pair_id[i] == oid:
+			_pair_until[i] = until
+			return
+		if _pair_until[i] <= _sim_t:
+			slot = i
+			break
+		if _pair_until[i] < oldest:
+			oldest = _pair_until[i]
+			slot = i
+	_pair_id[slot] = oid
+	_pair_until[slot] = until
+
+
+## Adds fading displacement velocity (not real speed) so shoved cars move without being boosted.
+func add_shove(vel: Vector2, dur: float) -> void:
+	if vel.length_squared() < 0.0001:
+		return
+	var remain := _shove * (_shove_t / maxf(_shove_dur, 0.001)) if _shove_t > 0.0 else Vector2.ZERO
+	_shove = remain + vel
+	_shove_dur = maxf(dur, 0.05)
+	_shove_t = _shove_dur
+
+
+func _apply_shove(dt: float) -> void:
+	var sv := _shove * (_shove_t / maxf(_shove_dur, 0.001))
+	if track != null and not track.roads.is_empty():
+		var edge_m := float((_walls.get("collision", {}) as Dictionary).get("hit", {}).get("shove_edge_m", 1.5))
+		if _centre_lat > track.road_width * 0.5 - edge_m:
+			var path := track.roads[road_i]
+			var idx := clampi(road_idx, 0, path.count - 1)
+			var right := path.right_of(idx)
+			var out_d := (model.pos - path.points[idx]).dot(right)
+			if absf(out_d) > 0.001:
+				var out_dir := right * signf(out_d)
+				sv -= maxf(sv.dot(out_dir), 0.0) * out_dir
+	model.pos += sv * dt
+	_shove_t = maxf(_shove_t - dt, 0.0)
+	if _shove_t <= 0.0:
+		_shove = Vector2.ZERO
+
+
+## Hit by another car (CarCollision): control is softer for stun_min_s..stun_s, with a small yaw kick away from the hit.
 ## `from` = the other car, `away` = the contact normal towards this one. Not again until again_s after it is back.
 func lose_control(power: float, from: Vector2, away: Vector2, h: Dictionary) -> void:
 	if _stun_cd > 0.0:
 		return
 	_stun = h
-	stun_t = float(h.stun_s) * power
+	var p := clampf(power, 0.0, 1.0)
+	stun_t = lerpf(float(h.get("stun_min_s", h.stun_s)), float(h.stun_s), p)
 	_stun_cd = stun_t + float(h.again_s)
 	var fwd := Vector2(sin(model.heading), -cos(model.heading))
 	var lever := fwd * signf((from - model.pos).dot(fwd))   # nose or tail was hit
 	var turn := signf(lever.cross(away))
 	if turn == 0.0 or absf(lever.cross(away)) < 0.1:   # straight from behind or ahead: away from the side it came from
 		turn = 1.0 if (model.pos - from).dot(Vector2(-fwd.y, fwd.x)) >= 0.0 else -1.0
-	_kick = turn * deg_to_rad(float(h.kick_deg)) * power
+	var kick_deg := lerpf(float(h.get("kick_min_deg", h.kick_deg)), float(h.kick_deg), p)
+	_kick = turn * deg_to_rad(kick_deg)
 	wall_event = "stun"
 
 
@@ -796,5 +885,9 @@ func respawn_to_road() -> void:
 	_since_hit = 0.0
 	stun_t = 0.0
 	_kick = 0.0
+	_shove = Vector2.ZERO
+	_shove_t = 0.0
+	_pair_id.fill(0)
+	_pair_until.fill(-1.0)
 	_free_pos = model.pos
 	update_roads()
