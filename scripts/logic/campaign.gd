@@ -99,6 +99,17 @@ static func chapter_open(p: Profile, no: int) -> bool:
 	return UnlockAll.on() or no == 1 or cleared(p, king_id(no - 1))
 
 
+## Races left in the chapter before its Tier King event opens. 0 once all non-King events are cleared.
+static func king_remaining(p: Profile, id: String) -> int:
+	var no := chapter_no(id)
+	var evs: Array = config().chapters[no - 1].events
+	var rem := 0
+	for e: Dictionary in evs:
+		if e.id != id and not cleared(p, e.id):
+			rem += 1
+	return rem
+
+
 ## "" when the event can be driven, else what is missing, in words for the player.
 static func locked(p: Profile, id: String) -> String:
 	if UnlockAll.on():
@@ -111,14 +122,10 @@ static func locked(p: Profile, id: String) -> String:
 	var evs: Array = config().chapters[no - 1].events
 	var rules: Dictionary = config().rules
 	if id.ends_with(KING):
-		var done := 0
-		for e: Dictionary in evs:
-			if e.id != id and cleared(p, e.id):
-				done += 1
-		if done < int(rules.king_cleared):
-			return "Clear %d more event%s" % [int(rules.king_cleared) - done, "" if int(rules.king_cleared) - done == 1 else "s"]
-		var short := int(rules.king_stars) - chapter_stars(p, no)
-		return "Needs %d more star%s" % [short, "" if short == 1 else "s"] if short > 0 else ""
+		var remaining := king_remaining(p, id)
+		if remaining > 0:
+			return "Complete %d more race%s" % [remaining, "" if remaining == 1 else "s"]
+		return ""
 	var at := evs.find_custom(func(e: Dictionary) -> bool: return e.id == id)
 	if at <= 0:
 		return ""

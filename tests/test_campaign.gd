@@ -87,16 +87,34 @@ func test_events_open_one_by_one_and_nobody_gets_stuck() -> void:
 	assert_eq(Campaign.locked(p, "1-2"), "", "three failed tries open the next one")
 	for n in range(1, 6):
 		p.campaign.stars["1-%d" % n] = 1
-	assert_eq(Campaign.locked(p, "1-K"), "Needs 5 more stars")
+	assert_eq(Campaign.locked(p, "1-K"), "Complete 5 more races")
 	p.campaign.stars["1-6"] = 1
 	p.campaign.stars["1-7"] = 1
 	assert_eq(Campaign.next_event(p), "1-8", "three events still to clear")
-	for n in range(1, 3):
-		p.campaign.stars["1-%d" % n] = 7
-	assert_eq([Campaign.locked(p, "1-K"), Campaign.next_event(p)], ["", "1-8"], "Dex is open; CONTINUE still names them first")
-	for n in range(8, 11):
+	assert_eq(Campaign.locked(p, "1-K"), "Complete 3 more races")
+	p.campaign.stars["1-8"] = 1
+	p.campaign.stars["1-9"] = 1
+	assert_eq(Campaign.locked(p, "1-K"), "Complete 1 more race")
+	p.campaign.stars["1-10"] = 1
+	assert_eq([Campaign.locked(p, "1-K"), Campaign.next_event(p)], ["", "1-K"], "Dex opens once every race in chapter 1 is cleared")
+
+
+func test_king_requires_every_race_in_chapter_and_keeps_beaten_kings() -> void:
+	var p := Profile.new_game(1)
+	assert_eq(Campaign.king_remaining(p, "1-K"), 10)
+	assert_eq(Campaign.locked(p, "1-K"), "Complete 10 more races")
+	for n in range(1, 10):
 		p.campaign.stars["1-%d" % n] = 1
-	assert_eq(Campaign.next_event(p), "1-K")
+	assert_eq(Campaign.king_remaining(p, "1-K"), 1)
+	assert_eq(Campaign.locked(p, "1-K"), "Complete 1 more race")
+	p.campaign.stars["1-10"] = 1
+	assert_eq(Campaign.king_remaining(p, "1-K"), 0)
+	assert_eq(Campaign.locked(p, "1-K"), "")
+	# Existing save with a beaten King stays beaten even if a chapter event is unfinished
+	var old := Profile.new_game(1)
+	old.campaign.stars["1-K"] = 1
+	assert_true(Campaign.cleared(old, "1-K"))
+	assert_eq(Campaign.locked(old, "1-K"), "")
 
 
 ## The events added later stand before the King but never pull a player who has beaten him back to them.

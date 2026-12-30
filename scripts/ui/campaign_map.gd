@@ -182,6 +182,9 @@ func _render() -> void:
 	var type := "King" if e.get("king", false) else str({"pursuit": "Pursuit", "time": "Time", "zones": "Drift"}.get(e.type, "Race"))
 	var type_icon := "crown" if e.get("king", false) else str({"pursuit": "cop", "time": "clock"}.get(e.type, "flag"))
 	head.add_child(UiWidgets.chip(type, UiTheme.INK, UiTheme.WHITE, 30, type_icon))
+	if e.get("king", false) and lock != "":
+		var rem := Campaign.king_remaining(p, picked)
+		head.add_child(UiWidgets.chip("Locked · %d left" % rem, UiTheme.CARD2, UiTheme.WHITE, 26, "lock"))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(gap)
@@ -319,10 +322,10 @@ static func start_of(spec: String) -> Vector2:
 
 ## The mark of an event, centred on `at`: its number, a lock, or the King's crown.
 static func paint_mark(on: CanvasItem, at: Vector2, e: Dictionary, number: int, ink: Color, k: float = 1.0) -> void:
-	if e.get("king", false):
-		on.draw_texture_rect(UiTheme.icon("crown"), Rect2(at - Vector2(34, 36) * k, Vector2(68, 68) * k), false, ink)
-	elif Campaign.locked(GameState.profile, e.id) != "":
+	if Campaign.locked(GameState.profile, e.id) != "":
 		on.draw_texture_rect(UiTheme.icon("lock"), Rect2(at - Vector2(24, 26) * k, Vector2(48, 48) * k), false, ink)
+	elif e.get("king", false):
+		on.draw_texture_rect(UiTheme.icon("crown"), Rect2(at - Vector2(34, 36) * k, Vector2(68, 68) * k), false, ink)
 	else:
 		var head := UiTheme.head_font()
 		var t := str(number)
