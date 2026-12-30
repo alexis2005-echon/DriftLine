@@ -87,8 +87,18 @@ func _piers() -> void:
 			if top - foot < 3.0:
 				continue
 			var t := path.tangents[i]
-			_block(_mb(p), p, t, Vector3(3.0, top - foot, 2.2), foot, PIER)
-			_block(_mb(p), p, t, Vector3(14.0, 1.6, 2.6), top - 1.5, SIDE)
+			var mb := _mb(p)
+			_block(mb, p, t, Vector3(4.2, 1.2, 3.2), foot, PIER.darkened(0.10))
+			_block(mb, p, t, Vector3(3.0, top - foot, 2.2), foot, PIER)
+			# Flared chamfered concrete capital collar tapering into crosshead beam
+			var n := Vector2(-t.y, t.x)
+			var y_lo := top - 3.6
+			var y_hi := top - 1.5
+			if y_lo > foot + 0.5:
+				for side: float in [-1.0, 1.0]:
+					mb.bar(Vector3(p.x + n.x * side * 1.4, y_lo, p.y + n.y * side * 1.4),
+						Vector3(p.x + n.x * side * 5.6, y_hi, p.y + n.y * side * 5.6), 1.5, 1.8, SIDE.darkened(0.06))
+			_block(mb, p, t, Vector3(14.0, 1.6, 2.7), top - 1.5, SIDE)
 
 
 ## A box turned along the road: size = (across, up, along), y0 = its foot.
@@ -149,6 +159,11 @@ func _suspension() -> void:
 			_block(mb, leg, t, Vector3(1.0, 1.0, 1.0), y + TOWER_M, Color(1.0, 0.25, 0.2, 0.05))
 		for up: float in [15.0, TOWER_M - 3.0]:
 			_block(mb, p, t, Vector3(off * 2.0, 2.2, 2.2), y + up, WHITE)
+		var right := Vector2(-t.y, t.x)
+		var p_l := p - right * (off - 0.8)
+		var p_r := p + right * (off - 0.8)
+		_bar(mb, Vector3(p_l.x, y + 16.0, p_l.y), Vector3(p_r.x, y + TOWER_M - 3.0, p_r.y), 0.7, WHITE.darkened(0.06))
+		_bar(mb, Vector3(p_r.x, y + 16.0, p_r.y), Vector3(p_l.x, y + TOWER_M - 3.0, p_l.y), 0.7, WHITE.darkened(0.06))
 		_block(mb, p, t, Vector3(off * 2.0 + 6.0, 5.0, 8.0), y - THICK_M - 5.0, PIER)
 	var steps := maxi(int(path.length / 8.0), 12)
 	for side: float in [-1.0, 1.0]:

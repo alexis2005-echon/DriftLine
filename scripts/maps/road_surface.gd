@@ -309,7 +309,28 @@ static func quarters(arrays: Array, mid: Vector2) -> Array:
 
 
 ## The guardrail along the outside of the whole network (walled maps only): it follows every corner, lot and exit.
-func build_rails(out: ChunkedSurface) -> void:
+## Keeps lower vertical vertices at RAIL (0.20, 0.21, 0.25) while theming the top cap & periodic ribs/reflectors per map.
+func build_rails(out: ChunkedSurface, map_id: String = "") -> void:
+	var top_col := RAIL_TOP
+	var accent := Color(0.95, 0.72, 0.18)
+	var style := "armco"
+	match map_id:
+		"city", "midnight_bayline":
+			top_col = Color(0.58, 0.60, 0.65)
+			style = "parapet"
+		"ironhook_port":
+			top_col = Color(0.55, 0.57, 0.60)
+			accent = Color(0.95, 0.70, 0.05)
+			style = "industrial"
+		"coastal", "patchwork_ridge":
+			top_col = Color(0.52, 0.39, 0.27)
+			accent = Color(0.62, 0.48, 0.34)
+			style = "timber"
+		"closed_circuit":
+			top_col = Color(0.70, 0.73, 0.78)
+			accent = Color(0.86, 0.25, 0.22)
+		_:
+			top_col = Color(0.66, 0.69, 0.74)
 	for line: Array in data.rails:
 		for i in line.size() - 1:
 			var a := Vector2(line[i][0], line[i][1])
@@ -319,8 +340,27 @@ func build_rails(out: ChunkedSurface) -> void:
 			var yb := ground_y(b.x, b.y)
 			var a0 := Vector3(a.x, ya + 0.1, a.y)
 			var b0 := Vector3(b.x, yb + 0.1, b.y)
-			_quad(out, a0, a0 + Vector3(0, 0.85, 0), b0, b0 + Vector3(0, 0.85, 0), RAIL)
-			_quad(out, a0 + Vector3(-n.x, 0.88, -n.y), a0 + Vector3(n.x, 0.88, n.y), b0 + Vector3(-n.x, 0.88, -n.y), b0 + Vector3(n.x, 0.88, n.y), RAIL_TOP)
+			var seg_top := top_col
+			if (style == "armco" and i % 6 == 0) or (style == "industrial" and i % 5 == 0):
+				seg_top = accent
+			elif style == "parapet" and i % 4 == 0:
+				seg_top = top_col.lightened(0.08)
+			elif style == "timber" and i % 3 == 0:
+				seg_top = accent
+			_rail_quad(out, a0, a0 + Vector3(0, 0.85, 0), b0, b0 + Vector3(0, 0.85, 0), RAIL)
+			_quad(out, a0 + Vector3(-n.x, 0.88, -n.y), a0 + Vector3(n.x, 0.88, n.y), b0 + Vector3(-n.x, 0.88, -n.y), b0 + Vector3(n.x, 0.88, n.y), seg_top)
+
+
+func _rail_quad(out: ChunkedSurface, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+	var st := out.at(a)
+	var n := (b - a).cross(c - a)
+	n.y = 0.0
+	var normal := n.normalized() if n.length_squared() > 0.0001 else Vector3.RIGHT
+	for v: Vector3 in [a, b, c, b, d, c]:
+		st.set_color(col)
+		st.set_uv(Vector2(5.0, 0.0))
+		st.set_normal(normal)
+		st.add_vertex(v)
 
 
 func _quad(out: ChunkedSurface, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:

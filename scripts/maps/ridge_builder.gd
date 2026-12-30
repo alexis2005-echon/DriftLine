@@ -77,20 +77,23 @@ static func _holes(track: Track, wear: RoadWear, mat: Material) -> void:
 		var origin := Vector3(centre.x, 0.0, centre.y)
 		for i: int in chunks[key]:
 			var h := wear.holes[i]
-			var fill := Color("#1c2630") if bool(wet[i].wet) else Color("#14151a")
+			var is_wet := bool(wet[i].wet)
+			var fill := Color("#16232e") if is_wet else Color("#121317")
+			var mid_col := Color("#23394a") if is_wet else Color("#0b0c10")
 			var mid := _at(track, Vector2(h.x, h.y), 0.03) - origin
 			var ring := PackedVector3Array()
 			var rim := PackedVector3Array()
 			for k in SIDES:
 				var a := TAU * k / SIDES
-				var w := h.z * (0.8 + 0.25 * absf(sin(k * 2.3 + i)))
+				var w := h.z * (0.76 + 0.28 * absf(sin(k * 2.3 + i * 1.7)))
 				var d := Vector2(cos(a), sin(a))
 				ring.append(_at(track, Vector2(h.x, h.y) + d * w, 0.028) - origin)
-				rim.append(_at(track, Vector2(h.x, h.y) + d * (w + 0.14), 0.016) - origin)
+				rim.append(_at(track, Vector2(h.x, h.y) + d * (w + 0.16), 0.016) - origin)
 			for k in SIDES:
 				var n := (k + 1) % SIDES
-				mb.tri(mid, ring[n], ring[k], fill)
-				mb.quad(ring[k], ring[n], rim[n], rim[k], Color("#6b6660"))
+				var rim_col := Color("#7a736a") if k % 2 == 0 else Color("#57524c")
+				mb.tri(mid, ring[n], ring[k], mid_col if k % 3 == 0 else fill)
+				mb.quad(ring[k], ring[n], rim[n], rim[k], rim_col)
 		var mi := MeshInstance3D.new()
 		mi.name = "Potholes"
 		mi.mesh = mb.commit(0.0)

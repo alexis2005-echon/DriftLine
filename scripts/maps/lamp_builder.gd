@@ -288,8 +288,9 @@ func _build_poles(step: int) -> void:
 		k += 1
 	if pole_count == 0:
 		return
-	var mesh := PropKits.mesh("street_lamp")
-	var mat := EnvMaterials.prop(0.0, EnvMaterials.family_of("street_lamp"))
+	var kit := str(_cfg.maps.get(_t.map_id, {}).get("kit", "street_lamp"))
+	var mesh := PropKits.mesh(kit)
+	var mat := EnvMaterials.prop(0.0, EnvMaterials.family_of(kit))
 	for key: Vector2i in groups:
 		var items: Array = groups[key]
 		var mm := MultiMesh.new()
@@ -306,4 +307,4 @@ func _build_poles(step: int) -> void:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = float(_cfg.cull_m) + size * 0.5
 		poles.add_child(mmi)
-		tris += PropKits.tris("street_lamp") * items.size()
+		tris += PropKits.tris(kit) * items.size()

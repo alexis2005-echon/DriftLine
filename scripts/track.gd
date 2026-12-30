@@ -55,6 +55,7 @@ var _role := 0.0
 var road_mat: ShaderMaterial           # set by _build_meshes; the map builder adds the ground colour to it
 var terrain_mat: Material              # ENV-10: set by the map builder
 var lamps: LampBuilder                 # ENV-11: set by the map builder
+var horizon: HorizonBuilder            # 360-degree stylized horizon ring and cloud band
 # ENV-10: materials that change with the time of day, kept by whoever builds them
 var glow_mats: Array[ShaderMaterial] = []     # props, landmarks, bridges: lamp glow
 var window_mats: Array[ShaderMaterial] = []   # building walls: lit windows
@@ -251,6 +252,8 @@ func apply_time(p: Dictionary) -> void:
 		var w: Vector3 = p.w
 		var fg: Dictionary = flares.cfg
 		flares.set_light(w.x * float(fg.light_day) + w.y * float(fg.light_dusk) + w.z * float(fg.light_night))
+	if horizon != null:
+		horizon.apply_time(p)
 
 
 ## What a car hits of `rects` (buildings_px first, then props and stacks): each footprint turned as MapBuilder draws it.
@@ -538,11 +541,23 @@ func _line(out: ChunkedSurface, path: PathSamples, s: float, rows: int, cell: fl
 ## Visible guardrail on both sides of every road (same place as the invisible wall, data/walls.json): a tall dark
 ## steel ribbon with a lighter top rail, one segment per 2 samples. Walls hurt (every contact slows the car), so the
 ## rail looks hard and unfriendly (ENV-02). Left out near dead ends (no wall there) and where another road runs.
+func _rail_quad(out: ChunkedSurface, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+	var st := out.at(a)
+	var n := (b - a).cross(c - a)
+	n.y = 0.0
+	var normal := n.normalized() if n.length_squared() > 0.0001 else Vector3.RIGHT
+	for v: Vector3 in [a, b, c, b, d, c]:
+		st.set_color(col)
+		st.set_uv(Vector2(_role, 0.0))
+		st.set_normal(normal)
+		st.add_vertex(v)
+
+
 func _guardrails(out: ChunkedSurface) -> void:
 	_role = ROLE_NEUTRAL
 	var off := road_width * 0.5 + guardrail_offset
 	var rail := Color(0.20, 0.21, 0.25)
-	var top := Color(0.36, 0.37, 0.43)
+	var top := Color(0.62, 0.65, 0.70)
 	var step := 2
 	var degree := _node_degrees()
 	for k in world_roads.size() + world_turns.size():
@@ -561,7 +576,7 @@ func _guardrails(out: ChunkedSurface) -> void:
 				var b := _pt(path, j, o, 0.15)
 				if road_index.distance(Vector2((a.x + b.x) * 0.5, (a.z + b.z) * 0.5), off) < off - 0.8:
 					continue
-				_quad(out, a, _pt(path, i, o, 0.95), b, _pt(path, j, o, 0.95), rail)
+				_rail_quad(out, a, _pt(path, i, o, 0.95), b, _pt(path, j, o, 0.95), rail)
 				_quad(out, _pt(path, i, o - 0.14, 0.98), _pt(path, i, o + 0.14, 0.98), _pt(path, j, o - 0.14, 0.98), _pt(path, j, o + 0.14, 0.98), top)
 			i += step
 
@@ -639,7 +654,7 @@ func _build_meshes() -> void:
 		pal._def = map_def
 		await surface.build(self, world_root, mat, dcfg, road_col, Season.ground(pal._palette().low, Season.of(season, map_id).look), ROAD_DRAW_M)
 		if edge_walls:
-			surface.build_rails(world)
+			surface.build_rails(world, map_id)
 		await dressing.build_world(world, LINE_Y)
 		await world.commit_paced(world_root, mat, ROAD_LIFT, ROAD_DRAW_M)
 		surface.build_furniture(world_root, dcfg)

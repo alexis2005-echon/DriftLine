@@ -1,15 +1,79 @@
 {
   "_comment": "ENV-03 prop placement per map. rules: road_gap_m = least distance beyond the road edge, inside_clear_m = extra clear radius around the inside of a sharp corner, corner_radius_m = what counts as sharp, cull_m / lod_switch_m = props hide beyond cull_m and switch to a simple stand-in of the same size and colour no nearer than lod_switch_m (maples: maple_switch_m, chunks of maple_chunk_m); far_shapes names the stand-in of each kit (a box if not listed), far_shape its proportions (share of the kit size), kit_gap_m = least distance between two props. budget per map: unique kits, instances and triangles over the whole road network (MAP-05; only chunks near the camera draw) at High (prop_density 1.0); Medium and Low scale the counts by prop_density. Layers: see scripts/props/prop_placer.gd. Landmarks and per-map life (ENV-04 to 06) are added as more layers and kits. ENV-15: verge layers stand verge_gap_m or more off the edge (behind the guardrail line) and are bushes only; tree_mult multiplies the tree density of a map.",
-  "debug_colours": {"_comment": "Debug builds only. on = true paints each source its own colour.", "on": false, "props_far": "#FF00FF", "far_scenery": "#0000FF", "sparks": "#FFFF00", "leaves_water": "#00FF00", "pieces": "#00FFFF"},
-  "far_shapes": {
-    "cylinder": ["barrel", "bin", "bollard", "buoy", "cable_reel", "fuel_drums", "garden_lamp", "hydrant", "sand_barrel", "snow_post", "sprinkler", "steam_vent"],
-    "rounded": ["boulder", "cairn", "dune_tuft", "hay_bale", "pumpkins", "rock_stack", "round_bush", "scrub_bush", "stacked_bales", "trash_bags", "tyre_stack", "verge_bush", "verge_scrub", "verge_shrub"],
-    "sign": ["banner", "basketball_hoop", "beach_umbrella", "billboard", "flag_pole", "light_tower", "mailbox", "neon_sign", "road_sign", "sign_arrow", "traffic_light", "warning_sign", "works_arrow_sign"],
-    "pole": ["power_pole", "wind_pump"],
-    "none": ["swing_set", "tent_paddock"],
-    "cone": ["cone"]
+  "debug_colours": {
+    "_comment": "Debug builds only. on = true paints each source its own colour.",
+    "on": false,
+    "props_far": "#FF00FF",
+    "far_scenery": "#0000FF",
+    "sparks": "#FFFF00",
+    "leaves_water": "#00FF00",
+    "pieces": "#00FFFF"
   },
-  "far_shape": {"post_width": 0.14, "post_depth": 0.6, "board_from": 0.55, "round_base": 0.8, "round_waist": 0.55},
+  "far_shapes": {
+    "cylinder": [
+      "barrel",
+      "bin",
+      "bollard",
+      "buoy",
+      "cable_reel",
+      "fuel_drums",
+      "garden_lamp",
+      "hydrant",
+      "sand_barrel",
+      "snow_post",
+      "sprinkler",
+      "steam_vent"
+    ],
+    "rounded": [
+      "boulder",
+      "cairn",
+      "dune_tuft",
+      "hay_bale",
+      "pumpkins",
+      "rock_stack",
+      "round_bush",
+      "scrub_bush",
+      "stacked_bales",
+      "trash_bags",
+      "tyre_stack",
+      "verge_bush",
+      "verge_scrub",
+      "verge_shrub"
+    ],
+    "sign": [
+      "banner",
+      "basketball_hoop",
+      "beach_umbrella",
+      "billboard",
+      "flag_pole",
+      "light_tower",
+      "mailbox",
+      "neon_sign",
+      "road_sign",
+      "sign_arrow",
+      "traffic_light",
+      "warning_sign",
+      "works_arrow_sign"
+    ],
+    "pole": [
+      "power_pole",
+      "wind_pump"
+    ],
+    "none": [
+      "swing_set",
+      "tent_paddock"
+    ],
+    "cone": [
+      "cone"
+    ]
+  },
+  "far_shape": {
+    "post_width": 0.14,
+    "post_depth": 0.6,
+    "board_from": 0.55,
+    "round_base": 0.8,
+    "round_waist": 0.55
+  },
   "rules": {
     "road_gap_m": 6.0,
     "inside_clear_m": 10.0,
@@ -21,14 +85,183 @@
     "lod_margin_m": 6.0,
     "cull_margin_m": 10.0,
     "chunk_m": 128.0,
-        "maple_chunk_m": 64.0,
-        "maple_switch_m": 110.0,
+    "maple_chunk_m": 64.0,
+    "maple_switch_m": 110.0,
     "verge_gap_m": 3.0
   },
   "maps": {
-    "prairie_junction": {"budget": {"unique": 5, "instances": 1500, "tris": 110000}, "layers": [{"type": "field", "kit": "hay_bale", "count": 90, "road_off_m": [8, 60]}, {"type": "field", "kit": "round_bush", "count": 120, "road_off_m": [7, 70]}, {"type": "field", "kit": "scrub_bush", "count": 150, "road_off_m": [7, 80]}, {"type": "verge", "kit": "verge_scrub", "every_m": 30, "off_m": [3.5, 5.0]}, {"type": "roadside", "kit": "warning_sign", "every_m": 320, "off_m": [6.5, 8.0]}]},
-    "ironhook_port": {"budget": {"unique": 6, "instances": 1500, "tris": 110000}, "layers": [{"type": "field", "kit": "crate_stack", "count": 70, "road_off_m": [7, 50]}, {"type": "field", "kit": "pallets", "count": 70, "road_off_m": [7, 50]}, {"type": "field", "kit": "bin", "count": 40, "road_off_m": [7, 30]}, {"type": "field", "kit": "barrel", "count": 50, "road_off_m": [7, 40]}, {"type": "roadside", "kit": "concrete_barrier", "every_m": 90, "off_m": [6.5, 7.5], "yaw": "along"}, {"type": "roadside", "kit": "light_tower", "every_m": 240, "off_m": [7.0, 9.0]}]},
-    "patchwork_ridge": {"budget": {"unique": 6, "instances": 1500, "tris": 110000}, "layers": [{"type": "field", "kit": "boulder", "count": 160, "road_off_m": [8, 70]}, {"type": "field", "kit": "fallen_log", "count": 40, "road_off_m": [8, 50]}, {"type": "field", "kit": "cairn", "count": 50, "road_off_m": [7, 30]}, {"type": "verge", "kit": "verge_shrub", "every_m": 18, "off_m": [3.5, 5.0]}, {"type": "field", "kit": "scrub_bush", "count": 140, "road_off_m": [7, 60]}]},
+    "prairie_junction": {
+      "budget": {
+        "unique": 5,
+        "instances": 1500,
+        "tris": 110000
+      },
+      "layers": [
+        {
+          "type": "field",
+          "kit": "hay_bale",
+          "count": 90,
+          "road_off_m": [
+            8,
+            60
+          ]
+        },
+        {
+          "type": "field",
+          "kit": "round_bush",
+          "count": 120,
+          "road_off_m": [
+            7,
+            70
+          ]
+        },
+        {
+          "type": "field",
+          "kit": "scrub_bush",
+          "count": 150,
+          "road_off_m": [
+            7,
+            80
+          ]
+        },
+        {
+          "type": "verge",
+          "kit": "verge_scrub",
+          "every_m": 30,
+          "off_m": [
+            3.5,
+            5.0
+          ]
+        },
+        {
+          "type": "roadside",
+          "kit": "warning_sign",
+          "every_m": 320,
+          "off_m": [
+            6.5,
+            8.0
+          ]
+        }
+      ]
+    },
+    "ironhook_port": {
+      "budget": {
+        "unique": 6,
+        "instances": 1500,
+        "tris": 110000
+      },
+      "layers": [
+        {
+          "type": "field",
+          "kit": "crate_stack",
+          "count": 70,
+          "road_off_m": [
+            7,
+            50
+          ]
+        },
+        {
+          "type": "field",
+          "kit": "pallets",
+          "count": 70,
+          "road_off_m": [
+            7,
+            50
+          ]
+        },
+        {
+          "type": "field",
+          "kit": "bin",
+          "count": 40,
+          "road_off_m": [
+            7,
+            30
+          ]
+        },
+        {
+          "type": "field",
+          "kit": "barrel",
+          "count": 50,
+          "road_off_m": [
+            7,
+            40
+          ]
+        },
+        {
+          "type": "roadside",
+          "kit": "concrete_barrier",
+          "every_m": 90,
+          "off_m": [
+            6.5,
+            7.5
+          ],
+          "yaw": "along"
+        },
+        {
+          "type": "roadside",
+          "kit": "light_tower",
+          "every_m": 240,
+          "off_m": [
+            7.0,
+            9.0
+          ]
+        }
+      ]
+    },
+    "patchwork_ridge": {
+      "budget": {
+        "unique": 6,
+        "instances": 1500,
+        "tris": 110000
+      },
+      "layers": [
+        {
+          "type": "field",
+          "kit": "boulder",
+          "count": 160,
+          "road_off_m": [
+            8,
+            70
+          ]
+        },
+        {
+          "type": "field",
+          "kit": "fallen_log",
+          "count": 40,
+          "road_off_m": [
+            8,
+            50
+          ]
+        },
+        {
+          "type": "field",
+          "kit": "cairn",
+          "count": 50,
+          "road_off_m": [
+            7,
+            30
+          ]
+        },
+        {
+          "type": "verge",
+          "kit": "verge_shrub",
+          "every_m": 18,
+          "off_m": [
+            3.5,
+            5.0
+          ]
+        },
+        {
+          "type": "field",
+          "kit": "scrub_bush",
+          "count": 140,
+          "road_off_m": [
+            7,
+            60
+          ]
+        }
+      ]
+    },
     "midnight_bayline": {
       "budget": {
         "unique": 18,
@@ -92,7 +325,20 @@
             1.2
           ]
         },
-        {"kit": "pallets", "type": "field", "count": 20, "road_off_m": [6.0, 30.0], "zone": "any", "scale": [1.0, 1.0]}
+        {
+          "kit": "pallets",
+          "type": "field",
+          "count": 20,
+          "road_off_m": [
+            6.0,
+            30.0
+          ],
+          "zone": "any",
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
       ]
     },
     "maple_switchbacks": {
@@ -509,7 +755,7 @@
         {
           "kit": "verge_hedge",
           "type": "verge",
-          "every_m": 34,
+          "every_m": 44,
           "off_m": [
             3.4,
             4.6
@@ -521,12 +767,90 @@
             1.1
           ]
         },
-        {"kit": "trash_bags", "type": "field", "count": 60, "road_off_m": [6.0, 30.0], "zone": "any", "scale": [1.0, 1.0]},
-        {"kit": "news_box", "type": "field", "count": 40, "road_off_m": [6.0, 30.0], "zone": "any", "scale": [1.0, 1.0]},
-        {"kit": "cafe_set", "type": "field", "count": 30, "road_off_m": [6.0, 30.0], "zone": "any", "scale": [1.0, 1.0]},
-        {"kit": "boxes", "type": "field", "count": 50, "road_off_m": [6.0, 30.0], "zone": "any", "scale": [1.0, 1.0]},
-        {"kit": "fruit_stall", "type": "field", "count": 20, "road_off_m": [6.0, 30.0], "zone": "any", "scale": [1.0, 1.0]},
-        {"kit": "works_barrier", "type": "field", "count": 30, "road_off_m": [6.0, 30.0], "zone": "any", "scale": [1.0, 1.0]}
+        {
+          "kit": "trash_bags",
+          "type": "field",
+          "count": 60,
+          "road_off_m": [
+            6.0,
+            30.0
+          ],
+          "zone": "any",
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "kit": "news_box",
+          "type": "field",
+          "count": 40,
+          "road_off_m": [
+            6.0,
+            30.0
+          ],
+          "zone": "any",
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "kit": "cafe_set",
+          "type": "field",
+          "count": 30,
+          "road_off_m": [
+            6.0,
+            30.0
+          ],
+          "zone": "any",
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "kit": "boxes",
+          "type": "field",
+          "count": 50,
+          "road_off_m": [
+            6.0,
+            30.0
+          ],
+          "zone": "any",
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "kit": "fruit_stall",
+          "type": "field",
+          "count": 20,
+          "road_off_m": [
+            6.0,
+            30.0
+          ],
+          "zone": "any",
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "kit": "works_barrier",
+          "type": "field",
+          "count": 30,
+          "road_off_m": [
+            6.0,
+            30.0
+          ],
+          "zone": "any",
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
       ]
     },
     "suburban": {
@@ -709,8 +1033,48 @@
             1.4
           ]
         },
-        {"kit": "wheelie_bin", "type": "field", "count": 40, "road_off_m": [6.0, 30.0], "zone": "any", "scale": [1.0, 1.0]},
-        {"kit": "lawn_chair", "type": "field", "count": 40, "road_off_m": [6.0, 30.0], "zone": "any", "scale": [1.0, 1.0]}
+        {
+          "kit": "wheelie_bin",
+          "type": "field",
+          "count": 40,
+          "road_off_m": [
+            6.0,
+            30.0
+          ],
+          "zone": "any",
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "kit": "lawn_chair",
+          "type": "field",
+          "count": 40,
+          "road_off_m": [
+            6.0,
+            30.0
+          ],
+          "zone": "any",
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "kit": "garage_single",
+          "type": "field",
+          "count": 28,
+          "road_off_m": [
+            14.0,
+            55.0
+          ],
+          "zone": "any",
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
       ]
     },
     "coastal": {
@@ -848,7 +1212,21 @@
             1.8
           ]
         },
-        {"kit": "fruit_stall", "type": "field", "count": 12, "road_off_m": [6.0, 30.0], "zone": "any", "scale": [1.0, 1.0]}
+        {
+          "kit": "fruit_stall",
+          "type": "field",
+          "count": 12,
+          "road_off_m": [
+            6.0,
+            30.0
+          ],
+          "zone": "any",
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        {"kit": "tree_cypress", "type": "field", "count": 36, "road_off_m": [10.0, 50.0], "zone": "any", "scale": [0.9, 1.25]}
       ]
     },
     "mountain_pass": {
@@ -1076,8 +1454,34 @@
             1.8
           ]
         },
-        {"kit": "pumpkins", "type": "field", "count": 40, "road_off_m": [6.0, 30.0], "zone": "any", "scale": [1.0, 1.0]},
-        {"kit": "pallets", "type": "field", "count": 30, "road_off_m": [6.0, 30.0], "zone": "any", "scale": [1.0, 1.0]}
+        {
+          "kit": "pumpkins",
+          "type": "field",
+          "count": 40,
+          "road_off_m": [
+            6.0,
+            30.0
+          ],
+          "zone": "any",
+          "scale": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "kit": "pallets",
+          "type": "field",
+          "count": 30,
+          "road_off_m": [
+            6.0,
+            30.0
+          ],
+          "zone": "any",
+          "scale": [
+            1.0,
+            1.0
+          ]
+        }
       ]
     },
     "closed_circuit": {
@@ -1213,7 +1617,9 @@
       ]
     }
   },
-  "maple_share": { "patchwork_ridge": 0.3 },
+  "maple_share": {
+    "patchwork_ridge": 0.3
+  },
   "tree_mult": {
     "patchwork_ridge": 0.9,
     "midnight_bayline": 1.0,

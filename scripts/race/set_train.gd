@@ -189,9 +189,11 @@ func _build_crossing(mat: Material) -> void:
 		var y := _track.height_at(Vector2(x, z))
 		var post := MeshBuilder.new()
 		post.box(Vector3(0, 1.6, 0), Vector3(0.22, 3.2, 0.22), DARK)
-		post.box(Vector3(0, 3.1, 0), Vector3(1.5, 0.22, 0.1), WHITE)
-		post.box(Vector3(0, 2.6, 0), Vector3(1.0, 0.5, 0.14), DARK)
-		var p := _node(post.commit(0.2), mat, "CrossingPost")
+		# True diagonal X-shaped white crossbuck sign
+		post.box_turned(Vector3(0, 3.12, 0.08), Vector3(1.65, 0.22, 0.08), WHITE, Basis(Vector3.FORWARD, deg_to_rad(32.0)))
+		post.box_turned(Vector3(0, 3.12, 0.08), Vector3(1.65, 0.22, 0.08), WHITE, Basis(Vector3.FORWARD, deg_to_rad(-32.0)))
+		post.box(Vector3(0, 2.55, 0.04), Vector3(1.06, 0.48, 0.14), DARK)
+		var p := _node(post.commit(0.2, true), mat, "CrossingPost")
 		p.position = Vector3(x, y, z)
 		var arm := MeshBuilder.new()
 		var reach := half + 0.6
@@ -207,16 +209,36 @@ func _build_crossing(mat: Material) -> void:
 		_gates.append(gate)
 		for k in 2:
 			var lamp := MeshInstance3D.new()
-			var ball := BoxMesh.new()
-			ball.size = Vector3(0.34, 0.34, 0.2)
-			lamp.mesh = ball
+			var lens := CylinderMesh.new()
+			lens.top_radius = 0.18
+			lens.bottom_radius = 0.18
+			lens.height = 0.18
+			lens.radial_segments = 8
+			lamp.mesh = lens
+			lamp.rotation_degrees.x = 90.0
 			var red := StandardMaterial3D.new()
 			red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			red.albedo_color = Color(1.0, 0.16, 0.1)
 			lamp.material_override = red
-			lamp.position = Vector3(x + (k - 0.5) * 0.55, y + 2.6, z)
+			lamp.position = Vector3(x + (k - 0.5) * 0.58, y + 2.55, z + 0.06)
 			add_child(lamp)
 			_lamps.append(lamp)
+
+
+func _wheel(mb: MeshBuilder, x: float, z: float, r: float, w: float) -> void:
+	var segs := 6
+	for sgn: float in [-1.0, 1.0]:
+		var wz := z + sgn * w * 0.5
+		for i in segs:
+			var a0 := TAU * i / segs
+			var a1 := TAU * (i + 1) / segs
+			mb.tri(Vector3(x, r, wz), Vector3(x + cos(a0) * r, r + sin(a0) * r, wz), Vector3(x + cos(a1) * r, r + sin(a1) * r, wz), WHEEL)
+	for i in segs:
+		var a0 := TAU * i / segs
+		var a1 := TAU * (i + 1) / segs
+		var p0 := Vector3(x + cos(a0) * r, r + sin(a0) * r, z - w * 0.5)
+		var p1 := Vector3(x + cos(a1) * r, r + sin(a1) * r, z - w * 0.5)
+		mb.quad(p0, p1, p1 + Vector3(0, 0, w), p0 + Vector3(0, 0, w), WHEEL.lightened(0.06))
 
 
 func _loco_mesh() -> ArrayMesh:
@@ -225,18 +247,21 @@ func _loco_mesh() -> ArrayMesh:
 	mb.box(Vector3(0, 0.9, 0), Vector3(half * 2.0, 0.5, 2.8), DARK)
 	mb.box(Vector3(-1.5, 2.4, 0), Vector3(half * 2.0 - 5.0, 2.5, 2.3), RED)
 	mb.box(Vector3(half - 2.6, 2.7, 0), Vector3(3.4, 3.1, 2.9), RED)
-	mb.box(Vector3(half - 0.88, 3.4, 0), Vector3(0.06, 0.9, 2.5), Color("#4a6a80"))
-	mb.box(Vector3(half - 0.45, 1.8, 0), Vector3(0.9, 1.3, 2.4), YELLOW)
-	mb.box(Vector3(half - 2.6, 4.34, 0), Vector3(3.8, 0.18, 3.0), DARK)
-	mb.box(Vector3(half + 0.02, 1.9, 0), Vector3(0.05, 0.3, 0.9), Color(1.0, 0.95, 0.7, 0.25))
+	# Sloped windshield visor & chamfered nose hood
+	mb.box_turned(Vector3(half - 0.85, 3.35, 0), Vector3(0.14, 0.95, 2.52), Color("#4a6a80"), Basis(Vector3.FORWARD, deg_to_rad(-16.0)))
+	mb.gable(Vector3(half - 0.35, 1.15, 0), 1.45, 2.5, 1.35, YELLOW, RED, PI * 0.5)
+	mb.box(Vector3(half - 2.6, 4.34, 0), Vector3(3.8, 0.22, 3.0), DARK)
+	mb.prism(-1.2, 0.0, 3.65, 0.85, 0.34, 0.26, 6, DARK)
+	mb.box(Vector3(-0.2, 4.55, 0), Vector3(0.32, 0.32, 0.32), YELLOW)
+	mb.box(Vector3(half + 0.14, 1.9, 0), Vector3(0.08, 0.32, 0.95), Color(1.0, 0.95, 0.7, 0.25))
 	mb.box(Vector3(-1.5, 2.0, 0), Vector3(half * 2.0 - 4.6, 0.25, 2.36), WHITE)
 	for x: float in [-half + 1.4, -half + 3.0, half - 3.0, half - 1.4]:
 		for z: float in [-1.0, 1.0]:
-			mb.box(Vector3(x, 0.45, z), Vector3(1.1, 0.9, 0.28), WHEEL)
-	return mb.commit(0.2)
+			_wheel(mb, x, z, 0.48, 0.28)
+	return mb.commit(0.2, true)
 
 
-## kind 0: a box wagon; 1: a tank wagon.
+## kind 0: a box wagon with side ribs; 1: a rounded 8-sided tank wagon.
 func _wagon_mesh(kind: int) -> ArrayMesh:
 	var mb := MeshBuilder.new()
 	var half := float(_cfg.wagon_m) * 0.5
@@ -244,14 +269,28 @@ func _wagon_mesh(kind: int) -> ArrayMesh:
 	if kind == 0:
 		var col := Color.html(WAGON_COLOURS[0])
 		mb.box(Vector3(0, 2.45, 0), Vector3(half * 2.0 - 0.4, 2.7, 2.8), col)
-		mb.box(Vector3(0, 2.45, 0), Vector3(2.4, 2.5, 2.86), col.darkened(0.2))
+		mb.box(Vector3(0, 2.45, 0), Vector3(2.4, 2.5, 2.88), col.darkened(0.2))
+		for rx: float in [-half + 1.8, -half + 4.0, half - 4.0, half - 1.8]:
+			mb.box(Vector3(rx, 2.45, 0), Vector3(0.22, 2.6, 2.86), col.darkened(0.14))
 		mb.box(Vector3(0, 3.85, 0), Vector3(half * 2.0 - 0.3, 0.14, 2.9), col.darkened(0.35))
 	else:
 		var col := Color.html(WAGON_COLOURS[3])
-		mb.box(Vector3(0, 2.3, 0), Vector3(half * 2.0 - 1.0, 2.0, 1.7), col)
-		mb.box(Vector3(0, 2.3, 0), Vector3(half * 2.0 - 1.0, 1.3, 2.5), col)
-		mb.box(Vector3(0, 3.45, 0), Vector3(1.2, 0.35, 1.0), DARK)
+		var r := 1.18
+		var segs := 8
+		var x0 := -half + 0.6
+		var x1 := half - 0.6
+		for i in segs:
+			var a0 := TAU * i / segs
+			var a1 := TAU * (i + 1) / segs
+			var y0 := 2.35 + sin(a0) * r
+			var z0 := cos(a0) * r
+			var y1 := 2.35 + sin(a1) * r
+			var z1 := cos(a1) * r
+			mb.quad(Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1), col.lightened(0.06) if sin(a0) > 0.3 else col)
+			mb.tri(Vector3(x0, 2.35, 0.0), Vector3(x0, y1, z1), Vector3(x0, y0, z0), col.darkened(0.12))
+			mb.tri(Vector3(x1, 2.35, 0.0), Vector3(x1, y0, z0), Vector3(x1, y1, z1), col.darkened(0.12))
+		mb.prism(0.0, 0.0, 3.35, 0.45, 0.48, 0.42, 6, DARK)
 	for x: float in [-half + 1.3, -half + 2.6, half - 2.6, half - 1.3]:
 		for z: float in [-1.0, 1.0]:
-			mb.box(Vector3(x, 0.45, z), Vector3(0.9, 0.9, 0.24), WHEEL)
-	return mb.commit(0.2)
+			_wheel(mb, x, z, 0.46, 0.24)
+	return mb.commit(0.2, true)

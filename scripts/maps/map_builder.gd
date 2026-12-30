@@ -103,6 +103,8 @@ func _run(track: Track, def: Dictionary, terrain: TerrainMap) -> Dictionary:
 	await _build_grass()
 	_dress_season()
 	ViewRanges.apply(_track.world_root, _far)
+	_track.horizon = HorizonBuilder.build(_track)
+	_track.add_child(_track.horizon)
 	return _stats
 
 
@@ -113,6 +115,8 @@ func _dress_season() -> void:
 		m.set_shader_parameter("snow", snow)
 	if _look.has("green"):
 		for m: ShaderMaterial in _track.glow_mats:
+			if bool(m.get_meta("keep_leaf_tint", false)):
+				continue
 			m.set_shader_parameter("green_tint", Color.html(str(_look.green[0])))
 			m.set_shader_parameter("green_amount", float(_look.green[1]))
 
@@ -131,39 +135,49 @@ func _physics() -> Dictionary:
 ## where rock turns to snow. wet: darker wet-sand band at the shore.
 func _palette() -> Dictionary:
 	match str(_def.id):
-		"mountain_pass": return {"low": Color(0.30, 0.46, 0.27), "high": Color(0.52, 0.50, 0.46), "snow_h": 120.0}
-		"suburban": return {"low": Color(0.36, 0.55, 0.30), "high": Color(0.45, 0.52, 0.36), "stripe": 0.07, "stripe_m": 7.0}
-		"closed_circuit": return {"low": Color(0.36, 0.58, 0.30), "high": Color(0.45, 0.55, 0.34), "stripe": 0.09, "stripe_m": 9.0}
-		"coastal": return {"low": Color(0.36, 0.55, 0.30), "high": Color(0.45, 0.52, 0.36), "wet": true}
-		"midnight_bayline": return {"low": Color(0.40, 0.42, 0.45), "high": Color(0.44, 0.46, 0.49)}
-		"maple_switchbacks": return {"low": Color(0.47, 0.52, 0.25), "high": Color(0.68, 0.56, 0.32), "high_m": 260.0}
-		"pinewood_ring": return {"low": Color(0.33, 0.52, 0.27), "high": Color(0.42, 0.55, 0.30)}
-		"prairie_junction": return {"low": Color(0.64, 0.66, 0.34), "high": Color(0.70, 0.64, 0.36), "stripe": 0.05, "stripe_m": 12.0}
-		"ironhook_port": return {"low": Color(0.43, 0.44, 0.46), "high": Color(0.47, 0.47, 0.48)}
-		"patchwork_ridge": return {"low": Color(0.45, 0.54, 0.26), "high": Color(0.70, 0.55, 0.28), "high_m": 190.0}
+		"mountain_pass": return {"low": Color(0.30, 0.46, 0.27), "high": Color(0.52, 0.50, 0.46), "rock": Color(0.42, 0.45, 0.50), "snow_h": 120.0}
+		"suburban": return {"low": Color(0.37, 0.56, 0.29), "high": Color(0.47, 0.53, 0.35), "rock": Color(0.48, 0.46, 0.43), "stripe": 0.05, "stripe_m": 9.0, "stripe_angle": 0.35}
+		"closed_circuit": return {"low": Color(0.32, 0.57, 0.30), "high": Color(0.40, 0.54, 0.34), "rock": Color(0.46, 0.46, 0.48), "stripe": 0.07, "stripe_m": 10.0, "stripe_angle": 0.52}
+		"coastal": return {"low": Color(0.44, 0.57, 0.30), "high": Color(0.56, 0.54, 0.36), "rock": Color(0.68, 0.64, 0.54), "wet": true}
+		"midnight_bayline": return {"low": Color(0.40, 0.42, 0.45), "high": Color(0.44, 0.46, 0.49), "rock": Color(0.43, 0.45, 0.49)}
+		"maple_switchbacks": return {"low": Color(0.47, 0.52, 0.25), "high": Color(0.68, 0.56, 0.32), "rock": Color(0.46, 0.44, 0.40), "high_m": 260.0}
+		"pinewood_ring": return {"low": Color(0.33, 0.52, 0.27), "high": Color(0.42, 0.55, 0.30), "rock": Color(0.40, 0.43, 0.40)}
+		"prairie_junction": return {"low": Color(0.62, 0.66, 0.33), "high": Color(0.70, 0.64, 0.35), "rock": Color(0.56, 0.50, 0.40), "stripe": 0.04, "stripe_m": 14.0, "stripe_angle": 0.0}
+		"ironhook_port": return {"low": Color(0.43, 0.44, 0.46), "high": Color(0.47, 0.47, 0.48), "rock": Color(0.44, 0.45, 0.47)}
+		"patchwork_ridge": return {"low": Color(0.45, 0.54, 0.26), "high": Color(0.70, 0.55, 0.28), "rock": Color(0.43, 0.45, 0.44), "high_m": 190.0}
 	match str(_def.environment):
-		"dirt": return {"low": Color(0.72, 0.64, 0.40), "high": Color(0.68, 0.59, 0.38), "stripe": 0.04, "stripe_m": 16.0}   # straw: lighter than the road (ENV-02, 3:1); hay-field stripes
-		"mountain": return {"low": Color(0.30, 0.46, 0.27), "high": Color(0.52, 0.50, 0.46)}
-		"city": return {"low": Color(0.36, 0.50, 0.32), "high": Color(0.40, 0.52, 0.34)}
-	return {"low": Color(0.36, 0.55, 0.30), "high": Color(0.45, 0.52, 0.36)}
+		"dirt": return {"low": Color(0.72, 0.64, 0.40), "high": Color(0.68, 0.59, 0.38), "rock": Color(0.62, 0.44, 0.32), "stripe": 0.04, "stripe_m": 16.0, "stripe_angle": 0.2}
+		"mountain": return {"low": Color(0.30, 0.46, 0.27), "high": Color(0.52, 0.50, 0.46), "rock": Color(0.42, 0.45, 0.50)}
+		"city": return {"low": Color(0.36, 0.50, 0.32), "high": Color(0.40, 0.52, 0.34), "rock": Color(0.44, 0.45, 0.48)}
+	return {"low": Color(0.36, 0.55, 0.30), "high": Color(0.45, 0.52, 0.36), "rock": Color(0.46, 0.43, 0.41)}
 
 
 func _vertex_color(h: float, slope_n: float, pal: Dictionary, x: float = 0.0, z: float = 0.0) -> Color:
 	var base: Color = pal.low.lerp(pal.high, clampf((h - _terrain.water_level) / float(pal.get("high_m", 60.0)), 0.0, 1.0))
 	if pal.has("stripe"):
-		var k := 1.0 + float(pal.stripe) * (1.0 if int(floor(x / float(pal.stripe_m))) % 2 == 0 else -1.0)
+		var ang := float(pal.get("stripe_angle", 0.0))
+		var u := x * cos(ang) + z * sin(ang)
+		var wave := sin(u * PI / float(pal.stripe_m))
+		var k := 1.0 + float(pal.stripe) * clampf(wave * 1.4, -1.0, 1.0)
 		base = Color(base.r * k, base.g * k, base.b * k)
+	var mottle := 1.0 + 0.032 * sin(x * 0.031 + z * 0.019) * cos(z * 0.027 - x * 0.013)
+	base = Color(clampf(base.r * mottle, 0.0, 1.0), clampf(base.g * mottle, 0.0, 1.0), clampf(base.b * mottle, 0.0, 1.0))
 	if h < _terrain.water_level + 1.6:
 		var sand := Color(0.78, 0.72, 0.52)
 		if bool(pal.get("wet", false)) and h < _terrain.water_level + 0.7:
 			sand = Color(0.55, 0.50, 0.36)   # wet-sand band at the shore
 		base = base.lerp(sand, 0.85)         # beach / river bank
 	var steep := smoothstep(0.90, 0.78, slope_n)                 # normal.y below ~0.82 (35 deg) = rock
-	var col := base.lerp(Color(0.46, 0.43, 0.41), steep)
+	var rock_col: Color = pal.get("rock", Color(0.46, 0.43, 0.41))
+	var col := base.lerp(rock_col, steep)
 	if not _fields.is_empty():
 		var crop := SetBuilder.crop_at(_fields, Vector2(x, z))
 		if crop != "":
-			col = col.lerp(CROP_COLOURS[crop], 0.9 * (1.0 - steep))
+			var fc: Color = CROP_COLOURS[crop]
+			var f_axis := SetBuilder.field_axis_at(_fields, Vector2(x, z))
+			var coord := z if f_axis == 0.0 else x
+			var furrow := 1.0 + 0.055 * (1.0 if int(floor(coord / 3.4)) % 2 == 0 else -1.0)
+			col = col.lerp(Color(fc.r * furrow, fc.g * furrow, fc.b * furrow), 0.9 * (1.0 - steep))
 	if pal.has("snow_h"):
 		col = col.lerp(Color(0.95, 0.96, 0.98), smoothstep(float(pal.snow_h), float(pal.snow_h) + 14.0, h - _terrain.water_level) * (1.0 - steep * 0.5))
 	return col
@@ -213,7 +227,7 @@ func _material() -> StandardMaterial3D:
 
 func _build_terrain() -> void:
 	var pal := _palette()
-	var mat: Material = EnvMaterials.terrain(str(_def.environment) == "dirt", Color(0.46, 0.43, 0.41))
+	var mat: Material = EnvMaterials.terrain(str(_def.environment) == "dirt", pal.get("rock", Color(0.46, 0.43, 0.41)))
 	_track.terrain_mat = mat
 	if mat is StandardMaterial3D:            # LOW: no vertex colour in emission, so a flat floor of the low ground colour
 		mat.emission_enabled = true
@@ -649,13 +663,31 @@ func _build_buildings() -> void:
 	var houses := {}
 	var city_groups := {}
 	var is_city_map := str(_def.id) in ["city", "midnight_bayline"]
-	var house: Mesh = PropKits.mesh("house_suburban") if str(_def.id) in ["suburban", "coastal", "prairie_junction"] else null
+	var is_port_map := str(_def.id) == "ironhook_port"
+	var house_kits: Array[String] = []
+	match str(_def.id):
+		"prairie_junction": house_kits = ["house_prairie"]
+		"coastal": house_kits = ["house_coastal"]
+		"suburban": house_kits = ["house_suburban", "house_craftsman"]
+		"patchwork_ridge": house_kits = ["house_ridge"]
+	var house_meshes := {}
+	for hk: String in house_kits:
+		house_meshes[hk] = PropKits.mesh(hk)
+	var house_groups := {}
+	var house_tints: Array[Color] = [Color.WHITE, Color(0.98, 0.95, 0.89), Color(0.92, 0.96, 0.92), Color(0.91, 0.94, 0.98), Color(0.99, 0.93, 0.88)]
+	match str(_def.id):
+		"coastal": house_tints = [Color.WHITE, Color(0.99, 0.97, 0.93), Color(0.94, 0.97, 0.99), Color(0.98, 0.95, 0.90)]
+		"patchwork_ridge": house_tints = [Color.WHITE, Color(0.95, 0.90, 0.85), Color(0.90, 0.87, 0.82)]
+		"prairie_junction": house_tints = [Color.WHITE, Color(0.98, 0.96, 0.90), Color(0.92, 0.95, 0.90), Color(0.97, 0.92, 0.88)]
 	var city_meshes := {}
 	if is_city_map:
 		for kit_id: String in CITY_KIT_IDS:
 			city_meshes[kit_id] = PropKits.mesh(kit_id)
+	elif is_port_map:
+		for kit_id: String in ["port_shed_a", "port_shed_b"]:
+			city_meshes[kit_id] = PropKits.mesh(kit_id)
 	var roads: PropPlacer = null
-	if house != null or is_city_map:
+	if not house_kits.is_empty() or is_city_map or is_port_map:
 		roads = PropPlacer.new()
 		roads.setup(_track, JsonData.load_file("res://data/props.json"))
 	var rng := RandomNumberGenerator.new()
@@ -700,8 +732,8 @@ func _build_buildings() -> void:
 			var hgt := floors * 3.3
 			var shade := clampf(0.42 + floors * 0.035, 0.4, 0.9)
 			var col := Color(shade * 0.85, shade * 0.9, shade, 1.0).lerp(Color(0.6, 0.55, 0.5), rng.randf() * 0.35)
-			if is_city_map and not city_meshes.is_empty():
-				var kit_id := _pick_city_kit(floors, rng)
+			if (is_city_map or is_port_map) and not city_meshes.is_empty():
+				var kit_id := _pick_city_kit(floors, rng) if is_city_map else ("port_shed_a" if floors <= 2 else "port_shed_b")
 				var cm: Mesh = city_meshes[kit_id]
 				var csize := cm.get_aabb().size
 				var turned := w < d
@@ -729,12 +761,14 @@ func _build_buildings() -> void:
 			var col := Color.from_hsv(rng.randf_range(0.02, 0.14), rng.randf_range(0.1, 0.35), rng.randf_range(0.8, 0.95))
 			var roof_col := Color(0.52, 0.22, 0.16).lerp(Color(0.3, 0.3, 0.34), rng.randf() * 0.5)
 			var is_house := false
-			if house != null:
-				var size := house.get_aabb().size
+			if not house_kits.is_empty():
+				var hkit: String = house_kits[bi % house_kits.size()]
+				var hmesh: Mesh = house_meshes[hkit]
+				var size := hmesh.get_aabb().size
 				var turned := w < d   # the model's long side is its width
-				var sx := maxf(w, d) / size.x
-				var sz := minf(w, d) / size.z
-				is_house = maxf(sx, sz) / minf(sx, sz) <= HOUSE_MAX_STRETCH
+				var sx := maxf(w, d) / maxf(size.x, 0.1)
+				var sz := minf(w, d) / maxf(size.z, 0.1)
+				is_house = maxf(sx, sz) / maxf(minf(sx, sz), 0.01) <= HOUSE_MAX_STRETCH
 				if is_house:
 					var yaw := PI * 0.5 if turned else 0.0   # the door (+Z) goes to the side nearer the road
 					if not is_nan(turn):
@@ -743,13 +777,33 @@ func _build_buildings() -> void:
 					if is_nan(turn) and roads.road_distance(Vector2(cx, cz) - front) < roads.road_distance(Vector2(cx, cz) + front):
 						yaw += PI
 					var hb := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(sx, 1.0, sz))
-					var mid := house.get_aabb().get_center()
+					var mid := hmesh.get_aabb().get_center()
 					var at := Vector3(cx, y0, cz) - hb * Vector3(mid.x, 0.0, mid.z)
-					houses.get_or_add(_chunk(cx, cz, _lod_chunk), []).append({"t": Transform3D(hb, at), "c": Color.WHITE})
-					col = Color.html("#f6f2e8")
-					roof_col = Color.html("#d48976")
+					var htint: Color = house_tints[rng.randi() % house_tints.size()]
+					house_groups.get_or_add(hkit, {}).get_or_add(_chunk(cx, cz, _lod_chunk), []).append({"t": Transform3D(hb, at), "c": htint})
+					col = Color.html("#f6f2e8") * htint
+					roof_col = Color.html("#d48976") if str(_def.id) == "coastal" else Color.html("#7c5848")
 					_stats.house_count += 1
-					_stats.building_tris += PropKits.tris("house_suburban")
+					_stats.building_tris += PropKits.tris(hkit)
+			elif is_port_map:
+				var pkit := "port_shed_a"
+				var pm: Mesh = city_meshes[pkit]
+				var psize := pm.get_aabb().size
+				var turned := w < d
+				var sx := maxf(w, d) / maxf(psize.x, 0.1)
+				var sz := minf(w, d) / maxf(psize.z, 0.1)
+				var yaw := PI * 0.5 if turned else 0.0
+				if not is_nan(turn):
+					yaw = turn
+				var pb := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(sx, 1.0, sz))
+				var pmid := pm.get_aabb().get_center()
+				var pat := Vector3(cx, y0, cz) - pb * Vector3(pmid.x, 0.0, pmid.z)
+				var pck := _chunk(cx, cz, _lod_chunk)
+				city_groups.get_or_add(pkit, {}).get_or_add(pck, []).append({"t": Transform3D(pb, pat), "c": Color.WHITE})
+				far_city.get_or_add(pck, []).append({"t": Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(maxf(w, d), hgt, minf(w, d))), Vector3(cx, y0 + hgt * 0.5, cz)), "c": col})
+				_stats.building_tris += PropKits.tris(pkit)
+				_stats.building_count += 1
+				continue
 			var wall_groups := far_walls if is_house else walls
 			var roof_groups := far_roofs if is_house else roofs
 			var lod_key := _chunk(cx, cz, _lod_chunk) if is_house else key
@@ -768,18 +822,19 @@ func _build_buildings() -> void:
 	var mat := _flat_material()
 	await _add_multimesh(_box_mesh(), walls, _building_material())
 	await _add_multimesh(_roof_mesh(), roofs, mat)
-	if not houses.is_empty():
+	if not house_groups.is_empty():
 		var env := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
-		var house_mat := EnvMaterials.prop(EnvPreset.lamp_glow(env))
-		_track.glow_mats.append(house_mat)
-		await _add_multimesh(house, houses, house_mat, Vector2(0.0, LOD_NEAR_M), _lod_chunk)
+		for hkit: String in house_groups:
+			var house_mat := EnvMaterials.prop(EnvPreset.lamp_glow(env), EnvMaterials.family_of(hkit))
+			_track.glow_mats.append(house_mat)
+			await _add_multimesh(house_meshes[hkit], house_groups[hkit], house_mat, Vector2(0.0, LOD_NEAR_M), _lod_chunk)
 		await _add_multimesh(_box_mesh(), far_walls, ViewRanges.debug_material("far_scenery", _building_material()), Vector2(LOD_NEAR_M, -1.0), _lod_chunk)
 		await _add_multimesh(_roof_mesh(), far_roofs, ViewRanges.debug_material("far_scenery", mat), Vector2(LOD_NEAR_M, -1.0), _lod_chunk)
 	if not city_groups.is_empty():
 		var cenv := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)
-		var city_mat := EnvMaterials.prop(EnvPreset.lamp_glow(cenv))
-		_track.glow_mats.append(city_mat)
 		for kit_id: String in city_groups:
+			var city_mat := EnvMaterials.prop(EnvPreset.lamp_glow(cenv), EnvMaterials.family_of(kit_id))
+			_track.glow_mats.append(city_mat)
 			await _add_multimesh(city_meshes[kit_id], city_groups[kit_id], city_mat, Vector2(0.0, CITY_LOD_NEAR_M), _lod_chunk)
 		await _add_multimesh(_box_mesh(), far_city, ViewRanges.debug_material("far_scenery", _building_material()), Vector2(CITY_LOD_NEAR_M, -1.0), _lod_chunk)
 
@@ -791,38 +846,48 @@ func _tree_kit(biome: String) -> String:
 	match biome:
 		"palm":
 			return "tree_palm"
-		"street", "suburb", "maple":
-			return "tree_oak"
+		"maple":
+			return "tree_maple"
+		"street", "suburb":
+			return "tree_cottonwood" if str(_def.id) == "prairie_junction" else "tree_oak"
 	return "tree_pine_snow" if str(_def.id) == "mountain_pass" or float(_look.get("snow", 0.0)) > 0.0 else "tree_pine"
 
 
 func _tree_mesh(biome: String) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mb := MeshBuilder.new()
 	var trunk := Color(0.36, 0.25, 0.16)
-	var leaf := Color(0.16, 0.38, 0.18)
-	var sides := 6
-	var tris := 0
+	var leaf := Color(0.18, 0.40, 0.20)
 	match biome:
 		"palm":
-			leaf = Color(0.30, 0.6, 0.25)
-			_prism(st, 0.0, 3.4, 0.25, 0.18, trunk, 5)
-			_prism(st, 3.2, 0.5, 1.9, 0.2, leaf, 6)
+			leaf = Color(0.30, 0.62, 0.26)
+			mb.prism(0.0, 0.0, 0.0, 3.6, 0.24, 0.15, 5, trunk)
+			for i in 5:
+				var a := TAU * i / 5.0
+				var tip := Vector3(cos(a) * 2.1, 3.25, sin(a) * 2.1)
+				var s := Vector3(-sin(a) * 0.45, 0.0, cos(a) * 0.45)
+				mb.quad(Vector3(0, 3.65, 0) - s * 0.35, Vector3(0, 3.65, 0) + s * 0.35, tip + s * 0.55 + Vector3(0, 0.15, 0), tip - s * 0.55 + Vector3(0, 0.15, 0), leaf if i % 2 == 0 else leaf.lightened(0.10))
 		"street", "suburb":
-			leaf = Color(0.28, 0.55, 0.24)
-			_prism(st, 0.0, 1.6, 0.3, 0.25, trunk, 5)
-			_prism(st, 1.4, 1.6, 1.5, 0.4, leaf, 6)
-			_prism(st, 2.6, 1.3, 1.0, 0.1, leaf.lightened(0.1), 6)
+			if str(_def.id) == "prairie_junction":
+				leaf = Color(0.36, 0.58, 0.26)
+				mb.prism(0.0, 0.0, 0.0, 2.4, 0.30, 0.20, 5, trunk)
+				mb.clump(Vector3(0.0, 3.4, 0.0), 1.65, 1.05, leaf.darkened(0.12), leaf.lightened(0.10), 2)
+				mb.clump(Vector3(0.45, 4.9, 0.25), 1.25, 0.95, leaf, leaf.lightened(0.16), 5)
+			else:
+				leaf = Color(0.28, 0.55, 0.24)
+				mb.prism(0.0, 0.0, 0.0, 1.7, 0.28, 0.22, 5, trunk)
+				mb.clump(Vector3(0.0, 2.9, 0.0), 1.55, 0.85, leaf.darkened(0.12), leaf.lightened(0.10), 1)
 		"maple":   # pale leaves: every tree brings its own colour
-			_prism(st, 0.0, 1.6, 0.3, 0.25, trunk, 5)
-			_prism(st, 1.4, 1.6, 1.5, 0.4, Color(0.88, 0.88, 0.88), 6)
-			_prism(st, 2.6, 1.3, 1.0, 0.1, Color.WHITE, 6)
+			mb.prism(0.0, 0.0, 0.0, 1.8, 0.26, 0.18, 5, trunk)
+			mb.clump(Vector3(-0.25, 2.6, 0.1), 1.65, 0.55, Color(0.84, 0.84, 0.84), Color.WHITE, 3)
+			mb.clump(Vector3(0.35, 3.6, -0.2), 1.2, 0.5, Color(0.88, 0.88, 0.88), Color.WHITE, 7)
 		_:
-			_prism(st, 0.0, 1.2, 0.3, 0.25, trunk, 5)
-			_prism(st, 1.0, 2.6, 1.7, 0.1, leaf, sides)
-			_prism(st, 2.8, 2.4, 1.2, 0.05, leaf.lightened(0.08), sides)
-	st.generate_normals()
-	return st.commit()
+			var snowy := str(_def.id) == "mountain_pass" or float(_look.get("snow", 0.0)) > 0.0
+			var cap := Color(0.92, 0.96, 1.0) if snowy else leaf.lightened(0.12)
+			mb.prism(0.0, 0.0, 0.0, 1.2, 0.28, 0.22, 5, trunk)
+			mb.prism(0.0, 0.0, 1.0, 2.2, 1.75, 0.20, 6, leaf.darkened(0.08))
+			mb.prism(0.0, 0.0, 2.5, 2.0, 1.32, 0.12, 6, leaf)
+			mb.prism(0.0, 0.0, 3.9, 1.6, 0.82, 0.0, 6, cap)
+	return mb.commit(0.0, true)
 
 
 ## Truncated cone (or cylinder) from y0, height h, bottom radius r0, top radius r1.
@@ -886,23 +951,22 @@ func _own_leaves() -> bool:
 	return str(_def.get("trees", {}).get("biome", "pine")) in ["street", "suburb", "maple"] and not (_look.get("leaf", []) as Array).is_empty()
 
 
-## A broadleaf tree in winter: trunk, boughs and a little snow on them.
+## A broadleaf tree in winter: tapered 3D trunk, boughs, secondary twigs and snow along top faces.
 static func bare_tree() -> ArrayMesh:
 	var mb := MeshBuilder.new()
 	var bark := Color(0.36, 0.27, 0.20)
-	mb.prism(0.0, 0.0, 0.0, 2.6, 0.26, 0.15, 5, bark)
-	for k in 6:
-		var a := TAU * k / 6.0 + 0.4
-		var from := Vector3(0.0, 1.5 + 0.18 * k, 0.0)
-		var to := from + Vector3(cos(a) * (1.35 - 0.1 * k), 1.25 + 0.12 * k, sin(a) * (1.35 - 0.1 * k))
-		var side := Vector3(-sin(a), 0.0, cos(a)) * 0.08
-		mb.quad(from - side, from + side, to + side * 0.4, to - side * 0.4, bark)
-		mb.quad(from + Vector3.UP * 0.16, from, to, to + Vector3.UP * 0.1, bark.lightened(0.06))
-		var mid := from.lerp(to, 0.6)
-		var twig := mid + Vector3(cos(a + 0.9) * 0.7, 0.65, sin(a + 0.9) * 0.7)
-		mb.quad(mid - side * 0.6, mid + side * 0.6, twig + side * 0.2, twig - side * 0.2, bark)
-		mb.quad(from.lerp(to, 0.35) - side * 1.3 + Vector3.UP * 0.1, from.lerp(to, 0.35) + side * 1.3 + Vector3.UP * 0.1, to + side + Vector3.UP * 0.12, to - side + Vector3.UP * 0.12, Color(0.94, 0.97, 1.0))
-	return mb.commit(0.0)
+	var snow := Color(0.94, 0.97, 1.0)
+	mb.prism(0.0, 0.0, 0.0, 2.6, 0.28, 0.15, 5, bark)
+	for k in 5:
+		var a := TAU * k / 5.0 + 0.35
+		var from := Vector3(0.0, 1.45 + 0.22 * k, 0.0)
+		var to := from + Vector3(cos(a) * (1.42 - 0.08 * k), 1.3 + 0.14 * k, sin(a) * (1.42 - 0.08 * k))
+		mb.bar(from, to, 0.18, 0.08, bark)
+		mb.bar(from.lerp(to, 0.3) + Vector3.UP * 0.07, to + Vector3.UP * 0.05, 0.11, 0.05, snow)
+		var mid := from.lerp(to, 0.58)
+		var twig := mid + Vector3(cos(a + 0.85) * 0.78, 0.68, sin(a + 0.85) * 0.78)
+		mb.bar(mid, twig, 0.09, 0.04, bark.lightened(0.05))
+	return mb.commit(0.15, true)
 
 
 ## A tree kit with its green parts painted pale, so that the tint of the instance is the colour of the leaves.
@@ -975,14 +1039,26 @@ func _build_trees() -> void:
 	if _own_leaves() and bool(_look.get("bare", false)):
 		near = bare_tree()
 		far = near
-	await _add_multimesh(near, groups, _flat_material(), Vector2(0.0, LOD_NEAR_M), _lod_chunk)
-	await _add_multimesh(far, groups, ViewRanges.debug_material("far_scenery", _flat_material()), Vector2(LOD_NEAR_M, -1.0), _lod_chunk)
+	var tree_mat: Material = _flat_material()
+	var maple_mat: Material = _flat_material()
+	if EnvMaterials.detail_on():
+		var tm := EnvMaterials.prop(0.0, 5)
+		if biome == "maple" or _own_leaves():
+			tm.set_meta("keep_leaf_tint", true)
+		_track.glow_mats.append(tm)
+		tree_mat = tm
+		var mm_mat := EnvMaterials.prop(0.0, 5)
+		mm_mat.set_meta("keep_leaf_tint", true)
+		_track.glow_mats.append(mm_mat)
+		maple_mat = mm_mat
+	await _add_multimesh(near, groups, tree_mat, Vector2(0.0, LOD_NEAR_M), _lod_chunk)
+	await _add_multimesh(far, groups, ViewRanges.debug_material("far_scenery", tree_mat), Vector2(LOD_NEAR_M, -1.0), _lod_chunk)
 	if not _maples.is_empty():
 		# plus the margin, so maple_switch_m is the nearest the far shape can ever show
 		var rules: Dictionary = JsonData.load_file("res://data/props.json").rules
 		var swap := float(rules.maple_switch_m) + float(rules.lod_margin_m)
-		await _add_multimesh(pale_leaves(PropKits.mesh("tree_oak")), _maples, _flat_material(), Vector2(0.0, swap), _maple_chunk, true, null, true)
-		await _add_multimesh(_tree_mesh("maple"), _maples, ViewRanges.debug_material("far_scenery", _flat_material()), Vector2(swap, -1.0), _maple_chunk, true, null, true)
+		await _add_multimesh(pale_leaves(PropKits.mesh("tree_maple")), _maples, maple_mat, Vector2(0.0, swap), _maple_chunk, true, null, true)
+		await _add_multimesh(_tree_mesh("maple"), _maples, ViewRanges.debug_material("far_scenery", maple_mat), Vector2(swap, -1.0), _maple_chunk, true, null, true)
 	_stats.tree_count = count
 	_stats.tree_tris = count * PropKits.tris(_tree_kit(biome))
 	_stats.tree_far_tris = count * (far.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
@@ -990,28 +1066,43 @@ func _build_trees() -> void:
 
 # --- AI brake markers (posts beside the road, before tight corners) ------------------------------
 
+static func _brake_board_mesh() -> ArrayMesh:
+	var mb := MeshBuilder.new()
+	var post := Color(0.20, 0.22, 0.26)
+	var red := Color(0.92, 0.20, 0.16)
+	var white := Color(0.96, 0.96, 0.94)
+	mb.box(Vector3(0.0, 0.45, 0.0), Vector3(0.10, 0.90, 0.10), post)
+	mb.box(Vector3(0.0, 1.18, 0.0), Vector3(0.50, 0.84, 0.08), red)
+	mb.box(Vector3(0.0, 1.44, 0.0), Vector3(0.52, 0.16, 0.10), white)
+	mb.box(Vector3(0.0, 1.18, 0.0), Vector3(0.52, 0.16, 0.10), white)
+	mb.box(Vector3(0.0, 0.92, 0.0), Vector3(0.52, 0.16, 0.10), white)
+	return mb.commit(0.2, true)
+
+
 func _build_brake_markers() -> void:
 	var s_list := _track.brake_markers
 	if s_list.is_empty():
 		return
 	var main := _track.main
-	var mesh := _box_mesh()
+	var mesh := _brake_board_mesh()
 	var items: Array = []
 	var hw := _track.road_width * 0.5
 	for s in s_list:
 		var h := main.heading_at_s(s)
 		var right := Vector2(cos(h), sin(h))
+		var b := Basis(Vector3.UP, -h)
 		var p := main.pos_at_s(s) + right * (hw + 1.4)
 		if _track.at_railing(p) or (_track.surface != null and (_track.surface.distance(p) < 0.6 or _track.surface.distance(main.pos_at_s(s) - right * (hw + 1.4)) < 0.6)):
 			continue
 		if _track.gutters != null and (_track.gutters.blocks(p) or _track.gutters.blocks(main.pos_at_s(s) - right * (hw + 1.4))):
 			continue   # ENV-18: the pair would stand in a gutter
 		var y := _terrain.height_at(p.x, p.y)
-		items.append({"t": Transform3D(Basis.from_scale(Vector3(0.5, 1.6, 0.5)), Vector3(p.x, y + 0.8, p.y)), "c": Color(1.0, 0.25, 0.2)})
-		items[-1]["id"] = _track.smacks.add_kit("brake_post", p, y, 0.0, 1.0, AABB(Vector3(-0.25, 0.0, -0.25), Vector3(0.5, 1.6, 0.5)))
+		items.append({"t": Transform3D(b, Vector3(p.x, y, p.y)), "c": Color.WHITE})
+		items[-1]["id"] = _track.smacks.add_kit("brake_post", p, y, -h, 1.0, AABB(Vector3(-0.25, 0.0, -0.25), Vector3(0.5, 1.6, 0.5)))
 		var p2 := main.pos_at_s(s) - right * (hw + 1.4)
-		items.append({"t": Transform3D(Basis.from_scale(Vector3(0.5, 1.6, 0.5)), Vector3(p2.x, _terrain.height_at(p2.x, p2.y) + 0.8, p2.y)), "c": Color(1.0, 0.25, 0.2)})
-		items[-1]["id"] = _track.smacks.add_kit("brake_post", p2, _terrain.height_at(p2.x, p2.y), 0.0, 1.0, AABB(Vector3(-0.25, 0.0, -0.25), Vector3(0.5, 1.6, 0.5)))
+		var y2 := _terrain.height_at(p2.x, p2.y)
+		items.append({"t": Transform3D(b, Vector3(p2.x, y2, p2.y)), "c": Color.WHITE})
+		items[-1]["id"] = _track.smacks.add_kit("brake_post", p2, y2, -h, 1.0, AABB(Vector3(-0.25, 0.0, -0.25), Vector3(0.5, 1.6, 0.5)))
 	await _add_multimesh(mesh, {Vector2i(0, 0): items}, _flat_material(), Vector2(0.0, -1.0), 0.0, true, _track.event_root)
 
 
@@ -1045,7 +1136,10 @@ func _build_grass() -> void:
 				continue
 			var kit: String = kits[rng.randi() % kits.size()]
 			var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * rng.randf_range(0.8, 1.3)), Vector3(p.x, _terrain.height_at(p.x, p.y), p.y))
-			groups.get_or_add(kit, {}).get_or_add(_chunk(p.x, p.y, GRASS_CHUNK), []).append({"t": xf, "c": Color(1.0, 0.82, 0.5) if _look.get("fall", "") == "leaves" else Color.WHITE})
+			var biome_g: Color = Season.ground(_palette().low, _look).lightened(0.22)
+			var gcol := (Color(1.0, 0.82, 0.5) if _look.get("fall", "") == "leaves" else biome_g).lerp(Color.WHITE, 0.35)
+			var j := rng.randf_range(0.90, 1.08)
+			groups.get_or_add(kit, {}).get_or_add(_chunk(p.x, p.y, GRASS_CHUNK), []).append({"t": xf, "c": Color(clampf(gcol.r * j, 0.0, 1.0), clampf(gcol.g * j, 0.0, 1.0), clampf(gcol.b * j, 0.0, 1.0))})
 			_stats.grass_count += 1
 			_stats.grass_tris += PropKits.tris(kit)
 	for kit: String in groups:

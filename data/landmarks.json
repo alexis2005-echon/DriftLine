@@ -20,7 +20,7 @@
    {
     "id": "tea_house",
     "plan": "Tea House",
-    "kit": "summit_lookout",
+    "kit": "pass_teahouse",
     "anchor": "plan",
     "footprint_m": 6.0
    }

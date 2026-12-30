@@ -7,6 +7,9 @@ extends RefCounted
 const SHOULDER_M := 0.9          # a set smackable nearer to the paved edge than this is moved out to it
 const ROW_CHUNK := 96.0
 const ROW_CULL_M := 120.0
+const ROW_LONG_M := 3.0          # one piece of a crop row, and the gap between rows
+const ROW_GAP_M := 2.6
+const CORN_FRONT_M := 10.5       # corn further than this from the paved edge is the cheap kit: only its top shows
 const LANDMARK_KITS := {
 	"courthouse": "courthouse", "water_tower": "water_tower", "grain_elevator": "grain_elevator", "depot": "depot",
 	"tea_house": "pass_teahouse", "church": "white_church", "diner": "diner", "gas_station": "gas_station", "drive_in": "drive_in_screen", "windmill": "wind_pump",
@@ -229,7 +232,7 @@ static func fields(map_def: Dictionary) -> Array[Dictionary]:
 		var rect := Rect2(poly[0], Vector2.ZERO)
 		for p in poly:
 			rect = rect.expand(p)
-		out.append({"crop": str(f.crop), "poly": poly, "rect": rect})
+		out.append({"crop": str(f.crop), "poly": poly, "rect": rect, "axis": 0.0 if rect.size.x >= rect.size.y else PI * 0.5})
 	return out
 
 
@@ -240,7 +243,14 @@ static func crop_at(list: Array[Dictionary], p: Vector2) -> String:
 	return ""
 
 
-## Crop rows beside the roads: {"kit|cx|cz": [Transform3D]}. The fields further away are only coloured ground.
+static func field_axis_at(list: Array[Dictionary], p: Vector2) -> float:
+	for f in list:
+		if (f.rect as Rect2).has_point(p) and Geometry2D.is_point_in_polygon(p, f.poly):
+			return float(f.get("axis", 0.0))
+	return 0.0
+
+
+## Crop rows beside the roads: {"kit|cx|cz": [Transform3D]}. Aligned to each field's cardinal axis with a headland margin.
 static func rows(map_def: Dictionary, terrain: TerrainMap) -> Dictionary:
 	var list := fields(map_def)
 	var out := {}
@@ -258,19 +268,25 @@ static func rows(map_def: Dictionary, terrain: TerrainMap) -> Dictionary:
 				var t := (line[i + 1] - line[i]) / seg
 				var at: Vector2 = line[i] + t * (want - done)
 				for side: float in [-1.0, 1.0]:
-					var lat := hw + 5.0
+					var lat := hw + 5.5
 					while lat <= hw + 23.0:
 						var p: Vector2 = at + Vector2(-t.y, t.x) * side * lat
 						lat += 3.4
-						var cell := Vector2i(floori(p.x / 2.8), floori(p.y / 2.8))
+						# on the field's own grid, so the pieces join into straight unbroken rows
+						var across := field_axis_at(list, p) != 0.0
+						var cell := Vector2i(roundi(p.x / (ROW_GAP_M if across else ROW_LONG_M)), roundi(p.y / (ROW_LONG_M if across else ROW_GAP_M)))
+						p = Vector2(cell) * (Vector2(ROW_GAP_M, ROW_LONG_M) if across else Vector2(ROW_LONG_M, ROW_GAP_M))
 						if used.has(cell):
 							continue
 						var crop := crop_at(list, p)
-						if crop == "" or terrain.is_building(p.x, p.y) or terrain.is_water(p.x, p.y) or nearest(roads, p)[1] < hw + 4.0:
+						var off: float = nearest(roads, p)[1]
+						if crop == "" or terrain.is_building(p.x, p.y) or terrain.is_water(p.x, p.y) or off < hw + 5.0 or off > hw + 23.5:
 							continue
 						used[cell] = true
-						var key := "%s_row|%d|%d" % [crop, floori(p.x / ROW_CHUNK), floori(p.y / ROW_CHUNK)]
-						out.get_or_add(key, []).append(Transform3D(Basis(Vector3.UP, atan2(-t.y, t.x)), Vector3(p.x, terrain.height_at(p.x, p.y), p.y)))
+						var h := fposmod(sin(p.x * 12.9898 + p.y * 78.233) * 43758.5453, 1.0)
+						var kit := crop + ("_back_row" if crop == "corn" and off > hw + CORN_FRONT_M else "_row")
+						var key := "%s|%d|%d" % [kit, floori(p.x / ROW_CHUNK), floori(p.y / ROW_CHUNK)]
+						out.get_or_add(key, []).append(Transform3D(Basis(Vector3.UP, PI * 0.5 if across else 0.0) * Basis.from_scale(Vector3(1.0, 0.92 + h * 0.16, 1.0)), Vector3(p.x, terrain.height_at(p.x, p.y), p.y)))
 				want += 3.0
 			done += seg
 	return out
@@ -302,23 +318,34 @@ static func build(track: Track, terrain: TerrainMap, glow: float) -> void:
 	groups.merge(rails(track.map_def, terrain))
 	if groups.is_empty():
 		return
-	var mat := EnvMaterials.prop(glow)
-	track.glow_mats.append(mat)
+	var mats := {}
 	for key: String in groups:
 		if LoadPacer.due():
 			await LoadPacer.frame()
 		var kit := key.get_slice("|", 0)
+		var fam := EnvMaterials.family_of(kit)
+		if not mats.has(fam):
+			var nm := EnvMaterials.prop(glow, fam)
+			mats[fam] = nm
+			track.glow_mats.append(nm)
 		var items: Array = groups[key]
+		var is_crop := kit.ends_with("_row")
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = is_crop
 		mm.mesh = PropKits.mesh(kit)
 		mm.instance_count = items.size()
 		for i in items.size():
-			mm.set_instance_transform(i, items[i])
+			var xf: Transform3D = items[i]
+			mm.set_instance_transform(i, xf)
+			if is_crop:
+				var o := xf.origin
+				var h := fposmod(sin(o.x * 0.173 + o.z * 0.241) * 43758.5453, 1.0)
+				mm.set_instance_color(i, Color(0.92 + h * 0.14, 0.94 + h * 0.11, 0.88 + h * 0.14))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Set_" + kit
 		mmi.multimesh = mm
-		mmi.material_override = mat
+		mmi.material_override = mats[fam]
 		mmi.visibility_range_end = 260.0 if kit == "rail_track" else ROW_CULL_M
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		track.world_root.add_child(mmi)

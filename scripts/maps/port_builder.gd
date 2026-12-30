@@ -246,8 +246,13 @@ static func _shell(track: Track, shell: Dictionary, mat: Material) -> void:
 			put.call(u, door_h - 0.2, side * (half_w - WALL_M - 0.1), Vector3(5.0, 0.35, 0.1), lamp)
 			put.call(u, high - 0.45, side * door * 0.6, Vector3(5.0, 0.15, 0.7), lamp)
 			put.call(u, high * 0.5, side * (half_w - WALL_M - 0.15), Vector3(0.5, high, 0.3), STEEL)
+			if not ship:
+				# Angled knee brace truss ribs strictly above clearance
+				mb.bar(base + basis * Vector3(u, door_h + 0.3, side * (half_w - WALL_M - 0.2)),
+					base + basis * Vector3(u, high - 0.2, side * (half_w - 3.2)), 0.32, 0.26, STEEL.darkened(0.1))
 		if not ship and i % 2 == 0:
 			put.call(u, high + 1.5, 0.0, Vector3(9.0, 1.8, half_w * 2.0 - 4.0), skin.darkened(0.15))
+			mb.gable(base + basis * Vector3(u, high + 2.4, 0.0), 9.2, half_w * 2.0 - 3.8, 1.4, DARK.lightened(0.06), skin.darkened(0.12), -deg_to_rad(float(shell.yaw)))
 	if id == "factory":
 		for u: float in [-half_len * 0.5, half_len * 0.4]:
 			put.call(u, high + 7.0, half_w * 0.6, Vector3(3.2, 14.0, 3.2), Color("#6b4a3a"))
@@ -255,7 +260,15 @@ static func _shell(track: Track, shell: Dictionary, mat: Material) -> void:
 	if ship:
 		put.call(half_len * 0.55, high + 4.5, 0.0, Vector3(half_len * 0.35, 8.0, half_w * 1.5), WHITE)
 		put.call(half_len * 0.55, high + 6.0, 0.0, Vector3(half_len * 0.36, 1.0, half_w * 1.52), Color("#2b4a66"))
-		put.call(half_len * 0.62, high + 11.5, 0.0, Vector3(7.0, 6.0, 5.0), RED)
+		put.call(half_len * 0.62, high + 11.5, 0.0, Vector3(6.2, 6.2, 4.4), RED)
+		put.call(half_len * 0.62, high + 14.9, 0.0, Vector3(6.6, 0.8, 4.8), DARK)
+		# Radar mast atop bridge
+		put.call(half_len * 0.52, high + 11.5, 0.0, Vector3(0.7, 7.0, 0.7), WHITE)
+		put.call(half_len * 0.52, high + 14.6, 0.0, Vector3(4.2, 0.35, 0.35), WHITE)
+		# Angled bow/stern flair panels
+		for sgn: float in [-1.0, 1.0]:
+			mb.bar(base + basis * Vector3(half_len, 1.0, sgn * half_w), base + basis * Vector3(half_len + 4.5, high + 0.5, sgn * half_w * 0.6), 0.9, 0.7, skin)
+			mb.bar(base + basis * Vector3(-half_len, 1.0, sgn * half_w), base + basis * Vector3(-half_len - 3.0, high + 0.5, sgn * half_w * 0.75), 0.9, 0.7, skin)
 		for side: float in [-1.0, 1.0]:
 			put.call(0.0, high + 1.4, side * (half_w - 0.3), Vector3(half_len * 2.0, 0.15, 0.15), WHITE)
 	_mesh_node(track, mb, mat, "Shell_" + id)
@@ -308,12 +321,30 @@ static func _ships(track: Track, set_data: Dictionary, mat: Material) -> void:
 			mb.box_turned(base + basis * Vector3(u, y, v), size, c, basis)
 		var hull := Color("#24405a") if not small else Color("#c8452f")
 		var deck := 9.0 if not small else 3.0
-		put.call(-long * 0.05, deck * 0.5, 0.0, Vector3(long * 0.82, deck, wide), hull)
-		put.call(long * 0.4, deck * 0.5, 0.0, Vector3(long * 0.1, deck, wide * 0.6), hull)
-		put.call(long * 0.47, deck * 0.55, 0.0, Vector3(long * 0.05, deck * 0.9, wide * 0.25), hull)
-		put.call(-long * 0.05, 0.9, 0.0, Vector3(long * 0.83, 1.8, wide + 0.3), Color("#8c2a22"))
+		var b_start := long * 0.36
+		var b_tip := long * 0.52
+		var hw := wide * 0.5
+		put.call(-long * 0.07, deck * 0.5, 0.0, Vector3(long * 0.86, deck, wide), hull)
+		# Faceted wedge prow
+		var p_l0 := base + basis * Vector3(b_start, 0.0, -hw)
+		var p_r0 := base + basis * Vector3(b_start, 0.0, hw)
+		var p_l1 := base + basis * Vector3(b_start, deck, -hw)
+		var p_r1 := base + basis * Vector3(b_start, deck, hw)
+		var p_t0 := base + basis * Vector3(b_tip, 0.0, 0.0)
+		var p_t1 := base + basis * Vector3(b_tip + (2.0 if not small else 0.8), deck + (1.2 if not small else 0.4), 0.0)
+		mb.quad(p_l0, p_t0, p_t1, p_l1, hull.darkened(0.06))
+		mb.quad(p_t0, p_r0, p_r1, p_t1, hull.lightened(0.05))
+		mb.tri(p_l1, p_r1, p_t1, DARK.lightened(0.1))
+		put.call(-long * 0.07, 0.9, 0.0, Vector3(long * 0.87, 1.8, wide + 0.3), Color("#8c2a22"))
 		put.call(-long * 0.36, deck + (7.0 if not small else 2.0), 0.0, Vector3(long * 0.11, 14.0 if not small else 4.0, wide * 0.75), WHITE)
-		put.call(-long * 0.36, deck + (17.0 if not small else 5.0), 0.0, Vector3(long * 0.04, 6.0 if not small else 2.0, wide * 0.2), RED)
+		# Tiered bridge window band (warm night glow)
+		put.call(-long * 0.36, deck + (11.5 if not small else 3.2), 0.0, Vector3(long * 0.115, 1.4 if not small else 0.65, wide * 0.77), Color(0.95, 0.86, 0.56, 0.25))
+		# Tapered funnel + radar mast
+		put.call(-long * 0.36, deck + (16.5 if not small else 4.8), 0.0, Vector3(long * 0.045, 5.5 if not small else 2.0, wide * 0.22), RED)
+		put.call(-long * 0.36, deck + (19.5 if not small else 6.0), 0.0, Vector3(long * 0.048, 0.8 if not small else 0.35, wide * 0.24), DARK)
+		if not small:
+			put.call(-long * 0.33, deck + 17.8, 0.0, Vector3(0.7, 7.5, 0.7), WHITE)
+			put.call(-long * 0.33, deck + 20.6, 0.0, Vector3(0.4, 0.4, 5.2), WHITE)
 		if bool(ship.get("containers", false)):
 			var k := 0
 			for i in 12:
@@ -329,18 +360,32 @@ static func _ships(track: Track, set_data: Dictionary, mat: Material) -> void:
 
 static func _car_mesh() -> ArrayMesh:
 	var mb := MeshBuilder.new()
-	mb.box(Vector3(0, 0.55, 0), Vector3(1.85, 0.6, 4.3), Color.WHITE)
-	mb.box(Vector3(0, 1.08, 0.2), Vector3(1.65, 0.48, 2.2), Color(0.55, 0.62, 0.7))
-	mb.box(Vector3(0, 0.2, 0), Vector3(1.9, 0.3, 3.4), Color(0.1, 0.1, 0.12))
+	var glass := Color(0.22, 0.29, 0.38)
+	var tyre := Color(0.11, 0.12, 0.14)
+	mb.box(Vector3(0, 0.52, 0), Vector3(1.84, 0.48, 4.3), Color.WHITE)
+	mb.box(Vector3(0, 0.34, 2.05), Vector3(1.76, 0.22, 0.28), tyre.lightened(0.08))
+	mb.box(Vector3(0, 0.34, -2.05), Vector3(1.76, 0.22, 0.28), tyre.lightened(0.08))
+	# Tapered low-poly cabin with sloped windshield & rear glass
+	mb.gable(Vector3(0, 0.76, 0.18), 1.62, 2.38, 0.58, glass, Color.WHITE, PI * 0.5)
+	mb.box(Vector3(0, 1.24, 0.18), Vector3(1.48, 0.10, 1.38), Color.WHITE)
+	for x: float in [-0.78, 0.78]:
+		for z: float in [-1.32, 1.32]:
+			mb.box(Vector3(x, 0.28, z), Vector3(0.28, 0.54, 0.58), tyre)
 	return mb.commit(0.2, true)
 
 
 static func _truck_mesh() -> ArrayMesh:
 	var mb := MeshBuilder.new()
-	mb.box(Vector3(0, 1.7, -5.0), Vector3(2.5, 2.8, 2.6), Color.WHITE)
-	mb.box(Vector3(0, 2.2, -6.32), Vector3(2.2, 1.0, 0.05), Color(0.2, 0.25, 0.32))
-	mb.box(Vector3(0, 2.3, 1.4), Vector3(2.5, 2.6, 9.6), Color(0.86, 0.87, 0.9))
-	mb.box(Vector3(0, 0.6, 0), Vector3(2.0, 0.8, 12.6), Color(0.12, 0.13, 0.16))
+	var tyre := Color(0.12, 0.13, 0.16)
+	mb.box(Vector3(0, 1.72, -4.95), Vector3(2.48, 2.7, 2.55), Color.WHITE)
+	mb.box(Vector3(0, 2.25, -6.24), Vector3(2.18, 0.96, 0.08), Color(0.20, 0.26, 0.34))
+	mb.box(Vector3(0, 3.16, -4.85), Vector3(2.38, 0.36, 1.65), Color.WHITE)
+	mb.box(Vector3(0, 2.38, 1.35), Vector3(2.50, 2.65, 9.6), Color(0.86, 0.87, 0.90))
+	mb.box(Vector3(0, 2.38, 1.35), Vector3(2.54, 0.18, 9.62), Color(0.66, 0.68, 0.72))
+	mb.box(Vector3(0, 0.62, 0.0), Vector3(2.05, 0.65, 12.2), tyre)
+	for x: float in [-1.05, 1.05]:
+		for z: float in [-5.1, -2.5, 4.4, 5.5]:
+			mb.box(Vector3(x, 0.48, z), Vector3(0.42, 0.96, 0.96), tyre)
 	return mb.commit(0.2, true)
 
 

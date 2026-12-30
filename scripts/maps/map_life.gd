@@ -155,12 +155,22 @@ func _spinner(landmarks: Array[Dictionary], def: Dictionary) -> void:
 	if lm.is_empty():
 		return
 	var len_m := float(def.blade_len_m)
+	var half := len_m * 0.5
 	var mb := MeshBuilder.new()
-	mb.box(Vector3.ZERO, Vector3(0.5, len_m, 0.12), Color("#F4F4F0"), true)
-	mb.box(Vector3.ZERO, Vector3(len_m, 0.5, 0.12), Color("#F4F4F0"), true)
-	mb.box(Vector3(0, 0, 0.1), Vector3(0.9, 0.9, 0.3), Color("#3B4350"), true)
+	var timber := Color("#4e3624")
+	var canvas := Color("#F4EFE2")
+	# Four lattice-framed sail arms: dark timber spar + offset canvas lattice slats
+	for i in 4:
+		var a := i * PI * 0.5
+		var b := Basis(Vector3.FORWARD, a)
+		mb.box_turned(b * Vector3(0.0, half * 0.54, 0.0), Vector3(0.18, half * 0.96, 0.12), timber, b)
+		mb.box_turned(b * Vector3(0.46, half * 0.58, 0.02), Vector3(0.66, half * 0.72, 0.06), canvas, b)
+		for r in 3:
+			var ry := half * (0.34 + r * 0.22)
+			mb.box_turned(b * Vector3(0.46, ry, 0.06), Vector3(0.76, 0.08, 0.08), timber.darkened(0.08), b)
+	mb.prism(0.0, 0.0, -0.22, 0.44, 0.48, 0.36, 6, Color("#3B4350"))
 	var mi := MeshInstance3D.new()
-	mi.mesh = mb.commit(0.0)
+	mi.mesh = mb.commit(0.0, true)
 	mi.material_override = MeshBuilder.prop_material(0.0)
 	var off: Array = def.offset
 	var yaw := float(lm.yaw)

@@ -275,7 +275,7 @@ func _curbs(out: ChunkedSurface) -> void:
 		stats.curb_corners += 1
 
 func _tyre_walls(out: ChunkedSurface) -> void:
-	var dark := Color(0.06, 0.06, 0.07)
+	var dark := Color(0.08, 0.08, 0.09)
 	var red := Color.html(str(_cfg.curb_a))
 	var white := Color.html(str(_cfg.curb_b))
 	var off: float = _hw + _t.guardrail_offset + 0.6   # just behind the invisible wall
@@ -283,7 +283,8 @@ func _tyre_walls(out: ChunkedSurface) -> void:
 		var path: PathSamples = pc[0]
 		var c: Dictionary = pc[1]
 		var block := maxi(roundi(1.6 / path.ds), 1)
-		var side: float = -float(c.sign) * off   # outside of the bend
+		var side_sign := -float(c.sign)
+		var side: float = side_sign * off   # outside of the bend
 		var i0: int = int(c.start) - 4
 		var i1: int = int(c.start) + int(c.count) + 3
 		if not path.closed:
@@ -298,10 +299,13 @@ func _tyre_walls(out: ChunkedSurface) -> void:
 				continue
 			var k := (i / block) % 2
 			var top_col := white if k == 0 else red
-			var a0 := _pt(path, a, side, 0.0)
-			var b0 := _pt(path, b, side, 0.0)
-			_wall_quad(out, a0, a0 + Vector3(0, 0.75, 0), b0, b0 + Vector3(0, 0.75, 0), dark)
-			_wall_quad(out, a0 + Vector3(0, 0.75, 0), a0 + Vector3(0, 1.15, 0), b0 + Vector3(0, 0.75, 0), b0 + Vector3(0, 1.15, 0), top_col)
+			var bulge := 0.22 * (1.0 if i % 2 == 0 else -0.35) * side_sign
+			var a0 := _pt(path, a, side + bulge, 0.0)
+			var b0 := _pt(path, b, side + bulge * 0.5, 0.0)
+			_wall_quad(out, a0, a0 + Vector3(0, 0.72, 0), b0, b0 + Vector3(0, 0.72, 0), dark if i % 2 == 0 else dark.lightened(0.06))
+			_wall_quad(out, a0 + Vector3(0, 0.72, 0), a0 + Vector3(0, 1.15, 0), b0 + Vector3(0, 0.72, 0), b0 + Vector3(0, 1.15, 0), top_col)
+			_quad(out, _pt(path, a, side + bulge, 1.15), _pt(path, a, side + side_sign * 0.55, 1.15),
+				_pt(path, b, side + bulge * 0.5, 1.15), _pt(path, b, side + side_sign * 0.55, 1.15), top_col.darkened(0.14))
 			stats.tyre_wall_m += path.ds
 
 # --- standing furniture --------------------------------------------------------------------------------
@@ -475,8 +479,8 @@ func _hidden(p: Vector3, size: float) -> bool:
 
 static func barrier_mesh(col: Color) -> ArrayMesh:
 	var mb := MeshBuilder.new()
-	mb.box(Vector3(0, 0.6, 0), Vector3(1.96, 1.2, 0.6), col)
-	return mb.commit(0.3)
+	mb.jersey(Vector3.ZERO, 1.96, 1.2, 0.62, 0.24, col, col.lightened(0.32))
+	return mb.commit(0.3, true)
 
 
 func _gates() -> void:

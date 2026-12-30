@@ -52,6 +52,23 @@ static func build(kit_id: String) -> Dictionary:
 				mb.prism(float(p[1]), float(p[2]), float(p[3]), float(p[4]), float(p[5]), float(p[6]), int(p[7]), Color.html(str(p[8])))
 			"pyr":
 				mb.pyramid(Vector3(p[1], p[2], p[3]), float(p[4]), float(p[5]), float(p[6]), Color.html(str(p[7])))
+			"gable":
+				var gry := deg_to_rad(float(p[9])) if p.size() > 9 else 0.0
+				mb.gable(Vector3(p[1], p[2], p[3]), float(p[4]), float(p[5]), float(p[6]), Color.html(str(p[7])), Color.html(str(p[8])), gry)
+			"gambrel":
+				var gmry := deg_to_rad(float(p[9])) if p.size() > 9 else 0.0
+				mb.gambrel(Vector3(p[1], p[2], p[3]), float(p[4]), float(p[5]), float(p[6]), Color.html(str(p[7])), Color.html(str(p[8])), gmry)
+			"clump":
+				mb.clump(Vector3(p[1], p[2], p[3]), float(p[4]), float(p[5]), Color.html(str(p[6])), Color.html(str(p[7])), int(p[8]) if p.size() > 8 else 0)
+			"jersey":
+				var jstripe := Color.html(str(p[9])) if p.size() > 9 else Color(0, 0, 0, 0)
+				mb.jersey(Vector3(p[1], p[2], p[3]), float(p[4]), float(p[5]), float(p[6]), float(p[7]), Color.html(str(p[8])), jstripe)
+			"ring":
+				mb.ring(Vector3(p[1], p[2], p[3]), float(p[4]), float(p[5]), float(p[6]), int(p[7]), Color.html(str(p[8])))
+			"blade":
+				mb.blade(Vector3(p[1], p[2], p[3]), deg_to_rad(float(p[4])), float(p[5]), float(p[6]), float(p[7]), float(p[8]), Color.html(str(p[9])))
+			"bar":
+				mb.bar(Vector3(p[1], p[2], p[3]), Vector3(p[4], p[5], p[6]), float(p[7]), float(p[8]), Color.html(str(p[9])))
 	return {"mesh": mb.commit(0.35), "tris": mb.tris}
 
 
@@ -153,6 +170,26 @@ static func proxy(kit_id: String) -> Dictionary:
 						col = Color.html(str((p[8] as Array)[0] if p[8] is Array else p[8]))
 				"cyl":
 					vol = PI * float(p[5]) * float(p[5]) * float(p[4])
+					if vol > best:
+						best = vol
+						col = Color.html(str(p[8]))
+				"gable", "gambrel":
+					vol = float(p[4]) * float(p[5]) * float(p[6]) * 0.5
+					if vol > best:
+						best = vol
+						col = Color.html(str(p[7]))
+				"clump":
+					vol = 4.0 * float(p[4]) * float(p[4]) * float(p[4]) * float(p[5])
+					if vol > best:
+						best = vol
+						col = Color.html(str(p[7]))
+				"jersey":
+					vol = float(p[4]) * float(p[5]) * float(p[6])
+					if vol > best:
+						best = vol
+						col = Color.html(str(p[8]))
+				"ring":
+					vol = PI * (float(p[4]) * float(p[4]) - float(p[5]) * float(p[5])) * float(p[6])
 					if vol > best:
 						best = vol
 						col = Color.html(str(p[8]))
