@@ -33,7 +33,7 @@ func test_all_roster_ids_use_a_glb_facing_minus_z() -> void:
 			if mi != null:
 				extra += mi.mesh.get_faces().size() / 3
 		assert_between(int(node.get_meta("tris")) - extra, 50, 2000, "car %d triangles" % id)
-		assert_between(extra, 1, 1400, "car %d badge and name triangles" % id)
+		assert_between(extra, 0 if TrunkName.name_of(id) == "" else 1, 1400, "car %d badge and name triangles" % id)
 
 
 func test_specials_stay_on_the_kit() -> void:
@@ -61,7 +61,7 @@ func test_stripe_badge_and_kit_ride_on_the_body() -> void:
 	var node: Node3D = autofree(CarModels.instance_for(1, _models, null, kit, Color.WHITE))
 	assert_eq(node.get_child_count(), 4, "body, two front wheels, rear pair")
 	var body := node.get_child(0)
-	assert_eq(body.get_child_count(), 2, "badge and kit ride on the body; the stripe is paint")
+	assert_eq(body.get_child_count(), 1, "the kit rides on the body; the stripe is paint")
 	var paint := node.get_meta("paint_mat") as ShaderMaterial
 	assert_true(paint.get_shader_parameter("stripe_enabled"))
 	assert_eq(paint.get_shader_parameter("stripe_color"), Color.WHITE)

@@ -114,3 +114,7 @@ Read speed, position, corner sign, messages and rival labels at arm's length, ou
 - [ ] After a race that opens something, the rewards step says "New: ...".
 - [ ] A custom rim replaces the factory one; Sport and off-road tyres look different.
 - [ ] Frame rate in Ironhook Port at night is as smooth as before; note any drop.
+
+## 10. No car badges
+
+- [ ] No maker badge on any grille or trunk: Garage, Workshop, race, replay, photo, cutscenes, results. Chrome names are still on the trunks that had them.

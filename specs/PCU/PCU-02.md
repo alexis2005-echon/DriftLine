@@ -27,8 +27,8 @@ As a player, one shop handles upgrades, roulette and customization.
 
 ## Paint and customizing
 - Kits and paint has tabs for kits, paint (body colour, stripe, tyre smoke), decals and rims.
-- Every car screen shows the maker's badge, the maker in small text and the car's name in large text. The car shop has a row of six maker badges as a filter.
-- Every car wears its maker's two badges (grille and trunk); 33 cars also carry their name in chrome on the trunk. Neither can be turned off. Data: data/makers.json, data/badge_fixes.json.
+- Every car screen shows the maker's badge (a flat menu picture), the maker in small text and the car's name in large text. The car shop has a row of six maker badges as a filter.
+- The maker's 3D badges (grille and trunk) are off: "show": false in data/badge_fixes.json, no player setting. 33 cars carry their name in chrome on the trunk, placed beside where the badge would be. Data: data/makers.json, data/badge_fixes.json.
 - Decals: 36 invented brands and 6 crew tags (data/decals.json). 12 brands and the crew tags are free (Line Breaker needs Driver Rank 8), 24 brands cost 500 to 1,500 DD once for every car. Looks only: no effect on speed, grip or PR.
 - Decals tab: six zones (door 3 per side, quarter 2 per side, hood 3, windshield 1, rear window 2, rear bumper 2), size, place, turn, colour and side. A locked decal can be tried on; leaving removes it.
 - Six saved sets are shared by all cars: save, rename, use, or copy to another of the player's cars. Overwriting asks first. A zone the other car lacks is skipped and counted.

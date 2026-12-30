@@ -82,41 +82,23 @@ func test_badges_sit_on_the_surface_of_every_car_and_kit() -> void:
 	assert_eq(bad, [] as Array[String], "%d cases" % cases)
 
 
-func test_every_car_wears_two_visible_badges() -> void:
-	var kits: Array = JsonData.load_file("res://data/kits.json").kits
-	var bad: Array[String] = []
+func test_no_car_has_a_badges_node() -> void:
+	assert_false(CarBadge.shown())
 	var cars: Array = CarDb.load_file("res://data/cars.json").roster.duplicate()
 	for v: Dictionary in JsonData.load_file("res://data/special_vehicles.json").vehicles:
 		cars.append(Config.car(int(v.id)))
-	for c: CarStats in cars:
-		var worn: Array = [{}]
-		worn.append_array(kits.filter(func(k: Dictionary) -> bool: return int(k.car) == c.id))
-		for kit: Dictionary in worn:
-			var name := "%d %s %s" % [c.id, c.display_name, kit.get("level", "stock")]
-			var node := CarModels.instance_for(c.id, Config.car_models, null, kit)
-			var body: Node3D = node.get_meta("body", node.get_child(0))
-			var badges := body.get_node_or_null("Badges") as MeshInstance3D
-			if badges == null or badges.mesh.get_faces().size() != CarBadge.mesh_for(c.maker).get_faces().size() * 2:
-				bad.append(name + " has no two badges")
-				node.free()
-				continue
-			# something must not stand between a badge and whoever looks at it
-			var soup := CarBadge.faces(node)
-			var key := "%d/%s" % [c.id, kit.get("id", "")]
-			var at: Dictionary = CarBadge._places[key]
-			for spot: String in at:
-				var xf: Transform3D = at[spot]
-				var n := xf.basis.z.normalized()
-				var view := Vector3.UP if n.y > 0.7 else Vector3(0, 0, signf(n.z))
-				var from := xf.origin + n * 0.022 + Vector3(0.001, 0, 0)
-				for i in range(0, soup.size(), 3):
-					if Geometry3D.ray_intersects_triangle(from, view, soup[i], soup[i + 1], soup[i + 2]) != null:
-						bad.append("%s %s covered" % [name, spot])
-						break
-			node.free()
-	for line in bad:
-		print(line)
-	assert_eq(bad, [] as Array[String])
+	var kits: Array = JsonData.load_file("res://data/kits.json").kits.filter(func(k: Dictionary) -> bool: return int(k.car) == 1)
+	assert_eq(kits.size(), 3)
+	var worn: Array = cars.map(func(c: CarStats) -> Array: return [c.id, {}])
+	for kit: Dictionary in kits:
+		worn.append([1, kit])
+	var bad: Array = []
+	for row: Array in worn:
+		var node: Node3D = CarModels.instance_for(row[0], Config.car_models, null, row[1])
+		if not node.find_children("Badges", "MeshInstance3D", true, false).is_empty():
+			bad.append("%d %s" % [row[0], row[1].get("level", "stock")])
+		node.free()
+	assert_eq(bad, [])
 
 
 const CHROME_IDS := [3, 4, 5, 6, 11, 12, 13, 19, 20, 22, 23, 24, 25, 26, 28, 36, 37, 39, 47, 48, 49, 52, 56, 57, 58, 59, 60, 61, 62, 64, 65, 68, 69]

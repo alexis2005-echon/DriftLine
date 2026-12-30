@@ -242,7 +242,13 @@ static func _on_trunk(rear: PackedVector3Array, trim: PackedVector3Array, tail: 
 	return best.get("xf", Transform3D(Basis(), Vector3(0, floor_y + half.y, tail)))
 
 
-## Puts the two badges on a car from CarModels, on its body so they roll with it; again after a kit went on.
+## Whether the badges are drawn at all (data/badge_fixes.json "show").
+static func shown() -> bool:
+	return bool(rules().get("show", true))
+
+
+## Puts the two badges on a car from CarModels, on its body so they roll with it; again after a kit went on. With the
+## badges off, only the chrome name is put on, at the place beside where the trunk badge would be.
 static func fit(root: Node3D, car_id: int, kit_id: String = "") -> void:
 	var maker_id := Makers.of_car(car_id)
 	if maker_id == "":
@@ -251,13 +257,17 @@ static func fit(root: Node3D, car_id: int, kit_id: String = "") -> void:
 	var old := body.get_node_or_null("Badges")
 	if old != null:
 		old.free()
+	if not shown() and TrunkName.name_of(car_id) == "":
+		return   # nothing to draw: skip the placing
 	var key := "%d/%s" % [car_id, kit_id]
 	if not _places.has(key):
 		var marks := CarGlb.marks_for(car_id) if CarGlb.path_for(car_id) != "" else {"grille": PackedVector3Array(), "trim": PackedVector3Array()}
 		places(key, car_id, maker_id, {"soup": faces(root), "grille": marks.grille, "trim": marks.trim})
-	var node := node_for(maker_id, (_places[key] as Dictionary).values())
-	if node != null:
-		body.add_child(node)
+	if shown():
+		var node := node_for(maker_id, (_places[key] as Dictionary).values())
+		if node != null:
+			body.add_child(node)
+	if mesh_for(maker_id) != null:
 		TrunkName.fit(root, car_id, key, _places[key].trunk, mesh_for(maker_id).get_aabb().size * 0.5)
 
 
