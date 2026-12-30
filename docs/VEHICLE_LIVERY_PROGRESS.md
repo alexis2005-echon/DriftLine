@@ -8,8 +8,8 @@ Branch `crash-feel`. No push, no merge. One line per step. Continue from the fir
 | 2 Commit existing work | done | 55f93cd..8bcfd3a | 116/116 GUT; roster validator: 8 stat-order FAILs left (CAR-01, not changed) |
 | 3 Unlock system | done | 188c37e | 167/167 GUT (unlocks, shop, parts, kits, tour and more); no rule loosened |
 | 4 Liveries | done | 85e82b4 | liveries, paint, decals, rival_decals, shop, campaign, unlocks, car_glb and more pass; all 74 looked at in car_sheet |
-| 5 Finish visual rework | done | 13e7210, (this commit) | car_glb, car_meshes, kits, badges, decals, setup_and_wheels, paint, liveries 52/52; 222 kits rebaked, max 600 |
-| 6 Thumbnails and check | open | | |
+| 5 Finish visual rework | done | 13e7210, 478dfdd | car_glb, car_meshes, kits, badges, decals, setup_and_wheels, paint, liveries 52/52; 222 kits rebaked, max 600 |
+| 6 Thumbnails and check | done | b80ce21, (this commit) | 74 pictures rebaked and looked at; perf_low ironhook_port night 92-122 draw calls, 70k-100k triangles, 60 FPS (same as before); specs CAR-05 and SYS-11, phone checklist section 9 |
 
 ## Decisions
 
@@ -30,6 +30,7 @@ Branch `crash-feel`. No push, no merge. One line per step. Continue from the fir
 - Step 5e: extra kit details are added only while a kit stays within 600 triangles.
 - Step 5g: Blender 5.2 pilot on cars 1, 14, 31, 64 passed; all 74 rebuilt. Car 70 Warden keeps the 3-ring side: with 4 rings it broke the existing 1800-triangle test (1862).
 - Step 5f: cars 24 and 61 carry a `below` height in data/badge_fixes.json so the lid badge stays ahead of the wing.
+- Step 6: no new credits: nothing third-party was added.
 
 ## Extra ideas (not built)
 

@@ -101,3 +101,16 @@ Read speed, position, corner sign, messages and rival labels at arm's length, ou
 - [ ] Menu tour: every lit item can be tapped with a thumb, on both landscape directions.
 - [ ] Story events 8 to 10 of each chapter: the three star goals can be reached. Try the zones (1-9, 6-9), the cones (3-8), the taxi (4-8) and the cargo (2-8, gutters spill it).
 - [ ] Story events 4-9 and 5-9: four suspects can be caught before they reach the end.
+
+## 9. Cars, liveries and unlocks
+
+- [ ] Glass, rims, lamps and trim show on every car, from both sides. Check Precinct, Pfennig, Fjord, Hooligan, Lawine, Supremo and Sentinel.
+- [ ] Old save: every part, tyre, kit, rim, stripe and decal you had is still open and still fitted.
+- [ ] Workshop: locked items show a lock; a tap shows the item on the car and says what is missing. It cannot be bought or worn.
+- [ ] Largest text size: the lock text and the Livery row are not cut off.
+- [ ] Workshop > Paint > Livery: None, the car's own, then earned ones. It shows in Garage, race, replay, photo and results.
+- [ ] Garage: the preview button shows the livery of a car you do not own, and goes back.
+- [ ] Livery edges: sharp, no shimmer in a race, no flicker where decals lie on them.
+- [ ] After a race that opens something, the rewards step says "New: ...".
+- [ ] A custom rim replaces the factory one; Sport and off-road tyres look different.
+- [ ] Frame rate in Ironhook Port at night is as smooth as before; note any drop.
