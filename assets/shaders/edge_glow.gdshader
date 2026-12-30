@@ -3,6 +3,7 @@ shader_type canvas_item;
 
 uniform float sling = 0.0;
 uniform float dark = 0.0;
+uniform float slow = 0.0;   // Speedbreaker: soft cool radial vignette
 uniform vec4 air : source_color = vec4(0.33, 0.78, 0.94, 1.0);
 
 void fragment() {
@@ -13,5 +14,9 @@ void fragment() {
 	float ray = 0.55 + 0.45 * sin(a * 26.0 + sin(a * 9.0) * 2.0) * sin(d * 9.0 - TIME * 16.0);
 	float s = edge * ray * sling * 0.55;
 	float k = smoothstep(0.45, 1.3, d) * dark * 0.62;
-	COLOR = vec4(mix(vec3(0.01, 0.02, 0.05), air.rgb, s / max(s + k, 0.001)), clamp(s + k, 0.0, 1.0));
+	float v = smoothstep(0.55, 1.3, d) * slow * 0.42;
+	float total = s + k + v;
+	vec3 tint = mix(vec3(0.01, 0.02, 0.05), air.rgb, s / max(s + k, 0.001));
+	tint = mix(tint, vec3(0.04, 0.12, 0.2), v / max(total, 0.001));
+	COLOR = vec4(tint, clamp(total, 0.0, 1.0));
 }

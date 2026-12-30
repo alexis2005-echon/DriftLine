@@ -13,8 +13,9 @@ func _init() -> void:
 	visible = false
 
 
-func show_amounts(sling: float, dark: float) -> void:
-	visible = (sling > 0.001 or dark > 0.001) and not UiTheme.reduced_motion
+func show_amounts(sling: float, dark: float, slow: float = 0.0) -> void:
+	visible = (sling > 0.001 or dark > 0.001 or slow > 0.001) and not UiTheme.reduced_motion
 	if visible:
 		(material as ShaderMaterial).set_shader_parameter("sling", sling)
 		(material as ShaderMaterial).set_shader_parameter("dark", dark)
+		(material as ShaderMaterial).set_shader_parameter("slow", slow)

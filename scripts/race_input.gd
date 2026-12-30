@@ -36,10 +36,12 @@ var enabled := true:
 var _owner := PackedInt32Array()    # per finger: the ControlLayout button it holds
 var _steering := -1                 # the finger that steers: the last one that came down on an arrow
 var _nitro_req := false
+var _sb_req := false
 var _lights_req := false
 var _tool_req := -1
 var _tool_key := -1
 var _nitro_key := false
+var _sb_key := false
 var _lights_key := false
 
 
@@ -54,6 +56,7 @@ func release_all() -> void:
 	wheel_angle = 0.0
 	_roll = 0.0
 	_nitro_req = false
+	_sb_req = false
 	_lights_req = false
 	_tool_req = -1
 	steer = 0.0
@@ -85,6 +88,12 @@ func set_centre() -> void:
 func consume_boost() -> bool:
 	var r := _nitro_req
 	_nitro_req = false
+	return r
+
+
+func consume_speedbreaker() -> bool:
+	var r := _sb_req
+	_sb_req = false
 	return r
 
 
@@ -143,6 +152,8 @@ func _press(finger: int, at: Vector2) -> void:
 			_wheel_last = (at - wheel_centre).angle()
 		ControlLayout.NITRO:
 			_nitro_req = true
+		ControlLayout.SPEEDBREAKER:
+			_sb_req = true
 		ControlLayout.LIGHTS:
 			_lights_req = true
 		ControlLayout.SPIKES, ControlLayout.BLOCK, ControlLayout.CHOPPER:
@@ -197,6 +208,10 @@ func poll(dt: float = 1.0 / 60.0) -> float:
 	if shift and not _nitro_key and layout.nitro_shown:
 		_nitro_req = true
 	_nitro_key = shift
+	var sb_key := Input.is_key_pressed(KEY_X)
+	if sb_key and not _sb_key and layout.speedbreaker_shown:
+		_sb_req = true
+	_sb_key = sb_key
 	var l := Input.is_key_pressed(KEY_L)
 	if l and not _lights_key and layout.lights_shown:
 		_lights_req = true

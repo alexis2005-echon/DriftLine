@@ -224,6 +224,7 @@
     "tilt_brake_in": 0.231,
     "nitro": 0.156,
     "nitro_up": 0.206,
+    "speedbreaker": 0.132,
     "lights": 0.111,
     "lights_in": 0.464,
     "wheel_lights_in": 0.538,
@@ -241,6 +242,15 @@
     "ring_px": 18,
     "edge_px": 6,
     "hint_s": 8.0
+  },
+  "speedbreaker": {
+    "time_scale": 0.38,
+    "drain_per_s": 0.18,
+    "min_activate": 0.15,
+    "refill_base_per_s": 0.075,
+    "drift_refill_mult": 1.5,
+    "cooldown_s": 0.35,
+    "steer_boost": 1.22
   },
   "speed_sense": {
     "_note": "Sense of speed, by real speed. The view widens by up to fov_max_deg, and the chase camera drops drop_m and pulls back back_m, from fov_from_mps to fov_full_mps. A light camera tremble from shake_from_kmh, speed lines at the screen edges from lines_from_kmh, wind from wind_from_kmh. Reduced motion switches off the view, tremble and lines.",

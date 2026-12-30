@@ -12,6 +12,8 @@ var _shots := 0                    # the Nitrous part's shots, one piece of the 
 var _left := 0
 var _firing := false
 var _empty_flash := false          # nitro tapped with no shot left
+var _sb_meter := 1.0
+var _sb_active := false
 var _steer := 0.0
 var _handbrake := false
 var _brake := false
@@ -53,6 +55,16 @@ func set_boost(shown: bool, shots: int, left: int, firing: bool, empty_flash: bo
 	_left = left
 	_firing = firing
 	_empty_flash = empty_flash
+	queue_redraw()
+
+
+func set_speedbreaker(shown: bool, meter: float, active: bool) -> void:
+	meter = snappedf(meter, 0.01)
+	if shown == layout.speedbreaker_shown and is_equal_approx(meter, _sb_meter) and active == _sb_active:
+		return
+	layout.speedbreaker_shown = shown
+	_sb_meter = meter
+	_sb_active = active
 	queue_redraw()
 
 
@@ -128,6 +140,8 @@ func _draw() -> void:
 	if layout.nitro_shown:
 		_see("nitro")
 		_nitro_ring()
+	if layout.speedbreaker_shown:
+		_speedbreaker_ring()
 	if layout.type == "tap":
 		var share := float(_cfg.get("arrow_icon", 0.42))
 		_see("steer")
@@ -140,6 +154,8 @@ func _draw() -> void:
 	if layout.nitro_shown:
 		_see("nitro")
 		_icon("nos", layout.nitro, float(_cfg.get("nitro_icon", 0.44)), UiTheme.YELLOW if _left > 0 or _firing else UiTheme.WHITE)
+	if layout.speedbreaker_shown:
+		_word(layout.speedbreaker, "SLO", 0.14, Color("#6ef2ff") if _sb_active else UiTheme.WHITE)
 	if layout.lights_shown:
 		_see("lights")
 		_icon("light" if lights_on else "loff", layout.lights, float(_cfg.get("lights_icon", 0.56)), UiTheme.INK if lights_on else UiTheme.WHITE)
@@ -242,6 +258,20 @@ func _nitro_ring() -> void:
 		var color := UiTheme.RED if _empty_flash else (UiTheme.YELLOW if i < _left else UiTheme.LINE)
 		_ring_mesh.arc(n, r, from, from + piece - gap, 24, _faint(color), ring)
 	_ring_mesh.flush(self)   # the whole ring in one draw call
+
+
+## Speedbreaker button: dark disc with radial meter arc (electric cyan when active, gold/cyan when ready).
+func _speedbreaker_ring() -> void:
+	var c := layout.speedbreaker.get_center()
+	var ring := maxf(float(_cfg.get("ring_px", 18.0)) * 0.72, 8.0)
+	var r := layout.speedbreaker.size.x * 0.5 - ring * 0.5
+	var active_fill := Color(0.15, 0.72, 0.92, 0.55) if _sb_active else UiTheme.HUD_PLATE
+	_disc(layout.speedbreaker, ring, active_fill)
+	var bg_col := Color(0.25, 0.28, 0.34, 0.7)
+	draw_arc(c, r, 0.0, TAU, 36, bg_col, ring, true)
+	if _sb_meter > 0.01:
+		var col := Color("#4cebff") if _sb_active else (Color("#7ce8ff") if _sb_meter >= 0.15 else UiTheme.MUTED)
+		draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * clampf(_sb_meter, 0.0, 1.0), 36, col, ring, true)
 
 
 func _icon(icon_name: String, box: Rect2, share: float, color: Color) -> void:

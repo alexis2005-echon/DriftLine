@@ -290,6 +290,7 @@ func set_rain(intensity: float) -> void:
 func engine_stop(owner: Object = null) -> void:
 	if owner != null and owner.get_instance_id() != _engine_owner:
 		return
+	set_slowmo(0.0)
 	_engine.stop()
 	_skid.stop()
 	_turbo.stop()
@@ -303,6 +304,41 @@ func engine_stop(owner: Object = null) -> void:
 
 func is_race_paused() -> bool:
 	return _race_paused
+
+
+var _slow := 0.0
+var _slow_fx: AudioEffectLowPassFilter
+
+
+## Speedbreaker: 0..1 eased. Muffles the SFX bus with a low-pass filter and swells the wind, so slow-motion sounds like
+## time stretching. Cheap: one effect on the bus, enabled only while the amount is above 0.
+func set_slowmo(amount: float) -> void:
+	amount = clampf(amount, 0.0, 1.0)
+	if is_equal_approx(amount, _slow):
+		return
+	var was := _slow
+	_slow = amount
+	var bus := AudioServer.get_bus_index("SFX")
+	if bus < 0:
+		return
+	if _slow_fx == null:
+		if amount <= 0.0:
+			return
+		_slow_fx = AudioEffectLowPassFilter.new()
+		AudioServer.add_bus_effect(bus, _slow_fx)
+	var fx_i := _slow_fx_index(bus)
+	if fx_i >= 0:
+		AudioServer.set_bus_effect_enabled(bus, fx_i, amount > 0.001)
+	_slow_fx.cutoff_hz = lerpf(20000.0, 2600.0, amount)
+	if was <= 0.001 and amount > 0.001 and not _race_paused:
+		sfx("passby_vehicle", 0.55)   # the whoosh as time slows
+
+
+func _slow_fx_index(bus: int) -> int:
+	for i in AudioServer.get_bus_effect_count(bus):
+		if AudioServer.get_bus_effect(bus, i) == _slow_fx:
+			return i
+	return -1
 
 
 func set_race_paused(paused: bool) -> void:
@@ -330,7 +366,7 @@ func drive_update(car: CarController) -> void:
 	_drive_sounds(car, a.drive)
 	var sense: Dictionary = Config.feedback.speed_sense
 	var wind := Juice.speed_amount(m.speed() * 3.6, float(sense.wind_from_kmh), float(sense.wind_full_kmh))
-	_wind.volume_db = lerpf(float(sense.wind_min_db), float(sense.wind_max_db), wind) if wind > 0.0 else -80.0
+	_wind.volume_db = (lerpf(float(sense.wind_min_db), float(sense.wind_max_db), wind) if wind > 0.0 else -80.0) + (5.0 * _slow if wind > 0.0 else 0.0)
 	_skid.volume_db = AudioMap.skid_volume_db(m.slip_deg(), a) if m.speed() > 3.0 else -80.0
 	_skid.pitch_scale = AudioMap.skid_pitch(m.slip_deg(), a) * float(RoadTypes.info(car.sim.road_type).skid_pitch)
 	_update_surface(car, a.drive)

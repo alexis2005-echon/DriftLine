@@ -38,7 +38,7 @@ var overlay: DebugOverlay
 var _step: StepDown            # automatic step-down; null headless
 var _step_us := 0
 var _lit_rivals: Array = []
-var _offer_30 := false
+var _slow_60 := false
 
 var state := State.COUNTDOWN
 static var skip_start_film := false   # set by a restart: the pursuit start is not shown twice in a row
@@ -131,6 +131,9 @@ var _season: Dictionary = {}  # Season.of() on this map
 var _patches: RoadSeason
 var police: PoliceChase        # GDM-31; null = no police in this race
 var police_radio: PoliceRadioPlayer
+var pursuit_breakers: PursuitBreakers
+var speedbreaker := Speedbreaker.new()
+var _speedbreaker_on := false
 var road_traffic: RoadTraffic  # Big Rework page 4: sprints on four maps and every pursuit
 var hazards: SetHazards        # what a map set moves with the race clock
 var train: SetTrain            # the freight train of a map with a railway
@@ -279,6 +282,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	var paint_cfg := JsonData.load_file("res://data/paint.json")
 	if not Config.car(car_id).special:
 		player.body_color = Paint.color_for(GameState.profile, car_id, paint_cfg)
+		player.paint_finish = Paint.finish_for(GameState.profile, car_id, paint_cfg)
 		var st: Variant = Paint.stripe_for(GameState.profile, car_id, paint_cfg)
 		player.stripe_color = st if st is Color else Color(0, 0, 0, 0)
 		player.decals = DecalSet.on(GameState.profile, car_id)
@@ -426,6 +430,10 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	hud.set_pursuit(_pursuit)
 	hud.bind(player, track, rivals, _pursuit)
 	hud.use_input(controls)
+	speedbreaker.configure(Config.feedback.get("speedbreaker", {}))
+	speedbreaker.reset()
+	_speedbreaker_on = (ctx.get("kind", "") == "campaign") and not _free and not _scripted and not bool(ctx.get("ranked", false)) and not bool(ctx.get("daily", false))
+	hud.set_speedbreaker(_speedbreaker_on, speedbreaker.meter, false)
 	hud.pause_pressed.connect(toggle_pause)
 	hud.apply_handedness(bool(Prefs.get_s("left_handed")))
 	_apply_controls()
@@ -473,6 +481,14 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 				print("POLICE %.1f %s" % [race_time, text]))
 	if chased > 0:
 		await _roads._call_police(chased)
+	if chased > 0 or _pursuit:
+		pursuit_breakers = PursuitBreakers.new()
+		add_child(pursuit_breakers)
+		pursuit_breakers.setup(track)
+		pursuit_breakers.triggered.connect(func(_idx: int, caught: int) -> void:
+			hud.alert("PURSUIT BREAKER! %d unit%s down" % [caught, "" if caught == 1 else "s"] if caught > 0 else "PURSUIT BREAKER!", "gold", 2.4)
+			_fx._impact_fx("bump", false)
+			Haptics.pulse("hit"))
 	if hunt or chase or chased > 0:
 		police_radio = PoliceRadioPlayer.new()
 		add_child(police_radio)
@@ -582,6 +598,7 @@ func film_stage(on: bool) -> void:
 	if road_traffic != null:
 		road_traffic.show_cars(not on)
 	if on:
+		speedbreaker.deactivate()
 		_before_film = state
 		state = State.FILM
 		Engine.time_scale = 1.0
@@ -949,6 +966,10 @@ func _give_grip(c: CarController) -> void:
 
 func _process(dt: float) -> void:
 	_tick_step()
+	if track != null and track.horizon != null and not _picture:
+		var hor_cam := get_viewport().get_camera_3d()
+		if hor_cam != null:
+			track.horizon.follow(hor_cam.global_position)
 	if _fall != null and not _picture and dt > 0.0:
 		var eye := get_viewport().get_camera_3d()
 		if eye != null:
@@ -1108,9 +1129,21 @@ func _physics_process(dt: float) -> void:
 	if not _running:
 		return
 	# ENV-07: timers run on real time (dt / time_scale); slow-motion scales the engine clock, hit-stop skips the tick
+	var real_dt := dt / maxf(Engine.time_scale, 0.05)
 	juice.reduced_motion = UiTheme.reduced_motion
-	juice.tick(dt / maxf(Engine.time_scale, 0.05))
-	Engine.time_scale = juice.time_scale() if state == State.RACING else 1.0
+	juice.tick(real_dt)
+	if state == State.RACING and _speedbreaker_on and player != null:
+		if controls != null and controls.consume_speedbreaker():
+			speedbreaker.toggle()
+		speedbreaker.tick(real_dt, player.model.speed(), player.model.top_speed, player.model.drifting)
+		hud.set_speedbreaker(true, speedbreaker.meter, speedbreaker.active)
+	else:
+		speedbreaker.deactivate()
+		speedbreaker.blend = move_toward(speedbreaker.blend, 0.0, real_dt / maxf(speedbreaker.blend_s, 0.01))
+		if hud != null:
+			hud.set_speedbreaker(_speedbreaker_on, speedbreaker.meter, false)
+	AudioManager.set_slowmo(speedbreaker.blend if state == State.RACING else 0.0)
+	Engine.time_scale = minf(juice.time_scale(), speedbreaker.time_scale()) if state == State.RACING else 1.0
 	if state == State.RACING and juice.hitstop_active():
 		return
 	_tick_car_view()
@@ -1170,7 +1203,7 @@ func _tick_racing(dt: float) -> void:
 	if bot_enabled:
 		player.tick_ai(0.0, dt)
 	else:
-		input_steer = controls.poll(dt)   # already in the 127 steps a recording holds (SYS-08)
+		input_steer = clampf(controls.poll(dt) * speedbreaker.steer_mult(), -1.0, 1.0)   # already in the 127 steps a recording holds (SYS-08)
 		input_handbrake = controls.handbrake
 		input_boost = controls.consume_boost()
 		input_brake = controls.brake
@@ -1223,6 +1256,15 @@ func _tick_racing(dt: float) -> void:
 			if state != State.RACING:
 				return
 	_car_collisions()
+	if pursuit_breakers != null:
+		pursuit_breakers.tick(dt, player.sim, police, rivals, road_traffic)
+	if police != null:
+		var avoid_pts: Array[Dictionary] = []
+		if pursuit_breakers != null:
+			avoid_pts.append_array(pursuit_breakers.avoid_points())
+		if road_traffic != null:
+			avoid_pts.append_array(road_traffic.cargo_avoid_points())
+		police.set_avoid_points(avoid_pts)
 	if hazards != null:
 		hazards.tick(race_time, _hazard_sims)
 	if _leaves != null and _leaves.tick(_all_cars(), dt):
@@ -1403,7 +1445,7 @@ func _tick_slipstream(dt: float) -> void:
 	juice.sling = _slip.eased()
 	juice.dark = smoothstep(0.0, 1.0, _dark)
 	hud.set_slipstream(_slip.strength, juice.sling)
-	hud.set_edges(juice.sling, juice.dark)
+	hud.set_edges(juice.sling, juice.dark, speedbreaker.blend)
 
 
 # --- Circuit / Sprint ---------------------------------------------------------
@@ -1951,8 +1993,9 @@ func _tick_step() -> void:
 		var cars: Array = [player]
 		cars.append_array(rivals)
 		StepEffects.apply(_step, Prefs.cfg().step_down, get_viewport(), get_tree(), cars, _lit_rivals)
-	if _step.wants_30():
-		_offer_30 = true
+	if _step.wants_30():   # no popup: Settings warns when 60 is picked
+		_slow_60 = true
+		GameState.profile.settings["slow_at_60"] = true
 
 
 # --- GDM-21 replay ----------------------------------------------------------------------
@@ -2442,14 +2485,14 @@ func _car_collisions() -> void:
 	for k in range(0, _bumped.size(), 2):
 		var one := _contact(_bumped[k])
 		var two := _contact(_bumped[k + 1])
+		var closing := maxf(one.sim.last_closing, two.sim.last_closing)
 		if police != null:
-			police.touched(_bumped[k], _bumped[k + 1])
+			police.touched(_bumped[k], _bumped[k + 1], closing)
 		if tools != null and _bumped[k] == 0:
 			tools.slammed(_bumped[k + 1] - 1, (before[0] - before[_bumped[k + 1]]).length())
 		# white sparks, paint flash and wobble on BOTH cars (also AI against AI); the rival's name tag flashes
 		var white := Color.html(str(Config.feedback.get("sparks", {}).get("bump", "#FFFFFF")))
 		var tiers: Dictionary = Config.feedback.get("crash_tiers", {})
-		var closing := maxf(one.sim.last_closing, two.sim.last_closing)
 		var tier_id := RaceFeedback.tier_for(closing, tiers)
 		var sparks_n := int(tiers.get(tier_id, {}).get("sparks", 9))
 		var sep := two.sim.model.pos - one.sim.model.pos

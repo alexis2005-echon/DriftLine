@@ -7,7 +7,7 @@ extends RefCounted
 ## Slide, the nitro over the speed in the middle, the headlights inside the left brake and the pursuit tools above the left
 ## arrow. Left-handed players get the mirror image; the left arrow stays left of the right one.
 
-enum {NONE, LEFT, RIGHT, HANDBRAKE, NITRO, LIGHTS, SPIKES, BLOCK, CHOPPER, BRAKE, WHEEL}
+enum {NONE, LEFT, RIGHT, HANDBRAKE, NITRO, LIGHTS, SPIKES, BLOCK, CHOPPER, BRAKE, WHEEL, SPEEDBREAKER}
 
 ## What the HUD editor moves (Controls and Parts page 3). "steer" is the left arrow or the wheel, "steer_right" the right
 ## arrow; tilt has neither. "handbrake" and "brake" are the buttons on the right, "handbrake2" and "brake2" on the left.
@@ -25,11 +25,13 @@ var handbrake2 := Rect2()     # the second Slide button, under the other thumb
 var brake := Rect2()
 var brake2 := Rect2()         # the second brake, under the other thumb
 var nitro := Rect2()
+var speedbreaker := Rect2()
 var lights := Rect2()
 var gauge := Rect2()          # bottom centre, for the speed
 var tools: Array[Rect2] = [Rect2(), Rect2(), Rect2()]   # GDM-32 spikes, roadblock, chopper
 var tools_shown := false      # Police Pursuit
 var nitro_shown := false      # the car has a Nitrous part
+var speedbreaker_shown := false   # single-player story mode ONLY
 var lights_shown := false     # the lamps are lit and rivals can lose sight of the player
 
 var type := "tap"            # control_type: tap | wheel | tilt
@@ -92,6 +94,8 @@ func fit(view: Vector2, inset: Vector4, cfg: Dictionary, mirrored: bool = false)
 	# the nitro stands over the speed; on a narrow screen the buttons shrink but the plate does not, so it moves up
 	var ni := float(cfg.nitro) * u
 	nitro = Rect2(safe.get_center().x - ni * 0.5, minf(floor_y - float(cfg.nitro_up) * u, gauge.position.y - gap) - ni, ni, ni)
+	var sb := float(cfg.get("speedbreaker", 0.132)) * u
+	speedbreaker = Rect2(safe.get_center().x - sb * 0.5, nitro.position.y - gap - sb, sb, sb)
 	if mirrored:
 		var axis := safe.position.x * 2.0 + safe.size.x
 		var was_left := left
@@ -104,6 +108,7 @@ func fit(view: Vector2, inset: Vector4, cfg: Dictionary, mirrored: bool = false)
 		brake = _mirror(brake2, axis)
 		brake2 = _mirror(was_brake, axis)
 		nitro = _mirror(nitro, axis)
+		speedbreaker = _mirror(speedbreaker, axis)
 		lights = _mirror(lights, axis)
 		var row := tools.duplicate()
 		for i in 3:
@@ -266,6 +271,8 @@ func button_at(p: Vector2) -> int:
 		return BRAKE
 	if nitro_shown and _on_circle(nitro, p):
 		return NITRO
+	if speedbreaker_shown and _on_circle(speedbreaker, p):
+		return SPEEDBREAKER
 	if lights_shown and _on_circle(lights, p):
 		return LIGHTS
 	if tools_shown:
