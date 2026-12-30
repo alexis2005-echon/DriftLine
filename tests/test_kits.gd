@@ -17,7 +17,7 @@ func before_all() -> void:
 
 
 func test_every_car_has_three_kits_and_no_two_in_a_category_are_alike() -> void:
-	assert_eq(_data.size(), 222)
+	assert_eq(_data.size(), 223)
 	var names := {}
 	var seen := {}
 	var roster: Array[CarStats] = CarDb.load_file("res://data/cars.json").roster
@@ -25,13 +25,15 @@ func test_every_car_has_three_kits_and_no_two_in_a_category_are_alike() -> void:
 		for lv: String in _style.levels:
 			var k: Dictionary = _by_id.get("%d_%s" % [c.id, lv], {})
 			assert_false(k.is_empty(), "car %d %s" % [c.id, lv])
-			names[k.name] = true
-			var look := "%s|%s|" % [c.category, lv]
-			for part in ["front", "skirts", "rear", "aero", "vents", "flares"]:
-				look += JSON.stringify(k[part])
-			assert_false(seen.has(look), "%s looks like %s" % [k.id, seen.get(look, "")])
-			seen[look] = k.id
-	assert_eq(names.size(), 222, "every kit has its own name")
+	for k: Dictionary in _data:
+		var c: CarStats = Config.car(int(k.car))
+		names[k.name] = true
+		var look := "%s|%s|" % [c.category, k.level]
+		for part in ["front", "skirts", "rear", "aero", "vents", "flares"]:
+			look += JSON.stringify(k[part])
+		assert_false(seen.has(look), "%s looks like %s" % [k.id, seen.get(look, "")])
+		seen[look] = k.id
+	assert_eq(names.size(), 223, "every kit has its own name")
 
 
 func test_every_kit_is_baked_inside_the_budget() -> void:

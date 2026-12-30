@@ -83,17 +83,19 @@ func _mat() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.roughness = 0.4          # glossy paint highlight (ENV-07)
-	m.metallic_specular = 0.6   # no metallic: the garage and shop previews have no sky to reflect and would go black
+	m.roughness = 0.28          # glossy paint highlight (ENV-07)
+	m.metallic_specular = 0.65
 	return m
 
 
 func _hull_ring(z: float, hw: float, y_bot: float, y_top: float) -> PackedVector3Array:
-	var y_belt := lerpf(y_bot, y_top, 0.45)
+	var y_low := lerpf(y_bot, y_top, 0.30)
+	var y_belt := lerpf(y_bot, y_top, 0.68)
 	return PackedVector3Array([
-		Vector3(-hw * 0.96, y_bot, z), Vector3(hw * 0.96, y_bot, z),
-		Vector3(hw, y_belt, z), Vector3(hw * 0.84, y_top, z),
-		Vector3(-hw * 0.84, y_top, z), Vector3(-hw, y_belt, z)])
+		Vector3(-hw * 0.92, y_bot, z), Vector3(hw * 0.92, y_bot, z),
+		Vector3(hw * 0.99, y_low, z), Vector3(hw, y_belt, z),
+		Vector3(hw * 0.85, y_top, z), Vector3(-hw * 0.85, y_top, z),
+		Vector3(-hw, y_belt, z), Vector3(-hw * 0.99, y_low, z)])
 
 
 func _build(b: Dictionary, body: Color, vis_scale: float, stripe: Color = Color(0, 0, 0, 0)) -> Node3D:
@@ -249,7 +251,7 @@ func _cab_ring(z: float, hw_b: float, hw_t: float, y_b: float, y_t: float) -> Pa
 
 
 func _wheel(c: Vector3, side: float, r: float, w: float) -> void:
-	var n := 10
+	var n := 14
 	var out_x := c.x + side * w * 0.5
 	var in_x := c.x - side * w * 0.5
 	var ring_o := PackedVector3Array()
@@ -270,7 +272,7 @@ func _wheel(c: Vector3, side: float, r: float, w: float) -> void:
 
 
 func _arch(c: Vector3, side: float, r: float) -> void:
-	var n := 10
+	var n := 14
 	var ring := PackedVector3Array()
 	for i in n:
 		var a := TAU * i / n

@@ -1286,6 +1286,7 @@ func _add_smack(kit: String, pos: Vector2, y: float, yaw: float, scale: float) -
 ## Landmarks from data/landmarks.json: standing kits off the road and structures across it (visual only, no collision).
 func _build_landmarks() -> void:
 	_landmarks = Landmarks.find(_track, JsonData.load_file("res://data/props.json"), JsonData.load_file("res://data/landmarks.json"))
+	_track.landmarks = _landmarks
 	if _landmarks.is_empty():
 		return
 	var env := EnvPreset.get_preset(EnvPreset.load_config(), str(_def.id), _track.night)

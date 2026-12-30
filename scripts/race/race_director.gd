@@ -154,6 +154,7 @@ var _env_cfg: Dictionary = {}
 var _world_env: WorldEnvironment
 var _sun: DirectionalLight3D
 var _haze: HeatHaze
+var _motion_blur: MotionBlur
 var juice := Juice.new()      # ENV-07 hit-stop, boost zoom, combo slow-motion, camera roll
 var quest_result: Dictionary = {}
 var hold := false          # main.gd: wait for begin() after setup() (the loading screen is still up)
@@ -778,14 +779,19 @@ func _setup_world(night: bool = false) -> void:
 	add_child(_sun)
 	_haze = HeatHaze.new()
 	add_child(_haze)
+	_motion_blur = MotionBlur.new()
+	add_child(_motion_blur)
 	_apply_world()
 
 
 func _apply_world() -> void:
 	_sample = _look()
-	var p := EnvPreset.for_quality(_sample, Config.physics.get("perf", {}))
+	var perf: Dictionary = Config.physics.get("perf", {})
+	var p := EnvPreset.for_quality(_sample, perf)
 	WorldEnv.apply(p, _world_env.environment, _sun)
-	_haze.apply(bool(p.get("haze", false)), bool(Config.physics.get("perf", {}).get("haze", false)))
+	_haze.apply(bool(p.get("haze", false)), bool(perf.get("haze", false)))
+	if _motion_blur != null and not bool(perf.get("fx_motion_blur", false)):
+		_motion_blur.hide_now()
 
 
 ## The map's look at this hour under this weather, with the view closed in while the headlights are off.
@@ -982,6 +988,12 @@ func _process(dt: float) -> void:
 		var at := active.global_position if active != null else _cam_at
 		_rain.tick(((at - _cam_at) / dt).limit_length(60.0), dt)
 		_cam_at = at
+	var perf: Dictionary = Config.physics.get("perf", {})
+	if _motion_blur != null:
+		if state == State.RACING and not _picture and player != null:
+			_motion_blur.update_speed(player.model.speed(), player.model.top_speed, bool(perf.get("fx_motion_blur", false)), dt)
+		else:
+			_motion_blur.hide_now()
 
 
 func _car(i: int) -> CarController:
@@ -1565,6 +1577,9 @@ func _finish_race() -> void:
 	state = State.FINISHED
 	player.sim.scorer.break_chain()   # bank pending drift points
 	var place := _place_of_player()
+	if _rec != null:   # the last picture and the result, for the replay
+		_record(true)
+		_rec.note(race_time, RaceRecording.N_FINISH, 0, place)
 	if _duel:   # Tier King Duel: beating the boss clears the quest (no race payout)
 		_quest_place = place
 		_finish_quest(place == 1, "", ["You finished %s." % RaceScreens._ord(place)], 0)
@@ -2020,6 +2035,41 @@ func _record(force: bool = false) -> void:
 	var air := _chopper()
 	if air != null and air.visible:
 		_rec.add_air(race_time, air.position, air.target, air.lit)
+	_note_race()
+
+
+## What the replay's commentator and cameras need and the poses do not say.
+func _note_race() -> void:
+	for i in _rec_cars.size():
+		var sim := _rec_cars[i].sim
+		if sim.is_out():
+			_rec.note(race_time, RaceRecording.N_OUT, i, 1.0)
+		if i == 0:
+			if sim.air.airborne:
+				_rec.note(race_time, RaceRecording.N_JUMP, 0, floorf(race_time))
+			if sim.scorer.combo >= 3:
+				_rec.note(race_time, RaceRecording.N_COMBO, 0, sim.scorer.combo)
+	if progress.is_empty() or progress.size() != rivals.size() + 1 or _touge != null or _pursuit:
+		return
+	if track.closed and progress[0].laps_done > 0:
+		_rec.note(race_time, RaceRecording.N_LAP, 0, progress[0].laps_done)
+	if _tandem != null or rivals.is_empty():
+		return
+	_rec.note(race_time, RaceRecording.N_PLACE, 0, _place_of_player())
+	for i in range(1, progress.size()):
+		var ahead := progress[0].unwrapped - progress[i].unwrapped
+		if finish_time[i] < INF:
+			_rec.note(race_time, RaceRecording.N_FINISH, i, _rank_of_finisher(i))
+		elif absf(ahead) > 1.0:   # side by side is neither
+			_rec.note(race_time, RaceRecording.N_AHEAD, i, signf(ahead))
+
+
+func _rank_of_finisher(i: int) -> int:
+	var rank := 1
+	for j in progress.size():
+		if j != i and finish_time[j] < finish_time[i]:
+			rank += 1
+	return rank
 
 
 ## Hides Results and the HUD and plays the recording on the loaded track with the same cars.
@@ -2035,7 +2085,10 @@ func open_replay() -> void:
 	overlay.visible = false
 	if _ghost_mesh:
 		_ghost_mesh.visible = false
+	_rec.info = {"laps": _laps if track.closed else 0, "field": rivals.size() + 1, "car": player.car_id,
+		"rivals": rivals.map(func(c: CarController) -> String: return RaceRecords.driver_id(c.driver_name))}
 	_replay = ReplayPlayer.new()
+	_replay.murky = weather != "clear"
 	_replay.rec = _rec
 	_replay.track = track
 	_replay.cars = _rec_cars

@@ -27,6 +27,8 @@ var _music_duck_db := 0.0          # offset applied by police radio ducking
 var _music_target_db := -4.5
 var _fade: Tween
 var _duck_tween: Tween
+var _sfx_duck_db := 0.0             # the replay commentator turns engines and tyres down
+var _sfx_duck_tween: Tween
 var _engine: EngineAudio           # player car only
 var _skid: AudioStreamPlayer
 var _turbo: AudioStreamPlayer      # the player's car only: whistle that follows the spool
@@ -106,6 +108,7 @@ func _music_player() -> AudioStreamPlayer:
 func apply_volumes() -> void:
 	_set_bus("Music", float(Prefs.get_s("music_vol")))
 	_set_bus("SFX", float(Prefs.get_s("sfx_vol")))
+	_apply_sfx_duck_db(_sfx_duck_db)
 	_set_bus("UI", float(Prefs.get_s("sfx_vol")))
 	_set_bus("Radio", float(Prefs.get_s("sfx_vol")))
 
@@ -207,6 +210,22 @@ func _apply_duck_db(db_offset: float) -> void:
 	_music_duck_db = db_offset
 	if _music != null and (_fade == null or not _fade.is_running()):
 		_music.volume_db = _music_target_db + _music_duck_db
+
+
+## Turns the SFX bus (engines, tyres, effects) down by db_offset; 0 gives it back.
+func duck_sfx(db_offset: float, duration_s: float) -> void:
+	if _sfx_duck_tween:
+		_sfx_duck_tween.kill()
+	_sfx_duck_tween = create_tween()
+	_sfx_duck_tween.set_ignore_time_scale(true)
+	_sfx_duck_tween.tween_method(_apply_sfx_duck_db, _sfx_duck_db, db_offset, maxf(duration_s, 0.01))
+
+
+func _apply_sfx_duck_db(db_offset: float) -> void:
+	_sfx_duck_db = db_offset
+	var i := AudioServer.get_bus_index("SFX")
+	if i >= 0:
+		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(float(Prefs.get_s("sfx_vol")), 0.0001)) + db_offset)
 
 
 ## The Results screen, until the player leaves it or retries.

@@ -32,7 +32,7 @@ SPEC = {
     "length": 5.200, "width": 1.941, "height": 1.380, "wheelbase": 2.941, "front_overhang": 1.050,
     "wheel_r": 0.345, "rim_r": 0.195, "tire_w": 0.235, "track_f": 1.62, "track_r": 1.62,
     "arch_r": 0.382, "arch_z": 0.352, "sill_z": 0.195,
-    "wheel_sides": 15, "wheel_style": "steel_hubcap",
+    "wheel_sides": 14, "wheel_style": "steel_hubcap", "fender_swell": False, "bumper_belly_boost": 0.0,
     "paint_hex": "E44D18", "paint_metallic": 0.16, "paint_roughness": 0.32,
     "accent_hex": "1B1E22", "accent_roughness": 0.86,   # iconic black vinyl roof!
     "roof_mat": "accent", "landau_from_idx": 0,

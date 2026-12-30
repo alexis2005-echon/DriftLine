@@ -10,6 +10,14 @@ func _init(director: RaceDirector) -> void:
 	d = director
 
 
+## data/rivals.json id of the driver called `name`; "" for one without (suspects, Kings).
+static func driver_id(name: String) -> String:
+	for row: Dictionary in JsonData.load_file("res://data/rivals.json").drivers:
+		if str(row.name) == name:
+			return str(row.id)
+	return ""
+
+
 ## Fills in what every mode knows and books the result. Bots print it instead.
 func _record_result(values: Dictionary) -> Dictionary:
 	var sim := d.player.sim

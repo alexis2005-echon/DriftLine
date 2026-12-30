@@ -137,6 +137,81 @@ vec3 apply_pattern(vec3 col, vec3 p, vec3 n) {
 		col = lay(col, pat_a, run * band(d, -0.10, 0.05));
 		col = lay(col, pat_b, run * band(d, 0.065, 0.11));
 		col = lay(col, pat_c, up * past(h, 1.3) * band(t, 0.47, 0.62));
+	} else if (pattern == 14) {  // race GT sweeping spears + tapered hood/roof canopy (widebody-ready)
+		float ts = clamp((t - (0.20 + o)) / (0.68 * s), 0.0, 1.0);
+		float curve = 0.24 + 0.72 * pow(ts, 0.78);
+		float upper_spear = side * band(t, 0.20 + o, 0.96) * band(h - curve, -0.16, 0.04);
+		float lower_spear = side * band(t, 0.34 + o, 0.94) * band(h - (curve - 0.24), -0.09, 0.01);
+		float pin_spear = side * band(t, 0.22 + o, 0.92) * band(h - curve, 0.045, 0.082);
+		float fa_cut = 0.25 + (h - 0.50) * 0.18;
+		float front_arch = side * band(t, 0.06, fa_cut) * past(h, 0.52);
+		float rear_wrap = side * past(t, 0.76) * past(h, 0.48);
+		float hood_w = mix(0.28, 0.48, clamp(t / 0.40, 0.0, 1.0)) * s;
+		float hood_cap = up * (1.0 - past(t, 0.42)) * band(ax, -1.0, hood_w);
+		float hood_pin = up * (1.0 - past(t, 0.42)) * band(ax, hood_w + 0.025, hood_w + 0.065);
+		float roof_cap = up * past(h, 1.08);
+		float deck_cap = up * past(t, 0.76) * band(ax, -1.0, 0.62);
+		float rocker = (1.0 - past(h, 0.28)) * band(t, 0.04, 0.96);
+		col = lay(col, pat_c, rocker);
+		col = lay(col, pat_a, clamp(front_arch + upper_spear + lower_spear + rear_wrap + hood_cap + roof_cap + deck_cap, 0.0, 1.0));
+		col = lay(col, pat_b, clamp(pin_spear + hood_pin, 0.0, 1.0));
+	} else if (pattern == 15) {  // panda touge: high-contrast two-tone lower apron, belt pinstripe & optional carbon hood
+		float split_h = 0.56 * s + o;
+		float lower_wrap = 1.0 - past(h, split_h);
+		float belt_line = side * band(h, split_h + 0.16, split_h + 0.215) * band(t, 0.06, 0.94);
+		float pin_accent = side * band(h, split_h + 0.015, split_h + 0.042) * band(t, 0.08, 0.92);
+		float hood_carbon = up * (1.0 - past(t, 0.37)) * (1.0 - past(h, 1.18)) * band(ax, -1.0, 0.68);
+		col = lay(col, pat_a, clamp(lower_wrap + belt_line, 0.0, 1.0));
+		col = lay(col, pat_b, hood_carbon);
+		col = lay(col, pat_c, pin_accent);
+	} else if (pattern == 16) {  // rally blocks: bold geometric color-block fenders, angled door flash & roof accent
+		float nose_blk = (1.0 - past(t + (h - 0.5) * 0.12, 0.26 * s + o));
+		float tail_blk = past(t - (h - 0.5) * 0.14, 0.72 + o);
+		float door_diag = side * band(t - (h - 0.55) * 0.28, 0.34 + o, 0.52 + o);
+		float door_acc = side * band(t - (h - 0.55) * 0.28, 0.54 + o, 0.60 + o);
+		float roof_blk = up * past(h, 1.12) * band(ax, -1.0, 0.52);
+		col = lay(col, pat_a, clamp(nose_blk + tail_blk + roof_blk, 0.0, 1.0));
+		col = lay(col, pat_b, door_diag);
+		col = lay(col, pat_c, door_acc);
+	} else if (pattern == 17) {  // drift shards: aggressive layered angled shards sweeping doors & rear haunches
+		float u1 = (t - (0.28 + o)) * 1.15 - (h - 0.35) * 0.72;
+		float u2 = (t - (0.48 + o)) * 1.35 - (h - 0.45) * 0.85;
+		float shard_a = side * band(t, 0.22, 0.96) * band(u1, -0.14 * s, 0.10 * s);
+		float shard_b = side * band(t, 0.36, 0.98) * band(u2, -0.09 * s, 0.06 * s);
+		float shard_c = side * band(t, 0.18, 0.90) * band(u1, 0.12 * s, 0.165 * s);
+		float hood_slash = up * (1.0 - past(t, 0.40)) * band(x - (t - 0.20) * 1.6, -0.22, 0.12);
+		float rear_blk = past(t, 0.80) * past(h, 0.42);
+		col = lay(col, pat_a, clamp(shard_a + hood_slash + rear_blk, 0.0, 1.0));
+		col = lay(col, pat_b, shard_b);
+		col = lay(col, pat_c, shard_c);
+	} else if (pattern == 18) {  // circuit aero: endurance GT nose/hood aero frame, roof stripe & flank speed arc
+		float hood_frame = up * (1.0 - past(t, 0.40)) * band(ax, 0.16, 0.48 * s);
+		float roof_band = up * past(h, 1.10) * band(ax, -1.0, 0.34 * s);
+		float flank_arc = side * band(t, 0.12, 0.90) * band(h - (0.42 + 0.34 * sin(clamp((t - 0.12) / 0.78, 0.0, 1.0) * 3.14159)), -0.11, 0.08);
+		float nose_tip = (1.0 - past(t, 0.12 * s)) * (1.0 - past(h, 0.82));
+		float accent_line = side * band(t, 0.14, 0.90) * band(h - (0.54 + 0.34 * sin(clamp((t - 0.12) / 0.78, 0.0, 1.0) * 3.14159)), -0.025, 0.025);
+		col = lay(col, pat_a, clamp(hood_frame + roof_band + flank_arc, 0.0, 1.0));
+		col = lay(col, pat_b, clamp(nose_tip + accent_line, 0.0, 1.0));
+		col = lay(col, pat_c, (1.0 - past(h, 0.25)) * band(t, 0.05, 0.95));
+	} else if (pattern == 19) {  // retro horizon: 80s/90s triple horizontal speed ribbons wrapping nose & flanks
+		float y0 = 0.46 + o;
+		float r1 = band(h, y0, y0 + 0.10 * s);
+		float r2 = band(h, y0 + 0.11 * s, y0 + 0.19 * s);
+		float r3 = band(h, y0 + 0.20 * s, y0 + 0.26 * s);
+		float wrap = max(side, 1.0 - past(t, 0.16));
+		float hood_off = up * (1.0 - past(t, 0.40)) * band(x - 0.24, -0.12 * s, 0.12 * s);
+		col = lay(col, pat_a, clamp(r1 * wrap + hood_off, 0.0, 1.0));
+		col = lay(col, pat_b, r2 * wrap);
+		col = lay(col, pat_c, r3 * wrap);
+	} else if (pattern == 20) {  // street fade: modern tuner layered chevron sweep + twin rocker bars
+		float chev = t + ax * 0.28 - (h - 0.5) * 0.18;
+		float rear_zone = past(chev, 0.66 + o);
+		float mid_band = band(chev, 0.56 + o, 0.63 + o);
+		float front_pin = band(chev, 0.50 + o, 0.535 + o);
+		float rocker_bar = side * band(h, 0.20, 0.30) * band(t, 0.10, 0.90);
+		col = lay(col, pat_a, rear_zone);
+		col = lay(col, pat_b, clamp(mid_band + rocker_bar, 0.0, 1.0));
+		col = lay(col, pat_c, front_pin);
 	}
 	return col;
 }

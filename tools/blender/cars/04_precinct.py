@@ -38,7 +38,7 @@ SPEC = {
     "arch_r": 0.376,
     "arch_z": 0.346,
     "sill_z": 0.175,
-    "wheel_sides": 16,
+    "wheel_sides": 12,
     "wheel_style": "steel_hubcap",
     "paint_hex": "14171D",
     "paint_metallic": 0.32,

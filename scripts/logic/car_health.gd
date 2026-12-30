@@ -36,7 +36,9 @@ func damage(points: float, floor_hp: float = 0.0) -> void:
 
 static func loss(kind: String, speed_mps: float = 0.0, rammed: bool = true) -> float:
 	var l: Dictionary = config().losses
-	var v: Variant = l[kind]
+	var v: Variant = l.get(kind)
+	if v == null:
+		return 0.0   # a contact kind with no row costs nothing, instead of crashing the race
 	var out := 0.0
 	if v is Array:
 		var mps: Array = l[kind + "_mps"]

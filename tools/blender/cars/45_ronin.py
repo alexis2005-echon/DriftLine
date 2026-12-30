@@ -35,7 +35,7 @@ SPEC = {
     "length": 4.557, "width": 1.877, "height": 1.434, "wheelbase": 2.700, "front_overhang": 0.960,
     "wheel_r": 0.340, "rim_r": 0.246, "tire_w": 0.245, "track_f": 1.59, "track_r": 1.60,
     "arch_r": 0.376, "arch_z": 0.346, "sill_z": 0.155,
-    "wheel_sides": 16, "wheel_style": "multi_spoke",
+    "wheel_sides": 12, "wheel_style": "multi_spoke",
     "paint_hex": "ECECE6", "paint_metallic": 0.16, "paint_roughness": 0.26,
     "accent_hex": "D62822", "accent_roughness": 0.36,  # signature FK8 red lip!
     "rim_hex": "1A1C20", "rim_metallic": 0.50, "rim_roughness": 0.32,

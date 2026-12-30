@@ -5,18 +5,17 @@ from car_builder import run_car_build
 
 
 def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Closed pop-up lids on front wedge nose
-    mb.add_box((0.52, -1.86, 0.635), (0.28, 0.22, 0.022), paint, rot_euler=(0.14, 0.0, 0.04))
-    mb.add_box((0.52, -1.97, 0.625), (0.28, 0.014, 0.014), "Trim", rot_euler=(0.0, 0.0, 0.04))
-    # Small subtle ducktail rear lip spoiler on hatchback edge
-    mb.add_box((0.0, 1.98, 0.945), (1.36, 0.14, 0.068), paint, rot_euler=(-0.38, 0.0, 0.0), mirror_x=False)
-    # Chunky crisp protruding front & rear AE86 bumpers
-    mb.add_box((0.0, -2.095, 0.375), (1.58, 0.11, 0.155), paint, mirror_x=False)
-    mb.add_box((0.0,  2.095, 0.395), (1.56, 0.11, 0.155), paint, mirror_x=False)
-    # Black side skirts & subtle side bumper trim
-    mb.add_box((0.802, -0.02, 0.185), (0.040, 1.72, 0.055), "Trim")
+    # Sleek flush pop-up headlight lids on AE86 wedge nose
+    mb.add_box((0.52, -1.84, 0.642), (0.28, 0.22, 0.016), paint, rot_euler=(0.14, 0.0, 0.04))
+    mb.add_box((0.52, -1.95, 0.630), (0.28, 0.012, 0.012), "Trim", rot_euler=(0.0, 0.0, 0.04))
+    # Subtle AE86 hatch ducktail lip spoiler
+    mb.add_box((0.0, 1.98, 0.935), (1.36, 0.13, 0.056), paint, rot_euler=(-0.34, 0.0, 0.0), mirror_x=False)
+    # Sleek black bumper rub-strips & side skirts (cleanly fitted to body)
+    mb.add_box((0.0, -2.075, 0.410), (1.46, 0.045, 0.042), "Trim", mirror_x=False)
+    mb.add_box((0.0,  2.075, 0.425), (1.44, 0.045, 0.042), "Trim", mirror_x=False)
+    mb.add_box((0.805, -0.02, 0.180), (0.032, 1.72, 0.048), "Trim")
     # Classic small rear wiper on hatch glass
-    mb.add_box((0.12, 1.48, 1.09), (0.34, 0.016, 0.014), "Trim", rot_euler=(-0.45, 0.0, 0.25), mirror_x=False)
+    mb.add_box((0.12, 1.48, 1.09), (0.34, 0.014, 0.012), "Trim", rot_euler=(-0.45, 0.0, 0.25), mirror_x=False)
 
 
 SPEC = {

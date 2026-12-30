@@ -86,6 +86,8 @@ static func build(recipe: Dictionary, hull: KitHull) -> KitMesh:
 		k._aero(recipe.aero)
 	if recipe.get("vents") is Dictionary:
 		k._vents(recipe.vents)
+	if bool(recipe.get("race_gt", false)):
+		k._race_gt_details()
 	k._add_extras()
 	return k
 
@@ -1171,3 +1173,37 @@ func _slat(x0: float, x1: float, z0: float, z1: float, lift: float) -> void:
 	_face([fl, bl, bl0], Vector3.LEFT, PAINT)
 	_face([fr, br, br0], Vector3.RIGHT, PAINT)
 	_face([bl + Vector3(0, -0.002, -0.004), br + Vector3(0, -0.002, -0.004), br0, bl0], Vector3.BACK, TRIM, HOLE)
+
+
+## Iconic GT race-widebody touches (twin side-exit exhausts ahead of the rear wheels + front splitter tie-rods).
+func _race_gt_details() -> void:
+	var z_ex := float(_h.fit.axle_rear) - _h.arch - 0.16
+	var y_ex := _h.sill + 0.048
+	var x_side := _h.half_w + _flare_out * 0.45
+	# Dark recessed side-exit exhaust pocket + twin angled chrome race tips on each flank
+	_extras[0].append(func() -> void:
+		var x0 := x_side - 0.015
+		var x1 := x_side + 0.022
+		_face([Vector3(x0, y_ex - 0.028, z_ex - 0.11), Vector3(x0, y_ex - 0.028, z_ex + 0.09),
+			Vector3(x0, y_ex + 0.028, z_ex + 0.09), Vector3(x0, y_ex + 0.028, z_ex - 0.11)], Vector3.RIGHT, TRIM, HOLE)
+		for dz: float in [-0.045, 0.030]:
+			var zc := z_ex + dz
+			var r := 0.020
+			_face([Vector3(x0, y_ex - r, zc - r), Vector3(x1, y_ex - r, zc - r * 0.7),
+				Vector3(x1, y_ex + r, zc - r * 0.7), Vector3(x0, y_ex + r, zc - r)], Vector3.FORWARD, TRIM, CHROME)
+			_face([Vector3(x0, y_ex + r, zc - r), Vector3(x1, y_ex + r, zc - r * 0.7),
+				Vector3(x1, y_ex + r, zc + r * 0.7), Vector3(x0, y_ex + r, zc + r)], Vector3.UP, TRIM, CHROME)
+			_face([Vector3(x1, y_ex - r, zc - r * 0.7), Vector3(x1, y_ex - r, zc + r * 0.7),
+				Vector3(x1, y_ex + r, zc + r * 0.7), Vector3(x1, y_ex + r, zc - r * 0.7)], Vector3.RIGHT, TRIM, HOLE)
+	)
+	# Twin chrome splitter tie-rod struts bracing the race splitter to the nose
+	_extras[0].append(func() -> void:
+		var sx := _h.half_w * 0.34
+		var z_tip := _h.nose - 0.095
+		var z_top := _h.nose - 0.035
+		var y_bot := _h.sill - 0.01
+		var y_top := _h.sill + 0.13
+		var w := 0.008
+		_face([Vector3(sx - w, y_bot, z_tip), Vector3(sx + w, y_bot, z_tip),
+			Vector3(sx + w, y_top, z_top), Vector3(sx - w, y_top, z_top)], Vector3.FORWARD, TRIM, CHROME)
+	)

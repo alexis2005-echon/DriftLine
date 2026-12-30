@@ -45,6 +45,11 @@ static func stand_mesh() -> ArrayMesh:
 	return _stand
 
 
+## Where the flare stands are.
+func posts() -> Array[Transform3D]:
+	return _stands
+
+
 ## gates: [{s: float, finish: bool}]. settings: data/dressing.json flare_gates. puffs: smoke quads per flare. light: glow strength.
 func build(track: Track, gates: Array[Dictionary], settings: Dictionary, checkpoint: Color, puffs: int, light: float) -> void:
 	name = "FlareGates"
@@ -61,6 +66,7 @@ func build(track: Track, gates: Array[Dictionary], settings: Dictionary, checkpo
 		var i := track.main.index_at_s(float(g.s))
 		var t := track.main.tangents[i]
 		var n := Vector2(-t.y, t.x)
+		var gate_puffs := maxi(mini(puffs, 5) - (1 if rows.size() > 1 else 0), 2)
 		for row: float in rows:
 			var want := float(g.s) + row   # each row follows the bend, so the flares keep their distance from the road
 			var s := want if track.closed else clampf(want, 0.0, track.main.length)
@@ -72,7 +78,7 @@ func build(track: Track, gates: Array[Dictionary], settings: Dictionary, checkpo
 				var p := foot + nj * side * (hw + float(cfg.side_m))
 				if track.closures != null and track.closures.hides(p, 0.5 * size):   # MAP-06: in front of a barrier, not in it
 					p = foot + nj * side * (RoadClosures.LINE_M - 0.5 * size - 0.1)
-				_flare(gate, p, nj * side, size, col, puffs)
+				_flare(gate, p, nj * side, size, col, gate_puffs)
 		var strip := _ground_basis(track.main.points[i], n, t, hw, float(cfg.strip_half_m))
 		_add(gate, Transform3D(strip, _on_ground(track.main.points[i], 0.32)), STRIP, 0.0, 1.0, col)
 	_commit(light)

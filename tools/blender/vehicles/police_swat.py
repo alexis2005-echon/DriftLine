@@ -37,9 +37,17 @@ def build_swat():
     mb.add_box((0.0, 0.0, 0.78), (2.28, 5.75, 0.68), "Trim", mirror_x=False)
     mb.add_box((0.0, -3.02, 0.66), (2.42, 0.34, 0.48), "Trim", mirror_x=False)
     mb.add_box((0.0, -3.22, 0.56), (1.72, 0.14, 0.34), "Grille_Dark", mirror_x=False)
-    # Armored crew hull (sloped hood + tall tactical rear cabin)
-    mb.add_box((0.0, -2.05, 1.32), (2.18, 1.65, 0.58), "Paint_SWAT", mirror_x=False)
-    mb.add_box((0.0, 0.55, 1.72), (2.32, 4.45, 1.48), "Paint_SWAT", mirror_x=False)
+    # Sculpted sloped armored nose & tactical tapered crew cabin
+    mb.add_tapered_box(
+        [(-1.08, -1.24, 1.05), (1.08, -1.24, 1.05), (1.04, -1.24, 1.62), (-1.04, -1.24, 1.62)],
+        [(-1.04, -2.88, 1.02), (1.04, -2.88, 1.02), (0.98, -2.84, 1.50), (-0.98, -2.84, 1.50)],
+        "Paint_SWAT", mirror_x=False,
+    )
+    mb.add_tapered_box(
+        [(-1.16, 2.76, 1.02), (1.16, 2.76, 1.02), (1.08, 2.74, 2.46), (-1.08, 2.74, 2.46)],
+        [(-1.16, -1.52, 1.02), (1.16, -1.52, 1.02), (1.06, -1.42, 2.46), (-1.06, -1.42, 2.46)],
+        "Paint_SWAT", mirror_x=False,
+    )
     # Heavy fender flares over wheel wells
     for wy in (-1.85, 1.65):
         mb.add_box((1.19, wy, 0.76), (0.14, 1.18, 0.62), "Trim")

@@ -33,6 +33,7 @@ var world_root: Node3D                     # terrain, water, roads, scenery: dep
 var event_root: Node3D                     # start, finish, checkpoints, gates, corner boards, barriers
 var season := ""                          # ENV-16: set by the race before load_from; "" = the map as it was built
 var tree_points := PackedVector2Array()    # where the builder put the trees
+var landmarks: Array[Dictionary] = []      # as MapBuilder placed them: the replay's cameras keep them out of the picture
 var smacks: SmackIndex                     # the things beside the road a car can hit; the builders fill it as they draw
 var gutters: GutterSet                     # ENV-18: the gutters of the map; null without a road surface
 var gutters_on := true                     # the race turns them off in the tutorial

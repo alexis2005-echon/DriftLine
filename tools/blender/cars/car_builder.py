@@ -238,7 +238,7 @@ class MeshBuilder:
     def to_object(self, name, mats):
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=0.0005)
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
-        set_smooth_by_crease(self.bm, 36.0)
+        set_smooth_by_crease(self.bm, 42.0)
         mesh = bpy.data.meshes.new(name)
         self.bm.to_mesh(mesh)
         self.bm.free()
@@ -333,7 +333,8 @@ def build_standard_car_body(car_name, spec, mats):
     fb_hw = spec.get("fb_hw", half_w * 0.925)
     fb_sweep = spec.get("fb_sweep", 0.24)
     fb_pow = spec.get("fb_pow", 1.7)
-    fb_belly = spec.get("fb_belly", 0.024)
+    belly_boost = spec.get("bumper_belly_boost", 0.008)
+    fb_belly = spec.get("fb_belly", 0.024) + belly_boost
     fb_z_bot = spec.get("fb_z_bot", z_sill + 0.04)
     fb_z_mid = spec.get("fb_z_mid", 0.44)
     fb_z_top = spec.get("fb_z_top", 0.68)
@@ -343,7 +344,7 @@ def build_standard_car_body(car_name, spec, mats):
     rb_hw = spec.get("rb_hw", half_w * 0.90)
     rb_sweep = spec.get("rb_sweep", 0.20)
     rb_pow = spec.get("rb_pow", 1.75)
-    rb_belly = spec.get("rb_belly", 0.024)
+    rb_belly = spec.get("rb_belly", 0.024) + belly_boost
     rb_z_bot = spec.get("rb_z_bot", z_sill + 0.06)
     rb_z_mid = spec.get("rb_z_mid", 0.52)
     rb_z_top = spec.get("rb_z_top", 0.90)
@@ -379,7 +380,7 @@ def build_standard_car_body(car_name, spec, mats):
         return pts[-1][1:]
 
     prof = spec["side_profile"]
-    # Build smooth station list including 7-point front & rear wheel arches
+    # Build smooth station list including 7-point front & rear wheel arches (stays <= 1800 tris budget)
     arch_angles = (0, 30, 60, 90, 120, 150, 180)
     fa_ys = [y_fa - math.cos(math.radians(a)) * arch_r for a in arch_angles]
     ra_ys = [y_ra - math.cos(math.radians(a)) * arch_r for a in arch_angles]
@@ -407,8 +408,14 @@ def build_standard_car_body(car_name, spec, mats):
     # Deduplicate close Ys while preserving exact arch indices
     stations = []
     fa_idx, ra_idx = [], []
+    use_swell = spec.get("fender_swell", True)
     for y in raw_ys:
         zb, zm, zt, hwb, hwm, hwt = interp_prof(y, prof)
+        if use_swell:
+            fl = 0.015 * math.exp(-((y - y_fa) / 0.38) ** 2) + 0.020 * math.exp(-((y - y_ra) / 0.42) ** 2)
+            hwb += fl * 0.45
+            hwm += fl
+            hwt += fl * 0.55
         is_fa = any(abs(y - ay) < 1e-4 for ay in fa_ys)
         is_ra = any(abs(y - ay) < 1e-4 for ay in ra_ys)
         if is_fa:
@@ -427,11 +434,11 @@ def build_standard_car_body(car_name, spec, mats):
         zm = max(zm, zb + 0.035)
         stations.append((y, zb, zm, zt, hwb, hwm, hwt))
 
-    # Align outer bumper corner stations strictly to front_pt(1, z) / rear_pt(1, z)
+    # Align outer bumper corner stations strictly to front_pt(1, z) / rear_pt(1, z) with smooth upper taper
     s0 = stations[0]
-    stations[0] = (y_fb_corner, fb_z_bot, fb_z_mid, fb_z_top, fb_hw, s0[5], s0[6])
+    stations[0] = (y_fb_corner, fb_z_bot, fb_z_mid, fb_z_top, fb_hw, max(fb_hw, s0[5]), max(fb_hw - 0.018, s0[6] - 0.018))
     sl = stations[-1]
-    stations[-1] = (y_rb_corner, rb_z_bot, rb_z_mid, rb_z_top, rb_hw, sl[5], sl[6])
+    stations[-1] = (y_rb_corner, rb_z_bot, rb_z_mid, rb_z_top, rb_hw, max(rb_hw, sl[5]), max(rb_hw - 0.018, sl[6] - 0.018))
 
     for i in range(1, len(stations) - 1):   # the rocker undercut, away from the wheel arches
         if i not in fa_idx and i not in ra_idx:
@@ -439,6 +446,7 @@ def build_standard_car_body(car_name, spec, mats):
             stations[i] = (y, zb, zm, zt, hwb - ROCKER_TUCK, hwm, hwt)
 
     def pt_bot(s):  return (s[4], s[0], s[1])
+    def pt_low(s):  return (lerp(s[4], s[5], 0.70) + 0.006, s[0], lerp(s[1], s[2], 0.46))
     def pt_mid(s):  return (s[5], s[0], s[2])
     def pt_belt(s): return (s[6], s[0], s[3])
 
@@ -450,38 +458,40 @@ def build_standard_car_body(car_name, spec, mats):
     lower_mat = spec.get("lower_cladding_mat")
     lower_clad_z = spec.get("lower_cladding_z", 0.0)
 
-    # 1. Side body loft
+    # 1. Sculpted side body loft (bot -> smooth lower swell -> mid swage -> shoulder -> belt)
     for i in range(len(stations) - 1):
         a, b = stations[i], stations[i + 1]
         use_bot_mat = lower_mat if (lower_mat and max(a[1], b[1]) < lower_clad_z + 0.05 and i not in fa_idx[:-1] and i not in ra_idx[:-1]) else paint
         if lower_mat and a[1] < lower_clad_z and b[1] < lower_clad_z:
-            # Split lower panel cleanly at cladding line
             pa_c = (lerp(a[4], a[5], 0.45), a[0], lower_clad_z)
             pb_c = (lerp(b[4], b[5], 0.45), b[0], lower_clad_z)
             mb.add_quad(pt_bot(a), pt_bot(b), pb_c, pa_c, lower_mat)
             mb.add_quad(pa_c, pb_c, pt_mid(b), pt_mid(a), paint)
         else:
-            mb.add_quad(pt_bot(a), pt_bot(b), pt_mid(b), pt_mid(a), use_bot_mat if use_bot_mat else paint)
+            mb.add_quad(pt_bot(a), pt_bot(b), pt_low(b), pt_low(a), use_bot_mat if use_bot_mat else paint)
+            mb.add_quad(pt_low(a), pt_low(b), pt_mid(b), pt_mid(a), use_bot_mat if use_bot_mat else paint)
         if spec.get("shoulder", True):
             mb.add_quad(pt_mid(a), pt_mid(b), pt_sh(i + 1), pt_sh(i), paint)
             mb.add_quad(pt_sh(i), pt_sh(i + 1), pt_belt(b), pt_belt(a), paint)
         else:
             mb.add_quad(pt_mid(a), pt_mid(b), pt_belt(b), pt_belt(a), paint)
 
-    # 2. Curved front bumper (4 horizontal bands)
+    # 2. Curved front bumper (4 horizontal x 3 vertical bands, seamlessly stitched to stations[0])
     fx_fracs = (0.0, 0.28, 0.56, 0.80, 1.0)
-    z_bands_f = (fb_z_bot, fb_z_mid, fb_z_top)
+    fb_z_low = lerp(fb_z_bot, fb_z_mid, 0.46)
+    z_bands_f = (fb_z_bot, fb_z_low, fb_z_mid, fb_z_top)
     bumper_mat = spec.get("bumper_mat", paint)
+    s0 = stations[0]
+    s0_ring = (pt_bot(s0), pt_low(s0), pt_mid(s0), pt_belt(s0))
     for k in range(len(fx_fracs) - 1):
         u0, u1 = fx_fracs[k], fx_fracs[k + 1]
-        for j in range(2):
+        for j in range(3):
             zb, zt = z_bands_f[j], z_bands_f[j + 1]
             p00, p10, p11, p01 = front_pt(u0, zb), front_pt(u1, zb), front_pt(u1, zt), front_pt(u0, zt)
             if k == len(fx_fracs) - 2:
-                ss = stations[0]
-                p10 = pt_bot(ss) if j == 0 else pt_mid(ss)
-                p11 = pt_mid(ss) if j == 0 else pt_belt(ss)
-            mb.add_quad(p00, p10, p11, p01, paint if (j == 1 and bumper_mat != paint and spec.get("bumper_lower_only")) else bumper_mat)
+                p10 = s0_ring[j]
+                p11 = s0_ring[j + 1]
+            mb.add_quad(p00, p10, p11, p01, paint if (j == 2 and bumper_mat != paint and spec.get("bumper_lower_only")) else bumper_mat)
 
     # 3. Sloping hood stitched flush to front bumper crown & A-pillar base!
     hood_mat = spec.get("hood_mat", paint)
@@ -519,18 +529,20 @@ def build_standard_car_body(car_name, spec, mats):
     mb.add_tri(fb_c0, fb_cq, fb_cm, paint)
     mb.add_tri(fb_cm, fb_cr, fb_co, paint)
 
-    # 4. Curved rear bumper & trunk deck / hatch closure
+    # 4. Curved rear bumper (3 horizontal x 3 vertical bands, seamlessly stitched to stations[-1])
     rx_fracs = (0.0, 0.34, 0.68, 1.0)
-    z_bands_r = (rb_z_bot, rb_z_mid, rb_z_top)
+    rb_z_low = lerp(rb_z_bot, rb_z_mid, 0.46)
+    z_bands_r = (rb_z_bot, rb_z_low, rb_z_mid, rb_z_top)
+    sl = stations[-1]
+    sl_ring = (pt_bot(sl), pt_low(sl), pt_mid(sl), pt_belt(sl))
     for k in range(len(rx_fracs) - 1):
         u0, u1 = rx_fracs[k], rx_fracs[k + 1]
-        for j in range(2):
+        for j in range(3):
             zb, zt = z_bands_r[j], z_bands_r[j + 1]
             p00, p10, p11, p01 = rear_pt(u0, zb), rear_pt(u1, zb), rear_pt(u1, zt), rear_pt(u0, zt)
             if k == len(rx_fracs) - 2:
-                ss = stations[-1]
-                p10 = pt_bot(ss) if j == 0 else pt_mid(ss)
-                p11 = pt_mid(ss) if j == 0 else pt_belt(ss)
+                p10 = sl_ring[j]
+                p11 = sl_ring[j + 1]
             mb.add_quad(p10, p00, p01, p11, bumper_mat)
 
     # Trunk deck (from c_foot_y to rear bumper lip)
@@ -850,13 +862,13 @@ def _add_headlights(mb, spec, front_pt):
     zb, zt = hl["z_bot"], hl["z_top"]
     zm = (zb + zt) * 0.5
     um = (u0 + u1) * 0.5
-    # Dark corner housing bezel
-    b0 = offset_xy(front_pt(u0, zb), 0.000, -0.018)
-    bm = offset_xy(front_pt(um, zb), 0.006, -0.020)
-    b1 = offset_xy(front_pt(u1, zb + 0.01), 0.012, -0.018)
-    t1 = offset_xy(front_pt(u1, zt), 0.012, -0.018)
-    tm = offset_xy(front_pt(um, zt), 0.006, -0.020)
-    t0 = offset_xy(front_pt(u0, zt - 0.005), 0.000, -0.020)
+    # Dark corner housing bezel (flush with curved fender corner)
+    b0 = offset_y(front_pt(u0, zb), -0.014)
+    bm = offset_y(front_pt(um, zb), -0.016)
+    b1 = offset_y(front_pt(u1, zb + 0.01), -0.012)
+    t1 = offset_y(front_pt(u1, zt), -0.012)
+    tm = offset_y(front_pt(um, zt), -0.016)
+    t0 = offset_y(front_pt(u0, zt - 0.005), -0.014)
     mb.add_quad(b0, bm, tm, t0, "Trim")
     mb.add_quad(bm, b1, t1, tm, "Trim")
 
@@ -965,7 +977,7 @@ def build_wheel(name, location, is_left, mats, spec):
     """
     mat_order = ["Tire", "Rim", "Grille_Dark"]
     bm = bmesh.new()
-    sides = spec.get("wheel_sides", 15)
+    sides = min(spec.get("wheel_sides", 14), 14)
     r_tire = spec["wheel_r"]
     r_rim = spec["rim_r"]
     half_w = spec["tire_w"] * 0.5
@@ -1203,7 +1215,7 @@ def run_car_build(nn, car_name, tier_folder, spec, script_path):
     body = build_standard_car_body(car_name, spec, mats)
     y_fa = -spec["length"] * 0.5 + spec["front_overhang"]
     y_ra = y_fa + spec["wheelbase"]
-    sides = spec.get("wheel_sides", 15)
+    sides = min(spec.get("wheel_sides", 14), 14)
     # Even-sided ring with half-step offset rests flat on chord at r * cos(pi/sides); odd rests on vertex at r
     wz = spec["wheel_r"] * math.cos(math.pi / sides) if (sides % 2 == 0) else spec["wheel_r"]
     wx_f = spec.get("track_f", spec["width"] - spec["tire_w"] - 0.04) * 0.5

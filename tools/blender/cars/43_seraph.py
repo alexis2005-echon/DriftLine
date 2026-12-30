@@ -26,7 +26,7 @@ SPEC = {
     "length": 5.040, "width": 1.999, "height": 1.682, "wheelbase": 2.965, "front_overhang": 0.960,
     "wheel_r": 0.390, "rim_r": 0.264, "tire_w": 0.255, "track_f": 1.70, "track_r": 1.71,
     "arch_r": 0.432, "arch_z": 0.405, "sill_z": 0.245,
-    "wheel_sides": 15, "wheel_style": "5_spoke",
+    "wheel_sides": 14, "wheel_style": "5_spoke", "fender_swell": False, "bumper_belly_boost": 0.0,
     "paint_hex": "ECEEEB", "paint_metallic": 0.18, "paint_roughness": 0.28,
     "rim_hex": "3A3E42", "rim_metallic": 0.52, "rim_roughness": 0.34,  # dark aero wheels!
     "roof_mat": "Car_Glass",  # panoramic glass windshield running into glass roof!

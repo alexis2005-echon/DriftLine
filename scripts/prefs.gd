@@ -104,6 +104,10 @@ func apply_config() -> void:
 	perf["skid_persist_max"] = int(q.get("skid_persist_max", 0))
 	for k in ["fog_tint", "height_fog", "grade", "blob_shadow", "skid_persist", "haze"]:
 		perf[k] = bool(q.get(k, false))
+	var high := str(s.quality) == "high"
+	perf["fx_motion_blur"] = high and bool(s.get("fx_motion_blur", false)) and not bool(s.reduced_motion)
+	perf["fx_color_grade"] = str(s.get("fx_color_grade", "off")) if high else "off"
+	perf["fx_exp_fog"] = high and bool(s.get("fx_exp_fog", false))
 	p.get_or_add("camera", {})["far"] = float(q.camera_far)
 
 

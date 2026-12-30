@@ -21,6 +21,9 @@ const DIMMED := 0.45
 const QUALITY: Array[String] = ["low", "medium", "high"]
 const QUALITY_TEXT := {"low": "Fewest effects, for slower phones", "medium": "Tyre marks, sparks and more trees", "high": "Everything, plus real shadows"}
 const CB_TYPES: Array[String] = ["deuteranopia", "protanopia", "tritanopia"]
+const GRADE_STYLES: Array[String] = ["off", "warm_sunset", "cool_night", "cinematic", "vibrant", "retro_film"]
+const GRADE_NAMES := {"off": "Off", "warm_sunset": "Warm Sunset", "cool_night": "Cool Night", "cinematic": "Cinematic", "vibrant": "Vibrant", "retro_film": "Retro Film"}
+const HIGH_NOTE := "Requires High graphics."
 
 var from_pause := false     # set before the screen enters the tree
 var tab := "driving"
@@ -215,6 +218,7 @@ func _tab_sound() -> void:
 	_toggle(card, "Story radio", "Two short lines from the cast in a story event", "story_radio")
 	_toggle(card, "Police radio", "Unit chatter during chases and police races", "police_radio")
 	_toggle(card, "Police radio text", "Show chatter lines in the radio box", "police_radio_text")
+	_toggle(card, "Replay commentary", "A commentator with subtitles in Closed Circuit replays", "replay_commentary")
 	card = _card(1)
 	var on := bool(Prefs.get_s("haptics_on"))
 	_toggle(card, "Vibration", "Drifts, bumps and buttons", "haptics_on")
@@ -249,6 +253,18 @@ func _tab_display() -> void:
 	_name(v, "Graphics", str(QUALITY_TEXT[QUALITY[q]]))
 	_options(v, ["Low", "Medium", "High"], q, ["quality"], func(i: int) -> void: Prefs.set_s("quality", QUALITY[i]))
 	_toggle(_card(0), "Anti-aliasing", "Smooth edges. Off is a little faster", "antialiasing")
+	var fx_locked := QUALITY[q] != "high"
+	var fx_card := _card(0)
+	_fx_toggle(fx_card, "Motion blur", HIGH_NOTE if fx_locked else "Mild edge blur as speed builds", "fx_motion_blur", fx_locked)
+	var gv := _block(fx_card, fx_locked)
+	_name(gv, "Color grading", HIGH_NOTE if fx_locked else "Five colour styles, keeping roads readable")
+	var g_cur := 0 if fx_locked else maxi(GRADE_STYLES.find(str(Prefs.get_s("fx_color_grade"))), 0)
+	var g_grid := _options(gv, GRADE_STYLES.map(func(id: String) -> String: return str(GRADE_NAMES[id])), g_cur, ["fx_color_grade"],
+		func(i: int) -> void: Prefs.set_s("fx_color_grade", GRADE_STYLES[i]), 3)
+	if fx_locked:
+		for b in g_grid.get_children():
+			(b as Button).disabled = true
+	_fx_toggle(fx_card, "Exponential fog", HIGH_NOTE if fx_locked else "Subtle distance haze matched to sky and weather", "fx_exp_fog", fx_locked)
 	card = _card(1)
 	v = _block(card)
 	_name(v, "Frame rate", "60 is smoother. 30 uses less battery")
@@ -425,6 +441,22 @@ func _toggle(card: VBoxContainer, text: String, sub: String, key: String, dim: b
 		_rebuild.call_deferred())
 	t.name = "Toggle_" + key
 	t.disabled = dim
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.set_meta("setting_keys", [key])
+	row.add_child(t)
+
+
+## High-only visual effect toggle: displays as Off and disabled below High while keeping the saved choice intact.
+func _fx_toggle(card: VBoxContainer, text: String, sub: String, key: String, locked: bool) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 28)
+	_block(card, locked).add_child(row)
+	_name(row, text, sub).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var t := UiWidgets.toggle(false if locked else bool(Prefs.get_s(key)), func(on: bool) -> void:
+		Prefs.set_s(key, on)
+		_rebuild.call_deferred())
+	t.name = "Toggle_" + key
+	t.disabled = locked
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	t.set_meta("setting_keys", [key])
 	row.add_child(t)

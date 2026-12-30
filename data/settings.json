@@ -15,6 +15,7 @@
     "story_radio": true,
     "police_radio": true,
     "police_radio_text": false,
+    "replay_commentary": true,
     "cutscenes": true,
     "race_intros": true,
     "ghost_car": true,
@@ -38,7 +39,10 @@
     "dev_overlay": false,
     "hc_plates": false,
   "antialiasing": true,
-    "colorblind_type": "deuteranopia"
+    "colorblind_type": "deuteranopia",
+    "fx_motion_blur": false,
+    "fx_color_grade": "off",
+    "fx_exp_fog": false
   },
   "ranges": {
     "music_vol": [
@@ -81,6 +85,14 @@
       "deuteranopia",
       "protanopia",
       "tritanopia"
+    ],
+    "fx_color_grade": [
+      "off",
+      "warm_sunset",
+      "cool_night",
+      "cinematic",
+      "vibrant",
+      "retro_film"
     ]
   },
   "text_scales": [

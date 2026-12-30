@@ -1,0 +1,34 @@
+{
+  "_comment": "The replay's TV director. Distances in metres, times in real seconds. default <- maps.<map_id> <- routes.<map_id:route_id>. out_m: trackside cameras beyond the road edge. crane_m: crane height. low_m: low shot height. frame_m: width of picture a fixed camera keeps at the car (smaller = longer lens). straight_m: spacing of extra cameras on straights. weights multiply the chance of a kind of shot, so every place films differently.",
+  "default": {
+    "out_m": 5.0, "crane_m": 15.0, "low_m": 0.8, "frame_m": 18.2, "straight_m": 110.0,
+    "corner_radius_m": 60.0, "crane_min_deg": 55.0,
+    "range_m": 95.0, "min_hold_s": 1.8, "max_hold_s": 6.0, "moving_hold_s": 4.5, "close_hold_s": 2.8,
+    "murky_scale": 0.75,
+    "weights": {"trackside": 1.0, "low": 1.0, "crane": 0.8, "landmark": 0.9, "bridge": 1.0, "crest": 1.0, "jump": 1.0, "tunnel": 1.0, "finish": 1.0,
+      "beside": 0.7, "front": 0.6, "rear": 0.6, "wheel": 0.7, "nose": 0.6, "heli": 0.8}
+  },
+  "maps": {
+    "closed_circuit": {"out_m": 4.5, "crane_m": 14.0, "low_m": 0.65, "frame_m": 15.4, "straight_m": 90.0, "weights": {"low": 1.4, "trackside": 1.3, "wheel": 0.9}},
+    "city": {"out_m": 3.5, "crane_m": 20.0, "low_m": 0.7, "frame_m": 16.8, "straight_m": 100.0, "weights": {"low": 1.3, "crane": 1.0, "beside": 1.0, "bridge": 1.4}},
+    "suburban": {"out_m": 5.0, "crane_m": 13.0, "low_m": 1.0, "frame_m": 19.6, "weights": {"landmark": 1.3, "front": 0.9, "crest": 1.3}},
+    "mountain_pass": {"out_m": 4.0, "crane_m": 22.0, "low_m": 0.9, "frame_m": 23.8, "crane_min_deg": 45.0, "weights": {"crane": 1.5, "tunnel": 1.5, "crest": 1.4, "landmark": 1.2}},
+    "coastal": {"out_m": 7.0, "crane_m": 18.0, "low_m": 1.1, "frame_m": 25.2, "weights": {"crane": 1.4, "landmark": 1.5, "trackside": 1.1, "low": 0.7}},
+    "dirt_rally": {"out_m": 4.5, "crane_m": 11.0, "low_m": 0.55, "frame_m": 15.4, "straight_m": 90.0, "weights": {"low": 1.6, "crest": 1.5, "wheel": 1.0, "crane": 0.5}},
+    "midnight_bayline": {"out_m": 1.5, "crane_m": 12.0, "low_m": 0.8, "frame_m": 15.4, "straight_m": 130.0, "weights": {"beside": 1.5, "rear": 1.1, "front": 1.2, "bridge": 1.4, "trackside": 0.8}},
+    "maple_switchbacks": {"out_m": 3.5, "crane_m": 17.0, "low_m": 0.75, "frame_m": 16.8, "corner_radius_m": 45.0, "crane_min_deg": 70.0, "weights": {"low": 1.3, "crane": 1.3, "nose": 0.9, "landmark": 1.2}},
+    "pinewood_ring": {"out_m": 8.0, "crane_m": 19.0, "low_m": 1.0, "frame_m": 12.6, "straight_m": 140.0, "range_m": 120.0, "weights": {"trackside": 1.5, "landmark": 1.3, "crane": 0.7}},
+    "prairie_junction": {"out_m": 9.0, "crane_m": 9.0, "low_m": 0.6, "frame_m": 22.4, "straight_m": 150.0, "range_m": 120.0, "weights": {"low": 1.4, "beside": 1.2, "crane": 0.6}},
+    "ironhook_port": {"out_m": 4.0, "crane_m": 24.0, "low_m": 0.9, "frame_m": 18.2, "weights": {"crane": 1.4, "jump": 1.6, "bridge": 1.3, "trackside": 0.9}},
+    "patchwork_ridge": {"out_m": 6.0, "crane_m": 14.0, "low_m": 0.85, "frame_m": 19.6, "crane_min_deg": 50.0, "weights": {"crest": 1.5, "trackside": 1.2, "bridge": 1.3}}
+  },
+  "routes": {
+    "city:quay_dash": {"frame_m": 21.0, "weights": {"landmark": 1.3}},
+    "city:old_quarter_loop": {"out_m": 2.5, "frame_m": 14.0},
+    "coastal:upland_run": {"crane_m": 14.0, "weights": {"crest": 1.6}},
+    "mountain_pass:pass_descent": {"weights": {"front": 1.0, "low": 1.3}},
+    "maple_switchbacks:leaf_fall": {"weights": {"front": 1.0}},
+    "maple_switchbacks:lantern_climb": {"weights": {"rear": 1.0}},
+    "ironhook_port:steps_loop": {"weights": {"jump": 2.2, "low": 1.2}}
+  }
+}

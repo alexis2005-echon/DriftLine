@@ -40,10 +40,18 @@ def build_semi():
     mat_order = ["Paint_Semi", "Car_Glass", "Trim", "Grille_Dark", "Rim", "Head_Lamp", "Tail_Lamp", "Timber"]
     mb = MeshBuilder(mat_order)
 
-    # Front nose / hood + cab + sleeper (facing -Y in Blender -> +Z in glTF -> rotated to -Z in Godot)
-    mb.add_box((0.0, -5.25, 1.24), (2.06, 1.85, 1.02), "Paint_Semi", mirror_x=False)
+    # Sculpted aero nose / hood + cab + aero roof fairing
+    mb.add_tapered_box(
+        [(-1.03, -4.34, 0.74), (1.03, -4.34, 0.74), (0.98, -4.34, 1.78), (-0.98, -4.34, 1.78)],
+        [(-0.98, -6.16, 0.74), (0.98, -6.16, 0.74), (0.90, -6.12, 1.64), (-0.90, -6.12, 1.64)],
+        "Paint_Semi", mirror_x=False,
+    )
     mb.add_box((0.0, -3.55, 2.02), (2.34, 2.15, 2.08), "Paint_Semi", mirror_x=False)
-    mb.add_box((0.0, -3.55, 3.24), (2.18, 1.72, 0.48), "Paint_Semi", mirror_x=False)
+    mb.add_tapered_box(
+        [(-1.08, -2.55, 3.04), (1.08, -2.55, 3.04), (1.02, -2.65, 3.52), (-1.02, -2.65, 3.52)],
+        [(-1.06, -4.42, 3.04), (1.06, -4.42, 3.04), (0.98, -3.85, 3.38), (-0.98, -3.85, 3.38)],
+        "Paint_Semi", mirror_x=False,
+    )
     # Windshield & side windows
     mb.add_box((0.0, -4.58, 2.38), (2.04, 0.14, 0.68), "Car_Glass", rot_euler=(0.14, 0.0, 0.0), mirror_x=False)
     mb.add_box((1.18, -3.95, 2.36), (0.04, 0.92, 0.62), "Car_Glass")

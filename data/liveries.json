@@ -76,5 +76,13 @@
     "72": {"name": "Night Constable", "color": "#1d2638", "pattern": "police_two_tone", "colors": ["#f4f6fa", "#e8c547", "#e8c547"], "scale": 1.25, "offset": 0.02, "finish": "metallic", "decals": [], "unlock": {"level": 24, "story": "4-10"}},
     "73": {"name": "Fast Pursuit", "color": "#101319", "pattern": "police_slash", "colors": ["#e9c46a", "#e5383b", "#e9c46a"], "scale": 1.3, "offset": 0.05, "finish": "metallic", "decals": [], "unlock": {"level": 28, "story": "5-9"}},
     "74": {"name": "Last Sentinel", "color": "#0e1218", "pattern": "police_slash", "colors": ["#e5383b", "#f8f9fa", "#3f8efc"], "scale": 1.6, "offset": -0.03, "finish": "pearl", "decals": [], "unlock": {"level": 35, "story": "6-9"}}
+  },
+  "bonus": {
+    "10": [
+      {"id": "bonus_touge_pass", "name": "Midnight Pass", "color": "#f1f1ec", "pattern": "panda_touge", "colors": ["#16171a", "#1e2024", "#c9332b"], "scale": 1.0, "offset": 0.0, "finish": "gloss", "decals": []}
+    ],
+    "42": [
+      {"id": "bonus_rennwolf_gt", "name": "Silver Howl", "color": "#c4ccd6", "pattern": "gtr_swoosh", "colors": ["#123985", "#eaf2ff", "#0a1e47"], "scale": 1.0, "offset": 0.0, "finish": "metallic", "decals": []}
+    ]
   }
 }

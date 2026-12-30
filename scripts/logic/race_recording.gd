@@ -13,6 +13,14 @@ const WALL := 0     # event kinds
 const BUMP := 1
 const EVENTS := 4096
 const KNOCK_STRIDE := 9   # t, kind (0 traffic fork, 1 crossing fork, 2 loose car), index, vx, vy, side, ox, oy, base_h
+const NOTE_STRIDE := 4    # t, kind, car, value
+const N_AHEAD := 0        # race notes: the replay's cameras and commentator read these
+const N_PLACE := 1
+const N_LAP := 2
+const N_FINISH := 3
+const N_COMBO := 4
+const N_JUMP := 5
+const N_OUT := 6
 
 var cars := 0
 var count := 0              # samples held
@@ -22,7 +30,10 @@ var knocks := PackedFloat32Array()  # ENV-17: t, thing id (-1 = all back in plac
 var vehicle_knocks := PackedFloat32Array()  # forklifts and loose traffic cars: KNOCK_STRIDE floats each
 var hz := 20.0
 var snap_m := 8.0
+var notes := PackedFloat32Array()   # NOTE_STRIDE floats each, oldest first
+var info := {}                      # the facts of the race: laps, field, rival ids in recording order
 
+var _last_note := {}                # "kind car" -> value last noted
 var _cap := 0
 var _start := 0             # row of the oldest sample
 var _row := 0               # row being written
@@ -68,6 +79,17 @@ func setup(n_cars: int, p_hz: float = 20.0, minutes: float = 10.0, p_snap_m: flo
 	_ev_n = 0
 	knocks.clear()
 	vehicle_knocks.clear()
+	notes.clear()
+	_last_note.clear()
+
+
+## Notes a fact of the race, only when it differs from the last one noted for that kind and car.
+func note(t: float, kind: int, car: int, value: float) -> void:
+	var key := Vector2i(kind, car)
+	if _last_note.has(key) and is_equal_approx(float(_last_note[key]), value):
+		return
+	_last_note[key] = value
+	notes.append_array(PackedFloat32Array([t, kind, car, value]))
 
 
 ## Opens a sample at time `t` when one is due (or when `force`): fill it with set_car() for every car. A forced sample at

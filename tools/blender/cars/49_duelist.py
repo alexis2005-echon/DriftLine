@@ -26,7 +26,7 @@ SPEC = {
     "length": 4.385, "width": 1.865, "height": 1.255, "wheelbase": 2.600, "front_overhang": 0.855,
     "wheel_r": 0.340, "rim_r": 0.244, "tire_w": 0.255, "track_f": 1.59, "track_r": 1.61,
     "arch_r": 0.376, "arch_z": 0.348, "sill_z": 0.152,
-    "wheel_sides": 16, "wheel_style": "multi_spoke",
+    "wheel_sides": 12, "wheel_style": "multi_spoke",
     "paint_hex": "8E9399", "paint_metallic": 0.44, "paint_roughness": 0.26,  # Tungsten Silver
     "rim_hex": "C8CCD2", "rim_metallic": 0.72, "rim_roughness": 0.22,
     "fb_hw": 0.865, "fb_sweep": 0.28, "fb_pow": 1.55, "fb_belly": 0.032,

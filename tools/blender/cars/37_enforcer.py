@@ -18,7 +18,7 @@ SPEC = {
     "length": 5.082, "width": 1.892, "height": 1.478, "wheelbase": 3.048, "front_overhang": 0.995,
     "wheel_r": 0.352, "rim_r": 0.222, "tire_w": 0.225, "track_f": 1.60, "track_r": 1.60,
     "arch_r": 0.390, "arch_z": 0.358, "sill_z": 0.175,
-    "wheel_sides": 15, "wheel_style": "5_spoke",
+    "wheel_sides": 14, "wheel_style": "5_spoke", "fender_swell": False, "bumper_belly_boost": 0.0,
     "paint_hex": "BC1E22", "paint_metallic": 0.34, "paint_roughness": 0.30,
     "rim_hex": "D4D7DA",
     "fb_hw": 0.885, "fb_sweep": 0.18, "fb_pow": 1.80, "fb_belly": 0.028,
