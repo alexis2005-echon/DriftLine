@@ -2,7 +2,8 @@ class_name RaceHud
 extends CanvasLayer
 ## Race HUD (UI-02, UI-03, UI-22), landscape. Top left: one plate (place, laps or distance, time, pause) with the message
 ## slot under it, which shows one road-sign cue at a time. Top right: the map on a plate, the camera button and the game
-## time. Top centre: the corner sign, with the drift score under it. At the bottom: the race buttons, with the speed between
+## time. Top centre: the rear-view mirror with the corner sign on its right (left for left-handed players) and the drift
+## score under it. At the bottom: the race buttons, with the speed between
 ## the thumbs. Over the road at most two rival labels. Built inside the OS safe area. The race buttons are
 ## pictures (TouchControls) whose fingers RaceInput reads, so no Control in the bottom 35% may take a touch; only the pause
 ## button in the bar is a Button.
@@ -21,7 +22,9 @@ const BAR_H := 136
 const SLOT_H := 124
 const ROW_GAP := 26
 const EDGE := 28               # from the screen edge, past the safe area
-const SCORE_TOP := 200         # under the corner sign
+const SCORE_TOP := 200         # under the mirror and the corner sign
+const SIGN_GAP := 16           # between the mirror and the corner sign
+const SIGN_ROOM := 460         # the widest corner sign, with large text
 const TOTAL_S := 2.0       # the drift total stays this long after a drift
 
 var left_handed := false         # pause, map and headlight side
@@ -69,6 +72,7 @@ var _beside: Array[Control] = []   # GDM-34: a car beside the player that the ca
 var _behind: PanelContainer        # GDM-31: how far back the police are
 var _behind_text: Label
 var _arrow: CurveArrow          # UI-22
+var _mirror: RearMirror
 var _notes := CurveNotes.new()
 var _track: Track
 var _arrow_on := false
@@ -225,9 +229,16 @@ func _ready() -> void:
 	_hunted_plate.add_child(_hunted)
 	_right.add_child(_hunted_plate)
 
-	# --- over the road, top centre: the corner sign, then the drift score and combo under it
+	# --- over the road, top centre: the mirror and the corner sign, then the drift score and combo under them
+	_mirror = RearMirror.new()
+	_mirror.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_mirror.offset_left = -RearMirror.SIZE.x * 0.5
+	_mirror.offset_right = RearMirror.SIZE.x * 0.5
+	_mirror.offset_top = inset.y + EDGE
+	_mirror.offset_bottom = _mirror.offset_top + RearMirror.SIZE.y
+	_root.add_child(_mirror)
 	_arrow = CurveArrow.new()
-	_arrow.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_arrow.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_arrow.offset_top = inset.y + EDGE
 	_arrow.offset_bottom = _arrow.offset_top + CurveArrow.HEIGHT
 	_root.add_child(_arrow)
@@ -618,6 +629,11 @@ func apply_handedness(left: bool) -> void:
 		return
 	_bar_row.move_child(_pause, 0 if left else -1)
 	_row.move_child(_right, 0 if left else -1)
+	var out := RearMirror.SIZE.x * 0.5 + SIGN_GAP   # the corner sign stands on the map's side of the mirror
+	_arrow.align = 1.0 if left else 0.0
+	_arrow.offset_left = -out - SIGN_ROOM if left else out
+	_arrow.offset_right = _arrow.offset_left + SIGN_ROOM
+	_arrow.queue_redraw()
 	for c: Control in [_bar, _hint_panel, _score_row, _slot_col]:
 		c.size_flags_horizontal = Control.SIZE_SHRINK_END if left else Control.SIZE_SHRINK_BEGIN
 	_place_controls()
@@ -751,12 +767,13 @@ func set_rival(who: Dictionary, pressure: float, at: Vector2, compact: bool = fa
 	_place_label(_rival, at)
 
 
-## Over the car, on the screen, and never on the corner sign: a label that would touch it is hidden.
+## Over the car, on the screen, and never on the mirror or the corner sign: a label that would touch one is hidden.
 func _place_label(label: Control, at: Vector2) -> void:
 	var room := (_root.size - label.size).max(Vector2.ZERO)
 	label.position = (at - Vector2(label.size.x * 0.5, label.size.y)).clamp(Vector2.ZERO, room)
 	var sign := _arrow.sign_rect()
-	label.visible = not (sign.has_area() and Rect2(label.position, label.size).intersects(sign.grow(6.0)))
+	var box := Rect2(label.position, label.size)
+	label.visible = not (sign.has_area() and box.intersects(sign.grow(6.0))) and not box.intersects(_mirror.get_global_rect().grow(6.0))
 
 
 func _pill(bg: Color, edge: Color, radius: int) -> PanelContainer:
@@ -940,6 +957,7 @@ func bind(car: CarController, track: Track, rivals: Array[CarController], suspec
 	_track = track
 	_map.suspect_color = UiTheme.SUSPECT if suspects else UiTheme.MUTED
 	_map.suspects = suspects
+	_mirror.car = car
 	_map.bind(track, car, rivals)
 	_notes.setup(track.main, Config.feedback.get("curve_arrow", {}))
 

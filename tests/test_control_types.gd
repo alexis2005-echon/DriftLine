@@ -99,14 +99,16 @@ func test_arrows_and_127_steps() -> void:
 	assert_eq(Steering.quantise(0.5), 64.0 / 127.0)
 
 
-func test_tilt_has_no_arrows_and_the_brake_on_the_left() -> void:
+func test_tilt_has_no_arrows_and_a_brake_on_each_side() -> void:
 	var l := input.layout
 	l.type = "tilt"
 	l.fit(Vector2(2340, 1080), Vector4.ZERO, Config.feedback.controls)
 	for arrow: Rect2 in [l.left, l.right]:   # a Slide button or the brake stands there now, never an arrow
 		assert_false(l.button_at(arrow.get_center()) in [ControlLayout.LEFT, ControlLayout.RIGHT])
-	assert_lt(l.brake.get_center().x, 1170.0)
-	assert_eq(l.button_at(l.brake.get_center()), ControlLayout.BRAKE)
+	assert_gt(l.brake.get_center().x, 1170.0)
+	assert_lt(l.brake2.get_center().x, 1170.0)
+	for b: Rect2 in [l.brake, l.brake2]:
+		assert_eq(l.button_at(b.get_center()), ControlLayout.BRAKE)
 
 
 func test_settings_keep_only_known_types() -> void:

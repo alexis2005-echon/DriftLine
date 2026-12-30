@@ -22,6 +22,8 @@ static func apply(step: StepDown, rules: Dictionary, viewport: Viewport, tree: S
 	var extras := step.level < StepDown.EXTRAS
 	for n in tree.get_nodes_in_group("grass"):
 		(n as Node3D).visible = extras
+	for n in tree.get_nodes_in_group(RearMirror.GROUP):
+		(n as RearMirror).slow = not extras
 	for c: CarController in lit_rivals:
 		c.set_road_light(extras)
 	var perf: Dictionary = Config.physics.get("perf", {})

@@ -37,7 +37,7 @@ func _right(c: RaceInput) -> Vector2:
 
 
 func _boxes(l: ControlLayout) -> Array[Rect2]:
-	var out: Array[Rect2] = [l.left, l.right, l.handbrake, l.handbrake2, l.brake, l.nitro, l.lights, l.gauge]
+	var out: Array[Rect2] = [l.left, l.right, l.handbrake, l.handbrake2, l.brake, l.brake2, l.nitro, l.lights, l.gauge]
 	out.append_array(l.tools)
 	return out
 
@@ -54,6 +54,8 @@ func test_the_landscape_layout_fits_and_nothing_covers_anything() -> void:
 		assert_gt(l.handbrake.position.x, mid)
 		assert_gt(l.brake.position.x, mid, "brake on the right")
 		assert_lt(l.brake.end.y, l.handbrake.position.y, "above the Slide button")
+		assert_lt(l.brake2.end.y, l.handbrake2.position.y, "and one more over the left one")
+		assert_almost_eq(l.brake.get_center().x + l.brake2.get_center().x, mid * 2.0, 0.1, "at the same distance from the middle")
 		assert_gt(l.handbrake.size.x, l.brake.size.x, "the Slide button is the large one")
 		assert_lt(l.nitro.end.y, l.gauge.position.y, "nitro over the speed")
 		assert_lt(l.lights.get_center().x, mid, "headlights on the steering side")
@@ -74,7 +76,7 @@ func test_left_handed_players_get_the_mirror_image() -> void:
 	var b := ControlLayout.new()
 	a.fit(VIEW, Vector4.ZERO, Config.feedback.controls)
 	b.fit(VIEW, Vector4.ZERO, Config.feedback.controls, true)
-	for pair: Array in [[a.handbrake, b.handbrake2], [a.handbrake2, b.handbrake], [a.brake, b.brake], [a.nitro, b.nitro], [a.lights, b.lights], [a.left, b.right], [a.right, b.left]]:
+	for pair: Array in [[a.handbrake, b.handbrake2], [a.handbrake2, b.handbrake], [a.brake, b.brake2], [a.brake2, b.brake], [a.nitro, b.nitro], [a.lights, b.lights], [a.left, b.right], [a.right, b.left]]:
 		assert_almost_eq(pair[0].get_center().x + pair[1].get_center().x, VIEW.x, 0.1)
 		assert_almost_eq(pair[0].get_center().y, pair[1].get_center().y, 0.1)
 	assert_lt(b.left.end.x, b.right.position.x, "the left arrow stays on the left")
@@ -97,15 +99,25 @@ func test_steering_with_one_thumb_and_drifting_with_the_other() -> void:
 		assert_false(c.handbrake)
 
 
-func test_the_brake_button_and_keys_brake() -> void:
+func test_either_brake_button_brakes() -> void:
+	for right: bool in [true, false]:
+		var c := _controls()
+		_touch(c, 0, c.layout.brake.get_center() if right else c.layout.brake2.get_center())
+		c.poll()
+		assert_true(c.brake)
+		assert_false(c.handbrake)
+		_touch(c, 0, Vector2.ZERO, false)
+		c.poll()
+		assert_false(c.brake)
+
+
+func test_the_brake_holds_until_both_thumbs_are_off_it() -> void:
 	var c := _controls()
 	_touch(c, 0, c.layout.brake.get_center())
-	c.poll()
-	assert_true(c.brake)
-	assert_false(c.handbrake)
+	_touch(c, 1, c.layout.brake2.get_center())
 	_touch(c, 0, Vector2.ZERO, false)
 	c.poll()
-	assert_false(c.brake)
+	assert_true(c.brake)
 
 
 func test_a_finger_keeps_its_button_until_it_lifts() -> void:

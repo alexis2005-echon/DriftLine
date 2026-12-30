@@ -9,7 +9,7 @@ extends CanvasLayer
 signal closed
 signal test_drive
 
-const NAMES := {"steer": "Left arrow / wheel", "steer_right": "Right arrow", "handbrake": "Slide, right", "handbrake2": "Slide, left", "brake": "Brake", "nitro": "Nitro", "lights": "Headlights",
+const NAMES := {"steer": "Left arrow / wheel", "steer_right": "Right arrow", "handbrake": "Slide, right", "handbrake2": "Slide, left", "brake": "Brake, right", "brake2": "Brake, left", "nitro": "Nitro", "lights": "Headlights",
 	"tools": "Police tools", "gauge": "Speedometer", "map": "Map"}
 const GRAB_PX := 12.0
 

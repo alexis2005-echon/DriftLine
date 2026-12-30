@@ -1,6 +1,6 @@
 class_name CurveArrow
 extends Control
-## UI-22 the corner sign, top centre: which way the next curve goes, how sharp it is and how far away, on a yellow road
+## UI-22 the corner sign, beside the rear-view mirror: which way the next curve goes, how sharp it is and how far away, on a yellow road
 ## sign. Its arrow bends more for a sharper curve and the words say it too, so it never relies on colour. Easy curves get
 ## no sign. The arrow blinks before the curve (at most twice a second) and stays lit in it; Reduced motion never blinks.
 ## Nothing else on the HUD may cover it. Display only.
@@ -12,6 +12,7 @@ const WIDTH := 330.0
 const HEIGHT := 150.0
 const ICON_PX := 112.0
 
+var align := 0.0               # which end of its own box the sign stands at: 0 left, 1 right
 var note: Dictionary = {}      # CurveNotes.at(); empty hides it
 var _t := 0.0
 var _lit := true
@@ -52,7 +53,7 @@ func sign_rect() -> Rect2:
 	if note.is_empty():
 		return Rect2()
 	var w := _width()
-	return Rect2(global_position + Vector2((size.x - w) * 0.5, 0.0), Vector2(w, HEIGHT))
+	return Rect2(global_position + Vector2((size.x - w) * align, 0.0), Vector2(w, HEIGHT))
 
 
 func _width() -> float:
@@ -90,7 +91,7 @@ func _draw() -> void:
 	if note.is_empty():
 		return
 	var w := _width()
-	var box := Rect2((size.x - w) * 0.5, 0.0, w, HEIGHT)
+	var box := Rect2((size.x - w) * align, 0.0, w, HEIGHT)
 	draw_style_box(_sign, box)
 	var icon := Rect2(box.position + Vector2(20.0, (HEIGHT - ICON_PX) * 0.5), Vector2(ICON_PX, ICON_PX))
 	if int(note.side) < 0:

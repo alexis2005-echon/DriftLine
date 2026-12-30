@@ -50,6 +50,8 @@ var _tag_left := 0.0
 var tag_on_hud := false          # GDM-27: the HUD shows this driver instead
 var _tag_alpha := 1.0
 var _lamps_seen := true          # false while the camera is behind: the body hides the front headlamps
+const SEEN_HOLD_S := 0.3          # the rear-view mirror draws only some frames: a car seen just in it is not lost in between
+var _unseen_s := 0.0             # > 0: out of every view, and set_seen(false) when it runs out
 var _seen := true                # false while no camera sees this car: no body motion, sparks or light updates
 const MAX_PITCH := 0.44          # rad (25 degrees) and 15: a bank or step beside the road does not tip the car over
 const MAX_ROLL := 0.26
@@ -370,6 +372,10 @@ func _apply_transform(dt: float = 0.0) -> void:
 	_dip = maxf(_dip - dt, 0.0)
 	position = Vector3(model.pos.x, y + (Track.ROAD_Y + Track.ROAD_LIFT) * on_road - sin(_dip / 0.18 * PI) * 0.12, model.pos.y)
 	rotation = Vector3(pitch, -model.heading, roll)
+	if _unseen_s > 0.0:
+		_unseen_s -= dt
+		if _unseen_s <= 0.0:
+			set_seen(false)
 	if _seen:
 		_move_body(dt)
 	_apply_tail()
@@ -720,8 +726,10 @@ func _build_visual() -> void:
 		_body_meshes.append(CarFar.fit(node, float(Config.physics.get("perf", {}).get("opponent_detail_m", 60.0))))
 		var watch := VisibleOnScreenNotifier3D.new()
 		watch.aabb = AABB(Vector3(-3.0, -0.5, -3.0), Vector3(6.0, 3.0, 6.0))
-		watch.screen_entered.connect(set_seen.bind(true))
-		watch.screen_exited.connect(set_seen.bind(false))
+		watch.screen_entered.connect(func() -> void:
+			_unseen_s = 0.0
+			set_seen(true))
+		watch.screen_exited.connect(func() -> void: _unseen_s = SEEN_HOLD_S)
 		add_child(watch)
 	_trim_parts(node)
 	_build_night_lights(node)

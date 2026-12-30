@@ -92,8 +92,8 @@ func test_nothing_on_the_hud_covers_anything_else() -> void:
 				await wait_frames(3)
 				var l := hud._controls.layout
 				var boxes := {"bar": hud._bar.get_global_rect(), "slot": hud._slot.get_global_rect(), "map": hud._right.get_global_rect(),
-					"sign": hud._arrow.sign_rect(), "score": hud._combo.get_global_rect(),
-					"speed": hud._gauge.get_global_rect(), "left": l.left, "right": l.right, "handbrake": l.handbrake, "handbrake2": l.handbrake2, "brake": l.brake,
+					"sign": hud._arrow.sign_rect(), "mirror": hud._mirror.get_global_rect(), "score": hud._combo.get_global_rect(),
+					"speed": hud._gauge.get_global_rect(), "left": l.left, "right": l.right, "handbrake": l.handbrake, "handbrake2": l.handbrake2, "brake": l.brake, "brake2": l.brake2,
 					"nitro": l.nitro, "lights": l.lights}
 				var keys := boxes.keys()
 				for i in keys.size():

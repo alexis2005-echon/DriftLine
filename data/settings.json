@@ -110,7 +110,7 @@
       "prop_density": 0.4,
       "grass_density": 0.0,
       "haze": false,
-      "opponent_detail_m": 40, "render_scale": 1.0, "max_draw_calls": 100, "max_tris": 120000, "scenery_m": 200, "container_detail_m": 40, "parked_m": 200, "smoke_total": 40, "rival_lamps": 0, "chopper_beam": false, "shadow_m": 60, "msaa": 2
+      "opponent_detail_m": 40, "render_scale": 1.0, "max_draw_calls": 100, "max_tris": 120000, "scenery_m": 200, "container_detail_m": 40, "parked_m": 200, "mirror_hz": 15, "mirror_far_m": 80, "mirror_scale": 0.5, "smoke_total": 40, "rival_lamps": 0, "chopper_beam": false, "shadow_m": 60, "msaa": 2
     },
     "medium": {
       "shadows": false,
@@ -134,7 +134,7 @@
       "prop_density": 0.7,
       "grass_density": 0.5,
       "haze": true,
-      "opponent_detail_m": 60, "render_scale": 1.0, "max_draw_calls": 150, "max_tris": 250000, "scenery_m": 350, "container_detail_m": 70, "parked_m": 350, "smoke_total": 90, "rival_lamps": 0, "chopper_beam": false, "shadow_m": 60, "msaa": 2
+      "opponent_detail_m": 60, "render_scale": 1.0, "max_draw_calls": 150, "max_tris": 250000, "scenery_m": 350, "container_detail_m": 70, "parked_m": 350, "mirror_hz": 20, "mirror_far_m": 120, "mirror_scale": 0.75, "smoke_total": 90, "rival_lamps": 0, "chopper_beam": false, "shadow_m": 60, "msaa": 2
     },
     "high": {
       "shadows": true,
@@ -158,7 +158,7 @@
       "prop_density": 1.0,
       "grass_density": 1.0,
       "haze": true,
-      "opponent_detail_m": 90, "render_scale": 1.0, "max_draw_calls": 200, "max_tris": 400000, "scenery_m": 500, "container_detail_m": 120, "parked_m": 500, "smoke_total": 160, "rival_lamps": 1, "chopper_beam": true, "shadow_m": 60, "msaa": 2
+      "opponent_detail_m": 90, "render_scale": 1.0, "max_draw_calls": 200, "max_tris": 400000, "scenery_m": 500, "container_detail_m": 120, "parked_m": 500, "mirror_hz": 20, "mirror_far_m": 120, "mirror_scale": 1.0, "smoke_total": 160, "rival_lamps": 1, "chopper_beam": true, "shadow_m": 60, "msaa": 2
     }
   },
   "auto_detect": {

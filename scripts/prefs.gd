@@ -47,15 +47,15 @@ func _on_profile_loaded() -> void:
 	apply_all()
 
 
-## The race buttons have new default places (layouts_v 2): a layout saved before them is dropped once, and the menu says
+## The race buttons have new default places (layouts_v 3: a brake on each side): a layout saved before them is dropped once, and the menu says
 ## so once.
 static func _reset_old_layouts(s: Dictionary) -> void:
-	if int(s.get("layouts_v", 0)) >= 2:
+	if int(s.get("layouts_v", 0)) >= 3:
 		return
 	if not (s.get("layouts", {}) as Dictionary).is_empty():
 		s["layouts"] = {}
 		s["layouts_notice"] = true
-	s["layouts_v"] = 2
+	s["layouts_v"] = 3
 
 
 func _on_config_reloaded() -> void:
@@ -91,6 +91,8 @@ func apply_config() -> void:
 		perf[k] = float(q[k])
 	for k in ["smoke_total", "rival_lamps", "max_draw_calls", "max_tris"]:
 		perf[k] = int(q[k])
+	for k in ["mirror_hz", "mirror_far_m", "mirror_scale"]:
+		perf[k] = float(q[k])
 	perf["chopper_beam"] = bool(q.chopper_beam)
 	var samples := int(q.get("msaa", 0)) if bool(s.antialiasing) else 0
 	if is_inside_tree():

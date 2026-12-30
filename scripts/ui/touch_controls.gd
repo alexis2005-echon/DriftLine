@@ -1,6 +1,6 @@
 class_name TouchControls
 extends Control
-## GDM-03 / UI-02 the race buttons: two steering arrows, two Slide buttons (the handbrake) and the brake, the nitro button
+## GDM-03 / UI-02 the race buttons: two steering arrows, two Slide buttons (the handbrake) and two brakes, the nitro button
 ## with its ring of shots, headlights, the pursuit tools. Only the picture: the fingers are read by RaceInput through the same
 ## ControlLayout. Redraws only when something on it changes.
 
@@ -115,10 +115,11 @@ func _draw() -> void:
 		_disc(pair[1], 0.0, UiTheme.WHITE if _handbrake else UiTheme.YELLOW)
 		_disc(pair[1], _edge(), UiTheme.INK)
 		_disc(pair[1], _edge() * 2.0, UiTheme.WHITE if _handbrake else UiTheme.YELLOW)
-	_see("brake")
-	_disc(layout.brake, 0.0, UiTheme.RED)
-	_disc(layout.brake, _edge(), UiTheme.WHITE)
-	_disc(layout.brake, _edge() * 2.0, UiTheme.RED.lerp(UiTheme.WHITE, 0.45 if _brake else 0.0))
+	for pair: Array in _brakes():
+		_see(pair[0])
+		_disc(pair[1], 0.0, UiTheme.RED)
+		_disc(pair[1], _edge(), UiTheme.WHITE)
+		_disc(pair[1], _edge() * 2.0, UiTheme.RED.lerp(UiTheme.WHITE, 0.45 if _brake else 0.0))
 	if layout.lights_shown:   # a white button with the lamp when on; a dark one with a struck-through lamp when off
 		_see("lights")
 		_disc(layout.lights, 0.0, UiTheme.WHITE)
@@ -151,13 +152,18 @@ func _draw() -> void:
 	for pair: Array in _slides():
 		_see(pair[0])
 		_word(pair[1], "Slide", 0.3, UiTheme.INK)
-	_see("brake")
-	_word(layout.brake, "Brake", 0.08, UiTheme.WHITE)
+	for pair: Array in _brakes():
+		_see(pair[0])
+		_word(pair[1], "Brake", 0.08, UiTheme.WHITE)
 	_a = 1.0
 
 
 func _slides() -> Array:
 	return [["handbrake", layout.handbrake], ["handbrake2", layout.handbrake2]]
+
+
+func _brakes() -> Array:
+	return [["brake", layout.brake], ["brake2", layout.brake2]]
 
 
 ## The Slide icon stands a little above the middle, over its word.

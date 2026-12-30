@@ -3,7 +3,7 @@ extends RefCounted
 ## Automatic step-down of a race (REWORK Part 2). Pure logic: feed it real frame times, apply what it says.
 ## Twice a second it looks at the frame rate. Late: one step more. Smooth for restore_s: one step back.
 ## Order: 1 lower the 3D scale (several small steps), 2 halve effects, 3 shorter far scenery (several small steps, so
-## nothing jumps), 4 grass, glow and extra lights off. It never touches anything solid and never changes handling. Numbers: data/settings.json "step_down".
+## nothing jumps), 4 grass, glow and extra lights off and the mirror at half rate. It never touches anything solid and never changes handling. Numbers: data/settings.json "step_down".
 
 const EFFECTS := 2
 const SCENERY := 3
