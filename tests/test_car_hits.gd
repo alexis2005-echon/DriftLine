@@ -55,3 +55,60 @@ func test_a_light_rub_does_neither() -> void:
 	CarCollision.resolve_all(sims, Config.physics.walls.collision, bumped)
 	assert_eq([sims[0].stun_t, sims[1].stun_t], [0.0, 0.0])
 	assert_gt(sims[0].model.speed(), 11.5 * 0.7, "only the light bump")
+
+
+func _straight_track() -> Track:
+	var t := Track.new()
+	var p := PathSamples.new()
+	p.from_points(PackedVector2Array([Vector2(0, 0), Vector2(0, -200), Vector2(0, -400)]), false)
+	t.main = p
+	t.roads = [p]
+	t.road_width = 14.0
+	return t
+
+
+func test_rear_hit_keeps_speed_and_never_boosts_rival() -> void:
+	var t := _straight_track()
+	autofree(t)
+	var v_hit := 110.0 / 3.6
+	var v_riv := 86.0 / 3.6
+	var sims: Array[VehicleSim] = []
+	for i in 2:
+		var sim := VehicleSim.new()
+		sim.configure(Config.car(1), Config.physics, Config.surfaces)
+		sim.attach(t)
+		sim.place(Vector2(0, -100.0 if i == 0 else -104.2), 0.0)
+		sim.model.vel = Vector2(0, -(v_hit if i == 0 else v_riv))
+		sim.update_roads()
+		sims.append(sim)
+	var bumped: Array[int] = []
+	CarCollision.resolve_all(sims, Config.physics.walls.collision, bumped)
+	assert_lte(sims[1].model.speed(), v_riv + 0.01, "rival speed never rises")
+	assert_gte(sims[0].model.speed(), v_hit * (2.0 / 3.0), "hitter keeps at least two thirds of its speed")
+
+
+func test_side_contact_at_15_offsets_neither_loses_over_10_pct() -> void:
+	var t := _straight_track()
+	autofree(t)
+	var base := 110.0 / 3.6
+	for k in 15:
+		var dz := -3.0 + k * 0.3
+		var a := VehicleSim.new()
+		a.configure(Config.car(1), Config.physics, Config.surfaces)
+		a.attach(t)
+		a.place(Vector2(-1.7, -150.0 + dz), 0.0)
+		a.model.vel = Vector2(1.2, -base)
+		a.update_roads()
+		var b := VehicleSim.new()
+		b.configure(Config.car(1), Config.physics, Config.surfaces)
+		b.attach(t)
+		b.place(Vector2(0.0, -150.0), 0.0)
+		b.model.vel = Vector2(0.0, -base)
+		b.update_roads()
+		var v0 := a.model.speed()
+		var v1 := b.model.speed()
+		var bumped: Array[int] = []
+		var pair: Array[VehicleSim] = [a, b]
+		CarCollision.resolve_all(pair, Config.physics.walls.collision, bumped)
+		assert_gte(a.model.speed(), v0 * 0.90, "offset %.1f m: car A keeps >= 90%%" % dz)
+		assert_gte(b.model.speed(), v1 * 0.90, "offset %.1f m: car B keeps >= 90%%" % dz)

@@ -151,3 +151,30 @@ func test_solid() -> void:
 	assert_true(t.touch(sim))
 	assert_lt(sim.model.vel.length(), 25.0)
 	assert_lt(sim.health.health, 100.0)
+
+
+func test_fast_oncoming_traffic_does_not_overlap_deeply() -> void:
+	for kmh: float in [150.0, 190.0]:
+		var t := RoadTraffic.new()
+		add_child_autofree(t)
+		t.flow = _flow()
+		t._cfg = t.flow.cfg
+		var c := t.flow.add(_straight(), "sedan", 2.3)
+		t.flow.place(c, 200.0, -1.0)
+		var sim := VehicleSim.new()
+		sim.model.pos = Vector2(-3.6, -185.0)
+		sim.model.heading = 0.0
+		sim.model.vel = Vector2(0.0, -(kmh / 3.6))
+		sim.health = CarHealth.new()
+		var dt := 1.0 / 60.0
+		var max_overlap := 0.0
+		for tick in 60:
+			sim.model.pos += sim.model.vel * dt
+			t.flow.step(dt)
+			t.touch(sim)
+			var d := sim.model.pos - c.pos
+			var over_long := c.half_l + 2.1 - absf(d.dot(c.fwd))
+			var over_side := c.half_w + 0.9 - absf(d.dot(c.right))
+			if over_long > 0.0 and over_side > 0.0:
+				max_overlap = maxf(max_overlap, minf(over_long, over_side))
+		assert_lte(max_overlap, 0.3, "%.0f km/h oncoming overlap %.2f m" % [kmh, max_overlap])
