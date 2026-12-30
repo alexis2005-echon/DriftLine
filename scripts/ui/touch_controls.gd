@@ -141,7 +141,9 @@ func _draw() -> void:
 		_see("nitro")
 		_nitro_ring()
 	if layout.speedbreaker_shown:
-		_speedbreaker_ring()
+		_a = 1.0
+		for box: Rect2 in layout.speedbreakers:
+			_speedbreaker_ring(box)
 	if layout.type == "tap":
 		var share := float(_cfg.get("arrow_icon", 0.42))
 		_see("steer")
@@ -155,7 +157,9 @@ func _draw() -> void:
 		_see("nitro")
 		_icon("nos", layout.nitro, float(_cfg.get("nitro_icon", 0.44)), UiTheme.YELLOW if _left > 0 or _firing else UiTheme.WHITE)
 	if layout.speedbreaker_shown:
-		_word(layout.speedbreaker, "SLO", 0.14, Color("#6ef2ff") if _sb_active else UiTheme.WHITE)
+		_a = 1.0
+		for box: Rect2 in layout.speedbreakers:
+			_word(box, "Slow", 0.14, Color("#6ef2ff") if _sb_active else UiTheme.WHITE)
 	if layout.lights_shown:
 		_see("lights")
 		_icon("light" if lights_on else "loff", layout.lights, float(_cfg.get("lights_icon", 0.56)), UiTheme.INK if lights_on else UiTheme.WHITE)
@@ -261,12 +265,12 @@ func _nitro_ring() -> void:
 
 
 ## Speedbreaker button: dark disc with radial meter arc (electric cyan when active, gold/cyan when ready).
-func _speedbreaker_ring() -> void:
-	var c := layout.speedbreaker.get_center()
+func _speedbreaker_ring(box: Rect2) -> void:
+	var c := box.get_center()
 	var ring := maxf(float(_cfg.get("ring_px", 18.0)) * 0.72, 8.0)
-	var r := layout.speedbreaker.size.x * 0.5 - ring * 0.5
+	var r := box.size.x * 0.5 - ring * 0.5
 	var active_fill := Color(0.15, 0.72, 0.92, 0.55) if _sb_active else UiTheme.HUD_PLATE
-	_disc(layout.speedbreaker, ring, active_fill)
+	_disc(box, ring, active_fill)
 	var bg_col := Color(0.25, 0.28, 0.34, 0.7)
 	draw_arc(c, r, 0.0, TAU, 36, bg_col, ring, true)
 	if _sb_meter > 0.01:

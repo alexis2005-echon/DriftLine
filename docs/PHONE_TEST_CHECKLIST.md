@@ -118,3 +118,10 @@ Read speed, position, corner sign, messages and rival labels at arm's length, ou
 ## 10. No car badges
 
 - [ ] No maker badge on any grille or trunk: Garage, Workshop, race, replay, photo, cutscenes, results. Chrome names are still on the trunks that had them.
+
+## 11. Two slow-motion buttons
+
+- [ ] Story race: a "Slow" button over each steering side; neither appears in Quick race, Daily or online.
+- [ ] Both thumbs reach them without letting go of steering for long; the height feels right.
+- [ ] Tapping both at once turns slow motion on once, not on and off.
+- [ ] No mistaken taps from Brake, Slide or the arrows, also with wheel, tilt, left-handed, the pursuit tools and largest text.

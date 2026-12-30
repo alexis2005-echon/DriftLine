@@ -37,6 +37,8 @@ var _owner := PackedInt32Array()    # per finger: the ControlLayout button it ho
 var _steering := -1                 # the finger that steers: the last one that came down on an arrow
 var _nitro_req := false
 var _sb_req := false
+var _sb_at := -INF             # when a slow-motion button was last tapped, ms
+var _sb_together_ms := 0.0     # a second thumb this soon is the same tap
 var _lights_req := false
 var _tool_req := -1
 var _tool_key := -1
@@ -57,6 +59,7 @@ func release_all() -> void:
 	_roll = 0.0
 	_nitro_req = false
 	_sb_req = false
+	_sb_at = -INF
 	_lights_req = false
 	_tool_req = -1
 	steer = 0.0
@@ -76,6 +79,7 @@ func configure(get_s: Callable, cfg: Dictionary) -> void:
 	wheel_spring_s = float(cfg.get("wheel_spring_s", wheel_spring_s))
 	tilt_smooth_s = float(cfg.get("tilt_smooth_s", tilt_smooth_s))
 	curve = float(cfg.get("steer_curve", curve))
+	_sb_together_ms = float(cfg.get("slow_together_s", 0.0)) * 1000.0
 
 
 ## The way the phone is held now is straight ahead: taken at the countdown, and by "Set centre" in the pause menu.
@@ -153,7 +157,9 @@ func _press(finger: int, at: Vector2) -> void:
 		ControlLayout.NITRO:
 			_nitro_req = true
 		ControlLayout.SPEEDBREAKER:
-			_sb_req = true
+			if Time.get_ticks_msec() - _sb_at > _sb_together_ms:
+				_sb_req = true
+				_sb_at = Time.get_ticks_msec()
 		ControlLayout.LIGHTS:
 			_lights_req = true
 		ControlLayout.SPIKES, ControlLayout.BLOCK, ControlLayout.CHOPPER:

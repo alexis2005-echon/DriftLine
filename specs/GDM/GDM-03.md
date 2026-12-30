@@ -12,6 +12,7 @@ As a player, I drive with two thumbs: I turn with one and drift with the other, 
    - An arrow in each bottom corner.
    - A round Slide button (the handbrake) beside each arrow, the brake above the right side, nitro over the speed, headlights above the left Slide button (only while the lamps are lit, GDM-15). Nitro is hidden without a Nitrous part (GDM-06).
    - Pursuit tools in a row above the left arrow.
+   - Two "Slow" buttons (slow motion, single-player story races only), one over each arrow with `slow_up` of space: both turn the same meter on and off, and taps within `slow_together_s` count as one. With the wheel, over it and at the mirrored place; with tilt, over the outermost button of each side. Whatever is in the way (the pursuit tools) moves them up, or inward with no room above. They are placed after a custom layout and are not HUD-editor items.
    - The speed plate stands at the bottom centre and keeps its size in pixels; on a narrow screen the nitro moves up to clear it.
    - With the wheel, a Slide button stands beside it and one in the right corner. With tilt, a Slide button stands in each corner and the brake moves to the left.
    - Players read "Slide"; the code keeps the name handbrake.

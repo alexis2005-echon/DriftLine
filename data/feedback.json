@@ -225,6 +225,8 @@
     "nitro": 0.156,
     "nitro_up": 0.206,
     "speedbreaker": 0.132,
+    "slow_together_s": 0.12,
+    "slow_up": 0.065,
     "lights": 0.111,
     "lights_in": 0.464,
     "wheel_lights_in": 0.538,

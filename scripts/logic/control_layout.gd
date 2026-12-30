@@ -6,6 +6,7 @@ extends RefCounted
 ## The Expressway layout: an arrow in each bottom corner, a Slide button (the handbrake) beside each, a brake above each
 ## Slide, the nitro over the speed in the middle, the headlights inside the left brake and the pursuit tools above the left
 ## arrow. Left-handed players get the mirror image; the left arrow stays left of the right one.
+## The two slow-motion buttons (left, right) are no HUD-editor items: they are placed last, over whatever steers.
 
 enum {NONE, LEFT, RIGHT, HANDBRAKE, NITRO, LIGHTS, SPIKES, BLOCK, CHOPPER, BRAKE, WHEEL, SPEEDBREAKER}
 
@@ -25,11 +26,14 @@ var handbrake2 := Rect2()     # the second Slide button, under the other thumb
 var brake := Rect2()
 var brake2 := Rect2()         # the second brake, under the other thumb
 var nitro := Rect2()
-var speedbreaker := Rect2()
+var speedbreakers: Array[Rect2] = [Rect2(), Rect2()]   # slow motion, over the left and the right of the screen
 var lights := Rect2()
 var gauge := Rect2()          # bottom centre, for the speed
 var tools: Array[Rect2] = [Rect2(), Rect2(), Rect2()]   # GDM-32 spikes, roadblock, chopper
-var tools_shown := false      # Police Pursuit
+var tools_shown := false:     # Police Pursuit
+	set(on):
+		tools_shown = on
+		_place_slow()
 var nitro_shown := false      # the car has a Nitrous part
 var speedbreaker_shown := false   # single-player story mode ONLY
 var lights_shown := false     # the lamps are lit and rivals can lose sight of the player
@@ -47,6 +51,9 @@ var defaults: Dictionary = {}     # item -> Rect2 as this screen would place it
 var map_default := Rect2()
 
 var _slop := 0.0
+var _slow_px := 0.0
+var _gap := 0.0
+var _slow_up := 0.0
 
 
 ## view: screen size; inset: safe-area insets (left, top, right, bottom); mirrored: the left-handed setting.
@@ -94,8 +101,9 @@ func fit(view: Vector2, inset: Vector4, cfg: Dictionary, mirrored: bool = false)
 	# the nitro stands over the speed; on a narrow screen the buttons shrink but the plate does not, so it moves up
 	var ni := float(cfg.nitro) * u
 	nitro = Rect2(safe.get_center().x - ni * 0.5, minf(floor_y - float(cfg.nitro_up) * u, gauge.position.y - gap) - ni, ni, ni)
-	var sb := float(cfg.get("speedbreaker", 0.132)) * u
-	speedbreaker = Rect2(safe.get_center().x - sb * 0.5, nitro.position.y - gap - sb, sb, sb)
+	_slow_px = float(cfg.speedbreaker) * u
+	_gap = gap
+	_slow_up = float(cfg.slow_up) * u
 	if mirrored:
 		var axis := safe.position.x * 2.0 + safe.size.x
 		var was_left := left
@@ -108,7 +116,6 @@ func fit(view: Vector2, inset: Vector4, cfg: Dictionary, mirrored: bool = false)
 		brake = _mirror(brake2, axis)
 		brake2 = _mirror(was_brake, axis)
 		nitro = _mirror(nitro, axis)
-		speedbreaker = _mirror(speedbreaker, axis)
 		lights = _mirror(lights, axis)
 		var row := tools.duplicate()
 		for i in 3:
@@ -120,6 +127,53 @@ func fit(view: Vector2, inset: Vector4, cfg: Dictionary, mirrored: bool = false)
 	for item in present():
 		defaults[item] = rect_of(item)
 	_apply_custom()
+	_place_slow()
+
+
+## Each stands slow_up over what steers on its side: the arrow, the wheel (the other one mirrors it) or, with
+## tilt, the outermost button. Whatever is in the way moves it up; with no room above, inward.
+func _place_slow() -> void:
+	if _slow_px <= 0.0:
+		return
+	var axis := safe.position.x * 2.0 + safe.size.x
+	for i in 2:
+		var under: Rect2 = left if i == 0 else right
+		if type == "wheel":
+			under = wheel
+			if (wheel.get_center().x < axis * 0.5) != (i == 0):
+				under = _mirror(wheel, axis)
+		elif type == "tilt":
+			under = handbrake2 if i == 0 else handbrake
+			for r: Rect2 in [brake, brake2, handbrake, handbrake2]:
+				if (r.position.x < under.position.x) if i == 0 else (r.end.x > under.end.x):
+					under = r
+		speedbreakers[i] = _free_spot(Rect2(under.get_center().x - _slow_px * 0.5, under.position.y - _slow_up - _slow_px, _slow_px, _slow_px), 1.0 if i == 0 else -1.0)
+
+
+func _free_spot(from: Rect2, inward: float) -> Rect2:
+	var taken: Array[Rect2] = [handbrake, handbrake2, brake, brake2, nitro, lights, gauge, map]
+	if type == "tap":
+		taken.append_array([left, right])
+	elif type == "wheel":
+		taken.append(wheel)
+	if tools_shown:
+		taken.append_array(tools)
+	var at := from
+	while at.position.y >= safe.position.y:
+		var hit: Array[Rect2] = taken.filter(func(r: Rect2) -> bool: return r.intersects(at))
+		if hit.is_empty():
+			return at
+		var top := at.position.y
+		for r in hit:
+			top = minf(top, r.position.y - _gap - at.size.y)
+		at.position.y = top
+	at = from
+	at.position.y = clampf(at.position.y, safe.position.y, safe.end.y - at.size.y)
+	for step in 200:
+		if not taken.any(func(r: Rect2) -> bool: return r.intersects(at)):
+			return at
+		at.position.x += inward * maxf(_gap, 1.0)
+	return at
 
 
 func present() -> Array[String]:
@@ -271,7 +325,7 @@ func button_at(p: Vector2) -> int:
 		return BRAKE
 	if nitro_shown and _on_circle(nitro, p):
 		return NITRO
-	if speedbreaker_shown and _on_circle(speedbreaker, p):
+	if speedbreaker_shown and (_on_circle(speedbreakers[0], p) or _on_circle(speedbreakers[1], p)):
 		return SPEEDBREAKER
 	if lights_shown and _on_circle(lights, p):
 		return LIGHTS
