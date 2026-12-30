@@ -42,27 +42,27 @@ func test_steering_alone_never_drifts_at_any_speed_or_car() -> void:
 func test_handbrake_and_an_arrow_hold_one_drift() -> void:
 	for car in _roster:
 		var m := _at_top_speed(car)
-		_drive(m, 1.0, true, 0.6)
-		for i in 300:
+		_drive(m, 1.0, true, 0.3)
+		for i in 12:   # up to the 0.5 s a pull may last before the tail steps out
 			m.step(1.0, true, 1.0, 0.0, false, _surfaces.asphalt, DT)
 			if not m.drifting:
 				fail_test("%s: the drift broke at tick %d, %.1f m/s" % [car.display_name, i, m.speed()])
 				return
-		assert_between(_slip(m), 30.0, 42.0, car.display_name)
+		assert_between(_slip(m), 24.0, 42.0, car.display_name)
 		assert_gt(m.speed(), m.handbrake_min, "%s still moves" % car.display_name)
 
 
-func test_a_held_drift_has_no_time_limit_on_dirt_either() -> void:
+func test_a_drift_held_past_the_limit_oversteers_on_dirt_too() -> void:
 	var m := _at_top_speed()
-	_drive(m, -1.0, true, 30.0, "dirt")
+	_drive(m, -1.0, true, 3.0, "dirt")
 	assert_true(m.drifting)
-	assert_between(_slip(m), -42.0, -30.0)
+	assert_lt(_slip(m), -45.0)
 
 
 func test_straight_again_within_a_second_of_letting_go() -> void:
 	for car in _roster:
 		var m := _at_top_speed(car)
-		_drive(m, 1.0, true, 2.0)
+		_drive(m, 1.0, true, 0.5)
 		_drive(m, 0.0, false, 1.0)
 		assert_false(m.drifting, car.display_name)
 		assert_lt(absf(m.slip_deg()), 3.5, car.display_name)
@@ -101,7 +101,16 @@ func test_a_drift_turns_tighter_than_grip() -> void:
 	var slide := _at_top_speed()
 	_drive(grip, 1.0, false, 1.5)
 	_drive(slide, 1.0, true, 1.5)
-	assert_gt(atan2(slide.vel.x, -slide.vel.y), atan2(grip.vel.x, -grip.vel.y) * 1.5)
+	var swing := atan2(slide.vel.x, -slide.vel.y)
+	assert_gt(swing, atan2(grip.vel.x, -grip.vel.y) * 1.05, "still more than grip, but no longer 3 times: at top speed it understeers")
+	var slow := _at_top_speed()
+	var slow_grip := _at_top_speed()
+	slow.vel = Vector2(0, -slow.top_speed * 0.5)
+	slow_grip.vel = slow.vel
+	_drive(slow_grip, 1.0, false, 1.5)
+	_drive(slow, 1.0, true, 0.5)
+	_drive(slow, 1.0, false, 1.0)
+	assert_gt(atan2(slow.vel.x, -slow.vel.y), atan2(slow_grip.vel.x, -slow_grip.vel.y) * 1.5, "in the sweet spot the handbrake turns the car much more")
 
 
 func test_loose_cars_slide_wider_and_surfaces_and_handling_scale_the_turn() -> void:

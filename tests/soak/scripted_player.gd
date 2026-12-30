@@ -10,6 +10,8 @@ const SCAN_M := 70.0           # how far ahead it reads the corners
 const BAND := 0.15             # how far the wheel may be off before the thumb moves
 const LEAD_S := 0.3            # the slide is started this long before the corner needs it
 const SHED_MPS2 := 7.0         # speed a held handbrake is expected to take off
+const HB_MAX_S := 0.5          # the longest pull; the wheel and the throttle carry the slide on (CarModel hold_ok_s is 0.6)
+const HB_REST_S := 0.15
 const RELEASE_S := 0.45        # it lets go when the nose points where the road goes this long ahead
 const RELEASE_DEG := 6.0
 const BRAKE_SHARE := 0.8        # of the car's brake it counts on
@@ -29,6 +31,8 @@ var idx := 0
 var _wait := 0.0
 var _side := 0.0
 var _swing := 1.0
+var _hb_held := 0.0     # seconds on the handbrake: a pull is cut short before the car oversteers
+var _hb_rest := 0.0
 
 
 func set_route(r: PathSamples, pos: Vector2, road_width: float, ai_cfg: Dictionary) -> void:
@@ -67,6 +71,14 @@ func drive(sim: VehicleSim, dt: float) -> void:
 		_wait += DECIDE_S
 		_decide(sim.model, float(sim.surface.get("mu", 1.0)), _gutter_lat(sim))
 		brake = use_brake and _too_fast(sim.model, float(sim.surface.get("mu", 1.0)))
+	_hb_rest = maxf(_hb_rest - dt, 0.0)
+	if handbrake and not show_off:
+		_hb_held += dt
+		if _hb_held > HB_MAX_S or _hb_rest > 0.0:
+			handbrake = false
+			_hb_rest = HB_REST_S if _hb_held > HB_MAX_S else _hb_rest
+	else:
+		_hb_held = 0.0
 	sim.drive_player(arrow, handbrake, not brake, dt, brake)
 
 

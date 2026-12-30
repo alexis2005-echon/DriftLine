@@ -21,6 +21,8 @@
     "skid": {
       "slip_start_deg": 10.0,
       "slip_full_deg": 40.0,
+      "warn_db": 4.0,
+      "scrub_pitch": 0.12,
       "vol_min_db": -40.0,
       "vol_max_db": -5.0,
       "pitch_min": 0.9,
@@ -130,6 +132,12 @@
         [
           18,
           0.35
+        ]
+      ],
+      "slide_warn": [
+        [
+          14,
+          0.6
         ]
       ],
       "hit": [
@@ -281,7 +289,7 @@
     "freq_hz": 2.5, "damping": 0.8,
     "wobble_deg": 5.0, "wobble_freq_hz": 4.0, "wobble_damping": 0.22, "kick_ref_mps": 10.0, "kick_min": 0.2, "kick_cooldown_s": 0.25,
     "steer_max_deg": 28.0, "steer_smooth_s": 0.08, "spin_max_rad": 0.5,
-    "counter_from_deg": 6.0, "counter_full_deg": 11.0
+    "counter_from_deg": 6.0, "counter_full_deg": 11.0, "nose_dip_deg": 1.6
   },
   "camera_shake_max_m": 1.0,
   "crash_tiers": {

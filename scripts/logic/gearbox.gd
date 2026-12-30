@@ -14,6 +14,7 @@ var push := 0.0         # turbo: extra share of thrust at full spool; 0 = no Tur
 var spool_s := 1.0
 var revs_min := 0.4
 var shift_keep := 0.35
+var brake_decay_s := 0.9   # seconds of braking that take a full spool to nothing
 
 var ends := PackedFloat32Array([1.0])      # share of top speed each gear ends at
 var factors := PackedFloat32Array([1.0])   # thrust of each gear against first
@@ -52,6 +53,7 @@ func configure(cfg: Dictionary, turbo_cfg: Dictionary, gear_tier: int, turbo_tie
 		spool_s = float(turbo_cfg.spool_s[turbo_tier])
 		revs_min = float(turbo_cfg.revs_min)
 		shift_keep = float(turbo_cfg.shift_keep)
+		brake_decay_s = float(turbo_cfg.get("brake_decay_s", brake_decay_s))
 	reset()
 
 
@@ -77,8 +79,8 @@ func tick(frac: float, throttle: float, hold: bool, braking: bool, dt: float) ->
 	while gear > 0 and frac < ends[gear - 1] - down_share:
 		gear -= 1
 	revs = _revs_at(frac)
-	if braking:
-		spool = 0.0
+	if braking:   # a tap at a corner entry keeps most of the boost for the exit
+		spool = maxf(spool - dt / maxf(brake_decay_s, 0.01), 0.0)
 	elif throttle > 0.0 and revs > revs_min:
 		spool = minf(spool + dt / maxf(spool_s, 0.01), 1.0)
 	var mult := thrust_mult * (1.0 + push * spool) * factors[gear] * torque(revs)

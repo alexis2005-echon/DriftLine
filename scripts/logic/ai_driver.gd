@@ -127,6 +127,11 @@ var _react := 0.0
 var _wide_left := 0.0
 var _wide_m := 2.5
 var _slide_left := 0.0           # mistake: handbrake held although the corner does not need it
+var _hb_held := 0.0             # seconds the handbrake has been on: a pull is cut short before the car oversteers
+var _hb_rest := 0.0             # no new pull until this is up
+var hb_max_s := 0.5
+var hb_rest_s := 0.15
+var hb_gate := 1.0e9              # the handbrake only up to this share of the sweet speed (off: the brakes and the slide plan already keep it there)
 var _drift_side := 0.0
 var _calm_left := 0.0
 var _crack_left := 0.0
@@ -157,6 +162,9 @@ func configure(ai_cfg: Dictionary, tier: String, seed_value: int, p_top_speed: f
 	drift_release_deg = float(d.get("drift_release_deg", drift_release_deg))
 	drift_release_s = float(d.get("drift_release_s", drift_release_s))
 	drift_min_speed = float(d.get("drift_min_speed", drift_min_speed))
+	hb_max_s = float(d.get("hb_max_s", hb_max_s))
+	hb_rest_s = float(d.get("hb_rest_s", hb_rest_s))
+	hb_gate = float(d.get("hb_gate", hb_gate))
 	var rb: Dictionary = ai_cfg.get("rubber_band", {})
 	rubber_enabled = bool(rb.get("enabled", rubber_enabled))
 	rubber_range = float(rb.get("range_m", rubber_range))
@@ -422,7 +430,7 @@ func _shot_due() -> bool:
 ## err: angle from the direction of travel to the goal. near: the sharpest curvature just ahead.
 func _steer_to(model: CarModel, err: float, dist: float, near: float, mu: float, dt: float) -> void:
 	var spd := model.speed()
-	var grip := maxf(model.grip_rate(spd, mu), 0.01)
+	var grip := maxf(model.grip_rate(spd, mu, model.nose_load), 0.01)
 	var turn := 2.0 * sin(clampf(err, -PI * 0.5, PI * 0.5)) / dist * maxf(spd, 3.0)
 	var at_edge := racer and absf((model.pos - route.points[idx]).dot(route.right_of(idx))) > lat_limit
 	if at_edge:
@@ -436,13 +444,23 @@ func _steer_to(model: CarModel, err: float, dist: float, near: float, mu: float,
 		var ahead := route.heading_of(route.wrap_i(idx + ceili(spd * drift_release_s / route.ds)))
 		var left := wrapf(ahead - model.heading, -PI, PI) * _drift_side
 		handbrake = spd > model.handbrake_min + 1.0 and (_slide_left > 0.0 or left > deg_to_rad(drift_release_deg))
+	elif _hb_rest > 0.0:
+		pass
 	elif _slide_left > 0.0 and not at_edge:
 		handbrake = true
-	elif spd > drift_min_speed and absf(near) * spd > grip * drift_need and near * turn > 0.0:
-		handbrake = true
+	elif spd > drift_min_speed and spd <= model.sweet_speed(model.nose_load) * hb_gate and absf(near) * spd > grip * drift_need and near * turn > 0.0:
+		handbrake = true   # only from the speed the handbrake turns a car crisply: faster it washes wide, so the brakes go first
 		_drift_side = signf(near)
+	_hb_rest = maxf(_hb_rest - dt, 0.0)
+	if handbrake:   # a pull is cut short before the car oversteers; the throttle and the wheel carry the slide on
+		_hb_held += dt
+		if _hb_held > hb_max_s:
+			handbrake = false
+			_hb_rest = hb_rest_s
+	else:
+		_hb_held = 0.0
 	if handbrake:   # the slip that gives this turn, never to the other side
-		var slip := asin(clampf(turn * _drift_side / model.drift_rate(mu), 0.0, 1.0) * sin(model.drift_rad))
+		var slip := asin(clampf(turn * _drift_side / model.drift_rate(mu, spd, model.nose_load), 0.0, 1.0) * sin(model.drift_rad))
 		steer = _drift_side * maxf(slip / model.drift_rad, 0.05)
 	else:
 		steer = clampf(turn / grip * steer_gain, -1.0, 1.0)
@@ -493,7 +511,7 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 	var err := wrapf(atan2(to.x, -to.y) - travel, -PI, PI)
 	var wet := minf(model.grip_mult, 1.0)   # GDM-25: 1 on a dry road, which changes nothing below
 	# far enough to stop in: at high speed that is well past brake_look_s of road
-	var look := maxf(maxf(spd * brake_look_s, spd * spd / (2.0 * model.brake_power)), min_brake_look) / wet / (1.0 + minf(model.hill, 0.0))   # downhill: look further
+	var look := maxf(maxf(spd * brake_look_s, spd * spd / (2.0 * model.brake_power * model.brake_grip(mu))), min_brake_look) / wet / (1.0 + minf(model.hill, 0.0))   # downhill: look further
 	var peak := route.peak_curvature_ahead(idx, look, 1, ks)
 	var kappa := absf(peak)
 	if racer and is_nan(gutter_lat):   # off the line the radius changes: tighter on the inside of a corner, wider outside
@@ -531,14 +549,17 @@ func drive(model: CarModel, mu: float, g: float, other_gap_m: float, dt: float) 
 	if racer and is_nan(gutter_lat):   # plan by what a slide can hold, and brake only as late as each corner ahead needs
 		var wet_mu := mu * pow(wet, remap(clampf(wet, 0.65, 0.8), 0.65, 0.8, 0.5, 0.2))
 		var grip_mu := wet_mu * lerpf(1.0, model.handling, handling_use)
-		var decel := model.brake_power * _plan_brake * wet
+		var decel := model.brake_power * model.brake_grip(mu) * _plan_brake * wet
 		var plan := top_speed * (1.0 - model.hill)
 		var j := 0
 		while j * route.ds < look + 20.0:
 			var k := absf(ks[route.wrap_i(idx + j)])
 			if k > straight_kappa:
 				var g_v := target_speed_for(k, grip_mu, allowance, INF, scale * corner_speed, g, straight_kappa)
-				var vc := lerpf(g_v, maxf(g_v, model.drift_rate(wet_mu) * _plan_drift / k), _plan_share)
+				var v_slide := model.drift_rate(wet_mu) * _plan_drift / k   # the slide turns less the faster it is: settle on the speed that holds
+				v_slide = minf(v_slide, model.drift_rate(wet_mu, v_slide, 1.0) * _plan_drift / k)
+				v_slide = minf(v_slide, model.drift_rate(wet_mu, v_slide, 1.0) * _plan_drift / k)
+				var vc := lerpf(g_v, maxf(g_v, v_slide), _plan_share)
 				plan = minf(plan, sqrt(vc * vc + 2.0 * decel * maxf(j * route.ds - spd * 0.2, 0.0)))
 			j += 1
 		if wet < 0.75 and kappa > straight_kappa:   # off its line on a wet road (see above)

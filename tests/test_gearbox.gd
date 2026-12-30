@@ -50,7 +50,7 @@ func test_electric_has_one_gear_and_no_extra_push() -> void:
 	assert_eq([g.gear, g.upshifts], [0, 0])
 
 
-func test_turbo_spools_drops_at_a_shift_and_dies_on_the_brake() -> void:
+func test_turbo_spools_drops_at_a_shift_and_a_brake_tap_costs_only_a_part() -> void:
 	var g := _box(0, 4)
 	for i in 20:
 		g.tick(0.05, 1.0, false, false, DT)
@@ -62,5 +62,11 @@ func test_turbo_spools_drops_at_a_shift_and_dies_on_the_brake() -> void:
 	assert_almost_eq(m, 1.16 * 1.12 * g.torque(g.revs), 0.0001)
 	g.tick(0.24, 1.0, false, false, DT)
 	assert_between(g.spool, 0.35, 0.4, "35% left after the upshift (plus this tick's build-up, if any)")
-	g.tick(0.2, 0.0, false, true, DT)
-	assert_eq(g.spool, 0.0)
+	var before := g.spool
+	for i in 15:   # a quarter second of brake
+		g.tick(0.2, 0.0, false, true, DT)
+	assert_almost_eq(g.spool, before - 0.25 / g.brake_decay_s, 0.001, "a tap keeps most of the boost")
+	assert_gt(g.spool, 0.0)
+	for i in 60:
+		g.tick(0.2, 0.0, false, true, DT)
+	assert_eq(g.spool, 0.0, "a long brake empties it")

@@ -367,8 +367,8 @@ func drive_update(car: CarController) -> void:
 	var sense: Dictionary = Config.feedback.speed_sense
 	var wind := Juice.speed_amount(m.speed() * 3.6, float(sense.wind_from_kmh), float(sense.wind_full_kmh))
 	_wind.volume_db = (lerpf(float(sense.wind_min_db), float(sense.wind_max_db), wind) if wind > 0.0 else -80.0) + (5.0 * _slow if wind > 0.0 else 0.0)
-	_skid.volume_db = AudioMap.skid_volume_db(m.slip_deg(), a) if m.speed() > 3.0 else -80.0
-	_skid.pitch_scale = AudioMap.skid_pitch(m.slip_deg(), a) * float(RoadTypes.info(car.sim.road_type).skid_pitch)
+	_skid.volume_db = AudioMap.skid_volume_db(m.slip_deg(), a) + float(a.skid.get("warn_db", 4.0)) * m.oversteer_warn if m.speed() > 3.0 else -80.0
+	_skid.pitch_scale = AudioMap.skid_pitch(m.slip_deg(), a) * float(RoadTypes.info(car.sim.road_type).skid_pitch) * (1.0 - float(a.skid.get("scrub_pitch", 0.12)) * m.understeering)
 	_update_surface(car, a.drive)
 
 

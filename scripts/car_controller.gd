@@ -385,8 +385,9 @@ func _apply_transform(dt: float = 0.0) -> void:
 	if _smoke:
 		_smoke.emitting = fx > 0.0 and smoke_max > 0
 		if fx > 0.0:   # bigger angle, bigger puffs
-			_smoke.scale_amount_min = 0.35 * fx
-			_smoke.scale_amount_max = 0.7 * fx
+			var feel := 1.0 - 0.4 * model.understeering + 0.6 * model.oversteer_warn   # thin when it washes wide, thick before the spin
+			_smoke.scale_amount_min = 0.35 * fx * feel
+			_smoke.scale_amount_max = 0.7 * fx * feel
 	if _flame:
 		_flame.emitting = sim.nitrous.is_active() and _flame_cap > 0
 	# MAP-03: dirt throws dust and gravel while the car is moving; both emitters are capped by the quality preset.
@@ -699,7 +700,7 @@ func _move_body(dt: float) -> void:
 	_hit_pending = false
 	_hits_seen = hits
 	motion.tick(model.vel.dot(fwd), wrapf(model.heading - _prev_heading, -PI, PI) / dt, (spd - _prev_speed) / dt,
-		sim.steer, sim.nitrous.is_active(), _wheel_r * _vis, dt, model.beta if model.drifting else 0.0)
+		sim.steer, sim.nitrous.is_active(), _wheel_r * _vis, dt, model.beta if model.drifting else 0.0, model.nose_load)
 	_prev_heading = model.heading
 	_prev_speed = spd
 	_vel_lag = _vel_lag.lerp(model.vel, 1.0 - exp(-dt / 0.08))

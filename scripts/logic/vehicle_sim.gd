@@ -325,7 +325,9 @@ func drive_ai(ai: AIDriver, other_gap_m: float, dt: float) -> void:
 	elif think > 0.0 and _wall_ahead(spd):
 		ai.target_speed = minf(ai.target_speed, spd * float(_walls.ai_lookahead.speed_mult))   # brake before a cliff / guardrail
 	v_safe = ai.target_speed
-	brake_decel = CornerSpeed.brake_decel(spd, ai.target_speed, _k_b, model.brake_power, false)
+	# CarModel works a brake at brake_grip(mu) of its rate: ask for what the road can give, then for it divided by that
+	var road_brake := model.brake_grip(float(surface.get("mu", 1.0)) * model.grip_mult)
+	brake_decel = CornerSpeed.brake_decel(spd, ai.target_speed, _k_b, model.brake_power * road_brake, false) / road_brake
 	braking = brake_decel > 0.0
 	if ai.free_boost:   # a suspect carries its own Nitrous part, with the same limit on shots as anybody
 		lend_nitrous(ai.lent_nitrous)

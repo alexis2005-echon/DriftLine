@@ -29,6 +29,7 @@ var _steer_s := 0.08
 var _spin_max := 0.5
 var _counter_from := deg_to_rad(6.0)
 var _counter_full := deg_to_rad(11.0)
+var _nose_dip := deg_to_rad(1.6)   # extra nose-down at full CarModel.nose_load, on top of the pitch the braking gives
 
 var _a_lat := 0.0
 var _a_long := 0.0
@@ -58,6 +59,7 @@ func configure(cfg: Dictionary) -> void:
 	_spin_max = float(cfg.get("spin_max_rad", _spin_max))
 	_counter_from = deg_to_rad(float(cfg.get("counter_from_deg", 6.0)))
 	_counter_full = deg_to_rad(float(cfg.get("counter_full_deg", 11.0)))
+	_nose_dip = deg_to_rad(float(cfg.get("nose_dip_deg", 1.6)))
 
 
 func reset() -> void:
@@ -86,8 +88,8 @@ func kick(dir: Vector2, dv: float) -> void:
 
 ## `speed_fwd` m/s along the heading, `yaw_rate` rad/s (+ = turning right), `accel_long` m/s2 (+ = speeding up),
 ## `steer_in` -1..1. `slip` is the drift angle (CarModel.beta, + = moving right of the nose): past counter_from the front
-## wheels leave the steering and point along the travel, which is counter-steer. dt <= 0 (paused) changes nothing.
-func tick(speed_fwd: float, yaw_rate: float, accel_long: float, steer_in: float, boosting: bool, wheel_r: float, dt: float, slip: float = 0.0) -> void:
+## wheels leave the steering and point along the travel, which is counter-steer. `nose_load` (CarModel, 0..1) dips the nose further on the brake. dt <= 0 (paused) changes nothing.
+func tick(speed_fwd: float, yaw_rate: float, accel_long: float, steer_in: float, boosting: bool, wheel_r: float, dt: float, slip: float = 0.0, nose_load: float = 0.0) -> void:
 	if dt <= 0.0:
 		return
 	var wheels := lerpf(clampf(steer_in, -1.0, 1.0) * _steer_max, clampf(slip, -_steer_max, _steer_max), smoothstep(_counter_from, _counter_full, absf(slip)))
@@ -107,7 +109,7 @@ func tick(speed_fwd: float, yaw_rate: float, accel_long: float, steer_in: float,
 	_a_lat = lerpf(_a_lat, clampf(yaw_rate * speed_fwd, -3.0 * _lat_ref, 3.0 * _lat_ref), k)
 	_a_long = lerpf(_a_long, clampf(accel_long, -3.0 * _long_ref, 3.0 * _long_ref), k)
 	var lean := _roll_max * clampf(_a_lat / _lat_ref, -1.0, 1.0)
-	var nose := _pitch_max * clampf(_a_long / _long_ref + (_boost_lift if boosting else 0.0), -1.0, 1.0)
+	var nose := _pitch_max * clampf(_a_long / _long_ref + (_boost_lift if boosting else 0.0), -1.0, 1.0) - _nose_dip * clampf(nose_load, 0.0, 1.0)
 	_roll = _spring(_roll, lean, _freq, _damping, dt)
 	_pitch = _spring(_pitch, nose, _freq, _damping, dt)
 	_wob_roll = _spring(_wob_roll, 0.0, _wobble_freq, _wobble_damping, dt)

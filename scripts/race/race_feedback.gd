@@ -14,6 +14,7 @@ var _smoke_i := 0
 var _hit_at := Vector3.ZERO
 var _hit_paint := Color(0.7, 0.7, 0.7)
 var _hit_has_meta := false
+var _warned := false
 
 
 ## Maps impact closing speed (m/s) to "rub", "hit" or "crash".
@@ -120,6 +121,10 @@ func _feedback(dt: float) -> void:
 		Haptics.pulse("boost")
 		d.cam.shake(float(b.shake_amp), float(b.shake_dur_s))
 		d.juice.on_boost_start()
+	var warn := sim.model.oversteer_warn > 0.5
+	if warn and not _warned:   # the tail is stepping out: one tick, about a quarter second before the spin
+		Haptics.pulse("slide_warn")
+	_warned = warn
 	d._prev_drift = sliding or (d._prev_drift and drifting)
 	d._prev_boost = boosting
 	d.juice.speed_mps = sim.model.speed()
