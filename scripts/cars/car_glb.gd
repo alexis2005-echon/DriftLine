@@ -31,7 +31,7 @@ static func _get_trim_shader() -> Shader:
 	return _trim_shader
 
 
-static func make_paint_material(col: Color, livery_id: int = 0) -> ShaderMaterial:
+static func make_paint_material(col: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _get_paint_shader()
 	m.set_shader_parameter("albedo_color", col)
@@ -39,7 +39,6 @@ static func make_paint_material(col: Color, livery_id: int = 0) -> ShaderMateria
 	m.set_shader_parameter("roughness_val", 0.24)
 	m.set_shader_parameter("clearcoat_val", 0.85)
 	m.set_shader_parameter("clearcoat_rough", 0.08)
-	m.set_shader_parameter("livery_id", livery_id)
 	return m
 
 
@@ -62,7 +61,12 @@ static func apply_finish(root: Node3D, fin: Dictionary) -> void:
 	sm.set_shader_parameter("roughness_val", float(fin.get("roughness", 0.24)))
 	sm.set_shader_parameter("clearcoat_val", float(fin.get("clearcoat", 0.85)))
 	sm.set_shader_parameter("flake_strength", float(fin.get("flake", 0.15)))
-	sm.set_shader_parameter("livery_id", int(fin.get("livery_id", 0)))
+	sm.set_shader_parameter("pattern", int(fin.get("pattern", 0)))
+	var tones: Array = fin.get("colors", [])
+	for i in 3:
+		sm.set_shader_parameter(["pat_a", "pat_b", "pat_c"][i], Color.html(str(tones[i])) if i < tones.size() else Color(0, 0, 0, 0))
+	sm.set_shader_parameter("pat_scale", float(fin.get("scale", 1.0)))
+	sm.set_shader_parameter("pat_offset", float(fin.get("offset", 0.0)))
 	var pearl := str(fin.get("pearl", ""))
 	sm.set_shader_parameter("pearl_tint", Color(Color.html(pearl), 0.75) if pearl != "" else Color(0, 0, 0, 0))
 
@@ -117,7 +121,8 @@ static func build(car_id: int, path: String, color_override: Variant, vis_scale:
 	var fit: Dictionary = d.fit
 	var root := Node3D.new()
 	var paint_col: Color = color_override if color_override is Color else d.paint
-	var paint := make_paint_material(paint_col, int(d.get("livery_id", 0)))
+	var paint := make_paint_material(paint_col)
+	paint.set_shader_parameter("car_dims", Vector4(float(fit.nose_z), float(fit.length), float(fit.width) * 0.5, float(fit.belt_h)))
 	var tail := _mat()
 	tail.albedo_color = Color(0.5, 0.0, 0.0)
 	tail.emission_enabled = true
@@ -320,6 +325,14 @@ static func _measure(body: PackedVector3Array, paint_tris: PackedVector3Array, g
 	var hood_a := _top_over(paint_tris, hood_z - 0.15 * length, hood_z - 0.15 * length, hood_fallback)
 	var hood_b := _top_over(paint_tris, hood_z + 0.15 * length, hood_z + 0.15 * length, hood_a)
 	var hood_mid := _top_over(paint_tris, hood_z, hood_z, hood_fallback)
+	var belt := INF   # the lower edge of the side windows
+	for i in range(0, glass.size(), 3):
+		var out := (glass[i + 2] - glass[i]).cross(glass[i + 1] - glass[i]).normalized()
+		var at := (glass[i].z + glass[i + 1].z + glass[i + 2].z) / 3.0
+		if absf(out.x) > 0.5 and at > glass_lo + 0.3 and at < glass_hi - 0.3:
+			belt = minf(belt, minf(glass[i].y, minf(glass[i + 1].y, glass[i + 2].y)))
+	if belt == INF or belt < lo.y + 0.4:
+		belt = maxf(hood_mid, lo.y + 0.45)
 	var front: Vector3 = axles.get("F", Vector3(0, 0.33, -0.31 * length))
 	var rear: Vector3 = axles.get("R", Vector3(0, 0.33, 0.31 * length))
 	return {
@@ -330,6 +343,7 @@ static func _measure(body: PackedVector3Array, paint_tris: PackedVector3Array, g
 		"roof_h": _top_over(body, roof_mid - 0.2, roof_mid + 0.2, glass_top),
 		"hood_h": maxf(hood_mid, (hood_a + hood_b) * 0.5), "hood_slope": (hood_b - hood_a) / (0.3 * length),
 		"deck_h": _top_over(paint_tris, deck_z - 0.15, deck_z + 0.15, hi.y * 0.65),
+		"nose_z": lo.z, "belt_h": belt,
 	}
 
 

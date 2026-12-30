@@ -1,7 +1,7 @@
 class_name Paint
 extends RefCounted
-## GDM-13 garage paint: per-car body colour and stripe, plus quest-reward liveries (extra colours).
-## Pure. `cfg` = data/paint.json. The choice is stored in profile.paint[car id] = {color: swatch id, stripe: int}.
+## GDM-13 garage paint: per-car body colour and stripe; liveries are in Liveries.
+## Pure. `cfg` = data/paint.json. The choice is stored in profile.paint[car id] = {color: swatch id, stripe: int, livery: id}.
 
 ## Is a stripe, smoke or decal open at this Driver Rank (GDM-17)?
 static func rank_ok(p: Profile, need: Variant) -> bool:
@@ -21,71 +21,57 @@ static func set_smoke(p: Profile, car_id: int, i: int, cfg: Dictionary) -> void:
 	p.paint.get_or_add(str(car_id), {})["smoke"] = clampi(i, 0, (cfg.smokes as Array).size() - 1)
 
 
-## [{id, name, color}] the player can pick: the base swatches, then every livery they own.
-static func swatches(p: Profile, cfg: Dictionary) -> Array[Dictionary]:
+## [{id, name, color}] the plain colours. Liveries are their own choice (Liveries).
+static func swatches(cfg: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for s: Dictionary in cfg.swatches:
 		out.append({"id": str(s.id), "name": str(s.name), "color": str(s.color)})
-	for id: String in p.liveries:
-		if cfg.liveries.has(id):
-			out.append({"id": "livery:" + id, "name": str(cfg.liveries[id].name), "color": str(cfg.liveries[id].color)})
 	return out
 
 
-## Picks a colour swatch for a car. False if the id is unknown or a livery the player does not own.
+## Picks a colour swatch for a car and takes its livery off. False if the id is unknown.
 static func set_color(p: Profile, car_id: int, swatch_id: String, cfg: Dictionary) -> bool:
-	for s in swatches(p, cfg):
+	for s in swatches(cfg):
 		if s.id == swatch_id:
-			p.paint.get_or_add(str(car_id), {})["color"] = swatch_id
+			var d: Dictionary = p.paint.get_or_add(str(car_id), {})
+			d["color"] = swatch_id
+			d.erase("livery")
 			return true
 	return false
 
 
-## Colour override for a car, or null for the stock colour.
+## Colour override for a car, or null for the stock colour. A livery brings its own.
 static func color_for(p: Profile, car_id: int, cfg: Dictionary) -> Variant:
+	var livery := Liveries.worn(p, car_id, cfg)
+	if not livery.is_empty():
+		return Color.html(str(livery.color))
 	var id := str(p.paint.get(str(car_id), {}).get("color", "stock"))
-	for s in swatches(p, cfg):
+	for s in swatches(cfg):
 		if s.id == id and s.color != "":
 			return Color.html(s.color)
 	return null
 
 
-## Shader finish & multi-color livery parameters for `car_paint.gdshader`.
+## Shader finish and livery pattern for `car_paint.gdshader` (CarGlb.apply_finish).
 static func finish_for(p: Profile, car_id: int, cfg: Dictionary) -> Dictionary:
-	var id := str(p.paint.get(str(car_id), {}).get("color", "stock"))
-	var row: Dictionary = {}
-	if id.begins_with("livery:") and p.liveries.has(id.substr(7)):
-		row = cfg.get("liveries", {}).get(id.substr(7), {})
-	else:
+	var row := Liveries.worn(p, car_id, cfg)
+	if row.is_empty():
+		var id := str(p.paint.get(str(car_id), {}).get("color", "stock"))
 		for s: Dictionary in cfg.get("swatches", []):
 			if str(s.id) == id:
 				row = s
 				break
-	return {
-		"metallic": float(row.get("metallic", 0.35)),
-		"roughness": float(row.get("roughness", 0.24)),
-		"clearcoat": float(row.get("clearcoat", 0.85)),
-		"flake": float(row.get("flake", 0.15)),
-		"pearl": str(row.get("pearl", "")),
-		"livery_id": int(row.get("livery_id", 0)),
-	}
+	return Liveries.look(row)
 
 
-## Stripe colour for a car (a centre stripe over hood and roof), or null for none. A quest livery brings its own
-## stripe unless the player picked one.
+## Stripe colour for a car (a centre stripe over hood and roof), or null for none. A livery with stripes of its own
+## hides it.
 static func stripe_for(p: Profile, car_id: int, cfg: Dictionary) -> Variant:
-	var d: Dictionary = p.paint.get(str(car_id), {})
-	var i := int(d.get("stripe", 0))
+	if str(Liveries.worn(p, car_id, cfg).get("pattern", "")) in Liveries.STRIPE_PATTERNS:
+		return null
 	var stripes: Array = cfg.stripes
-	var s: Dictionary = stripes[clampi(i, 0, stripes.size() - 1)]
-	if str(s.color) != "":
-		return Color.html(str(s.color))
-	var cid := str(d.get("color", "stock"))
-	if cid.begins_with("livery:") and p.liveries.has(cid.substr(7)):
-		var lv: Dictionary = cfg.liveries.get(cid.substr(7), {})
-		if lv.has("stripe"):
-			return Color.html(str(lv.stripe))
-	return null
+	var s: Dictionary = stripes[clampi(int(p.paint.get(str(car_id), {}).get("stripe", 0)), 0, stripes.size() - 1)]
+	return Color.html(str(s.color)) if str(s.color) != "" else null
 
 
 ## "" when the choice may be worn, else what is missing (Unlocks). Index 0 (no stripe, factory rim, silver) is open.

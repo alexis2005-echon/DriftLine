@@ -83,6 +83,10 @@ static func snapshot(p: Profile) -> Dictionary:
 			for tier: String in (Config.tiers.order if kind == "kit" else [""]):
 				if judge(p, rule(kind, key, tier)).open:
 					out["%s|%s|%s" % [kind, key, tier]] = true
+	for car_id: int in p.owned:   # the signature liveries of the player's cars (data/liveries.json)
+		var row := Liveries.signature(car_id)
+		if not row.is_empty() and judge(p, row.unlock).open:
+			out["livery|%d|" % car_id] = true
 	return out
 
 
@@ -115,6 +119,9 @@ static func news(before: Dictionary, p: Profile) -> Array[String]:
 				out.append("New: %s stripes" % ", ".join(names.map(func(n: String) -> String: return n.capitalize())))
 			"decal":
 				out.append("New: %d decal%s" % [names.size(), "" if names.size() == 1 else "s"])
+			"livery":
+				var cars: Array = names.map(func(id: String) -> String: return Config.car(int(id)).display_name)
+				out.append("New: livery for %s" % ", ".join(cars) if cars.size() <= 3 else "New: liveries for %d of your cars" % cars.size())
 	return out
 
 

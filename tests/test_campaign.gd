@@ -189,7 +189,7 @@ func test_all_stars_of_a_chapter_pay_gold_and_a_colour() -> void:
 	p.campaign.stars["1-3"] = 3
 	var r := Campaign.finish(p, Campaign.event("1-3"), _win("1-3"), Config.economy, Config.tiers)
 	assert_eq(r.gold, 30)
-	assert_true(p.liveries.has("story_F") and Paint.swatches(p, JsonData.load_file("res://data/paint.json")).any(func(s: Dictionary) -> bool: return s.id == "livery:story_F"))
+	assert_true(p.liveries.has("story_F") and Liveries.options(p, 1, JsonData.load_file("res://data/paint.json")).any(func(o: Dictionary) -> bool: return o.id == "story_F" and o.open))
 
 
 func test_every_line_is_short_and_has_a_speaker() -> void:

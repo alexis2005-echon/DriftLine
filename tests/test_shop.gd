@@ -267,10 +267,20 @@ func test_paint_and_stripe_are_choices_that_show_at_once() -> void:
 	assert_null(_btn(s, "Badge_1"), "the badge row went to the Decals tab")
 
 
-func test_an_earned_livery_is_a_swatch() -> void:
+func test_an_earned_livery_is_in_the_livery_row() -> void:
 	GameState.profile.liveries.append("king_F")
 	var s := await _shop("paint")
-	assert_not_null(_btn(s, "Swatch_livery_king_F"))
+	assert_not_null(_btn(s, "Livery_none"))
+	await _press(s, "Livery_king_F")
+	assert_eq(Liveries.worn_id(GameState.profile, GameState.profile.active_car), "king_F")
+
+
+func test_a_locked_signature_livery_is_shown_and_not_worn() -> void:
+	var car := GameState.profile.active_car
+	GameState.profile.campaign.stars.clear()
+	var s := await _shop("paint")
+	await _press(s, "Livery_sig")
+	assert_eq(Liveries.worn_id(GameState.profile, car), "")
 
 
 func test_a_gold_spin_asks_first() -> void:

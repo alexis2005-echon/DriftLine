@@ -4,14 +4,21 @@ extends RefCounted
 
 
 ## A car model with the player's paint, livery and decals for it (the stock look for a car they do not own) and `kit`.
-static func player_model(car_id: int, kit: Dictionary = {}) -> Node3D:
+## `preview`: a car that is not owned wears its signature livery, to look at.
+static func player_model(car_id: int, kit: Dictionary = {}, preview: bool = false) -> Node3D:
 	var c := Config.car(car_id)
 	var cfg := JsonData.load_file("res://data/paint.json")
 	var owned := GameState.profile.is_owned(car_id) and not c.special
 	var col: Variant = Paint.color_for(GameState.profile, car_id, cfg) if owned else null
 	var st: Variant = Paint.stripe_for(GameState.profile, car_id, cfg) if owned else null
-	var decals := DecalSet.on(GameState.profile, car_id) if owned else []
+	var decals := Liveries.dressed(GameState.profile, car_id, DecalSet.on(GameState.profile, car_id), cfg) if owned else []
+	var shown := Liveries.signature(car_id) if preview and not owned else {}
+	if not shown.is_empty():
+		col = Color.html(str(shown.color))
+		decals = Liveries.decals_of(shown)
 	var node := CarModels.instance_for(car_id, Config.car_models, col, kit, st if st is Color else Color.TRANSPARENT, decals)
+	if not shown.is_empty():
+		CarGlb.apply_finish(node, Liveries.look(shown))
 	if owned:
 		CarGlb.apply_finish(node, Paint.finish_for(GameState.profile, car_id, cfg))
 		WheelStyle.apply(node, Paint.wheels_of(GameState.profile, car_id))

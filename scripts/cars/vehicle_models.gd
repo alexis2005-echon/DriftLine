@@ -18,11 +18,11 @@ static var _cache := {}
 
 static func instance(kind: String, col: Color = Color.WHITE) -> Node3D:
 	if kind == "police":
-		return _police_roster(4, 3, "police")
+		return _police_roster(4, 1, "police")
 	if kind == "police_suv":
-		return _police_roster(70, 3, "police_suv")
+		return _police_roster(70, 1, "police_suv")
 	if kind == "police_tier_a":
-		return _police_roster(73, 4, "police_tier_a")
+		return _police_roster(73, 2, "police_tier_a")
 	if kind == "police_swat":
 		return _glb_special(POLICE_SWAT, "police_swat", true)
 	if kind == "semi_truck":
@@ -145,8 +145,8 @@ static func lightbar_node(width: float = 1.12) -> Node3D:
 
 
 ## Builds a police force vehicle directly from its approved roster GLB (Precinct=4, Warden=70, Vanguard=73)
-## with its object-space police shader livery and sleek low-profile LED lightbar.
-static func _police_roster(car_id: int, livery_id: int, fallback_kind: String) -> Node3D:
+## with its object-space police shader look and sleek low-profile LED lightbar.
+static func _police_roster(car_id: int, police_look: int, fallback_kind: String) -> Node3D:
 	var path := CarGlb.path_for(car_id)
 	if path == "":
 		var fb_key := fallback_kind + "_fb"
@@ -170,7 +170,7 @@ static func _police_roster(car_id: int, livery_id: int, fallback_kind: String) -
 	var root := CarGlb.build(car_id, path, Color("#141820"), 1.0, Color(0, 0, 0, 0))
 	var pmat: Variant = root.get_meta("paint_mat", null)
 	if pmat is ShaderMaterial:
-		(pmat as ShaderMaterial).set_shader_parameter("livery_id", livery_id)
+		(pmat as ShaderMaterial).set_shader_parameter("police_look", police_look)
 	var body_node := root.get_meta("body", root) as Node3D
 	var roof_y := float(root.get_meta("roof_y", 1.44))
 	var w := float(root.get_meta("width", 1.94))

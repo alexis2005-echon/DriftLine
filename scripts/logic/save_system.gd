@@ -161,7 +161,19 @@ static func migrate(data: Dictionary, from_version: int) -> Dictionary:
 		_clear_times(d)   # v14 -> v15: cars speed up at the rate the speedometer shows
 	if from_version < 16:
 		d["opened"] = Unlocks.owned_keys(d)   # v15 -> v16: the level and story gate keeps what was already had
+		_split_liveries(d)                    # ... and a worn livery is no longer a colour
 	return d
+
+
+static func _split_liveries(d: Dictionary) -> void:
+	var paint: Variant = d.get("paint")
+	if not paint is Dictionary:
+		return
+	for id: Variant in paint:
+		var look: Variant = paint[id]
+		if look is Dictionary and str(look.get("color", "")).begins_with("livery:"):
+			look["livery"] = str(look.color).substr(7)
+			look["color"] = "stock"
 
 
 ## v11 -> v12: decals. A badge text on a car becomes the matching crew tag on its rear window (the bumper on a car

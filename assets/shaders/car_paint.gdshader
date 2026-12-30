@@ -11,10 +11,17 @@ uniform float clearcoat_rough : hint_range(0.02, 0.5) = 0.08;
 uniform float flake_strength : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 pearl_tint : source_color = vec4(0.0, 0.0, 0.0, 0.0);
 
-uniform int livery_id = 0;
-uniform vec4 livery_color_a : source_color = vec4(0.95, 0.95, 0.95, 1.0);
-uniform vec4 livery_color_b : source_color = vec4(0.12, 0.12, 0.14, 1.0);
-uniform vec4 livery_color_c : source_color = vec4(0.95, 0.72, 0.12, 1.0);
+// A livery is one pattern with its own colours, width (pat_scale) and shift (pat_offset): data/liveries.json and
+// data/paint.json, numbered by Liveries.PATTERNS. car_dims = (nose z, length, half width, belt height) of this car, so a
+// pattern sits the same on every body, and kit parts that share this material carry it on.
+uniform int pattern = 0;
+uniform vec4 pat_a : source_color = vec4(0.95, 0.95, 0.95, 1.0);
+uniform vec4 pat_b : source_color = vec4(0.0, 0.0, 0.0, 0.0);   // alpha 0 = this part of the pattern is off
+uniform vec4 pat_c : source_color = vec4(0.0, 0.0, 0.0, 0.0);
+uniform float pat_scale = 1.0;
+uniform float pat_offset = 0.0;
+uniform vec4 car_dims = vec4(-2.1, 4.2, 0.92, 0.9);
+uniform int police_look = 0;   // the police cars in races: 1 black and white, 2 dark with a silver slash
 
 uniform bool stripe_enabled = false;
 uniform vec4 stripe_color : source_color = vec4(0.95, 0.95, 0.95, 1.0);
@@ -39,29 +46,110 @@ void vertex() {
 	v_ao = clamp(mix(0.65, 1.0, COLOR.r), 0.55, 1.0);
 }
 
+// lo <= v <= hi, the edges softened over one pixel
+float band(float v, float lo, float hi) {
+	float w = max(fwidth(v), 1e-5) * 0.7;
+	return smoothstep(lo - w, lo + w, v) * (1.0 - smoothstep(hi - w, hi + w, v));
+}
+
+float past(float v, float edge) {
+	float w = max(fwidth(v), 1e-5) * 0.7;
+	return smoothstep(edge - w, edge + w, v);
+}
+
+vec3 lay(vec3 col, vec4 paint, float mask) {
+	return mix(col, paint.rgb, mask * paint.a);
+}
+
+vec3 apply_pattern(vec3 col, vec3 p, vec3 n) {
+	float len = car_dims.y;
+	float belt = car_dims.w;
+	float t = (p.z - car_dims.x) / len;   // 0 at the nose, 1 at the tail
+	float x = p.x / car_dims.z;           // -1 .. 1 across
+	float ax = abs(x);
+	float h = p.y / belt;                 // 1 at the belt line
+	float s = pat_scale;
+	float o = pat_offset;
+	float k = s * len / 4.3;              // metres of a pattern drawn for a 4.3 m car
+	float up = smoothstep(0.30, 0.40, n.y);
+	float side = smoothstep(0.50, 0.60, abs(n.x));
+
+	if (pattern == 1) {          // twin stripe
+		col = lay(col, pat_a, up * band(ax, 0.07 * s + o, 0.25 * s + o));
+		col = lay(col, pat_b, up * band(ax, 0.29 * s + o, 0.33 * s + o));
+	} else if (pattern == 2) {   // centre stripe with a border
+		col = lay(col, pat_a, up * band(ax, -1.0, 0.27 * s));
+		col = lay(col, pat_b, up * band(ax, 0.30 * s, 0.37 * s));
+	} else if (pattern == 3) {   // offset stripe
+		float d = x - (o - 0.42);
+		col = lay(col, pat_a, up * band(abs(d), -1.0, 0.15 * s));
+		col = lay(col, pat_b, up * band(d, 0.20 * s, 0.26 * s));
+	} else if (pattern == 4) {   // diagonal slashes
+		float d = ((p.z - car_dims.x - len * (0.58 + o)) * 0.6 + (p.y - belt * 0.65)) / k;
+		col = lay(col, pat_a, side * band(d, 0.0, 0.20));
+		col = lay(col, pat_b, side * band(d, 0.26, 0.38));
+		col = lay(col, pat_c, side * band(d, 0.44, 0.50));
+	} else if (pattern == 5) {   // two-tone: lower colour and the line on the split
+		float lvl = 0.62 * s + o;
+		col = lay(col, pat_a, 1.0 - past(h, lvl));
+		col = lay(col, pat_b, band(h, lvl, lvl + 0.045));
+	} else if (pattern == 6) {   // hood chevron, apex towards the nose
+		float d = (p.z - car_dims.x - len * (0.16 + o) - ax * car_dims.z * 0.7) / k;
+		float front = up * (1.0 - past(t, 0.42));
+		col = lay(col, pat_a, front * band(d, -0.12, 0.12));
+		col = lay(col, pat_b, front * band(d, 0.18, 0.26));
+	} else if (pattern == 7) {   // rear checker, fading in
+		float cell = 0.13 * s;
+		vec2 u = vec2(p.z, abs(n.x) > 0.55 ? p.y : p.x) / cell * PI;
+		float f = sin(u.x) * sin(u.y);
+		float w = max(fwidth(f), 1e-5) * 0.7;
+		float fade = smoothstep(0.58 + o, 0.82 + o, t);
+		col = lay(col, pat_a, smoothstep(-w, w, f) * fade * max(side, up));
+		col = lay(col, pat_b, band(t, 0.565 + o, 0.58 + o) * max(side, up));
+	} else if (pattern == 8) {   // door roundel on a belt pin line
+		float r = length(vec2(p.z - car_dims.x - len * (0.52 + o), p.y - belt * 0.66));
+		float big = belt * 0.34 * s;
+		col = lay(col, pat_c, side * band(h, 0.93, 0.98));
+		col = lay(col, pat_b, side * band(r, big, big * 1.18));
+		col = lay(col, pat_a, side * band(r, -1.0, big));
+	} else if (pattern == 9) {   // nose and tail wedge, the cut leaning back
+		float te = t + (h - 0.6) * 0.05;
+		float front = 0.15 * s + o;
+		float back = 1.0 - 0.13 * s - o;
+		col = lay(col, pat_a, max(1.0 - past(te, front), past(te, back)));
+		col = lay(col, pat_b, max(band(te, front, front + 0.022), band(te, back - 0.022, back)));
+	} else if (pattern == 10) {  // side bands
+		float y0 = 0.50 + o;
+		col = lay(col, pat_a, side * band(h, y0, y0 + 0.12 * s));
+		col = lay(col, pat_b, side * band(h, y0 + 0.16 * s, y0 + 0.23 * s));
+		col = lay(col, pat_c, side * band(h, y0 + 0.27 * s, y0 + 0.31 * s));
+	} else if (pattern == 11) {  // hood panel with a border
+		float front = up * (1.0 - past(t, 0.36 + o)) * (1.0 - past(h, 1.25));
+		col = lay(col, pat_a, front * band(ax, -1.0, 0.50 * s));
+		col = lay(col, pat_b, front * band(ax, 0.50 * s, 0.58 * s));
+	} else if (pattern == 12) {  // police two-tone: doors and roof, belt and rocker lines
+		float mid = band(t, 0.30 + o, 0.70 + o);
+		col = lay(col, pat_a, mid * past(h, 0.42));
+		col = lay(col, pat_b, side * band(t, 0.18, 0.84) * band(h, 0.66 * s, 0.66 * s + 0.05));
+		col = lay(col, pat_c, mid * band(h, 0.40, 0.46));
+	} else if (pattern == 13) {  // police flank slash with a roof plate
+		float d = (p.y - belt * 0.62 - (p.z - car_dims.x - len * 0.5) * 0.14) / s + o;
+		float run = side * band(t, 0.18, 0.82);
+		col = lay(col, pat_a, run * band(d, -0.10, 0.05));
+		col = lay(col, pat_b, run * band(d, 0.065, 0.11));
+		col = lay(col, pat_c, up * past(h, 1.3) * band(t, 0.47, 0.62));
+	}
+	return col;
+}
+
 vec3 apply_livery(vec3 base_col, vec3 p, vec3 n) {
-	vec3 col = base_col;
-	float ax = abs(p.x);
+	vec3 col = pattern > 0 ? apply_pattern(base_col, p, n) : base_col;
 	bool up_face = n.y > 0.35;
 	bool side_face = abs(n.x) > 0.55;
 
-	// Livery 1: Classic twin rally stripes
-	if (livery_id == 1 && up_face) {
-		float band = step(0.04, ax) * (1.0 - step(0.18, ax));
-		col = mix(col, livery_color_a.rgb, band);
-	}
-	// Livery 2: Wide center hood/roof racing stripe with pinstripe border
-	else if (livery_id == 2 && up_face) {
-		float inner = 1.0 - step(0.19, ax);
-		float border = step(0.21, ax) * (1.0 - step(0.245, ax));
-		col = mix(col, livery_color_a.rgb, inner);
-		col = mix(col, livery_color_b.rgb, border);
-	}
-	// Livery 3: Police black-and-white interceptor doors & roof
-	else if (livery_id == 3) {
-		bool mid_cabin = (p.z > -0.78 && p.z < 0.72);
-		float white_mask = mid_cabin ? 1.0 : 0.0;
-		// Side belt trim line & crisp door panel split
+	// The police cars in races keep the look they always had
+	if (police_look == 1) {
+		float white_mask = (p.z > -0.78 && p.z < 0.72) ? 1.0 : 0.0;
 		if (side_face && p.y < 0.36) {
 			white_mask = 0.0;
 		}
@@ -69,9 +157,7 @@ vec3 apply_livery(vec3 base_col, vec3 p, vec3 n) {
 		if (side_face && abs(p.y - 0.58) < 0.025 && p.z > -1.35 && p.z < 1.35) {
 			col = mix(col, vec3(0.78, 0.64, 0.22), 0.85);
 		}
-	}
-	// Livery 4: Police dark stealth highway interceptor (charcoal + silver flank slash)
-	else if (livery_id == 4) {
+	} else if (police_look == 2) {
 		col = vec3(0.07, 0.08, 0.10);
 		if (side_face) {
 			float diag = p.y - 0.52 - (p.z + 0.1) * 0.14;
@@ -81,61 +167,9 @@ vec3 apply_livery(vec3 base_col, vec3 p, vec3 n) {
 			col = mix(col, vec3(0.18, 0.52, 0.98), accent);
 		}
 	}
-	// Livery 5: Drift diagonal triple slash
-	else if (livery_id == 5 && side_face) {
-		float d = p.z * 0.55 + p.y * 1.15;
-		float s1 = step(0.0, d) * (1.0 - step(0.18, d));
-		float s2 = step(0.24, d) * (1.0 - step(0.36, d));
-		float s3 = step(0.42, d) * (1.0 - step(0.48, d));
-		col = mix(col, livery_color_a.rgb, s1);
-		col = mix(col, livery_color_b.rgb, s2);
-		col = mix(col, livery_color_c.rgb, s3);
-	}
-	// Livery 6: Two-tone classic lower rocker split
-	else if (livery_id == 6 && p.y < 0.54) {
-		col = mix(col, livery_color_b.rgb, 1.0);
-		float line = step(0.515, p.y);
-		col = mix(col, livery_color_c.rgb, line);
-	}
-	// Livery 7: Rising apex chevron over hood
-	else if (livery_id == 7 && up_face && p.z < -0.35) {
-		float chev = abs(ax * 1.8 - (p.z + 1.45) * 0.75);
-		float m = 1.0 - step(0.11, chev);
-		col = mix(col, livery_color_a.rgb, m);
-	}
-	// Livery 8: Checkerboard rear fade
-	else if (livery_id == 8 && side_face && p.z > 0.25) {
-		vec2 cell = floor(vec2(p.z, p.y) * 7.5);
-		float chk = mod(cell.x + cell.y, 2.0);
-		float fade = smoothstep(0.25, 1.35, p.z);
-		col = mix(col, livery_color_a.rgb, chk * fade);
-	}
-	// Livery 9: Side racing door roundel
-	else if (livery_id == 9 && side_face) {
-		float r = length(vec2(p.z - 0.05, p.y - 0.62));
-		col = mix(col, livery_color_b.rgb, 1.0 - step(0.32, r));
-		col = mix(col, livery_color_a.rgb, 1.0 - step(0.28, r));
-	}
-	// Livery 10: Track wedge (nose + rear deck accent)
-	else if (livery_id == 10 && up_face) {
-		float nose_m = step(p.z, -1.25);
-		float tail_m = step(1.15, p.z);
-		col = mix(col, livery_color_a.rgb, max(nose_m, tail_m));
-	}
-	// Livery 11: Sunset gradient side bands
-	else if (livery_id == 11 && side_face) {
-		float b1 = smoothstep(0.40, 0.50, p.y) * (1.0 - smoothstep(0.50, 0.60, p.y));
-		float b2 = smoothstep(0.52, 0.62, p.y) * (1.0 - smoothstep(0.62, 0.72, p.y));
-		col = mix(col, livery_color_a.rgb, b1);
-		col = mix(col, livery_color_c.rgb, b2);
-	}
-	// Livery 12: Aero carbon-style hood center panel
-	else if (livery_id == 12 && up_face && p.z < -0.55) {
-		float panel = 1.0 - step(0.42, ax);
-		col = mix(col, vec3(0.08, 0.085, 0.095), panel * 0.92);
-	}
 
 	if (stripe_enabled && up_face) {
+		float ax = abs(p.x);
 		float smask = 0.0;
 		if (stripe_style == 0) {
 			smask = 1.0 - step(0.14, ax);

@@ -285,7 +285,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		player.paint_finish = Paint.finish_for(GameState.profile, car_id, paint_cfg)
 		var st: Variant = Paint.stripe_for(GameState.profile, car_id, paint_cfg)
 		player.stripe_color = st if st is Color else Color(0, 0, 0, 0)
-		player.decals = DecalSet.on(GameState.profile, car_id)
+		player.decals = Liveries.dressed(GameState.profile, car_id, DecalSet.on(GameState.profile, car_id), paint_cfg)
 	player.stats_override = Quests.loaner_stats(Config.car(car_id)) if ctx.get("loaner", false) or _duel and not GameState.profile.is_owned(car_id) else GameState.effective_car(car_id)
 	if ctx.get("ranked", false):
 		player.stats_override = Ruleset.spec_car(Config.car(car_id), Config.parts,
@@ -2232,7 +2232,7 @@ var _ghosts: Array[Node3D] = []
 
 ## A see-through copy of a car. It touches nothing and casts no shadow. `own`: the player's ghost, with their decals.
 func add_ghost_car(car_id: int, own: bool = false) -> Node3D:
-	var node := CarModels.instance_for(car_id, Config.car_models, null, {}, Color.TRANSPARENT, DecalSet.on(GameState.profile, car_id) if own else [])
+	var node := CarModels.instance_for(car_id, Config.car_models, null, {}, Color.TRANSPARENT, Liveries.dressed(GameState.profile, car_id, DecalSet.on(GameState.profile, car_id)) if own else [])
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(UiTheme.BOOST_TEXT, 0.34)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

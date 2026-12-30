@@ -19,9 +19,9 @@ func test_colour_choice_changes_the_colour_and_survives_a_save() -> void:
 
 func test_livery_only_after_the_quest_reward() -> void:
 	var p := Profile.new_game(1)
-	assert_false(Paint.set_color(p, 1, "livery:king_F", _cfg))
+	assert_false(Liveries.wear(p, 1, "king_F"))
 	p.liveries.append("king_F")
-	assert_true(Paint.set_color(p, 1, "livery:king_F", _cfg))
+	assert_true(Liveries.wear(p, 1, "king_F"))
 	assert_eq(Paint.color_for(p, 1, _cfg), Color.html("#7ad06a"))
 
 
@@ -32,6 +32,10 @@ func test_stripe_choice_and_livery_stripe() -> void:
 	Paint.cycle_stripe(p, 1, _cfg)
 	assert_eq(Paint.stripe_for(p, 1, _cfg), Color.html("#f4f4f4"))
 	var q := Profile.new_game(1)
-	q.liveries.append("king_C")
-	Paint.set_color(q, 1, "livery:king_C", _cfg)
-	assert_eq(Paint.stripe_for(q, 1, _cfg), Color.html("#f2d84a"), "livery brings its stripe")
+	q.level = 2
+	q.liveries.assign(["king_F", "king_C"])
+	Paint.set_stripe(q, 1, 1, _cfg)
+	Liveries.wear(q, 1, "king_F")
+	assert_null(Paint.stripe_for(q, 1, _cfg), "a livery with stripes hides the old one")
+	Liveries.wear(q, 1, "king_C")
+	assert_eq(Paint.stripe_for(q, 1, _cfg), Color.html("#f4f4f4"), "slashes leave room for it")

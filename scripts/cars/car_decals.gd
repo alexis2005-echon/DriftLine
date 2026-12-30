@@ -101,6 +101,7 @@ static func _build(car_id: int, set_: Array, kit: Dictionary) -> ArrayMesh:
 		var tone := str(d.get("colour", "own"))
 		var rect: Array = entry.colour if tone == "own" else entry.one_colour
 		var tint := Color.html(str(data().colours.get(tone, "#ffffff"))).srgb_to_linear()
+		var lift := float(rule.lift) * (0.6 if d.get("under", false) else 1.0)   # a livery's decals lie under
 		var mark := Vector2(1.0 if str(d.zone) == "windshield" else 0.0, 0.0)
 		var tris: PackedVector3Array = marks.glass if zone.glass else skin
 		for side: String in zone.frames:
@@ -138,7 +139,7 @@ static func _build(car_id: int, set_: Array, kit: Dictionary) -> ArrayMesh:
 				for j in range(1, poly.size() - 1):
 					for p: Vector3 in [poly[0], poly[j], poly[j + 1]]:
 						var t := Vector2((p - centre).dot(right) / size.x + 0.5, 0.5 - (p - centre).dot(up) / size.y)
-						verts.append(p + n * float(rule.lift))
+						verts.append(p + n * lift)
 						normals.append(n)
 						colors.append(tint)
 						uvs.append((Vector2(float(rect[0]), float(rect[1])) + t * Vector2(float(rect[2]), float(rect[3]))) / atlas)

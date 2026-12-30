@@ -175,7 +175,9 @@ func build(cast: Dictionary) -> void:
 	var you: CarController = cast.get("you", null)
 	var id := you.car_id if you != null else 1
 	car = CarModels.instance_for(id, Config.car_models, you.body_color if you != null else null, {}, Color(0, 0, 0, 0),
-		DecalSet.on(GameState.profile, id))
+		Liveries.dressed(GameState.profile, id, DecalSet.on(GameState.profile, id)))
+	if you != null:
+		CarGlb.apply_finish(car, you.paint_finish)
 	add_child(car)
 	var made: Dictionary = CutscenePlayer.head_mesh(id)
 	_head = MeshInstance3D.new()

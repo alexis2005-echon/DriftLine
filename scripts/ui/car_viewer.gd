@@ -26,6 +26,7 @@ var tilt := 0.0              # degrees, photo mode
 var still := false           # one picture, no input: set before add_child
 var view := "Front"
 var car_id := 0
+var preview_livery := false   # a car for sale wears its signature livery, to look at
 var room_id := ""
 var yaw := 0.6
 var pitch := 0.2
@@ -124,12 +125,12 @@ func show_car(id: int, worn: Dictionary = {}) -> void:
 		if old != null:
 			old.queue_free()
 	_mirror_car = null
-	_car = CarTurntable.player_model(id, worn)
+	_car = CarTurntable.player_model(id, worn, preview_livery)
 	_car.set_meta("worn", worn)
 	_car.position.y = float(_room.get_meta("lift", 0.0)) if _room != null else 0.0
 	_vp.add_child(_car)
 	if _has_mirror():
-		_mirror_car = _flip(CarTurntable.player_model(id, worn))
+		_mirror_car = _flip(CarTurntable.player_model(id, worn, preview_livery))
 		_mirror_car.set_meta("worn", worn)
 
 
@@ -137,7 +138,8 @@ func show_car(id: int, worn: Dictionary = {}) -> void:
 func dress(set_: Array) -> void:
 	for car: Node3D in [_car, _mirror_car]:
 		if car != null:
-			CarDecals.fit(car, car_id, set_, car.get_meta("worn", car.get_meta("kit", {})))
+			var all := Liveries.dressed(GameState.profile, car_id, set_) if GameState.profile.is_owned(car_id) else set_
+			CarDecals.fit(car, car_id, all, car.get_meta("worn", car.get_meta("kit", {})))
 
 
 ## Glides to [yaw, pitch, distance, height it looks at, offset along the car] and stays there (no slow turning).

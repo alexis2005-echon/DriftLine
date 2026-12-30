@@ -970,13 +970,42 @@ func _open_kit_token() -> void:
 
 # --- Paint -----------------------------------------------------------------------------------------------------------
 
+func _render_liveries(p: Profile, car: CarStats) -> void:
+	var row := _choice_card("Livery")
+	var shown := str(_look.get("livery", Liveries.worn_id(p, car.id)))
+	var shut := {}
+	for o in Liveries.options(p, car.id, _paint_cfg):
+		var id: String = o.id
+		var called: String = o.name
+		var locked: String = "" if o.open or id == Liveries.worn_id(p, car.id) else o.text
+		var c := UiWidgets.chip_button(called, id == shown, func() -> void:
+			if locked != "":
+				_try_locked({"livery": id}, called, locked)
+				return
+			Liveries.wear(GameState.profile, car.id, id)
+			GameState.save()
+			_look = {}
+			_say("")
+			_render())
+		c.name = "Livery_%s" % ("none" if id == "" else id)
+		if locked != "":
+			_lock_icon(c)
+			(shut.get_or_add(locked, []) as Array).append(called)
+		row.add_child(c)
+	_lock_lines(row, shut)
+
+
 func _render_paint(p: Profile, car: CarStats) -> void:
 	if car.special:
 		_body.add_child(_wrapped("%s keeps its own paint." % car.display_name, 36, &"Bold"))
 		return
 	var colours := _choice_card("Body colour")
-	for b in PaintPicker.swatches(car.id, _paint_cfg, _render):
+	for b in PaintPicker.swatches(car.id, _paint_cfg, func() -> void:
+			_look = {}
+			_say("")
+			_render()):
 		colours.add_child(b)
+	_render_liveries(p, car)
 	var stripes := _choice_card("Stripe")
 	var stripe := int(_look.get("stripe", p.paint.get(str(car.id), {}).get("stripe", 0)))
 	var shut := {}

@@ -136,7 +136,7 @@ func test_an_old_save_gets_its_badge_text_as_a_crew_tag() -> void:
 	var data := {"paint": {"1": {"color": "red", "stripe": 2, "badge": 2}, "67": {"badge": 6}, "3": {"badge": 0, "color": "livery:king_F"}}}
 	var d := SaveSystem.migrate(data.duplicate(true), 11)
 	assert_eq(d.paint["1"], {"color": "red", "stripe": 2})
-	assert_eq(d.paint["3"], {"color": "livery:king_F"})
+	assert_eq(d.paint["3"], {"color": "stock", "livery": "king_F"})
 	assert_eq(d.decals.keys(), ["1", "67"])
 	assert_eq([d.decals["1"][0].zone, d.decals["1"][0].id], ["rear_window", "nowl"])
 	assert_eq([d.decals["67"][0].zone, d.decals["67"][0].id], ["rear_bumper", "lbreak"])

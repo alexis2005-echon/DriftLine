@@ -1,5 +1,5 @@
 {
-  "_comment": "Garage paint (GDM-13): body colour swatches, stripes, tyre smoke and quest-reward liveries. A livery is a body colour that shows up as an extra swatch once it is owned (profile.liveries); story_* come with every star of a story chapter (GDM-22). rank: the Driver Rank that opens the choice (GDM-17). badge_tags: the crew tag each old badge text (save v11 and before) turned into.",
+  "_comment": "Garage paint (GDM-13): body colour swatches, stripes, tyre smoke and quest-reward liveries. A livery is a body colour and a pattern (Liveries, pattern names and colours as in data/liveries.json), worn on any car once it is owned (profile.liveries); story_* come with every star of a story chapter (GDM-22). rank: the Driver Rank that opens the choice (GDM-17). badge_tags: the crew tag each old badge text (save v11 and before) turned into.",
   "swatches": [
     {
       "id": "stock",
@@ -99,62 +99,74 @@
     "king_F": {
       "name": "Tier F King",
       "color": "#7ad06a",
-      "stripe": "#f4f4f4",
       "metallic": 0.45,
       "roughness": 0.2,
       "clearcoat": 0.94,
       "flake": 0.3,
-      "livery_id": 1
+      "pattern": "twin_stripe",
+      "colors": ["#f4f4f4"],
+      "scale": 1.0,
+      "offset": 0.0
     },
     "king_D": {
       "name": "Tier D King",
       "color": "#4ab0e0",
-      "stripe": "#f4f4f4",
       "metallic": 0.48,
       "roughness": 0.2,
       "clearcoat": 0.94,
       "flake": 0.35,
-      "livery_id": 2
+      "pattern": "centre_stripe",
+      "colors": ["#f4f4f4", "#15161a"],
+      "scale": 0.8,
+      "offset": 0.0
     },
     "king_C": {
       "name": "Tier C King",
       "color": "#a06ae0",
-      "stripe": "#f2d84a",
       "metallic": 0.52,
       "roughness": 0.18,
       "clearcoat": 0.95,
       "flake": 0.4,
-      "livery_id": 5
+      "pattern": "diagonal_slashes",
+      "colors": ["#f4f4f4", "#15161a", "#f2d84a"],
+      "scale": 1.1,
+      "offset": 0.0
     },
     "king_B": {
       "name": "Tier B King",
       "color": "#e0a030",
-      "stripe": "#15161a",
       "metallic": 0.56,
       "roughness": 0.18,
       "clearcoat": 0.95,
       "flake": 0.42,
-      "livery_id": 6
+      "pattern": "two_tone",
+      "colors": ["#15161a", "#f2d84a"],
+      "scale": 1.0,
+      "offset": 0.0
     },
     "king_A": {
       "name": "Tier A King",
       "color": "#e04a4a",
-      "stripe": "#f4f4f4",
       "metallic": 0.58,
       "roughness": 0.18,
       "clearcoat": 0.96,
       "flake": 0.45,
-      "livery_id": 7
+      "pattern": "hood_chevron",
+      "colors": ["#f4f4f4"],
+      "scale": 1.0,
+      "offset": 0.0
     },
     "king_S": {
       "name": "Tier S King",
       "color": "#f0e08a",
-      "stripe": "#15161a",
       "metallic": 0.68,
       "roughness": 0.16,
       "clearcoat": 0.96,
       "flake": 0.55,
-      "livery_id": 8
+      "pattern": "rear_checker",
+      "colors": ["#15161a"],
+      "scale": 1.0,
+      "offset": 0.0
     },
     "story_F": {
       "name": "Sunset orange",
@@ -163,7 +175,10 @@
       "roughness": 0.22,
       "clearcoat": 0.9,
       "flake": 0.32,
-      "livery_id": 11
+      "pattern": "side_bands",
+      "colors": ["#f4f4f4", "#8a2d0c"],
+      "scale": 1.0,
+      "offset": 0.0
     },
     "story_D": {
       "name": "Dust brown",
@@ -172,7 +187,10 @@
       "roughness": 0.26,
       "clearcoat": 0.85,
       "flake": 0.25,
-      "livery_id": 10
+      "pattern": "nose_tail_wedge",
+      "colors": ["#3b2414"],
+      "scale": 1.0,
+      "offset": 0.0
     },
     "story_C": {
       "name": "Harbour teal",
@@ -181,7 +199,10 @@
       "roughness": 0.2,
       "clearcoat": 0.92,
       "flake": 0.34,
-      "livery_id": 9
+      "pattern": "door_roundel",
+      "colors": ["#f4f4f4", "#15161a"],
+      "scale": 1.0,
+      "offset": 0.0
     },
     "story_B": {
       "name": "Signal blue",
@@ -190,7 +211,10 @@
       "roughness": 0.18,
       "clearcoat": 0.95,
       "flake": 0.4,
-      "livery_id": 12
+      "pattern": "hood_panel",
+      "colors": ["#15161a", "#f4f4f4"],
+      "scale": 1.0,
+      "offset": 0.0
     },
     "story_A": {
       "name": "Summit silver",
@@ -199,7 +223,10 @@
       "roughness": 0.16,
       "clearcoat": 0.96,
       "flake": 0.48,
-      "livery_id": 1
+      "pattern": "twin_stripe",
+      "colors": ["#24324a", "#c0392b"],
+      "scale": 0.8,
+      "offset": 0.05
     },
     "story_S": {
       "name": "Plate gold",
@@ -208,7 +235,10 @@
       "roughness": 0.14,
       "clearcoat": 0.98,
       "flake": 0.6,
-      "livery_id": 2
+      "pattern": "centre_stripe",
+      "colors": ["#15161a", "#15161a"],
+      "scale": 0.6,
+      "offset": 0.0
     }
   },
   "stripes": [

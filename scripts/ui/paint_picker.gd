@@ -1,13 +1,14 @@
 class_name PaintPicker
 extends RefCounted
-## The colour swatches of the garage's paint row and the Shop's Paint tab: the base colours and every earned livery, as
-## 112 px circles. The chosen one has a white ring. A tap saves the colour and calls on_change.
+## The colour swatches of the garage's paint row and the Shop's Paint tab: the plain colours, as 112 px circles. The
+## chosen one has a white ring (none while a livery is worn). A tap saves the colour and calls on_change.
 
 
 static func swatches(car_id: int, cfg: Dictionary, on_change: Callable) -> Array[Button]:
 	var out: Array[Button] = []
-	var cur := str(GameState.profile.paint.get(str(car_id), {}).get("color", "stock"))
-	for s in Paint.swatches(GameState.profile, cfg):
+	var look: Dictionary = GameState.profile.paint.get(str(car_id), {})
+	var cur := str(look.get("color", "stock")) if str(look.get("livery", "")) == "" else ""
+	for s in Paint.swatches(cfg):
 		var b := Button.new()
 		b.name = "Swatch_%s" % str(s.id).replace(":", "_")
 		b.focus_mode = Control.FOCUS_NONE

@@ -248,7 +248,8 @@ func _make_car(d: Dictionary) -> CarController:
 		var st: Variant = Paint.stripe_for(GameState.profile, c.car_id, paint)
 		c.stripe_color = st if st is Color else Color(0, 0, 0, 0)
 		c.kit = GameState.equipped_kit(c.car_id)
-		c.decals = DecalSet.on(GameState.profile, c.car_id)
+		c.decals = Liveries.dressed(GameState.profile, c.car_id, DecalSet.on(GameState.profile, c.car_id), paint)
+		c.paint_finish = Paint.finish_for(GameState.profile, c.car_id, paint)
 	var who := str(d.get("look", Campaign.config().chapters[int(d.king) - 1].king if d.has("king") else ""))
 	var look := Cutscenes.look(who)
 	if look.has("color"):
@@ -258,6 +259,8 @@ func _make_car(d: Dictionary) -> CarController:
 		c.driver_name = Campaign.speaker_name(who)
 	if d.has("color"):
 		c.body_color = Color.html(str(d.color))
+	if look.has("color") or d.has("color"):
+		c.paint_finish = {}   # a colour given by the scene covers the player's livery
 	c.police = bool(d.get("police", false))
 	if not d.get("player", false) and not d.get("paint", false) and not c.police:
 		c.decals = RivalDecals.set_for(c.driver_name, c.car_id, c.body_color if c.body_color is Color else RivalDecals.stock_paint(c.car_id))

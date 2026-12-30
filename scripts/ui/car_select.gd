@@ -200,6 +200,8 @@ func _show_place(owned: bool) -> void:
 
 ## Everything on the right follows the car and what the player owns.
 func _select(id: int) -> void:
+	if id != _selected:
+		_viewer.preview_livery = false
 	_selected = id
 	var c := Config.car(id)
 	var p := GameState.profile
@@ -364,13 +366,22 @@ func _cta(row: HBoxContainer, id: String, text: String, kind: String, icon_name:
 	return b
 
 
-## Paint swatches (colours and owned liveries): 112 px circles, the selected one has a white ring. Owned cars only.
+## Paint swatches: 112 px circles, the selected one has a white ring. A car for sale shows a livery preview instead.
 func _build_paint_row(id: int) -> void:
 	for ch in _paint_row.get_children():
 		ch.queue_free()
 	var c := Config.car(id)
-	_paint_row.get_parent().visible = GameState.profile.is_owned(id) and not c.special
+	var owned := GameState.profile.is_owned(id)
+	_paint_row.get_parent().visible = not c.special and (owned or not Liveries.signature(id).is_empty())
 	if not _paint_row.get_parent().visible:
+		return
+	if not owned:   # a car for sale: a look at its livery
+		var peek := UiWidgets.chip_button("Livery: %s" % str(Liveries.signature(id).name), _viewer.preview_livery, func() -> void:
+			_viewer.preview_livery = not _viewer.preview_livery
+			_build_paint_row(id)
+			_viewer.show_car(id))
+		peek.name = "PreviewLivery"
+		_paint_row.add_child(peek)
 		return
 	_paint_row.add_child(UiWidgets.label("Paint", 32, &"Muted"))
 	for sw in PaintPicker.swatches(id, _paint_cfg, func() -> void:
