@@ -893,6 +893,8 @@ func warm_up(on: bool) -> void:
 	var smack_fx := track.get_node_or_null("SmackFx") as SmackFx
 	if smack_fx != null:
 		smack_fx.warm_up(on, player.position)
+	if hazards != null:
+		hazards.warm_up(on, player.position)
 
 
 ## GDM-34: the camera button and the C key.

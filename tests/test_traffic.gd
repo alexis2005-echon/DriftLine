@@ -254,3 +254,27 @@ func test_ai_field_gets_loose_car_real_position() -> void:
 	field.set_car(0, p, c.pos, idx, c.vel.dot(p.tangents[idx]))
 	assert_almost_eq(field.s[0], c.s, 2.0, "real s updated")
 	assert_almost_eq(field.lat[0], (c.pos - p.points[idx]).dot(p.right_of(idx)), 0.01)
+
+
+func test_forklift_tip_pose_and_load_meta() -> void:
+	var hit_v := Vector2(0.0, -(110.0 / 3.6))
+	var p0 := SetHazards.tip_pose(0.0, hit_v, 1.0)
+	var p_same := SetHazards.tip_pose(0.6, hit_v, 1.0)
+	assert_eq(p_same, SetHazards.tip_pose(0.6, hit_v, 1.0), "tip_pose is pure")
+	assert_almost_eq(float(p0.roll), 0.0, 0.001)
+	var p_roll := SetHazards.tip_pose(0.45, hit_v, 1.0)
+	assert_almost_eq(absf(float(p_roll.roll)), deg_to_rad(90.0), 0.01, "90 deg by 0.45 s")
+	assert_almost_eq(float(p_roll.lift), 0.7, 0.01, "lifts 0.7 m onto its side")
+	var peak_hop := 0.0
+	for k in 40:
+		peak_hop = maxf(peak_hop, float(SetHazards.tip_pose(k * 0.02, hit_v, 1.0).hop))
+	assert_between(peak_hop, 0.30, 0.40, "hop about 0.35 m")
+	var p_rest := SetHazards.tip_pose(4.0, hit_v, 1.0)
+	assert_between((p_rest.offset as Vector2).length(), 19.0, 23.0, "travels ~21 m at 110 km/h")
+	assert_almost_eq(absf(float(p_rest.yaw)), deg_to_rad(205.0), 0.02, "yaw spin ~205 deg")
+	assert_almost_eq(float(p_rest.lift), 0.7, 0.01)
+	var p_fast := SetHazards.tip_pose(4.0, hit_v * 1.4, 1.0)
+	assert_gt((p_fast.offset as Vector2).length(), (p_rest.offset as Vector2).length(), "faster hit travels further")
+	var m := VehicleModels.instance("forklift", Color("#F2B300"))
+	assert_true(m.has_meta("load"), "forklift has pallet and crates load")
+	autofree(m)

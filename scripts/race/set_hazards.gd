@@ -4,13 +4,82 @@ extends Node
 ## forklifts crossing the road and cranes swinging a container low over one half of it, each with a warning light.
 ## Numbers: data/traffic.json -> crossing, tip and crane_load.
 
+signal forklift_tipped(index: int, vel: Vector2, side: float, origin: Vector2, base_heading: float)
+
 const YELLOW := Color("#F2B300")
 
-var crossings: Array[Dictionary] = []   # {at, right, node, lamp, tipped (cycle it fell in), hit_t, spot}
+var crossings: Array[Dictionary] = []   # {at, right, node, lamp, tipped (cycle it fell in), hit_t, spot, hit_vel, hit_side, hit_heading, spark_cd}
 var loads: Array[Dictionary] = []       # {at, along, side, hw, node, lamp, beep, over, pos, warned}
+var skid: SkidMarks
 var _track: Track
 var _cfg: Dictionary = {}
 var _load_cfg: Dictionary = {}
+var _grind_sparks: CPUParticles3D
+
+
+## Pure function of time giving a hit forklift's slide, hop, roll, yaw spin and lift.
+static func tip_pose(seconds_since_hit: float, hit_velocity: Vector2, side: float) -> Dictionary:
+	var cfg: Dictionary = RoadTraffic.config().get("forklift_tip", {})
+	var t := maxf(seconds_since_hit, 0.0)
+	var spd := hit_velocity.length()
+	var dir := hit_velocity / spd if spd > 0.01 else Vector2(0.0, -1.0)
+	var right := Vector2(-dir.y, dir.x)
+	var sgn := 1.0 if side >= 0.0 else -1.0
+	var v0 := float(cfg.get("carry", 0.62)) * spd
+	var decel := maxf(float(cfg.get("decel_mps2", 8.5)), 0.1)
+	var t_stop := v0 / decel
+	var ts := minf(t, t_stop)
+	var slid := v0 * ts - 0.5 * decel * ts * ts
+	var offset := dir * slid + right * sgn * (slid * float(cfg.get("side_share", 0.13)))
+	var cur_speed := maxf(v0 - decel * t, 0.0)
+	var hop_vy := float(cfg.get("hop_vy", 3.6))
+	var g := maxf(float(cfg.get("gravity_mps2", 18.0)), 0.1)
+	var t1 := 2.0 * hop_vy / g
+	var v1 := hop_vy * float(cfg.get("bounce", 0.35))
+	var t2 := 2.0 * v1 / g
+	var hop := 0.0
+	if t < t1:
+		hop = maxf(hop_vy * t - 0.5 * g * t * t, 0.0)
+	elif t < t1 + t2:
+		var tb := t - t1
+		hop = maxf(v1 * tb - 0.5 * g * tb * tb, 0.0)
+	var roll_s := maxf(float(cfg.get("roll_s", 0.45)), 0.01)
+	var roll_full := deg_to_rad(float(cfg.get("roll_deg", 90.0)))
+	var roll := 0.0
+	if t < roll_s:
+		roll = sgn * roll_full * smoothstep(0.0, 1.0, t / roll_s)
+	else:
+		var tr := t - roll_s
+		var rock := deg_to_rad(float(cfg.get("rock_deg", 11.0))) * sin(tr * TAU * float(cfg.get("rock_hz", 2.4))) * exp(-tr * float(cfg.get("rock_damp", 3.2)))
+		roll = sgn * (roll_full + rock)
+	var lift := float(cfg.get("rest_lift_m", 0.7)) * clampf(absf(roll) / maxf(roll_full, 0.01), 0.0, 1.0)
+	var yaw_frac := clampf(t / maxf(t_stop, roll_s), 0.0, 1.0)
+	var yaw_eased := 1.0 - (1.0 - yaw_frac) * (1.0 - yaw_frac)
+	var yaw := sgn * deg_to_rad(float(cfg.get("yaw_deg", 205.0))) * yaw_eased
+	return {
+		"offset": offset,
+		"y": hop + lift,
+		"hop": hop,
+		"lift": lift,
+		"roll": roll,
+		"yaw": yaw,
+		"speed": cur_speed,
+		"grinding": t >= roll_s and cur_speed > 1.5,
+	}
+
+
+## Keeps a sliding tipped forklift inside the road edge.
+static func clamp_to_road(track: Track, p: Vector2, half_w: float = 0.85) -> Vector2:
+	if track == null or track.main == null or track.main.count == 0:
+		return p
+	var idx := track.main.nearest_index(p, -1)
+	var ref: Vector2 = track.main.points[idx]
+	var right: Vector2 = track.main.right_of(idx)
+	var lat := (p - ref).dot(right)
+	var max_lat := maxf(track.road_width * 0.5 - half_w, 1.0)
+	if absf(lat) <= max_lat:
+		return p
+	return p + right * (clampf(lat, -max_lat, max_lat) - lat)
 
 
 ## A forklift goes over: the car that hit it loses some speed and a little health.
@@ -98,10 +167,60 @@ func setup(track: Track) -> void:
 		lamp.material_override = mat
 		lamp.position = post.position + Vector3(0.0, 1.65, 0.0)
 		add_child(lamp)
-		crossings.append({"at": spot.at, "right": spot.right, "node": node, "lamp": lamp, "tipped": -1, "hit_t": 0.0, "spot": Vector2.ZERO})
+		crossings.append({"at": spot.at, "right": spot.right, "node": node, "lamp": lamp, "tipped": -1, "hit_t": 0.0, "spot": Vector2.ZERO,
+			"hit_vel": Vector2.ZERO, "hit_side": 1.0, "hit_heading": 0.0, "spark_cd": 0.0})
+	if not crossings.is_empty():
+		_build_grind_sparks()
 	_load_cfg = RoadTraffic.config().crane_load
 	for spot: Dictionary in load_spots(track.map_id):
 		_add_load(spot)
+
+
+func _build_grind_sparks() -> void:
+	_grind_sparks = CPUParticles3D.new()
+	_grind_sparks.emitting = false
+	_grind_sparks.visible = false
+	_grind_sparks.one_shot = true
+	_grind_sparks.explosiveness = 1.0
+	_grind_sparks.local_coords = false
+	_grind_sparks.lifetime = 0.35
+	_grind_sparks.amount = 12
+	_grind_sparks.direction = Vector3(0, 1, 0)
+	_grind_sparks.spread = 65.0
+	_grind_sparks.initial_velocity_min = 3.0
+	_grind_sparks.initial_velocity_max = 7.5
+	_grind_sparks.gravity = Vector3(0, -14.0, 0)
+	var sp: Dictionary = Config.feedback.get("sparks", {})
+	var w := float(sp.get("streak_w_m", 0.035)) * 0.5
+	var h := float(sp.get("streak_len_m", 0.45)) * 0.5
+	_grind_sparks.mesh = SmackFx.flat_quad(Vector2(-w, -h), Vector2(w, -h), Vector2(w, h), Vector2(-w, h))
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/spark_streak.gdshader")
+	mat.set_shader_parameter("tint", ViewRanges.debug_colour("sparks", Color.html(str(sp.get("wall", "#FFF4C2")))))
+	_grind_sparks.material_override = mat
+	_grind_sparks.particle_flag_align_y = true
+	_grind_sparks.finished.connect(_grind_sparks.hide)
+	add_child(_grind_sparks)
+
+
+## Compiles the pooled forklift grinding sparks shader behind the loading screen.
+func warm_up(on: bool, at: Vector3) -> void:
+	if _grind_sparks == null:
+		return
+	_grind_sparks.position = at + Vector3.UP * 0.4
+	if not on:
+		_grind_sparks.restart()
+	_grind_sparks.emitting = on
+	_grind_sparks.visible = on
+
+
+func _emit_sparks(at: Vector3) -> void:
+	if _grind_sparks == null:
+		return
+	_grind_sparks.position = at
+	_grind_sparks.visible = true
+	_grind_sparks.restart()
+	_grind_sparks.emitting = true
 
 
 ## A jib beside the road, the container hanging from it and the yellow lamp with its beep.
@@ -175,21 +294,56 @@ func tick(t: float, sims: Array) -> void:
 		var now := crossing_at(i, t, _cfg)
 		var down: bool = c.tipped == now.cycle and t >= float(c.hit_t)
 		var p: Vector2 = c.spot if down else (c.at as Vector2) + (c.right as Vector2) * float(now.lat)
+		var way: Vector2 = (c.right as Vector2) * float(now.way)
+		var node: Node3D = c.node
 		if not down:
 			for sim: VehicleSim in sims:
 				if not sim.air.airborne and sim.model.pos.distance_squared_to(p) < 4.4:
+					var h_vel := sim.model.vel
+					var fwd := h_vel.normalized() if h_vel.length() > 0.5 else Vector2(sin(sim.model.heading), -cos(sim.model.heading))
+					var p_right := Vector2(-fwd.y, fwd.x)
+					var hit_side := 1.0 if (p - sim.model.pos).dot(p_right) >= 0.0 else -1.0
 					tip(sim)
 					c.tipped = now.cycle
 					c.hit_t = t
 					c.spot = p
+					c.hit_vel = h_vel
+					c.hit_side = hit_side
+					c.hit_heading = atan2(way.x, -way.y)
+					c.spark_cd = 0.0
 					down = true
+					_set_load_visible(node, false)
+					var smfx := _track.get_node_or_null("SmackFx") as SmackFx
+					if smfx != null:
+						smfx.burst_pallet(Vector3(p.x, _track.height_at(p) + 0.3, p.y), h_vel)
+					_emit_sparks(Vector3(p.x, _track.height_at(p) + 0.4, p.y))
+					forklift_tipped.emit(i, h_vel, hit_side, p, float(c.hit_heading))
 					break
-		var node: Node3D = c.node
-		var way: Vector2 = (c.right as Vector2) * float(now.way)
-		node.position = Vector3(p.x, _track.height_at(p) + (0.7 if down else 0.0), p.y)
-		node.rotation = Vector3(0.0, atan2(-way.x, -way.y), 1.4 if down else 0.0)
+		if down:
+			var pose := tip_pose(t - float(c.hit_t), c.hit_vel, float(c.hit_side))
+			var pp := clamp_to_road(_track, (c.spot as Vector2) + (pose.offset as Vector2))
+			var gy := _track.height_at(pp)
+			node.position = Vector3(pp.x, gy + float(pose.y), pp.y)
+			node.rotation = Vector3(0.0, -(float(c.hit_heading) + float(pose.yaw)), float(pose.roll))
+			_set_load_visible(node, false)
+			if bool(pose.grinding) and t >= float(c.spark_cd):
+				c.spark_cd = t + 0.08
+				_emit_sparks(Vector3(pp.x, gy + 0.2, pp.y))
+				if skid != null:
+					skid.scrape(pp, gy, c.hit_vel)
+		else:
+			node.position = Vector3(p.x, _track.height_at(p), p.y)
+			node.rotation = Vector3(0.0, atan2(-way.x, -way.y), 0.0)
+			_set_load_visible(node, true)
 		(c.lamp as MeshInstance3D).visible = bool(now.warn) and int(t * 4.0) % 2 == 0
 	_tick_loads(t, sims)
+
+
+static func _set_load_visible(node: Node3D, on: bool) -> void:
+	if node.has_meta("load"):
+		var lm := node.get_meta("load") as Node3D
+		if is_instance_valid(lm):
+			lm.visible = on
 
 
 func _tick_loads(t: float, sims: Array) -> void:

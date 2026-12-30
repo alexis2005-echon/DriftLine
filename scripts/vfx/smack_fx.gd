@@ -370,6 +370,62 @@ func _split(src: MultiMesh, n: int, at: Transform3D, vel: Vector2) -> void:
 	set_process(not _manual)
 
 
+## Spawns pooled debris boxes `[size, local_off, color]` from a world point (reuses the SmackFx MultiMesh).
+func burst_boxes(at: Vector3, vel: Vector2, items: Array) -> void:
+	if _debris == null:
+		return
+	(get_node("Debris") as Node3D).visible = true
+	var base_v := Vector3(vel.x, 0.0, vel.y)
+	for it: Array in items:
+		var slot := _debris_i
+		_debris_i = (_debris_i + 1) % _debris.instance_count
+		_pieces = _pieces.filter(func(p: Dictionary) -> bool: return p.i != slot)
+		var size: Vector3 = it[0]
+		var off: Vector3 = it[1]
+		var col: Color = it[2]
+		var pos := at + off
+		var basis := Basis(Vector3.UP, _rng.randf() * TAU)
+		var v := base_v * float(_cfg.carry) * _rng.randf_range(0.35, 0.9) \
+			+ Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(0.7, 1.4), _rng.randf_range(-1.0, 1.0)) * float(_cfg.up) * 0.85
+		var p := {"i": slot, "pos": pos, "basis": basis, "size": size, "rest": false,
+			"vel": v, "axis": Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)).normalized()}
+		_pieces.append(p)
+		_debris.set_instance_color(slot, ViewRanges.debug_colour("pieces", col))
+		_debris.set_instance_transform(slot, Transform3D(basis * Basis.from_scale(size), pos))
+	set_process(not _manual)
+
+
+## Bursts a forklift's wooden pallet (3 planks) and five crates from the pooled debris buffer.
+func burst_pallet(at: Vector3, vel: Vector2) -> void:
+	var wood_a := Color("#c9975b")
+	var wood_b := Color("#b07f45")
+	var wood_c := Color("#d4a86a")
+	burst_boxes(at, vel, [
+		[Vector3(1.0, 0.05, 0.22), Vector3(0.0, 0.36, -0.3), wood_a],
+		[Vector3(1.0, 0.05, 0.22), Vector3(0.0, 0.36, 0.0), wood_b],
+		[Vector3(1.0, 0.05, 0.22), Vector3(0.0, 0.36, 0.3), wood_a],
+		[Vector3(0.32, 0.38, 0.36), Vector3(-0.34, 0.58, 0.0), wood_a],
+		[Vector3(0.32, 0.38, 0.36), Vector3(0.0, 0.58, 0.0), wood_c],
+		[Vector3(0.32, 0.38, 0.36), Vector3(0.34, 0.58, 0.0), wood_a],
+		[Vector3(0.32, 0.34, 0.34), Vector3(-0.18, 0.96, 0.0), wood_c],
+		[Vector3(0.32, 0.34, 0.34), Vector3(0.18, 0.96, 0.0), wood_b],
+	])
+
+
+## Bursts small car-crash parts (trim, glass, paint chips) from the pooled debris buffer.
+func burst_crash_parts(at: Vector3, vel: Vector2, count: int, paint: Color) -> void:
+	if _debris == null or count <= 0:
+		return
+	var glass := Color("#c7dff0")
+	var dark := Color("#23272e")
+	var items: Array = []
+	for k in count:
+		var col := paint if k % 3 == 0 else (dark if k % 3 == 1 else glass)
+		var size := Vector3(_rng.randf_range(0.08, 0.22), _rng.randf_range(0.03, 0.07), _rng.randf_range(0.1, 0.32))
+		items.append([size, Vector3(_rng.randf_range(-0.5, 0.5), _rng.randf_range(0.25, 0.9), _rng.randf_range(-0.5, 0.5)), col])
+	burst_boxes(at, vel, items)
+
+
 func _move_pieces(dt: float) -> void:
 	for p: Dictionary in _pieces:
 		if p.rest:

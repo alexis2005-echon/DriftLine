@@ -47,6 +47,12 @@ class Car:
 	var rock_t := 0.0
 	var rock_dir := Vector2.ZERO
 	var path_idx := -1
+	var tip_t := 0.0
+	var tip_vel := Vector2.ZERO
+	var tip_side := 1.0
+	var tip_origin := Vector2.ZERO
+	var tip_heading := 0.0
+	var tip_spark_cd := 0.0
 
 
 var cfg: Dictionary = {}
@@ -118,6 +124,12 @@ func place(c: Car, s: float, dir: float) -> void:
 	c.rock_t = 0.0
 	c.rock_dir = Vector2.ZERO
 	c.path_idx = -1
+	c.tip_t = 0.0
+	c.tip_vel = Vector2.ZERO
+	c.tip_side = 1.0
+	c.tip_origin = Vector2.ZERO
+	c.tip_heading = 0.0
+	c.tip_spark_cd = 0.0
 	_pose(c)
 	c.heading = atan2(c.fwd.x, -c.fwd.y)
 	c.vel = c.fwd * c.speed
@@ -192,7 +204,11 @@ func add_siren(pos: Vector2) -> void:
 
 func step(dt: float) -> void:
 	for c in cars:
-		if c.live and not c.tipped:
+		if not c.live:
+			continue
+		if c.tipped:
+			c.tip_t += dt
+		else:
 			_step(c, dt)
 
 

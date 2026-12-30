@@ -22,7 +22,8 @@ static func instance(kind: String, col: Color = Color.WHITE) -> Node3D:
 	var root := Node3D.new()
 	var body := Node3D.new()
 	root.add_child(body)
-	_mesh(body, d.body, MeshBuilder.material())
+	var body_mat := MeshBuilder.material()
+	_mesh(body, d.body, body_mat)
 	var tail := _glow(Color(1.0, 0.1, 0.06))
 	_mesh(body, d.tail, tail)
 	root.set_meta("tail_mat", tail)
@@ -50,6 +51,12 @@ static func instance(kind: String, col: Color = Color.WHITE) -> Node3D:
 			n.visible = false
 			sides.append(n)
 		root.set_meta("blinkers", sides)
+	if d.has("load"):
+		var load_mi := MeshInstance3D.new()
+		load_mi.mesh = d.load
+		load_mi.material_override = body_mat
+		body.add_child(load_mi)
+		root.set_meta("load", load_mi)
 	for m: Array in [["body", body], ["front_wheels", fronts], ["rear_wheels", rear], ["wheel_r", d.wheel_r], ["length", d.length], ["width", d.width], ["roof_y", d.roof]]:
 		root.set_meta(m[0], m[1])
 	return root
@@ -255,6 +262,7 @@ static func _traffic(kind: String, col: Color) -> Dictionary:
 	var r := 0.31
 	var wide := 0.2
 	var lamp := Vector3(-1.88, 1.87, 0.68)   # nose, tail, height
+	var load_mb: MeshBuilder = null
 	match kind:
 		"hatch":
 			_hull(mb, [[-1.9, .3, .62, .72, .78, .66], [-1.72, .24, .8, .8, .84, .74], [-.85, .24, .93, .82, .86, .78],
@@ -355,6 +363,18 @@ static func _traffic(kind: String, col: Color) -> Dictionary:
 				_bx(tail, Vector3(.55 * s, .95, 1.32), Vector3(.18, .16, .05), Color.WHITE)
 				_bx(mb, Vector3(.5 * s, 1.15, -.72), Vector3(.18, .16, .06), HEAD)
 			_bx(mb, Vector3(0, 2.43, .15), Vector3(1.36, .08, 1.36), DARK)
+			# Separate pallet and five crates on the forks so a hit can hide and burst them.
+			load_mb = MeshBuilder.new()
+			var wood_a := Color("#c9975b")
+			var wood_b := Color("#b07f45")
+			var wood_c := Color("#d4a86a")
+			for rx: float in [-0.46, 0.0, 0.46]:
+				_bx(load_mb, Vector3(rx, 0.3, -1.52), Vector3(0.1, 0.08, 1.0), wood_b)
+			_bx(load_mb, Vector3(0.0, 0.36, -1.52), Vector3(1.1, 0.04, 1.05), wood_a)
+			for cx: float in [-0.36, 0.0, 0.36]:
+				_bx(load_mb, Vector3(cx, 0.59, -1.52), Vector3(0.32, 0.42, 0.72), wood_c if cx == 0.0 else wood_a)
+			for cx: float in [-0.2, 0.2]:
+				_bx(load_mb, Vector3(cx, 0.99, -1.52), Vector3(0.34, 0.38, 0.62), wood_b if cx > 0.0 else wood_c)
 			axle = [-.55, .9]
 			track = 0.72
 			r = 0.3
@@ -398,8 +418,11 @@ static func _traffic(kind: String, col: Color) -> Dictionary:
 		blinkers.append(b.commit(0.0, true))
 	var body := mb.commit(0.12, true)
 	var box := body.get_aabb()
-	return {"body": body, "tail": tail.commit(0.0, true), "front": [],
+	var out := {"body": body, "tail": tail.commit(0.0, true), "front": [],
 			"blinkers": blinkers, "wheel_r": r, "length": box.size.z, "width": box.size.x, "roof": box.end.y}
+	if load_mb != null:
+		out["load"] = load_mb.commit(0.0, true)
+	return out
 
 
 # --- what the police put on the road, and the chopper ------------------------------------------------------------------

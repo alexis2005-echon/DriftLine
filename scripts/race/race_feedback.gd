@@ -31,6 +31,10 @@ func _setup_feedback() -> void:
 	d._rival_skid = SkidMarks.new()
 	d.add_child(d._rival_skid)
 	d._rival_skid.set_cap(SkidMarks.cap_for(Config.physics.get("perf", {})))
+	if d.road_traffic != null:
+		d.road_traffic.skid = d._skid
+	if d.hazards != null:
+		d.hazards.skid = d._skid
 
 
 func stop_extra_audio() -> void:

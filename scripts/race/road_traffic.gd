@@ -3,9 +3,12 @@ extends Node
 ## Big Rework page 4: the one traffic system, for sprints and pursuits. TrafficFlow says how the vehicles drive; this gives
 ## them bodies and makes them solid for everyone. Numbers: data/traffic.json. Rivals see them through AiField.
 
+signal vehicle_knocked(index: int, is_forklift: bool, vel: Vector2, side: float, origin: Vector2, base_heading: float)
+
 static var _file := {}   # read once: a race never goes to the disk
 var flow := TrafficFlow.new()
 var cars: Array[CarController] = []
+var skid: SkidMarks
 var _track: Track
 var _cfg: Dictionary = {}
 var _road := false           # on the race road (a sprint); otherwise each walks the streets
@@ -230,8 +233,30 @@ func show_cars(cut: bool) -> void:
 			cars[i].rotation.z += amt
 			cars[i].rotation.x += amt * 0.35
 		if c.tipped:
-			cars[i].rotation.z = 1.4
-			cars[i].position.y += 0.7
+			var pose := SetHazards.tip_pose(c.tip_t, c.tip_vel, c.tip_side)
+			var pp := SetHazards.clamp_to_road(_track, c.tip_origin + (pose.offset as Vector2))
+			c.pos = pp
+			var gy := _track.height_at(pp)
+			cars[i].position.x = pp.x
+			cars[i].position.y = gy + float(pose.y)
+			cars[i].position.z = pp.y
+			cars[i].rotation = Vector3(0.0, -(c.tip_heading + float(pose.yaw)), float(pose.roll))
+			_set_load_visible(cars[i], false)
+			if bool(pose.grinding) and c.tip_t >= c.tip_spark_cd:
+				c.tip_spark_cd = c.tip_t + 0.08
+				cars[i].spark_burst(Color.html(str(Config.feedback.get("sparks", {}).get("wall", "#FFF4C2"))))
+				if skid != null:
+					skid.scrape(pp, gy, c.tip_vel)
+		else:
+			_set_load_visible(cars[i], true)
+
+
+static func _set_load_visible(car: Node3D, on: bool) -> void:
+	for ch in car.get_children():
+		if ch.has_meta("load"):
+			var lm := ch.get_meta("load") as Node3D
+			if is_instance_valid(lm):
+				lm.visible = on
 
 
 ## Whether a car runs into one of them. Separates full overlap so fast oncoming cars never pass through.
@@ -256,10 +281,28 @@ func touch(sim: VehicleSim) -> bool:
 			if c.tipped:
 				continue
 			last_hit_index = i
+			var h_vel := sim.model.vel
+			var fwd := h_vel.normalized() if h_vel.length() > 0.5 else Vector2(sin(sim.model.heading), -cos(sim.model.heading))
+			var p_right := Vector2(-fwd.y, fwd.x)
+			var side_away := 1.0 if (c.pos - sim.model.pos).dot(p_right) >= 0.0 else -1.0
 			c.tipped = true
 			c.speed = 0.0
 			c.vel = Vector2.ZERO
+			c.tip_t = 0.0
+			c.tip_origin = c.pos
+			c.tip_heading = atan2(c.fwd.x, -c.fwd.y)
+			c.tip_vel = h_vel
+			c.tip_side = side_away
+			c.tip_spark_cd = 0.0
 			SetHazards.tip(sim)
+			if i < cars.size():
+				_set_load_visible(cars[i], false)
+				cars[i].spark_burst(Color.html(str(Config.feedback.get("sparks", {}).get("wall", "#FFF4C2"))))
+			if _track != null:
+				var smfx := _track.get_node_or_null("SmackFx") as SmackFx
+				if smfx != null:
+					smfx.burst_pallet(Vector3(c.pos.x, _track.height_at(c.pos) + 0.3, c.pos.y), h_vel)
+			vehicle_knocked.emit(i, true, h_vel, side_away, c.tip_origin, c.tip_heading)
 			return true
 		if c.state == TrafficFlow.LOOSE:
 			# Already knocked loose: push aside cleanly with no second penalty or cue.

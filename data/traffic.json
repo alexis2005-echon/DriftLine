@@ -42,6 +42,21 @@
   "train": { "speed_mps": 18.0, "wagons": 12, "loco_m": 17.0, "wagon_m": 13.0, "gap_m": 1.0, "half_w": 1.5, "far_m": 600.0, "warn_s": 6.0, "finish_route": "county_road_run", "lead_s": 10.0, "plan_mps": 14.0, "first_s": 40.0, "every_s": 95.0 },
   "crane_load": { "period_s": 14.0, "warn_s": 3.0, "down_s": 6.0, "swing_s": 1.5, "offset_s": 5.0, "half_len": 3.0, "half_w": 1.25 },
   "tip": { "speed_loss": 0.2, "health": 4 },
+  "forklift_tip": {
+    "carry": 0.62,
+    "decel_mps2": 8.5,
+    "side_share": 0.13,
+    "hop_vy": 3.6,
+    "gravity_mps2": 18.0,
+    "bounce": 0.35,
+    "roll_s": 0.45,
+    "roll_deg": 90.0,
+    "rock_deg": 11.0,
+    "rock_hz": 2.4,
+    "rock_damp": 3.2,
+    "yaw_deg": 205.0,
+    "rest_lift_m": 0.7
+  },
   "crossing": { "period_s": 16.0, "cross_s": 7.0, "warn_s": 2.0, "offset_s": 3.7, "span_m": 11.0 },
   "sprint": {
     "every_m_maps": { "ironhook_port": 95.0, "patchwork_ridge": 260.0 },
