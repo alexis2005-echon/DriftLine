@@ -886,6 +886,8 @@ func warm_up(on: bool) -> void:
 	var cars := _all_cars()
 	if police != null:
 		cars.append_array(police.cars)
+	if road_traffic != null:
+		cars.append_array(road_traffic.cars)
 	for c in cars:
 		c.warm_up(on)
 	var smack_fx := track.get_node_or_null("SmackFx") as SmackFx

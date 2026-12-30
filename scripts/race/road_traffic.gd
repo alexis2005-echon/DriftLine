@@ -16,6 +16,7 @@ var _allowed: Array[PackedVector2Array] = []
 var _audio_players: Array[AudioStreamPlayer3D] = []
 var _horn_cd := 0.0
 var _passby_cd := 0.0
+var last_hit_index := -1
 const HEAVY_KINDS := ["truck", "bus", "container_truck"]
 
 
@@ -203,23 +204,41 @@ func clear_at(s: float, seen_from: float) -> void:
 
 
 func show_cars(cut: bool) -> void:
+	var cr: Dictionary = _cfg.get("crash", {})
+	var rock_s := maxf(float(cr.get("solid_rock_s", 0.8)), 0.01)
+	var rock_rad := deg_to_rad(float(cr.get("solid_rock_deg", 7.0)))
 	for i in cars.size():
 		var c := flow.cars[i]
 		if not c.live:
 			cars[i].visible = false
+			cars[i].set_hazard_smoke(false)
 			continue
-		var heading := atan2(c.fwd.x, -c.fwd.y) + clampf(c.push * 0.05, -0.35, 0.35)
+		var loose := c.state == TrafficFlow.LOOSE
+		var heading := c.heading if loose else atan2(c.fwd.x, -c.fwd.y) + clampf(c.push * 0.05, -0.35, 0.35)
+		var vel := c.vel if loose else c.fwd * c.speed
 		cars[i].sim.braking = c.brake
-		cars[i].show_pose(c.pos, heading, c.fwd * c.speed, 0.0, RaceRecording.BRAKE if c.brake else 0, 1.0, cut)
-		cars[i].show_blinker(c.signal_side)
+		cars[i].show_pose(c.pos, heading, vel, 0.0, RaceRecording.BRAKE if c.brake else 0, 1.0, cut)
+		if loose:
+			cars[i].position.y += c.hop_y
+			cars[i].show_blinker(2 if c.hazard else 0)
+			cars[i].set_hazard_smoke(c.hazard)
+		else:
+			cars[i].set_hazard_smoke(false)
+			cars[i].show_blinker(c.signal_side)
+		if c.rock_t > 0.0 and not UiTheme.reduced_motion:
+			var amt := sin(c.rock_t * 22.0) * (c.rock_t / rock_s) * rock_rad
+			cars[i].rotation.z += amt
+			cars[i].rotation.x += amt * 0.35
 		if c.tipped:
 			cars[i].rotation.z = 1.4
 			cars[i].position.y += 0.7
 
 
-## Whether a car runs into one of them. It is slowed and pushed off; true on the tick it happens.
+## Whether a car runs into one of them. Separates full overlap so fast oncoming cars never pass through.
 func touch(sim: VehicleSim) -> bool:
-	for c in flow.cars:
+	var cr: Dictionary = _cfg.get("crash", {})
+	for i in flow.cars.size():
+		var c := flow.cars[i]
 		if not c.live:
 			continue
 		var d := sim.model.pos - c.pos
@@ -229,30 +248,99 @@ func touch(sim: VehicleSim) -> bool:
 		var over_side := c.half_w + 0.9 - absf(side)
 		if sim.air.airborne or over_long <= 0.0 or over_side <= 0.0:
 			continue
+		var depth := minf(over_long, over_side)
 		var out := c.right * (1.0 if side >= 0.0 else -1.0)
 		if over_long < over_side:   # nose or tail first
 			out = c.fwd * (1.0 if along >= 0.0 else -1.0)
-		if str(_cfg.kinds.get(c.kind, {}).get("weight", "")) == "light":   # it tips over instead of standing like a wall
+		if c.light:   # forklift tips over instead of standing like a wall
 			if c.tipped:
 				continue
+			last_hit_index = i
 			c.tipped = true
 			c.speed = 0.0
+			c.vel = Vector2.ZERO
 			SetHazards.tip(sim)
 			return true
-		sim.model.pos += out * minf(minf(over_long, over_side), 0.35)
+		if c.state == TrafficFlow.LOOSE:
+			# Already knocked loose: push aside cleanly with no second penalty or cue.
+			c.pos -= out * (depth + 0.02)
+			flow.clamp_loose(c)
+			var rel_n := (sim.model.vel - c.vel).dot(-out)
+			if rel_n > 0.0:
+				c.vel += -out * rel_n * 0.85
+			_separate_player_if_overlapping(sim, c, out)
+			continue
+		if c.solid:
+			sim.model.pos += out * (depth + 0.02)
+			var c_vel := c.fwd * c.speed
+			var closing := -(sim.model.vel - c_vel).dot(out)
+			if closing > 0.0:
+				sim.model.vel += out * (1.0 + float(cr.get("solid_bounce", 0.12))) * closing
+			var slide_sign := 1.0 if side > 0.02 else (-1.0 if side < -0.02 else (-1.0 if sim.track != null and sim.main_side() > 0.0 else 1.0))
+			sim.add_shove(c.right * slide_sign * float(cr.get("solid_slide_mps", 6.0)), float(cr.get("solid_slide_s", 0.6)))
+			if sim.traffic_cd > 0.0:
+				continue
+			last_hit_index = i
+			sim.traffic_cd = 0.8
+			c.stun = float(cr.get("solid_brake_s", 1.5))
+			c.rock_t = float(cr.get("solid_rock_s", 0.8))
+			c.rock_dir = -out
+			sim.last_closing = maxf(closing, 0.0)
+			sim.last_impact_kind = "traffic_heavy"
+			sim.hurt("traffic", sim.last_closing)
+			sim.car_bumps += 1
+			sim.wall_event = "bump"
+			sim.scorer.on_wall_hit()
+			if i < cars.size():
+				cars[i].spark_burst(Color.html(str(Config.feedback.get("sparks", {}).get("bump", "#FFFFFF"))))
+				cars[i].contact_flash()
+				cars[i].wobble_hit(-out, sim.last_closing)
+			if _horn_cd <= 0.0:
+				_horn_cd = 3.0
+				AudioManager.sfx("horn_truck" if c.kind in HEAVY_KINDS else "horn_car")
+			return true
+		# Loose-able traffic car: full separation so neither car sinks into the other.
+		var c_vel := c.fwd * c.speed
+		var closing := maxf(-(sim.model.vel - c_vel).dot(out), 0.0)
+		c.pos -= out * (depth + 0.02)
+		flow.clamp_loose(c)
+		_separate_player_if_overlapping(sim, c, out)
+		var e := float(cr.get("restitution", 0.10))
+		var exchange := (1.0 + e) * closing
+		var m := c.mass
+		var spd := sim.model.speed()
+		var player_loss := minf(exchange * m / (1.0 + m), float(cr.get("max_loss", 0.35)) * spd)
+		var c_take := exchange - player_loss
+		sim.model.vel += out * player_loss
+		var p_fwd := sim.model.vel.normalized() if spd > 0.5 else Vector2(sin(sim.model.heading), -cos(sim.model.heading))
+		var p_right := Vector2(-p_fwd.y, p_fwd.x)
+		var throw_sign := 1.0 if (c.pos - sim.model.pos).dot(p_right) >= 0.0 else -1.0
+		var side_throw := p_right * throw_sign * (float(cr.get("side_base_mps", 3.5)) + float(cr.get("side_per_closing", 0.09)) * closing)
+		flow.knock_loose(c, c_vel + (-out) * c_take + side_throw, closing, throw_sign)
 		if sim.traffic_cd > 0.0:
 			continue
+		last_hit_index = i
 		sim.traffic_cd = 0.8
-		var closing := (sim.model.vel - c.fwd * c.speed).length()
+		sim.last_closing = closing
+		sim.last_impact_kind = "traffic"
 		sim.hurt("traffic", closing)
-		sim.model.vel = sim.model.vel * (1.0 - float(_cfg.slow)) + out * 2.5
-		c.push = -signf(side) * 4.0 if over_long >= over_side else 0.0
-		c.stun = 1.0
 		sim.car_bumps += 1
 		sim.wall_event = "bump"
 		sim.scorer.on_wall_hit()
+		if i < cars.size():
+			cars[i].spark_burst(Color.html(str(Config.feedback.get("sparks", {}).get("bump", "#FFFFFF"))))
+			cars[i].contact_flash()
+			cars[i].wobble_hit(-out, closing)
 		if _horn_cd <= 0.0:
 			_horn_cd = 3.0
 			AudioManager.sfx("horn_truck" if c.kind in HEAVY_KINDS else "horn_car")
 		return true
 	return false
+
+
+func _separate_player_if_overlapping(sim: VehicleSim, c: TrafficFlow.Car, out: Vector2) -> void:
+	var d := sim.model.pos - c.pos
+	var over_long := c.half_l + 2.1 - absf(d.dot(c.fwd))
+	var over_side := c.half_w + 0.9 - absf(d.dot(c.right))
+	if over_long > 0.0 and over_side > 0.0:
+		sim.model.pos += out * (minf(over_long, over_side) + 0.02)

@@ -178,3 +178,79 @@ func test_fast_oncoming_traffic_does_not_overlap_deeply() -> void:
 			if over_long > 0.0 and over_side > 0.0:
 				max_overlap = maxf(max_overlap, minf(over_long, over_side))
 		assert_lte(max_overlap, 0.3, "%.0f km/h oncoming overlap %.2f m" % [kmh, max_overlap])
+
+
+func test_loose_traffic_slides_spins_hops_and_recovers() -> void:
+	var t := RoadTraffic.new()
+	add_child_autofree(t)
+	t.flow = _flow()
+	t._cfg = t.flow.cfg
+	var c := t.flow.add(_straight(), "sedan", 2.3)
+	t.flow.place(c, 100.0, 1.0)
+	var sim := VehicleSim.new()
+	sim.model.pos = c.pos - c.fwd * 3.8
+	sim.model.heading = 0.0
+	sim.model.vel = c.fwd * (110.0 / 3.6)
+	sim.health = CarHealth.new()
+	assert_true(t.touch(sim))
+	assert_eq(c.state, TrafficFlow.LOOSE)
+	assert_gte(sim.model.speed(), (110.0 / 3.6) * 0.64, "player loses at most 35%")
+	var max_hop := 0.0
+	var dt := 1.0 / 60.0
+	for tick in 60 * 5:
+		t.flow.step(dt)
+		max_hop = maxf(max_hop, c.hop_y)
+	assert_lte(max_hop, 0.301, "hop capped at 0.3 m")
+	assert_true(c.hazard, "hazard lights on after stopping")
+	assert_eq(c.speed, 0.0)
+	# Touching a loose car again pushes it aside without a second penalty.
+	var hp_before := sim.health.health
+	var bumps_before := sim.car_bumps
+	sim.traffic_cd = 0.0
+	sim.model.pos = c.pos - c.fwd * 3.8
+	sim.model.vel = c.fwd * 20.0
+	assert_false(t.touch(sim))
+	assert_eq(sim.health.health, hp_before, "no second damage")
+	assert_eq(sim.car_bumps, bumps_before, "no second bump")
+	# Recover after 8 s resting and >= 40 m from player.
+	t.flow.player_pos = c.pos + Vector2(0, 80.0)
+	for tick in 60 * 10:
+		t.flow.step(dt)
+	assert_eq(c.state, TrafficFlow.DRIVE, "returns to its path")
+	assert_false(c.hazard)
+
+
+func test_solid_vehicle_rocks_brakes_and_slides_player_off() -> void:
+	var t := RoadTraffic.new()
+	add_child_autofree(t)
+	t.flow = _flow()
+	t._cfg = t.flow.cfg
+	var truck := t.flow.add(_straight(), "truck", 3.4)
+	t.flow.place(truck, 100.0, 1.0)
+	assert_true(truck.solid)
+	var sim := VehicleSim.new()
+	sim.model.pos = truck.pos - truck.fwd * 5.0 + truck.right * 0.2
+	sim.model.heading = 0.0
+	sim.model.vel = truck.fwd * (110.0 / 3.6)
+	sim.health = CarHealth.new()
+	assert_true(t.touch(sim))
+	assert_ne(truck.state, TrafficFlow.LOOSE, "solid truck stays on its rail")
+	assert_almost_eq(truck.stun, 1.5, 0.01, "brakes for 1.5 s")
+	assert_gt(truck.rock_t, 0.0, "rocks on hit")
+	assert_gt(sim._shove.length(), 4.0, "player slides off the nearer side")
+	assert_lt(sim.model.speed(), 12.0, "closing speed removed against solid vehicle")
+
+
+func test_ai_field_gets_loose_car_real_position() -> void:
+	var flow := _flow()
+	var p := _straight()
+	var c := flow.add(p, "sedan", 2.3)
+	flow.place(c, 100.0, 1.0)
+	flow.knock_loose(c, Vector2(6.0, -5.0), 15.0, 1.0)
+	flow.step(0.5)
+	var field := AiField.new()
+	field.setup(1, p.length, false)
+	var idx := p.nearest_index(c.pos, -1)
+	field.set_car(0, p, c.pos, idx, c.vel.dot(p.tangents[idx]))
+	assert_almost_eq(field.s[0], c.s, 2.0, "real s updated")
+	assert_almost_eq(field.lat[0], (c.pos - p.points[idx]).dot(p.right_of(idx)), 0.01)

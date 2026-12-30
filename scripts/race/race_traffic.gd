@@ -166,9 +166,15 @@ func _tick_guests(dt: float) -> void:
 	if d.road_traffic != null:
 		_tick_traffic(dt)
 		for c in d.road_traffic.flow.cars:   # one coming the other way has a speed below 0
-			d._field.s[k] = c.s if c.live else NAN
-			d._field.lat[k] = c.lat * c.dir
-			d._field.speed[k] = c.speed * c.dir
+			if not c.live:
+				d._field.s[k] = NAN
+			elif c.state == TrafficFlow.LOOSE:
+				var idx := d.track.main.nearest_index(c.pos, -1)
+				d._field.set_car(k, d.track.main, c.pos, idx, c.vel.dot(d.track.main.tangents[idx]))
+			else:
+				d._field.s[k] = c.s
+				d._field.lat[k] = c.lat * c.dir
+				d._field.speed[k] = c.speed * c.dir
 			k += 1
 	if d.police != null:
 		for i in d.police.cars.size():

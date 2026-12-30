@@ -550,13 +550,33 @@ func hide_body(on: bool) -> void:
 		light_nodes[0].visible = false
 
 
-## -1 left, +1 right, 0 off.
+## -1 left, +1 right, 2 hazard (both), 0 off.
 func show_blinker(side: int) -> void:
 	if _blinkers.is_empty():
 		return
 	var lit := int(Time.get_ticks_msec() / 330) % 2 == 0
-	(_blinkers[0] as Node3D).visible = side < 0 and lit
-	(_blinkers[1] as Node3D).visible = side > 0 and lit
+	(_blinkers[0] as Node3D).visible = (side < 0 or side == 2) and lit
+	(_blinkers[1] as Node3D).visible = (side > 0 or side == 2) and lit
+
+
+## Light smoke on a stopped knocked traffic car, reusing the pooled damage smoke emitter.
+func set_hazard_smoke(on: bool) -> void:
+	if _hurt_smoke == null or _damage_level >= 3:
+		return
+	var want := on and _seen
+	if _hurt_smoke.emitting == want and _hurt_smoke.visible == want:
+		return
+	_hurt_smoke.emitting = want
+	_hurt_smoke.visible = want
+	if want:
+		_hurt_smoke.amount = _hurt_amount(3)
+
+
+## Kicks this car's body wobble along world direction `world_dir` (respects reduced motion in BodyMotion).
+func wobble_hit(world_dir: Vector2, closing: float) -> void:
+	var fwd := Vector2(sin(model.heading), -cos(model.heading))
+	var right := Vector2(-fwd.y, fwd.x)
+	motion.kick(Vector2(world_dir.dot(right), world_dir.dot(fwd)), closing)
 
 
 func length_m() -> float:
