@@ -1,0 +1,18 @@
+// Builds addons/driftline_push/driftline-push.aar. See README.md.
+plugins { id "com.android.library" version "8.13.2" }
+
+android {
+    namespace "com.alekchi.driftline.push"
+    compileSdk 36
+    defaultConfig { minSdk 24 }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    compileOnly "org.godotengine:godot:4.8.0.stable"
+    // Same version as in addons/driftline_push/export_plugin.gd.
+    compileOnly "com.google.firebase:firebase-messaging:24.1.0"
+}

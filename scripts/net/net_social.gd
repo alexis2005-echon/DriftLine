@@ -26,10 +26,34 @@ var public_cooldown_until_ms := 0
 var _ws: WebSocketPeer
 var _retry_at_ms := 0
 var _want_connect := false
+var _push_token := ""
 
 
 func _enter_tree() -> void:
 	current = self
+
+
+func _ready() -> void:
+	if not Engine.has_singleton("DriftlinePush"):
+		return
+	OS.request_permission("android.permission.POST_NOTIFICATIONS")
+	var push := Engine.get_singleton("DriftlinePush")
+	push.connect("token_received", register_push_token)
+	push.call("fetchToken")
+
+
+## Backgrounded: leave the SocialHub so the server sends a push instead. Resumed: join again if we were on.
+func _notification(what: int) -> void:
+	if not OS.has_feature("android"):
+		return
+	if what == NOTIFICATION_APPLICATION_PAUSED and _ws != null:
+		_ws.close()
+		_ws.poll()
+		_ws = null
+		connected = false
+	elif what == NOTIFICATION_APPLICATION_RESUMED and _want_connect and _ws == null:
+		_retry_at_ms = 0
+		ensure_connected()
 
 
 func _exit_tree() -> void:
@@ -138,6 +162,7 @@ func _on_ws_json(raw: String) -> void:
 	var t := str(d.get("t", ""))
 	match t:
 		"hello":
+			_send_push_token()
 			if d.has("me") and d.me is Dictionary:
 				_apply_profile_dict(d.me)
 			var retry := int(d.get("retry_ms", 0))
@@ -335,9 +360,15 @@ func sync_privacy_settings(allow_dms: bool) -> void:
 
 ## Called by Android FCM plugin (when enabled) to register the device token for background push notifications.
 func register_push_token(token: String) -> void:
-	if token.strip_edges() == "":
+	_push_token = token.strip_edges()
+	_send_push_token()
+
+
+## The token can arrive before there is a guest pass; "hello" sends it again.
+func _send_push_token() -> void:
+	if _push_token == "" or guest_pass() == "":
 		return
-	_http_json("POST", "/profile/push-token", {"token": token.strip_edges()}, Callable())
+	_http_json("POST", "/profile/push-token", {"token": _push_token}, Callable())
 
 
 func block_player(target_id: String, done: Callable = Callable()) -> void:

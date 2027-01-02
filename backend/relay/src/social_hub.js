@@ -193,7 +193,7 @@ export class SocialHub {
       try { s.send(payload); } catch { /* closing */ }
     }
     // Deliver live to recipient if connected; otherwise send optional FCM push
-    const recipSockets = this.ctx.getWebSockets(to);
+    const recipSockets = this.openSockets(to);
     if (recipSockets.length > 0) {
       for (const s of recipSockets) {
         try { s.send(payload); } catch { /* closing */ }
@@ -238,7 +238,7 @@ export class SocialHub {
       mode,
       ts: now,
     };
-    const recipSockets = this.ctx.getWebSockets(to);
+    const recipSockets = this.openSockets(to);
     if (recipSockets.length > 0) {
       const payload = JSON.stringify(packet);
       for (const s of recipSockets) {
@@ -252,10 +252,17 @@ export class SocialHub {
     this.sendJson(ws, { t: 'invite_sent', to, code });
   }
 
+  // A socket that is closing still shows up in getWebSockets; that player needs a push instead.
+  openSockets(playerId) {
+    return this.ctx.getWebSockets(playerId).filter((s) => s.readyState === 1);
+  }
+
   sendJson(ws, obj) {
     try { ws.send(JSON.stringify(obj)); } catch { /* closing */ }
   }
 
-  webSocketClose() { /* Hibernation cleans up automatically */ }
+  webSocketClose(ws) {
+    try { ws.close(); } catch { /* already closed */ }
+  }
   webSocketError() { /* Hibernation cleans up automatically */ }
 }
