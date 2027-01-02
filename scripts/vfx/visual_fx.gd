@@ -243,37 +243,92 @@ func _apply_materials() -> void:
 	_walk_meshes(_world_root, pbr, outline)
 
 
+const _OUTLINE_SKIP_SHADERS := [
+	"road.gdshader", "road_lite.gdshader", "terrain.gdshader",
+	"water.gdshader", "water_lite.gdshader", "horizon.gdshader",
+	"headlight.gdshader", "lamp_pool.gdshader", "flare_fx.gdshader",
+	"spark_streak.gdshader", "rain.gdshader", "heat_haze.gdshader",
+	"decal.gdshader", "badge.gdshader", "windscreen.gdshader",
+	"edge_light.gdshader", "edge_glow.gdshader", "volumetric_beam.gdshader",
+	"anime_outline.gdshader", "flag.gdshader", "leaf_tumble.gdshader",
+	"motion_blur.gdshader", "photo_look.gdshader", "gauge.gdshader",
+	"damage.gdshader",
+]
+
+
+func _should_outline(mi: MeshInstance3D, mat: Material) -> bool:
+	if mi is BlobShadow:
+		return false
+	var nm := mi.name.to_lower()
+	for skip_sub: String in ["road", "ground", "terrain", "water", "skid", "shadow", "vol", "beam", "cone", "decal", "glass", "spark", "smoke", "rain", "horizon", "mark", "line", "curb", "kerb"]:
+		if nm.contains(skip_sub):
+			return false
+	if mat is StandardMaterial3D:
+		var sm := mat as StandardMaterial3D
+		if sm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			return false
+		if sm.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+			return false
+		if sm.cull_mode == BaseMaterial3D.CULL_DISABLED:
+			return false
+		if sm.blend_mode != BaseMaterial3D.BLEND_MODE_MIX:
+			return false
+		return true
+	if mat is ShaderMaterial:
+		var shm := mat as ShaderMaterial
+		if shm == _anime_mat or shm == _vol_mat or shm.shader == null:
+			return false
+		var sp := shm.shader.resource_path.get_file().to_lower()
+		return not sp in _OUTLINE_SKIP_SHADERS
+	return false
+
+
+func _set_outline_pass(mat: Material, outline: Material, allow: bool) -> void:
+	if outline != null and allow:
+		if mat.next_pass == null or mat.next_pass == _anime_mat:
+			mat.next_pass = outline
+	elif mat.next_pass == _anime_mat:
+		mat.next_pass = null
+
+
 func _walk_meshes(node: Node, pbr: Dictionary, outline: Material) -> void:
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		if mi.name.begins_with("Vol") or mi.name == "ProceduralInstancingFX":
 			return
-		var mat := mi.material_override
-		if mat == null and mi.mesh != null and mi.mesh.get_surface_count() > 0:
-			mat = mi.get_active_material(0)
-		if mat is StandardMaterial3D:
-			var sm := mat as StandardMaterial3D
-			if not sm.has_meta("_orig_rough"):
-				sm.set_meta("_orig_rough", sm.roughness)
-				sm.set_meta("_orig_metal", sm.metallic)
-				sm.set_meta("_orig_coat", sm.clearcoat_enabled)
-				sm.set_meta("_orig_spec", sm.metallic_specular)
-			if _pbr_on:
-				sm.roughness = clampf(float(sm.get_meta("_orig_rough")) * float(pbr.roughness_scale), 0.08, 0.95)
-				sm.metallic = clampf(float(sm.get_meta("_orig_metal")) + float(pbr.metallic_boost), 0.0, 0.92)
-				sm.metallic_specular = float(pbr.specular)
-				sm.clearcoat_enabled = float(pbr.clearcoat) > 0.05
-				sm.clearcoat = float(pbr.clearcoat)
-				sm.clearcoat_roughness = 0.22 if not _anime_on else 0.42
-			else:
-				sm.roughness = float(sm.get_meta("_orig_rough"))
-				sm.metallic = float(sm.get_meta("_orig_metal"))
-				sm.metallic_specular = float(sm.get_meta("_orig_spec"))
-				sm.clearcoat_enabled = bool(sm.get_meta("_orig_coat"))
-			sm.next_pass = outline
-		elif mat is ShaderMaterial:
-			var shm := mat as ShaderMaterial
-			if shm != _anime_mat and shm != _vol_mat:
-				shm.next_pass = outline
+		var mats: Array[Material] = []
+		if mi.material_override != null:
+			mats.append(mi.material_override)
+		elif mi.mesh != null:
+			for s in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(s)
+				if m != null and not m in mats:
+					mats.append(m)
+		for mat: Material in mats:
+			var allow := _should_outline(mi, mat)
+			if mat is StandardMaterial3D:
+				var sm := mat as StandardMaterial3D
+				if not sm.has_meta("_orig_rough"):
+					sm.set_meta("_orig_rough", sm.roughness)
+					sm.set_meta("_orig_metal", sm.metallic)
+					sm.set_meta("_orig_coat", sm.clearcoat_enabled)
+					sm.set_meta("_orig_spec", sm.metallic_specular)
+				if _pbr_on:
+					sm.roughness = clampf(float(sm.get_meta("_orig_rough")) * float(pbr.roughness_scale), 0.08, 0.95)
+					sm.metallic = clampf(float(sm.get_meta("_orig_metal")) + float(pbr.metallic_boost), 0.0, 0.92)
+					sm.metallic_specular = float(pbr.specular)
+					sm.clearcoat_enabled = float(pbr.clearcoat) > 0.05
+					sm.clearcoat = float(pbr.clearcoat)
+					sm.clearcoat_roughness = 0.22 if not _anime_on else 0.42
+				else:
+					sm.roughness = float(sm.get_meta("_orig_rough"))
+					sm.metallic = float(sm.get_meta("_orig_metal"))
+					sm.metallic_specular = float(sm.get_meta("_orig_spec"))
+					sm.clearcoat_enabled = bool(sm.get_meta("_orig_coat"))
+				_set_outline_pass(sm, outline, allow)
+			elif mat is ShaderMaterial:
+				var shm := mat as ShaderMaterial
+				if shm != _anime_mat and shm != _vol_mat:
+					_set_outline_pass(shm, outline, allow)
 	for ch in node.get_children():
 		_walk_meshes(ch, pbr, outline)
