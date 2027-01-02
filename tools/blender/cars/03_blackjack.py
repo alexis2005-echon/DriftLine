@@ -1,110 +1,44 @@
-"""03 Blackjack — Buick Regal (1987) coupe, dark landau roof, chrome bumpers, waterfall grille."""
-import os
-import sys
-
+"""03 Blackjack: square-cut 80s coupe with a half-vinyl roof and bright bumpers (proportions: 1987 mid-size coupe)."""
+import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build, offset_y, offset_xy
+from extra_F import bumper, fix_side_window_spike
+from skin_builder import oval, run_skin_car, shape
+
+F = -4.760 / 2 + 0.910      # front axle
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Prominent crisp chrome bumper shelves (using bright metallic Rim material)
-    for u0, u1 in ((0.0, 0.52), (0.52, 1.0)):
-        mb.add_quad(
-            offset_y(front_pt(u0, 0.295), -0.045), offset_y(front_pt(u1, 0.295), -0.045),
-            offset_y(front_pt(u1, 0.425), -0.045), offset_y(front_pt(u0, 0.425), -0.045), "Rim"
-        )
-        # Top flat chrome ledge back to body
-        mb.add_quad(
-            offset_y(front_pt(u0, 0.425), -0.045), offset_y(front_pt(u1, 0.425), -0.045),
-            front_pt(u1, 0.425), front_pt(u0, 0.425), "Rim"
-        )
-    # Front bumper lower amber turn-signal lamps (clean small rectangles)
-    mb.add_box(offset_y(front_pt(0.68, 0.345), -0.052), (0.20, 0.020, 0.042), "Head_Lamp")
-    # Chrome rear bumper shelf
-    for u0, u1 in ((0.0, 0.52), (0.52, 1.0)):
-        mb.add_quad(
-            offset_y(rear_pt(u1, 0.310), 0.045), offset_y(rear_pt(u0, 0.310), 0.045),
-            offset_y(rear_pt(u0, 0.455), 0.045), offset_y(rear_pt(u1, 0.455), 0.045), "Rim"
-        )
-        mb.add_quad(
-            offset_y(rear_pt(u1, 0.455), 0.045), offset_y(rear_pt(u0, 0.455), 0.045),
-            rear_pt(u0, 0.455), rear_pt(u1, 0.455), "Rim"
-        )
-    # Chrome side rocker strip + subtle dark lower edge
-    mb.add_box((0.880, 0.040, 0.255), (0.024, 2.020, 0.075), "Trim")
-    mb.add_box((0.886, 0.040, 0.295), (0.018, 2.020, 0.018), "Rim")
-    # Subtle vertical chrome strip framing the landau roof edge
-    mb.add_box((0.770, 0.590, 1.090), (0.018, 0.028, 0.460), "Rim", rot_euler=(0.24, 0.0, 0.0))
+def dress(k):
+    fix_side_window_spike(k)
+    # nose: tall upright grille, twin square lamps each side, bright bumper with amber slots
+    k.grille([(0, 0.535), (0.375, 0.535), (0.375, 0.775), (0, 0.800)], "Rim", upright=(0.06, 0.12, 0.18, 0.24, 0.30))
+    k.eye([(0.425, 0.585), (0.850, 0.585), (0.850, 0.762), (0.425, 0.762)], (0.638,))
+    bumper(k, 0.395, 0.525, out=0.100)
+    k.patch([(0.47, 0.305), (0.80, 0.305), (0.80, 0.360), (0.47, 0.360)], "front", "Trim")
+    k.patch([(0, 0.245), (0.23, 0.245), (0.23, 0.385), (0, 0.385)], "front", "Trim")
+    # tail: wide lamp panels up to the plate
+    bumper(k, 0.415, 0.545, rear=True, out=0.130)
+    k.tail([(0.19, 0.600), (0.855, 0.600), (0.855, 0.745), (0.19, 0.745)], [(0.21, 0.618), (0.62, 0.618), (0.62, 0.728), (0.21, 0.728)], [(0.64, 0.618), (0.84, 0.618), (0.84, 0.728), (0.64, 0.728)])
+    k.plate(0.590, 0.16, 0.15)
+    # the rear half of the roof in vinyl, down to the belt beside the upright rear window
+    a, c, b = F + 1.98, SPEC["rear_header"] + 0.02, SPEC["glass_end"]
+    k.patch([(0, a), (k.rail(a), a), (k.rail(c), c), (0, c)], "top", k.accent, off=0.003, cone=0.2)
+    k.patch([(k.rail(c) - 0.045, c), (k.rail(c), c), (k.rail(b), b), (k.rail(b) - 0.045, b)], "top", k.accent, off=0.003, cone=0.1)
+    k.patch([(F + 2.02, 0.985), (F + 2.08, 1.335), (F + 2.56, 1.300), (F + 2.78, 0.985)], "side", k.accent, off=0.003, cone=0.15, cover=False)
+    k.side(2, strip=(0.465, 0.022, "Rim"), handle="Rim")
 
 
-SPEC = {
-    "length": 5.095,
-    "width": 1.819,
-    "height": 1.384,
-    "wheelbase": 2.746,
-    "front_overhang": 1.155,
-    "wheel_r": 0.326,       # 205/70 R14 -> ~643 mm OD
-    "rim_r": 0.190,
-    "tire_w": 0.205,
-    "track_f": 1.545,
-    "track_r": 1.545,
-    "arch_r": 0.365,
-    "arch_z": 0.332,
-    "sill_z": 0.195,
-    "wheel_sides": 16,
-    "wheel_style": "multi_spoke",
-    "paint_hex": "7C8284",
-    "paint_metallic": 0.48,
-    "paint_roughness": 0.34,
-    "accent_hex": "1A2027",   # rich dark charcoal landau vinyl rear roof!
-    "accent_roughness": 0.86,
-    "rim_hex": "DCDFE2",      # bright chrome bumpers, grille, wire wheels
-    "rim_metallic": 0.82,
-    "rim_roughness": 0.22,
-    # Formal boxy G-body coupe!
-    "fb_hw": 0.875, "fb_sweep": 0.06, "fb_pow": 2.1, "fb_belly": 0.012,
-    "fb_z_bot": 0.275, "fb_z_mid": 0.470, "fb_z_top": 0.725, "fb_upper_cut": 0.65, "fb_upper_pull": 0.03,
-    "rb_hw": 0.865, "rb_sweep": 0.05, "rb_pow": 2.1, "rb_belly": 0.012,
-    "rb_z_bot": 0.295, "rb_z_mid": 0.510, "rb_z_top": 0.800, "rb_upper_cut": 0.72, "rb_upper_pull": 0.03,
-    "a_foot_y": -0.520,
-    "c_foot_y": 1.150,
-    "b_pillar_y": 0.560,
-    "b_pillar_w": 0.085,
-    "c_pillar_w": 0.320,
-    "landau_from_idx": 0,     # entire vinyl top & thick rear C-pillar in dark accent!
-    "ws_base_sweep": 0.02,
-    "rw_base_sweep": 0.015,
-    "hood_crown": 0.012,
-    "deck_crown": 0.010,
-    "side_strip": True,
-    "side_strip_mat": "Rim",
-    "side_strip_z": 0.625,
-    "door_handle_ys": [0.420],
-    "handle_mat": "Rim",
-    "mirror_mat": "Paint_Blackjack",
-    "shut_line_ys": [-0.460, 0.520],
-    "side_profile": [
-        (-2.485, 0.275, 0.470, 0.725, 0.865, 0.895, 0.875),
-        (-1.760, 0.220, 0.530, 0.820, 0.870, 0.905, 0.885),
-        (-0.520, 0.195, 0.545, 0.865, 0.865, 0.905, 0.885),
-        ( 0.560, 0.195, 0.555, 0.872, 0.865, 0.905, 0.885),
-        ( 1.250, 0.210, 0.560, 0.862, 0.865, 0.905, 0.882),
-        ( 2.495, 0.295, 0.510, 0.800, 0.855, 0.885, 0.855),
-    ],
-    "roof_pts": [
-        (-0.080, 1.350, 0.665, -0.095, 1.374),
-        ( 0.480, 1.362, 0.675,  0.480, 1.384),  # start of dark landau roof
-        ( 0.980, 1.345, 0.665,  0.985, 1.366),
-    ],
-    # Iconic vertical waterfall chrome grille!
-    "grille": {"u_max": 0.44, "z_bot": 0.445, "z_top": 0.710, "mat": "Grille_Dark", "slat_mat": "Rim", "bars_vert": 10},
-    "headlights": {"kind": "twin_round", "u0": 0.49, "u1": 0.94, "z_bot": 0.495, "z_top": 0.680},
-    "taillights": {"kind": "stacked_bars", "u0": 0.54, "u1": 0.94, "z_bot": 0.505, "z_top": 0.695},
-    "cam_loc": (-4.65, -5.25, 1.18),
-    "cam_tgt": (0.0, -0.10, 0.62),
-    "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=4.760, W=1.819, WB=2.746, FO=0.910, R=0.338, rim=0.225, T=0.205, sill=0.215, nose=0.830, cowl=(0.56, 1.030), header=(1.14, 1.365), peak=1.408, rhead=(-0.16, 1.345), gend=(0.09, 0.985), tail=0.900,
+    belt=(0.900, 0.930, 0.945, 0.965, 0.930), kind="coupe", boxy=True, sweep=(0.10, 0.06), notch=True, flare=0.012, roof_crown=0.035, belt_in=0.060, bow_front=0.14, bow_rear=0.07, crease=34.0,
+    profile=[(-0.91, 0.835), (-0.70, 0.900), (-0.30, 0.955), (0.15, 0.995), (0.56, 1.030), (0.85, 1.198), (1.14, 1.365), (1.34, 1.398), (1.70, 1.408), (2.20, 1.392), (2.586, 1.345), (2.70, 1.160), (2.836, 0.985), (3.20, 0.945), (3.68, 0.902), (3.85, 0.900)],
+    plan=[(-0.91, 0.850), (-0.60, 0.872), (0.0, 0.897), (1.40, 0.888), (2.60, 0.897), (3.30, 0.880), (3.85, 0.865)],
+    belts=[(-0.91, 0.800), (-0.70, 0.835), (0.0, 0.885), (0.70, 0.910), (1.80, 0.905), (2.746, 0.905), (3.30, 0.885), (3.85, 0.850)],
+    crowns=[(-0.91, 0.010), (0.0, 0.016), (0.8, 0.006), (2.746, 0.016), (3.85, 0.012)],
+    rails=[(-0.91, 0.60), (-0.2, 0.64), (0.56, 0.735), (1.14, 0.625), (1.70, 0.620), (2.586, 0.635), (2.836, 0.715), (3.85, 0.70)],
+    glass_side=[(0.72, 1.985, 0.46, 0.0), (2.09, 2.36, 0.0, -0.06)], dark_pillar=False, rail_in=0.030, rear_pillar=0.045, rear_round=0.03,
+    front_lean=[(0.215, 0.02), (0.36, 0.0), (0.50, 0.0), (0.62, 0.0), (0.835, 0.07)], rear_lean=[(0.28, 0.02), (0.42, 0.0), (0.60, 0.0), (0.90, 0.06)],
+    wheel_style="multi_spoke", paint_hex="7C8284", paint_metallic=0.48, paint_roughness=0.34, rim_hex="DCDFE2", accent_hex="1A2027",
+)
 
 if __name__ == "__main__":
-    run_car_build("03", "Blackjack", "Tier_F", SPEC, __file__)
+    run_skin_car("03", "Blackjack", "Tier_F", SPEC, dress, __file__)

@@ -1,58 +1,59 @@
-"""64 Supremo — Ferrari LaFerrari, red, black roof (Accent), black wheels, drooping beak nose."""
+"""64 Supremo: beaked hybrid hypercar with a black canopy, the engine bay under a tapering glass spine (proportions: 2013 Italian hybrid)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from extra_S import run, fix_side_window_spike, flat_handles, floor_strips, flush_tail, front_lamp, plate, rounds
+from skin_builder import oval, shape
+
+L, FO = 4.702, 1.210
+F = -L / 2 + FO      # front axle
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # F1-inspired drooping beak nose rib dividing wide front intakes
-    mb.add_box((0.0, -2.26, 0.340), (0.20, 0.22, 0.165), paint, rot_euler=(0.24, 0.0, 0.0), mirror_x=False)
-    mb.add_box((0.0, -2.10, 0.145), (1.46, 0.12, 0.024), "Carbon", mirror_x=False)
-    # Sculpted hood outlet duct
-    mb.add_box((0.0, -1.52, 0.655), (0.58, 0.28, 0.020), "Grille_Dark", rot_euler=(0.14, 0.0, 0.0), mirror_x=False)
-    # Deep side aero intakes carved behind doors
-    mb.add_box((0.975, 0.78, 0.500), (0.042, 0.42, 0.300), "Grille_Dark", rot_euler=(-0.18, 0.0, 0.0))
-    # Carbon side rocker skirts
-    mb.add_box((0.960, 0.02, 0.155), (0.052, 1.98, 0.044), "Carbon")
+def dress(k):
+    s = lambda pts: [(F + y, z) for y, z in pts]
+    t = lambda pts: [(x, F + y) for x, y in pts]
+    fix_side_window_spike(k)
+    # sides: the deep wedge that opens under the haunch and runs forward along the door
+    k.scoop(s([(1.15, 0.325), (2.26, 0.500), (2.22, 0.580), (1.95, 0.755), (1.78, 0.650)]), "side", (0.01, 0.13), cone=0.02)
+    # nose: two mouths either side of the beak, each with a turning vane and a slanted outer duct; slot behind the hood flap
+    k.scoop([(0.055, 0.205), (0.455, 0.205), (0.440, 0.400), (0.070, 0.400)], "front", 0.09)
+    k.scoop([(0.515, 0.205), (0.740, 0.205), (0.640, 0.410), (0.490, 0.400)], "front", 0.07)
+    k.patch([(0.455, 0.205), (0.515, 0.205), (0.490, 0.400), (0.440, 0.400)], "front", "Trim", off=0.003, cover=False)
+    k.scoop(t([(0, -0.74), (0.17, -0.70), (0.21, -0.56), (0, -0.60)]), "top", 0.05)
+    # head lamps (photo): slim triangle that climbs the fender to a point; projector low and inside, light strip up the outer edge
+    front_lamp(k, [(0.600, 0.490), (0.790, 0.505), (0.935, 0.690), (0.930, 0.775), (0.860, 0.735)],
+               [(0.655, 0.505), (0.735, 0.512), (0.765, 0.560), (0.715, 0.560)], [(0.790, 0.535), (0.815, 0.560), (0.920, 0.700), (0.917, 0.755), (0.895, 0.735)])
+    # black canopy: roof and windscreen pillars
+    k.roof(k.accent, y0=F + 0.78, y1=F + 1.56, inset=-0.03)
+    k.patch(t([(0.515, 0.36), (0.66, 0.28), (0.60, 0.80), (0.47, 0.80)]), "top", k.accent, off=0.005, cone=0.05, cover=False)
+    # tail (sheet): one ring lamp each side, mesh across, twin pipes outboard over a carbon diffuser
+    k.scoop([(0, 0.480), (0.800, 0.480), (0.850, 0.610), (0, 0.650)], "rear", 0.05)
+    c = (0.735, 0.725)
+    flush_tail(k, oval(*c, 0.096, 0.088, 10), oval(*c, 0.084, 0.076, 10))
+    plate(k, oval(*c, 0.048, 0.044, 8), "rear", "Trim", off=0.009)
+    k.patch([(0, 0.150), (0.86, 0.150), (0.90, 0.420), (0.52, 0.430), (0.44, 0.360), (0, 0.360)], "rear", "Carbon", cover=False)
+    rounds(k, "rear", [(0.655, 0.345), (0.785, 0.345)], 0.040, "Grille_Dark", ring="Rim")
+    k.box((0.28, k.y1 - 0.06, 0.225), (0.018, 0.16, 0.15), "Carbon")
+    k.lip(0.70, rise=0.016, run=0.10)
+    k.splitter(0.02, "Carbon")
+    flat_handles(k)
+    k.side(2, mirror_z=0.150)
+    floor_strips(k)
 
 
-SPEC = {
-    "length": 4.702, "width": 1.992, "height": 1.116, "wheelbase": 2.650, "front_overhang": 1.015,
-    "wheel_r": 0.342, "rim_r": 0.248, "tire_w": 0.275, "track_f": 1.70, "track_r": 1.72,
-    "arch_r": 0.376, "arch_z": 0.350, "sill_z": 0.138,
-    "wheel_sides": 16, "wheel_style": "5_spoke",
-    "paint_hex": "CC1816", "paint_metallic": 0.28, "paint_roughness": 0.20,  # Rosso Corsa
-    "accent_hex": "16181C", "accent_metallic": 0.20, "accent_roughness": 0.24,  # Black roof
-    "use_carbon": True, "roof_mat": "accent",
-    "rim_hex": "1E2024", "rim_metallic": 0.58, "rim_roughness": 0.30,
-    "fb_hw": 0.915, "fb_sweep": 0.32, "fb_pow": 1.54, "fb_belly": 0.022,
-    "fb_z_bot": 0.148, "fb_z_mid": 0.355, "fb_z_top": 0.500, "fb_upper_cut": 0.40, "fb_upper_pull": 0.10,
-    "rb_hw": 0.935, "rb_sweep": 0.22, "rb_pow": 1.72, "rb_belly": 0.022,
-    "rb_z_bot": 0.195, "rb_z_mid": 0.510, "rb_z_top": 0.855, "rb_upper_cut": 0.68, "rb_upper_pull": 0.08,
-    "a_foot_y": -0.880, "c_foot_y": 1.060, "no_b_pillar": True, "c_pillar_w": 0.220, "c_win_end_y": 0.640,
-    "a_pillar_w": 0.060, "rail_drop": 0.032,
-    "hood_crown": 0.016, "deck_crown": 0.014, "side_strip": False,
-    "diffuser_fins": 6, "exhaust_tips": [0.42, 0.54], "coat_weight": 0.94, "coat_roughness": 0.05,
-    "door_handle_ys": [0.300], "shut_line_ys": [-0.740, 0.480],
-    "side_profile": [
-        (-2.031, 0.148, 0.355, 0.500, 0.900, 0.950, 0.918),
-        (-1.336, 0.140, 0.430, 0.665, 0.945, 0.990, 0.958),
-        (-0.560, 0.138, 0.465, 0.735, 0.932, 0.975, 0.944),
-        ( 0.480, 0.142, 0.495, 0.775, 0.922, 0.965, 0.935),
-        ( 1.314, 0.162, 0.540, 0.855, 0.962, 1.002, 0.972),
-        ( 2.131, 0.195, 0.510, 0.855, 0.918, 0.962, 0.932),
-    ],
-    "roof_pts": [
-        (-0.180, 1.080, 0.565, -0.205, 1.106),
-        ( 0.240, 1.092, 0.572,  0.240, 1.116),
-        ( 0.720, 1.046, 0.545,  0.735, 1.072),
-    ],
-    "lower_intake": {"u_max": 0.62, "z_bot": 0.175, "z_top": 0.335},
-    "headlights": {"kind": "twin_round", "u0": 0.56, "u1": 0.93, "z_bot": 0.405, "z_top": 0.495},
-    "taillights": {"kind": "full_width_bar", "u0": 0.0, "u1": 0.92, "z_bot": 0.680, "z_top": 0.775},
-    "cam_loc": (4.35, -4.45, 1.08), "cam_tgt": (0.0, -0.05, 0.46), "cam_lens": 45.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, W=1.992, WB=2.650, FO=FO, R=0.346, rim=0.262, T=0.290, sill=0.135, arch_z=0.328, nose=0.420, cowl=(-0.04, 0.765), header=(0.82, 1.066), peak=1.116, rhead=(-0.78, 1.036), gend=(0.47, 0.826), tail=0.800,
+    belt=(0.8, 0.8, 0.8, 0.8, 0.8), kind="single", flare=0.008, sweep=(0.40, 0.17), front_pow=1.8, rear_pow=2.8, shoulder=0.022, belt_in=0.090, roof_crown=0.038, bow_front=0.34, bow_rear=0.02, crease=36.0,
+    profile=[(-1.21, 0.405), (-1.00, 0.498), (-0.71, 0.578), (-0.35, 0.655), (-0.04, 0.735), (0.25, 0.835), (0.55, 0.952), (0.82, 1.060), (1.05, 1.103), (1.28, 1.112), (1.55, 1.090), (1.87, 1.036), (2.25, 0.958), (2.65, 0.880), (3.10, 0.828), (3.49, 0.800)],
+    plan=[(-1.21, 0.810), (-0.80, 0.890), (-0.50, 0.945), (-0.25, 0.975), (0.50, 0.960), (1.50, 0.945), (2.20, 0.965), (2.65, 0.988), (3.10, 0.965), (3.49, 0.860)],
+    belts=[(-1.21, 0.370), (-0.95, 0.500), (-0.60, 0.645), (-0.30, 0.682), (0.05, 0.730), (0.50, 0.735), (1.10, 0.725), (1.70, 0.775), (2.20, 0.850), (2.65, 0.862), (3.10, 0.825), (3.49, 0.790)],
+    crowns=[(-1.21, 0.006), (-0.6, 0.022), (0.0, 0.022), (0.6, 0.006), (2.0, 0.006), (2.65, 0.022), (3.49, 0.004)],
+    rails=[(-1.21, 0.48), (-0.3, 0.52), (-0.04, 0.580), (0.82, 0.545), (1.30, 0.500), (1.87, 0.380), (3.12, 0.175), (3.49, 0.16)],
+    cabins=[(-1.21, 0.78), (0.0, 0.730), (0.50, 0.700), (1.30, 0.650), (1.80, 0.560), (2.40, 0.450), (3.07, 0.330), (3.49, 0.32)],
+    feet=[(-1.21, 0.38), (0.0, 0.775), (0.55, 0.765), (1.00, 0.785), (1.35, 0.825), (1.60, 0.880), (1.90, 0.930), (2.40, 0.890), (3.07, 0.830), (3.49, 0.79)],
+    glass_side=[(0.56, 1.62, 0.36, -0.10, 0.0, 0.0)], rear_pillar=0.030, rear_round=0.03, rail_in=0.040,
+    front_lean=[(0.135, 0.02), (0.20, 0.0), (0.34, 0.0), (0.405, 0.04)], rear_lean=[(0.14, 0.12), (0.34, 0.02), (0.58, 0.0), (0.80, 0.03)],
+    wheel_style="5_spoke", paint_hex="CC1816", paint_metallic=0.28, paint_roughness=0.20, rim_hex="4A4D52", accent_hex="16181C", use_carbon=True,
+)
 
 if __name__ == "__main__":
-    run_car_build("64", "Supremo", "Tier_S", SPEC, __file__)
+    run("64", "Supremo", SPEC, dress, __file__, slack=0.0022)

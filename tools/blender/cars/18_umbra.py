@@ -1,51 +1,41 @@
-"""18 Umbra — Mitsubishi Eclipse GSX (1999) silver liftback coupe, hoop rear wing."""
+"""18 Umbra: rounded 90s turbo liftback with a hoop wing (proportions: second-generation DSM coupe)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from extra_C import fix_side_window_spike, hoop, one_tip, places
+from skin_builder import oval, run_skin_car, shape
+
+L, FO = 4.400, 0.960
+F = -L / 2 + FO      # front axle
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Signature high curved hoop rear wing!
-    mb.add_box((0.0, 1.88, 1.135), (1.36, 0.22, 0.048), paint, rot_euler=(0.04, 0.0, 0.0), mirror_x=False)
-    mb.add_box((0.64, 1.86, 1.005), (0.055, 0.22, 0.265), paint, rot_euler=(0.0, -0.24, 0.0))
-    # Subtle side skirts & hood power bulge (driver side turbo hump!)
-    mb.add_box((0.825, 0.05, 0.195), (0.042, 1.72, 0.055), paint)
-    mb.add_box((0.28, -1.16, 0.805), (0.36, 0.68, 0.032), paint, rot_euler=(0.14, 0.0, 0.0), mirror_x=False)
+def dress(k):
+    fix_side_window_spike(k)
+    s, t = places(F)
+    k.eye([(0.330, 0.545), (0.420, 0.525), (0.780, 0.530), (0.800, 0.590), (0.700, 0.650), (0.530, 0.650), (0.370, 0.600)], (0.56,))
+    k.scoop([(0, 0.215), (0.32, 0.215), (0.34, 0.250), (0.28, 0.420), (0, 0.425)], "front", 0.06)
+    k.patch([(0, 0.315), (0.31, 0.315), (0.305, 0.330), (0, 0.330)], "front", "Trim", off=0.004, cover=False)
+    k.lamp([(0.41, 0.225), (0.62, 0.240), (0.68, 0.300), (0.64, 0.365), (0.40, 0.365)], oval(0.495, 0.300, 0.040, 0.038, 7))
+    k.tail([(0, 0.735), (0.755, 0.735), (0.775, 0.775), (0.640, 0.865), (0.300, 0.890), (0, 0.892)], [(0, 0.752), (0.735, 0.752), (0.745, 0.778), (0.625, 0.850), (0.300, 0.874), (0, 0.876)])
+    k.patch([(0, 0.490), (0.27, 0.490), (0.29, 0.635), (0, 0.635)], "rear", "Trim")
+    k.patch(oval(0.530, 0.615, 0.050, 0.045, 7), "rear", "Rim", off=0.010)
+    k.valance(0.285, 0.64)
+    one_tip(k, 0.43, 0.265, 0.042, twin=0.085)
+    k.vent(s([(0.40, 0.322), (2.14, 0.345), (2.14, 0.357), (0.40, 0.334)]), "Trim", off=0.004)
+    hoop(k, F + 3.27, 1.135, 0.500, 0.17, 0.620, post_y=F + 3.10, tilt=0.18, foot=0.13)
+    k.side(2)
 
 
-SPEC = {
-    "length": 4.390, "width": 1.695, "height": 1.300, "wheelbase": 2.470, "front_overhang": 0.960,
-    "wheel_r": 0.308, "rim_r": 0.212, "tire_w": 0.215, "track_f": 1.49, "track_r": 1.49,
-    "arch_r": 0.344, "arch_z": 0.314, "sill_z": 0.155,
-    "wheel_sides": 16, "wheel_style": "multi_spoke",
-    "paint_hex": "B2BCC4", "paint_metallic": 0.46, "paint_roughness": 0.30,
-    "rim_hex": "C4C9CE",
-    "fb_hw": 0.785, "fb_sweep": 0.26, "fb_pow": 1.60, "fb_belly": 0.032,
-    "fb_z_bot": 0.165, "fb_z_mid": 0.420, "fb_z_top": 0.600, "fb_upper_cut": 0.46, "fb_upper_pull": 0.12,
-    "rb_hw": 0.790, "rb_sweep": 0.22, "rb_pow": 1.68, "rb_belly": 0.032,
-    "rb_z_bot": 0.195, "rb_z_mid": 0.515, "rb_z_top": 0.885, "rb_upper_cut": 0.70, "rb_upper_pull": 0.08,
-    "a_foot_y": -0.640, "c_foot_y": 1.460, "no_b_pillar": True, "c_pillar_w": 0.240,
-    "hood_crown": 0.022, "deck_crown": 0.014, "side_strip": False,
-    "door_handle_ys": [0.440], "shut_line_ys": [-0.560, 0.560],
-    "side_profile": [
-        (-1.935, 0.165, 0.420, 0.600, 0.775, 0.830, 0.800),
-        (-1.235, 0.156, 0.495, 0.765, 0.805, 0.848, 0.820),
-        (-0.640, 0.155, 0.515, 0.828, 0.800, 0.848, 0.820),
-        ( 0.560, 0.156, 0.538, 0.865, 0.802, 0.848, 0.820),
-        ( 1.235, 0.168, 0.558, 0.892, 0.805, 0.848, 0.818),
-        ( 1.975, 0.195, 0.515, 0.885, 0.780, 0.825, 0.790),
-    ],
-    "roof_pts": [
-        (0.060, 1.250, 0.575, 0.030, 1.276),
-        (0.420, 1.276, 0.585, 0.420, 1.300),
-        (0.840, 1.252, 0.568, 0.855, 1.274),
-    ],
-    "lower_intake": {"u_max": 0.50, "z_bot": 0.215, "z_top": 0.385},
-    "headlights": {"kind": "wide_rect", "u0": 0.46, "u1": 0.90, "z_bot": 0.505, "z_top": 0.595},
-    "taillights": {"kind": "twin_round", "u0": 0.46, "u1": 0.92, "z_bot": 0.650, "z_top": 0.800},
-    "cam_loc": (-4.05, -4.15, 1.18), "cam_tgt": (0.0, -0.05, 0.58), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, W=1.745, WB=2.510, FO=FO, R=0.318, rim=0.228, T=0.215, sill=0.150, nose=0.520, cowl=(0.20, 0.872), header=(0.97, 1.222), peak=1.282, rhead=(-0.45, 1.268), gend=(0.46, 1.008), tail=0.905,
+    belt=(0.8, 0.8, 0.8, 0.8, 0.8), kind="coupe", flare=0.014, sweep=(0.30, 0.24), front_pow=2.5, rear_pow=3.0, belt_in=0.065, bow_front=0.22, bow_rear=0.10, roof_crown=0.05,
+    profile=[(-0.960, 0.505), (-0.86, 0.600), (-0.76, 0.665), (-0.44, 0.790), (-0.15, 0.852), (0.20, 0.872), (0.58, 1.045), (0.97, 1.222), (1.18, 1.262), (1.45, 1.280), (1.80, 1.280), (2.06, 1.268), (2.50, 1.140), (2.97, 1.008), (3.20, 0.968), (3.440, 0.915)],
+    plan=[(-0.960, 0.790), (-0.50, 0.840), (0.0, 0.858), (1.20, 0.858), (2.51, 0.858), (2.90, 0.845), (3.440, 0.760)],
+    belts=[(-0.960, 0.455), (-0.60, 0.645), (0.0, 0.790), (0.50, 0.822), (1.50, 0.868), (2.50, 0.910), (3.00, 0.915), (3.440, 0.875)],
+    rails=[(-0.960, 0.48), (0.0, 0.62), (0.35, 0.700), (0.98, 0.560), (1.50, 0.535), (2.06, 0.560), (2.55, 0.600), (2.97, 0.560), (3.440, 0.52)],
+    glass_side=[(0.60, 1.78, 0.44, 0.02), (1.84, 2.46, 0.03, -0.26, 0.0, 0.03)], rear_pillar=0.045, rear_round=0.13,
+    front_lean=[(0.15, 0.03), (0.30, 0.02), (0.42, 0.0), (0.52, 0.09)], rear_lean=[(0.20, 0.10), (0.34, 0.01), (0.55, 0.0), (0.74, 0.05), (0.90, 0.09)],
+    wheel_style="5_spoke", paint_hex="B2BCC4", paint_metallic=0.46, paint_roughness=0.30, rim_hex="C4C9CE",
+)
 
 if __name__ == "__main__":
-    run_car_build("18", "Umbra", "Tier_C", SPEC, __file__)
+    run_skin_car("18", "Umbra", "Tier_C", SPEC, dress, __file__)

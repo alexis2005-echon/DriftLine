@@ -18,7 +18,7 @@ func _cars() -> Array:
 
 func test_every_car_has_its_own_design() -> void:
 	var rows: Dictionary = Liveries.config().cars
-	assert_eq(rows.size(), 74)
+	assert_eq(rows.size(), _cars().size())
 	var names := {}
 	var designs := {}
 	for c: CarStats in _cars():
@@ -26,8 +26,8 @@ func test_every_car_has_its_own_design() -> void:
 		assert_false(row.is_empty(), "car %d" % c.id)
 		names[str(row.name)] = true
 		designs[JSON.stringify([row.color, row.pattern, row.colors])] = true
-	assert_eq(names.size(), 74, "names are unique")
-	assert_eq(designs.size(), 74, "designs are unique")
+	assert_eq(names.size(), _cars().size(), "names are unique")
+	assert_eq(designs.size(), _cars().size(), "designs are unique")
 
 
 func test_patterns_colours_finishes_and_decals_are_valid() -> void:

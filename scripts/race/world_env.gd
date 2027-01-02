@@ -80,9 +80,21 @@ static func update(p: Dictionary, env: Environment, sun: DirectionalLight3D) -> 
 		env.adjustment_contrast = 1.0
 		env.adjustment_saturation = 1.0
 		env.adjustment_color_correction = GradeLut.texture(str(p.map_id), p.grade, str(p.get("grade_style", "off")))
-	env.glow_enabled = bool(p.get("glow_on", true))
-	env.glow_hdr_threshold = p.glow.threshold
-	env.glow_strength = p.glow.strength
+	var bloom_on := bool(p.get("fx_bloom", false))
+	var anime_on := bool(p.get("fx_anime", false))
+	if bloom_on:
+		var bp := VisualFxManager.bloom_params(true, anime_on)
+		env.glow_enabled = true
+		env.glow_hdr_threshold = float(bp.threshold)
+		env.glow_intensity = float(bp.intensity)
+		env.glow_bloom = float(bp.bloom)
+		env.glow_strength = maxf(float(p.glow.strength), 0.85) * (0.72 if anime_on else 1.0)
+	else:
+		env.glow_enabled = bool(p.get("glow_on", true))
+		env.glow_hdr_threshold = p.glow.threshold
+		env.glow_intensity = 0.8
+		env.glow_bloom = 0.0
+		env.glow_strength = p.glow.strength
 	sun.light_color = p.sun.color
 	sun.light_energy = p.sun.energy
 	sun.shadow_enabled = bool(p.get("shadows", false))

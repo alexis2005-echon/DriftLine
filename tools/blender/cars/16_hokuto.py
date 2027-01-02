@@ -1,54 +1,45 @@
-"""16 Hokuto — Subaru WRX STI (2004) blue sedan, big hood scoop, tall rear wing, gold wheels."""
+"""16 Hokuto: rally-bred sedan: hood scoop, tall wing, gold wheels (proportions: 2004 rally sedan)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from extra_C import fix_side_window_spike, hood_scoop, hoop, one_tip, places
+from skin_builder import oval, run_skin_car, shape
+
+L, FO = 4.440, 0.930
+F = -L / 2 + FO      # front axle
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Big signature STI hood scoop!
-    mb.add_box((0.0, -1.24, 0.885), (0.48, 0.44, 0.115), paint, rot_euler=(0.06, 0.0, 0.0), mirror_x=False)
-    mb.add_box((0.0, -1.465, 0.878), (0.40, 0.032, 0.082), "Grille_Dark", mirror_x=False)
-    # TALL iconic STI rear box wing!
-    mb.add_box((0.0, 1.98, 1.245), (1.42, 0.24, 0.048), paint, rot_euler=(0.02, 0.0, 0.0), mirror_x=False)
-    mb.add_box((0.68, 1.96, 1.080), (0.052, 0.24, 0.340), paint, rot_euler=(-0.08, 0.0, 0.0))
-    # Subtle side skirts & fender blister
-    mb.add_box((0.835, 0.0, 0.185), (0.045, 1.72, 0.052), paint)
+def dress(k):
+    fix_side_window_spike(k)
+    s, t = places(F)
+    k.eye([(0.385, 0.590), (0.430, 0.550), (0.620, 0.525), (0.760, 0.560), (0.785, 0.650), (0.740, 0.735), (0.470, 0.725)], (0.60,))
+    k.grille([(0, 0.535), (0.300, 0.535), (0.360, 0.590), (0.320, 0.655), (0, 0.660)], bars=(0.592,), bar_mat="Rim")
+    k.scoop([(0, 0.255), (0.38, 0.255), (0.41, 0.425), (0, 0.425)], "front", 0.06)
+    k.patch([(0, 0.330), (0.38, 0.330), (0.39, 0.350), (0, 0.350)], "front", k.paint, off=0.004, cover=False)
+    k.patch([(0.46, 0.265), (0.74, 0.280), (0.75, 0.420), (0.48, 0.420)], "front", "Trim", off=0.005)
+    k.patch(oval(0.605, 0.345, 0.085, 0.062, 8), "front", k.paint, off=0.014)
+    hood_scoop(k, F - 0.27, F + 0.10, 0.29, 0.24, 0.075)
+    k.tail([(0.395, 0.690), (0.780, 0.680), (0.800, 0.780), (0.760, 0.900), (0.500, 0.915), (0.440, 0.800)], [(0.500, 0.800), (0.780, 0.790), (0.750, 0.885), (0.515, 0.900)], [(0.440, 0.702), (0.590, 0.698), (0.600, 0.785), (0.480, 0.788)], oval(0.680, 0.738, 0.045, 0.040, 7))
+    k.patch([(0, 0.345), (0.31, 0.345), (0.31, 0.495), (0, 0.495)], "rear", "Trim")
+    k.patch([(0, 0.592), (0.84, 0.592), (0.84, 0.602), (0, 0.602)], "rear", "Trim", off=0.004, cover=False)
+    k.valance(0.300, 0.62)
+    one_tip(k, 0.43, 0.285, 0.050)
+    hoop(k, F + 3.34, 1.290, 0.700, 0.235, 0.660, post_y=F + 3.24, tilt=0.16)
+    k.box((0, F + 3.27, 1.15), (0.022, 0.12, 0.27), k.paint, mirror=False)
+    k.splitter(0.035)
+    k.side(4)
 
 
-SPEC = {
-    "length": 4.415, "width": 1.740, "height": 1.440, "wheelbase": 2.525, "front_overhang": 0.915,
-    "wheel_r": 0.318, "rim_r": 0.214, "tire_w": 0.225, "track_f": 1.49, "track_r": 1.49,
-    "arch_r": 0.354, "arch_z": 0.324, "sill_z": 0.165,
-    "wheel_sides": 16, "wheel_style": "multi_spoke",
-    "paint_hex": "144BB8", "paint_metallic": 0.42, "paint_roughness": 0.30,
-    "rim_hex": "C69D3A", "rim_metallic": 0.72, "rim_roughness": 0.28,  # iconic gold STI wheels!
-    "fb_hw": 0.815, "fb_sweep": 0.19, "fb_pow": 1.72, "fb_belly": 0.028,
-    "fb_z_bot": 0.185, "fb_z_mid": 0.455, "fb_z_top": 0.670, "fb_upper_cut": 0.54, "fb_upper_pull": 0.09,
-    "rb_hw": 0.810, "rb_sweep": 0.15, "rb_pow": 1.82, "rb_belly": 0.024,
-    "rb_z_bot": 0.220, "rb_z_mid": 0.525, "rb_z_top": 0.920, "rb_upper_cut": 0.76, "rb_upper_pull": 0.05,
-    "a_foot_y": -0.740, "b_pillar_y": 0.240, "c_foot_y": 1.480, "c_pillar_w": 0.175,
-    "hood_crown": 0.022, "deck_crown": 0.016,
-    "door_handle_ys": [0.100, 0.920], "shut_line_ys": [-0.680, 0.240, 1.060],
-    "side_profile": [
-        (-2.018, 0.185, 0.455, 0.670, 0.805, 0.855, 0.825),
-        (-1.292, 0.168, 0.525, 0.805, 0.825, 0.870, 0.840),
-        (-0.740, 0.165, 0.540, 0.865, 0.820, 0.870, 0.838),
-        ( 0.240, 0.166, 0.555, 0.895, 0.820, 0.870, 0.838),
-        ( 1.232, 0.178, 0.570, 0.920, 0.825, 0.870, 0.835),
-        ( 2.058, 0.220, 0.525, 0.920, 0.800, 0.845, 0.812),
-    ],
-    "roof_pts": [
-        (-0.080, 1.388, 0.605, -0.105, 1.416),
-        ( 0.360, 1.416, 0.618,  0.360, 1.440),
-        ( 0.880, 1.396, 0.602,  0.895, 1.422),
-    ],
-    "grille": {"u_max": 0.42, "z_bot": 0.505, "z_top": 0.645, "mat": "Grille_Dark"},
-    "lower_intake": {"u_max": 0.48, "z_bot": 0.230, "z_top": 0.365},
-    "headlights": {"kind": "twin_round", "u0": 0.46, "u1": 0.90, "z_bot": 0.520, "z_top": 0.662},
-    "taillights": {"kind": "full_width_bar", "u0": 0.0, "u1": 0.92, "z_bot": 0.660, "z_top": 0.835},
-    "cam_loc": (-4.05, -4.25, 1.32), "cam_tgt": (0.0, -0.05, 0.66), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, W=1.745, WB=2.540, FO=FO, R=0.316, rim=0.222, T=0.225, sill=0.155, end_rise=0.065, nose=0.680, cowl=(0.24, 0.985), header=(0.98, 1.365), peak=1.435, rhead=(-0.24, 1.385), gend=(0.40, 1.040), tail=0.950,
+    belt=(0.8, 0.8, 0.8, 0.8, 0.8), kind="sedan", flare=0.026, sweep=(0.30, 0.17), front_pow=2.5, rear_pow=3.2, shoulder=0.016, belt_in=0.055, bow_front=0.20, bow_rear=0.10,
+    profile=[(-0.930, 0.670), (-0.81, 0.735), (-0.66, 0.800), (-0.27, 0.885), (0.10, 0.945), (0.24, 0.980), (0.68, 1.225), (0.98, 1.368), (1.20, 1.422), (1.55, 1.436), (2.00, 1.430), (2.28, 1.385), (2.55, 1.275), (2.93, 1.045), (3.25, 1.018), (3.51, 0.960)],
+    plan=[(-0.930, 0.800), (-0.50, 0.840), (0.0, 0.850), (0.55, 0.838), (2.0, 0.840), (2.54, 0.845), (3.10, 0.815), (3.51, 0.770)],
+    belts=[(-0.930, 0.610), (-0.50, 0.760), (0.0, 0.840), (0.50, 0.878), (1.50, 0.922), (2.30, 0.975), (2.90, 0.985), (3.51, 0.905)],
+    rails=[(-0.930, 0.48), (0.0, 0.60), (0.35, 0.690), (1.0, 0.575), (1.60, 0.550), (2.30, 0.560), (2.94, 0.630), (3.51, 0.600)],
+    glass_side=[(0.62, 1.51, 0.46, 0.07), (1.58, 2.34, 0.07, -0.10, 0.020, 0.035)], rear_pillar=0.055,
+    front_lean=[(0.165, 0.06), (0.28, 0.02), (0.46, 0.0), (0.56, 0.02), (0.67, 0.10)], rear_lean=[(0.20, 0.10), (0.38, 0.01), (0.57, 0.0), (0.64, 0.06), (0.95, 0.12)],
+    wheel_style="multi_spoke", paint_hex="144BB8", paint_metallic=0.42, paint_roughness=0.30, rim_hex="C69D3A",
+)
 
 if __name__ == "__main__":
-    run_car_build("16", "Hokuto", "Tier_C", SPEC, __file__)
+    run_skin_car("16", "Hokuto", "Tier_C", SPEC, dress, __file__)

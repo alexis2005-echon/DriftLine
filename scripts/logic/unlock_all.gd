@@ -1,8 +1,8 @@
 class_name UnlockAll
 extends RefCounted
 ## The test build "DriftLine Unlocked" (export preset with the feature unlock_all, its own package name and save): every
-## car, tier, story event, look and part is open. Stars and records are not filled in, so they can still be won.
-## The normal build never has the feature.
+## car, tier, story event, look and part is open, and the story is complete with every star. Records are not filled in.
+## The normal build never has the feature, and a release export ignores it.
 
 const LEVEL := 50
 const DD := 99000000
@@ -14,7 +14,7 @@ static var forced := false   # tests only
 
 
 static func on() -> bool:
-	return forced or OS.has_feature("unlock_all")
+	return forced or (OS.has_feature("unlock_all") and OS.is_debug_build())   # never in a release export
 
 
 ## Fills the profile up. Safe to run at every start: nothing is added twice.
@@ -52,6 +52,11 @@ static func apply(p: Profile) -> void:
 		Story.mark(p, Ftue.lesson_mark(id))
 	for mark: String in [Ftue.COURSE, Ftue.COURSE_PAID, Ftue.COURSE_OFFERED, ShopTour.DONE]:
 		Story.mark(p, mark)
+	for page: Dictionary in Campaign.pages():
+		for e: Dictionary in page.events:
+			p.campaign.stars[e.id] = Campaign.ALL
+	for id: String in Story.config().scenes:
+		Story.mark(p, id)
 
 
 static func _parts(p: Profile) -> void:

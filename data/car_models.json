@@ -183,25 +183,225 @@
       "body": "coupe",
       "color": "#2c45c7"
     },
+    "201": {
+      "body": "coupe",
+      "color": "#a851d6"
+    },
+    "202": {
+      "body": "coupe",
+      "color": "#e6dc45"
+    },
+    "203": {
+      "body": "coupe",
+      "color": "#36c8f5"
+    },
+    "204": {
+      "body": "sedan",
+      "color": "#c74c86"
+    },
+    "205": {
+      "body": "hatch",
+      "color": "#5cd640"
+    },
+    "206": {
+      "body": "hatch",
+      "color": "#4632e6"
+    },
+    "207": {
+      "body": "hatch",
+      "color": "#f59a5d"
+    },
+    "208": {
+      "body": "sedan",
+      "color": "#3cc79c"
+    },
+    "209": {
+      "body": "coupe",
+      "color": "#d42fd6"
+    },
     "21": {
       "body": "coupe",
       "color": "#d66251"
+    },
+    "210": {
+      "body": "sedan",
+      "color": "#bee657"
+    },
+    "211": {
+      "body": "coupe",
+      "color": "#4993f5"
+    },
+    "212": {
+      "body": "coupe",
+      "color": "#c72c41"
+    },
+    "213": {
+      "body": "coupe",
+      "color": "#51d666"
+    },
+    "214": {
+      "body": "coupe",
+      "color": "#8c45e6"
+    },
+    "215": {
+      "body": "coupe",
+      "color": "#f5c236"
+    },
+    "216": {
+      "body": "coupe",
+      "color": "#4cc3c7"
+    },
+    "217": {
+      "body": "coupe",
+      "color": "#d640a6"
+    },
+    "218": {
+      "body": "coupe",
+      "color": "#78e632"
+    },
+    "219": {
+      "body": "coupe",
+      "color": "#5d6cf5"
     },
     "22": {
       "body": "coupe",
       "color": "#45e688"
     },
+    "220": {
+      "body": "coupe",
+      "color": "#c7573c"
+    },
+    "221": {
+      "body": "coupe",
+      "color": "#2fd680"
+    },
+    "222": {
+      "body": "coupe",
+      "color": "#c657e6"
+    },
+    "223": {
+      "body": "sedan",
+      "color": "#e9f549"
+    },
+    "224": {
+      "body": "hatch",
+      "color": "#2c8fc7"
+    },
+    "225": {
+      "body": "hatch",
+      "color": "#d6517f"
+    },
+    "226": {
+      "body": "sedan",
+      "color": "#4ee645"
+    },
+    "227": {
+      "body": "sedan",
+      "color": "#6336f5"
+    },
+    "228": {
+      "body": "coupe",
+      "color": "#c78d4c"
+    },
+    "229": {
+      "body": "sedan",
+      "color": "#40d6bb"
+    },
     "23": {
       "body": "coupe",
       "color": "#be36f5"
+    },
+    "230": {
+      "body": "suv",
+      "color": "#e632d1"
+    },
+    "231": {
+      "body": "coupe",
+      "color": "#b7f55d"
+    },
+    "232": {
+      "body": "coupe",
+      "color": "#3c66c7"
+    },
+    "233": {
+      "body": "coupe",
+      "color": "#d62f31"
+    },
+    "234": {
+      "body": "coupe",
+      "color": "#57e67f"
+    },
+    "235": {
+      "body": "coupe",
+      "color": "#ab49f5"
+    },
+    "236": {
+      "body": "coupe",
+      "color": "#c7b22c"
+    },
+    "237": {
+      "body": "supercar",
+      "color": "#51c2d6"
+    },
+    "238": {
+      "body": "supercar",
+      "color": "#e6459e"
+    },
+    "239": {
+      "body": "supercar",
+      "color": "#68f536"
     },
     "24": {
       "body": "coupe",
       "color": "#c7c74c"
     },
+    "240": {
+      "body": "supercar",
+      "color": "#4f4cc7"
+    },
+    "241": {
+      "body": "supercar",
+      "color": "#d67140"
+    },
+    "242": {
+      "body": "coupe",
+      "color": "#32e6a1"
+    },
+    "243": {
+      "body": "supercar",
+      "color": "#e75df5"
+    },
+    "244": {
+      "body": "supercar",
+      "color": "#abc73c"
+    },
+    "245": {
+      "body": "supercar",
+      "color": "#2f84d6"
+    },
+    "246": {
+      "body": "supercar",
+      "color": "#e65776"
+    },
+    "247": {
+      "body": "supercar",
+      "color": "#49f556"
+    },
+    "248": {
+      "body": "supercar",
+      "color": "#642cc7"
+    },
+    "249": {
+      "body": "supercar",
+      "color": "#d6a951"
+    },
     "25": {
       "body": "coupe",
       "color": "#40aad6"
+    },
+    "250": {
+      "body": "supercar",
+      "color": "#45e6dd"
     },
     "26": {
       "body": "suv",
@@ -399,6 +599,26 @@
       "body": "coupe",
       "color": "#5149f5"
     },
+    "70": {
+      "body": "sedan",
+      "color": "#8945e6"
+    },
+    "71": {
+      "body": "sedan",
+      "color": "#f5bf36"
+    },
+    "72": {
+      "body": "sedan",
+      "color": "#4cc6c7"
+    },
+    "73": {
+      "body": "sedan",
+      "color": "#d640a9"
+    },
+    "74": {
+      "body": "sedan",
+      "color": "#7be632"
+    },
     "8": {
       "body": "hatch",
       "color": "#c7602c"
@@ -406,26 +626,6 @@
     "9": {
       "body": "coupe",
       "color": "#51d6a5"
-    },
-    "70": {
-      "body": "suv",
-      "color": "#1a2230"
-    },
-    "71": {
-      "body": "sedan",
-      "color": "#161920"
-    },
-    "72": {
-      "body": "coupe",
-      "color": "#1d2638"
-    },
-    "73": {
-      "body": "supercar",
-      "color": "#141820"
-    },
-    "74": {
-      "body": "supercar",
-      "color": "#0e1218"
     }
   },
   "visual_scale": 1.15

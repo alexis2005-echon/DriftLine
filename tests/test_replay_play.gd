@@ -30,6 +30,9 @@ func test_closed_circuit_replay_with_commentary() -> void:
 	await wait_physics_frames(5)
 	assert_true(r.commentary._voice.stream_paused or not r.commentary._voice.playing, "paused with the picture")
 	r.set_playing(true)
+	d.pause_for_focus_loss()
+	assert_false(r.playing, "a call or the home button stops the replay")
+	r.set_playing(true)
 	for speed: float in [2.0, 0.25, 1.0]:
 		r.speed = speed
 		await wait_physics_frames(20)

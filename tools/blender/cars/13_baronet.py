@@ -1,65 +1,52 @@
-"""13 Baronet — Mercedes 190E (W201), white compact sedan, upright chrome grille, grey lower cladding."""
+"""13 Baronet: upright German compact sedan with plain wheel discs and grey lower flanks (proportions: W201-era)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build, offset_y
+from skin_builder import run_skin_car, shape
+from extra_D import along, band, doors, floor_strips, flush_tail, lens, panes
+
+F = -1.4600      # front axle
+ZF, ZR = 1.02, 1.02      # heights read from the sheet's front and rear view, brought to the scale of its side view
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Classic black Mercedes bumper impact strips wrapping front & rear bumpers!
-    for u0, u1 in ((0.0, 0.52), (0.52, 1.0)):
-        mb.add_quad(
-            offset_y(front_pt(u0, 0.345), -0.026), offset_y(front_pt(u1, 0.345), -0.026),
-            offset_y(front_pt(u1, 0.435), -0.026), offset_y(front_pt(u0, 0.435), -0.026), "Trim"
-        )
-        mb.add_quad(
-            offset_y(rear_pt(u1, 0.365), 0.026), offset_y(rear_pt(u0, 0.365), 0.026),
-            offset_y(rear_pt(u0, 0.455), 0.026), offset_y(rear_pt(u1, 0.455), 0.026), "Trim"
-        )
-    # Upright chrome radiator grille frame (NO star hood ornament — IP safe!)
-    mb.add_box((0.0, -2.212, 0.728), (0.64, 0.04, 0.026), "Rim", mirror_x=False)
-    mb.add_box((0.0, -2.222, 0.488), (0.60, 0.04, 0.024), "Rim", mirror_x=False)
-    mb.add_box((0.310, -2.208, 0.608), (0.026, 0.04, 0.255), "Rim")
-    # Thin chrome center vertical bar inside grille
-    mb.add_box((0.0, -2.226, 0.608), (0.018, 0.032, 0.235), "Rim", mirror_x=False)
+def dress(k):
+    f = lambda *p: [(x, z * ZF) for x, z in p]
+    r = lambda *p: [(x, z * ZR) for x, z in p]
+    s = lambda *p: along(k, p)
+    k.grille(f((0, 0.525), (0.320, 0.525), (0.345, 0.710), (0, 0.720)), "Rim", bars=(0.580, 0.640), upright=(0.012,))
+    lens(k, f((0.370, 0.525), (0.760, 0.525), (0.775, 0.690), (0.370, 0.690)), (0.665,))
+    k.grille(f((0, 0.215), (0.52, 0.215), (0.48, 0.280), (0, 0.280)))
+    k.patch(f((0, 0.200), (0.82, 0.200), (0.82, 0.400), (0, 0.400)), "front", k.accent, off=0.005)
+    k.bumper(0.400, 0.505, k.accent, out=0.012)
+    k.bumper(0.400, 0.480, k.accent, rear=True, out=0.012)
+    k.box((0, F + 3.59, 0.472), (1.24, 0.12, 0.010), k.accent, mirror=False)
+    band(k, 0.36, 2.28, 0.205, 0.480, k.accent, 0.005)
+    band(k, -0.62, -0.36, 0.230, 0.480, k.accent, 0.005)
+    band(k, 3.03, 3.48, 0.300, 0.480, k.accent, 0.005)
+    band(k, 0.34, 2.30, 0.485, 0.510)
+    panes(k, [[(0.84, 0.880), (1.58, 0.890), (1.635, 1.250), (1.30, 1.248), (1.12, 1.190), (0.90, 1.000)], [(1.70, 0.905), (2.19, 0.910), (2.19, 1.215), (2.10, 1.250), (1.715, 1.255)], [(2.23, 0.912), (2.55, 0.922), (2.23, 1.195)]])
+    flush_tail(k, [(0.285, 0.588), (0.790, 0.588), (0.790, 0.718), (0.285, 0.718)], [(0.299, 0.602), (0.464, 0.602), (0.464, 0.704), (0.299, 0.704)], [(0.476, 0.602), (0.604, 0.602), (0.604, 0.704), (0.476, 0.704)], [(0.616, 0.602), (0.790, 0.602), (0.790, 0.704), (0.616, 0.704)],
+               wrap=[(3.450, 0.588), (3.720, 0.588), (3.720, 0.718), (3.470, 0.718)], wrap_lenses=[[(3.466, 0.602), (3.720, 0.602), (3.720, 0.704), (3.482, 0.704)]])
+    k.plate(0.590, 0.26, 0.11)
+    k.valance(0.300, 0.60)
+    doors(k, [[(0.63, 0.29), (0.60, 0.60), (0.64, 0.84)], [(1.63, 0.29), (1.62, 0.86)], [(2.37, 0.64), (2.52, 0.74), (2.60, 0.89)]], 0.80, [(1.48, 0.800), (2.41, 0.820)], mirror_mat="Trim", handle_mat="Trim")
+    floor_strips(k)
 
 
-SPEC = {
-    "length": 4.448, "width": 1.690, "height": 1.375, "wheelbase": 2.665, "front_overhang": 0.855,
-    "wheel_r": 0.311, "rim_r": 0.190, "tire_w": 0.185, "track_f": 1.46, "track_r": 1.44,
-    "arch_r": 0.348, "arch_z": 0.318, "sill_z": 0.175,
-    "wheel_sides": 15, "wheel_style": "disc",
-    "paint_hex": "E9EBE8", "paint_metallic": 0.14, "paint_roughness": 0.34,
-    "accent_hex": "84898C", "accent_metallic": 0.10, "accent_roughness": 0.62,  # iconic grey lower cladding!
-    "lower_cladding_mat": "Accent_Baronet", "lower_cladding_z": 0.440,
-    "rim_hex": "BFC3C5", "rim_metallic": 0.68, "rim_roughness": 0.30,
-    "fb_hw": 0.815, "fb_sweep": 0.08, "fb_pow": 2.0, "fb_belly": 0.016,
-    "fb_z_bot": 0.215, "fb_z_mid": 0.455, "fb_z_top": 0.725, "fb_upper_cut": 0.64, "fb_upper_pull": 0.03,
-    "rb_hw": 0.810, "rb_sweep": 0.07, "rb_pow": 2.0, "rb_belly": 0.014,
-    "rb_z_bot": 0.245, "rb_z_mid": 0.505, "rb_z_top": 0.840, "rb_upper_cut": 0.74, "rb_upper_pull": 0.03,
-    "a_foot_y": -0.680, "b_pillar_y": 0.240, "c_foot_y": 1.320, "c_pillar_w": 0.165,
-    "hood_crown": 0.014, "deck_crown": 0.012,
-    "side_strip": False, "mirror_mat": "Trim", "handle_mat": "Trim",
-    "door_handle_ys": [0.100, 0.940], "shut_line_ys": [-0.620, 0.240, 1.080],
-    "side_profile": [
-        (-2.140, 0.215, 0.455, 0.725, 0.805, 0.840, 0.820),
-        (-1.370, 0.180, 0.515, 0.810, 0.815, 0.845, 0.828),
-        (-0.680, 0.175, 0.530, 0.855, 0.810, 0.845, 0.828),
-        ( 0.240, 0.176, 0.540, 0.870, 0.810, 0.845, 0.828),
-        ( 1.295, 0.185, 0.550, 0.878, 0.812, 0.845, 0.825),
-        ( 2.140, 0.245, 0.505, 0.840, 0.795, 0.830, 0.805),
-    ],
-    "roof_pts": [
-        (-0.180, 1.330, 0.650, -0.205, 1.356),
-        ( 0.340, 1.352, 0.660,  0.340, 1.375),
-        ( 0.960, 1.338, 0.648,  0.970, 1.360),
-    ],
-    "grille": {"u_max": 0.38, "z_bot": 0.490, "z_top": 0.722, "mat": "Grille_Dark", "slat_mat": "Rim", "slats": [0.25, 0.50, 0.75]},
-    "lower_intake": {"u_max": 0.44, "z_bot": 0.240, "z_top": 0.315},
-    "headlights": {"kind": "twin_round", "u0": 0.42, "u1": 0.92, "z_bot": 0.510, "z_top": 0.685},
-    "taillights": {"kind": "full_width_bar", "u0": 0.0, "u1": 0.92, "z_bot": 0.580, "z_top": 0.745},
-    "cam_loc": (-4.35, -4.55, 1.38), "cam_tgt": (0.0, -0.05, 0.64), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=4.44, W=1.678, WB=2.665, FO=0.76, R=0.302, rim=0.205, T=0.185, sill=0.19, nose=0.765, cowl=(0.52, 0.984), header=(1.1, 1.324), peak=1.364,
+    rhead=(-0.145, 1.308), gend=(0.395, 0.998), tail=0.92, belt=(0.8, 0.8, 0.8, 0.8, 0.8), flare=0.004,
+    roof_mid=F + 1.75, stations=[F + y for y in [0.52, 0.68, 1.1, 1.75, 2.135, 2.52, 3.06]],
+    profile=[(-0.76, 0.765), (-0.57, 0.814), (-0.338, 0.844), (0, 0.88), (0.28, 0.9), (0.32, 0.893), (0.48, 0.913), (0.52, 0.984), (0.62, 1.012), (1.1, 1.324), (1.18, 1.344), (1.4, 1.36), (1.92, 1.364), (2.24, 1.348), (2.52, 1.308), (2.56, 1.286), (2.88, 1.108), (3.06, 0.998), (3.37, 0.964), (3.68, 0.92)],
+    plan=[(-0.76, 0.732), (-0.57, 0.775), (-0.454, 0.786), (-0.338, 0.782), (-0.12, 0.796), (0.28, 0.806), (0.34, 0.822), (0.92, 0.828), (2.78, 0.82), (3.06, 0.788), (3.37, 0.736), (3.68, 0.688)],
+    belts=[(-0.76, 0.7), (-0.4, 0.74), (0, 0.765), (0.6, 0.78), (1.6, 0.79), (2.665, 0.81), (3.3, 0.815), (3.68, 0.78)],
+    crowns=[(-0.76, 0.006), (0, 0.014), (0.7, 0.004), (1.965, 0.004), (2.665, 0.014), (3.68, 0.006)],
+    rails=[(-0.76, 0.56), (0, 0.62), (0.52, 0.69), (1.1, 0.555), (1.75, 0.54), (2.52, 0.53), (3.06, 0.62), (3.68, 0.6)],
+    cabins=[(-0.76, 0.68), (0.52, 0.735), (1.2, 0.74), (1.9, 0.74), (2.6, 0.72), (3.06, 0.69), (3.68, 0.67)],
+    feet=[(-0.76, 0.71), (0.52, 0.845), (1.2, 0.855), (1.9, 0.875), (2.6, 0.895), (3.06, 0.93), (3.68, 0.89)],
+    glass_side=[], sweep=(0.148, 0.044), front_pow=1.60, rear_pow=2.21,
+    front_lean=[(0.19, 0.184), (0.25, 0.144), (0.35, 0.1), (0.45, 0.016), (0.55, 0.056), (0.65, 0.072), (0.765, 0.116)], rear_lean=[(0.19, 0.25), (0.25, 0.224), (0.35, 0.124), (0.45, 0.012), (0.55, 0.064), (0.65, 0.06), (0.75, 0.052), (0.85, 0.06), (0.92, 0.08)],
+    wheel_style="disc", paint_hex="E9EBE8", paint_metallic=0.14, paint_roughness=0.34, rim_hex="BFC3C5", accent_hex="84898C", shoulder=0.006, belt_in=0.04, roof_crown=0.032, bow_front=0.12, bow_rear=0.06, rear_pillar=0.045, crease=28.0,
+)
 
 if __name__ == "__main__":
-    run_car_build("13", "Baronet", "Tier_D", SPEC, __file__)
+    run_skin_car("13", "Baronet", "Tier_D", SPEC, dress, __file__)

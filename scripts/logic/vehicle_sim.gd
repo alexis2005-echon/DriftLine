@@ -74,6 +74,18 @@ var _shove_t := 0.0
 var _shove_dur := 0.6
 var last_closing := 0.0      # closing speed of the most recent impact, for RUB/HIT/CRASH feedback
 var last_impact_kind := ""   # "rival" | "traffic" | "traffic_heavy" | ""
+var last_hit_dir := Vector2.ZERO   # world-space direction of last impact (for camera kick)
+var mass := 1.0              # relative vehicle weight (1.0 = standard sedan/import, heavier = SUV/muscle/police)
+var sideswipe_t := 0.0       # > 0 while scraping side-to-side against another vehicle
+var sideswipe_side := 0.0    # -1 left, +1 right of this car
+var sideswipe_intensity := 0.0
+var ghost_t := 0.0           # > 0 after major crash recovery: pass through traffic and rivals
+var ghost_overlap := false   # true while overlapping another car during ghost_t (delays solidifying)
+var major_crash_cd := 0.0    # prevents immediate re-trigger of major crash after recovery
+var immobilize_t := 0.0      # > 0: car disabled (major crash or spike strip)
+var immobilize_kind := ""    # "crash" | "spikes" | ""
+var major_crash_pending := false
+var major_crash_pos := Vector2.ZERO
 var _hints := PackedInt32Array()
 
 
@@ -95,6 +107,10 @@ var gutter := GutterRun.new()   # ENV-18: this car in a gutter
 var air := AirMotion.new()      # this car off the ground
 var landed_s := 0.0             # > 0 after a landing: how long the flight was; the race reads and clears it
 var landed_m := 0.0             # and how far it went along the ground
+var land_quality := ""          # "clean" | "sloppy" | "flipped" | "" (cleared with landed_s)
+var flipped_t := 0.0            # > 0 while lying on roof/side waiting to auto-reset
+var _land_wobble_t := 0.0       # brief steering wobble after a crooked/nose-first landing
+var _land_wobble_dir := 1.0
 var wear: RoadWear             # potholes and studs of the map; null = none
 var bump_event := ""           # "hole" (slowly) | "hole_fast" | "studs"; the race reads and clears it
 var bump_side := 0.0           # which way the pothole pulled: -1 left, +1 right
@@ -158,6 +174,7 @@ func configure(car: CarStats, physics: Dictionary, surfaces: Dictionary) -> void
 	var size := CarModels.body_size(car.id)
 	_half_w = size.x * 0.5
 	_half_l = size.y * 0.5
+	mass = _mass_for_car(car)
 	var ab: Dictionary = physics.get("ai_brake", {})
 	_g = float(physics.get("accel", {}).get("g", 9.81))
 	_k_b = float(ab.get("k_b", 3.0))
@@ -171,6 +188,24 @@ func configure(car: CarStats, physics: Dictionary, surfaces: Dictionary) -> void
 	_slide_full = float(Tyres.config().wear.full_angle_deg)
 	if surface.is_empty():
 		surface = Surface.lookup(_surfaces, "asphalt")
+
+
+static func _mass_for_car(car: CarStats) -> float:
+	if car == null:
+		return 1.0
+	if car.police_car:
+		return 1.28
+	match car.category:
+		"Powerhouse":
+			return 1.25
+		"Special":
+			return 1.3
+		"Electric":
+			return 1.15
+		"Touring":
+			return 1.08
+		_:
+			return 1.0
 
 
 func attach(p_track: Track) -> void:
@@ -217,8 +252,21 @@ func place(pos: Vector2, heading: float) -> void:
 	_pair_until.fill(-1.0)
 	last_closing = 0.0
 	last_impact_kind = ""
+	last_hit_dir = Vector2.ZERO
+	sideswipe_t = 0.0
+	sideswipe_side = 0.0
+	sideswipe_intensity = 0.0
+	ghost_t = 0.0
+	ghost_overlap = false
+	major_crash_cd = 0.0
+	immobilize_t = 0.0
+	immobilize_kind = ""
+	major_crash_pending = false
 	smack_event = ""   # the counts stay: a respawn is not a new race (new_race())
 	landed_s = 0.0
+	land_quality = ""
+	flipped_t = 0.0
+	_land_wobble_t = 0.0
 	bump_event = ""
 	_hole = -1
 	_settle()
@@ -371,6 +419,13 @@ func _step(p_steer: float, p_handbrake: bool, throttle: float, brake: float, fir
 	leaf_left = maxf(leaf_left - dt, 0.0)
 	flat_left = maxf(flat_left - dt, 0.0)
 	traffic_cd = maxf(traffic_cd - dt, 0.0)
+	sideswipe_t = maxf(sideswipe_t - dt, 0.0)
+	major_crash_cd = maxf(major_crash_cd - dt, 0.0)
+	if ghost_t > 0.0:
+		ghost_t = maxf(ghost_t - dt, 0.0)
+		if ghost_t <= 0.0 and ghost_overlap:
+			ghost_t = 0.05   # never become solid while inside another car
+	ghost_overlap = false
 	braking = p_handbrake or brake > 0.0
 	_since_hit += dt
 	_graze_cd -= dt
@@ -399,7 +454,33 @@ func _step(p_steer: float, p_handbrake: bool, throttle: float, brake: float, fir
 			model.vel = model.vel.rotated(turn * turn_share)
 	if flying:   # no steering, braking, push or grip: the car keeps its heading and its line
 		model.pos += model.vel * dt
+	elif air.flipped:
+		# Lying on roof or side: slides naturally to a stop, then resets to the road if it cannot recover.
+		flipped_t += dt
+		model.vel = model.vel.move_toward(Vector2.ZERO, 9.5 * dt)
+		model.pos += model.vel * dt
+		if flipped_t >= 1.25:
+			respawn_reason = "flipped"
+			if auto_respawn:
+				respawn_to_road()
+	elif immobilize_t > 0.0:
+		# Disabled after major crash or spike strip: slides naturally to a stop without steering/throttle.
+		immobilize_t = maxf(immobilize_t - dt, 0.0)
+		var slide_drag := 6.5 if immobilize_kind == "spikes" else 11.0
+		model.vel = model.vel.move_toward(Vector2.ZERO, slide_drag * dt)
+		model.pos += model.vel * dt
+		if immobilize_kind == "spikes" and model.speed() > 2.0:
+			model.heading += sin(_sim_t * 11.0) * 0.65 * dt   # fishtailing on shredded tyres
+		if immobilize_t <= 0.0:
+			var prev_kind := immobilize_kind
+			immobilize_kind = ""
+			if prev_kind == "crash":
+				ghost_t = 1.8
+				major_crash_cd = 2.5
 	else:
+		if _land_wobble_t > 0.0:
+			_land_wobble_t = maxf(_land_wobble_t - dt, 0.0)
+			p_steer = clampf(p_steer + sin(_land_wobble_t * 28.0) * 0.35 * _land_wobble_dir * (_land_wobble_t / 0.45), -1.0, 1.0)
 		if fire_boost:
 			nitrous.try_fire()
 		if not _in_gutter(p_steer, p_handbrake, throttle, brake, reverse, dt):
@@ -433,7 +514,13 @@ func _step(p_steer: float, p_handbrake: bool, throttle: float, brake: float, fir
 func _air_pass(dt: float) -> void:
 	if track.terrain == null and track.raised == null:
 		return
-	air.step(track.height_at, model.pos, model.vel, dt, track.raised != null and track.raised.launches(model.pos, model.vel))
+	var can_launch := track.raised != null and track.raised.launches(model.pos, model.vel)
+	if not can_launch and track.raised != null:
+		# Also allow 2-wheel ramp launch when one side of the car is on a ramp!
+		var fwd := Vector2(sin(model.heading), -cos(model.heading))
+		var right := Vector2(-fwd.y, fwd.x)
+		can_launch = track.raised.launches(model.pos - right * _half_w, model.vel) or track.raised.launches(model.pos + right * _half_w, model.vel)
+	air.step(track.height_at, model.pos, model.vel, dt, can_launch, model.heading, _half_l, _half_w)
 	if track.raised != null and not air.airborne and air.rise > maxf(model.speed() * dt * 1.5, 0.15):   # the face of a drop, from below
 		air.y -= air.rise
 		model.pos -= model.vel * dt
@@ -444,9 +531,19 @@ func _air_pass(dt: float) -> void:
 	var cfg := AirMotion.config()
 	landed_s = air.landed_s
 	landed_m = model.pos.distance_to(air.takeoff_pos)
-	if absf(model.slip_deg()) > float(cfg.sideways_deg):
-		model.vel *= 1.0 - float(cfg.sideways_loss)
-	if air.landed_s >= float(cfg.bonus_after_s):
+	land_quality = air.landing_quality
+	var sideways := absf(model.slip_deg()) > float(cfg.sideways_deg)
+	if land_quality == "clean" and sideways:
+		land_quality = "sloppy"
+	if land_quality == "sloppy":
+		var loss := float(cfg.sideways_loss) + 0.04
+		model.vel *= 1.0 - clampf(loss, 0.05, 0.14)
+		_land_wobble_t = 0.45
+		_land_wobble_dir = 1.0 if (model.beta >= 0.0) else -1.0
+	elif land_quality == "flipped":
+		model.vel *= 0.65
+		flipped_t = 0.0
+	if air.landed_s >= float(cfg.bonus_after_s) and land_quality != "flipped":
 		scorer.banked += float(cfg.bonus_points)
 
 
@@ -537,7 +634,12 @@ func _wall_pass(from: Vector2) -> void:
 		return
 	if absf(at.dot(Vector2(sin(model.heading), -cos(model.heading)))) > _half_l * 0.5:   # nose or tail: it turns away
 		model.heading += deg_to_rad(float(body.yaw_nudge_deg)) * clampf(at.cross(n) / _half_w, -1.0, 1.0) * clampf(into / float(body.yaw_full_mps), 0.0, 1.0)
-	hurt("scrape" if r.graze else "wall", model.speed())
+	var spd_before := model.speed()
+	var fwd := Vector2(sin(model.heading), -cos(model.heading))
+	hurt("scrape" if r.graze else "wall", spd_before)
+	if not r.graze and is_major_crash(into, n, fwd, "wall", major_crash_cd, ghost_t, immobilize_t):
+		major_crash_pending = true
+		major_crash_pos = _hit_point
 	model.vel = r.vel
 	if r.graze:
 		_graze_cd = float(_walls.graze.get("cooldown_s", 0.6))
@@ -545,6 +647,7 @@ func _wall_pass(from: Vector2) -> void:
 	wall_hits += 1
 	wall_event = "hit"
 	wall_graze = r.graze
+	last_hit_dir = -n
 	scorer.on_wall_hit()
 
 
@@ -747,6 +850,7 @@ func hit_solid(n: Vector2, push: float, kind: String = "") -> bool:
 	_graze_cd = float(_walls.graze.get("cooldown_s", 0.6))
 	if kind == "":
 		kind = "scrape" if r.graze else "wall"
+	last_hit_dir = -n
 	note_wall(r.graze, kind, spd)
 	return true
 
@@ -853,6 +957,26 @@ func lose_control(power: float, from: Vector2, away: Vector2, h: Dictionary) -> 
 	wall_event = "stun"
 
 
+## Pure check: true only for high-speed head-on hits against walls/buildings or traffic (never light hits or sideswipes).
+static func is_major_crash(closing_mps: float, hit_normal: Vector2, car_fwd: Vector2, kind: String, p_cd: float, p_ghost: float, p_immob: float) -> bool:
+	if p_cd > 0.0 or p_ghost > 0.0 or p_immob > 0.0:
+		return false
+	if not kind in ["wall", "traffic", "traffic_heavy"]:
+		return false
+	var head_on := absf(hit_normal.dot(car_fwd))
+	if head_on < 0.68:
+		return false
+	var min_mps := 24.0 if kind == "wall" else 22.0
+	return closing_mps >= min_mps
+
+
+func start_immobilize(dur_s: float, kind: String) -> void:
+	immobilize_t = maxf(immobilize_t, dur_s)
+	immobilize_kind = kind
+	if kind == "crash":
+		major_crash_cd = maxf(major_crash_cd, dur_s + 2.5)
+
+
 func _respawn_check(dt: float) -> void:
 	if _walls.is_empty() or not racing or is_out():
 		_slow_t = 0.0
@@ -880,6 +1004,8 @@ func respawn_to_road() -> void:
 			pose = Respawn.pose_on_path(path, path.nearest_index(spot, -1), pose.heading, road_i == 0)
 	model.reset(pose.pos, pose.heading)
 	_settle()
+	flipped_t = 0.0
+	_land_wobble_t = 0.0
 	scorer.break_chain()
 	respawns += 1
 	respawn_reason = ""

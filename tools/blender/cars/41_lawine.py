@@ -1,56 +1,44 @@
-"""41 Lawine — Audi RS4 Avant, silver/grey wagon, roof rails, large honeycomb grille, grey wheels."""
+"""41 Lawine: box-arched performance estate with a black hexagon mouth (proportions: fast estate of the late 2010s)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from skin_builder import run_skin_car, shape
+from extra_B import fix_side_window_spike, flat_handles, floor_strips, flush_tail, front_lamp, low_rails, pipes, seam
+
+L, FO = 4.781, 0.900
+F = -L / 2 + FO      # front axle; side and top places below count from it
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Sleek black longitudinal roof rails
-    mb.add_box((0.575, 0.92, 1.452), (0.036, 1.82, 0.028), "Trim")
-    for sy_ft in (0.08, 0.92, 1.76):
-        mb.add_box((0.575, sy_ft, 1.422), (0.034, 0.065, 0.048), "Trim")
-    # Dark aggressive lower corner intake scoops
-    mb.add_box((0.58, -2.14, 0.285), (0.28, 0.06, 0.145), "Grille_Dark", rot_euler=(0.0, 0.0, 0.26))
-    # Subtle side skirts + front splitter lip
-    mb.add_box((0.890, 0.06, 0.175), (0.042, 1.82, 0.048), paint)
-    mb.add_box((0.0, -2.20, 0.168), (1.54, 0.12, 0.028), "Trim", mirror_x=False)
+def dress(k):
+    floor_strips(k)
+    fix_side_window_spike(k)
+    k.scoop([(0, 0.315), (0.400, 0.315), (0.500, 0.470), (0.430, 0.705), (0, 0.715)], "front", 0.035)
+    k.scoop([(0.600, 0.300), (0.830, 0.320), (0.820, 0.500), (0.640, 0.420)], "front", 0.045)
+    front_lamp(k, [(0.490, 0.675), (0.600, 0.620), (0.825, 0.665), (0.845, 0.755), (0.660, 0.748), (0.475, 0.740)])
+    k.splitter(0.040, z=0.150, thick=0.045)
+    flush_tail(k, [(0.440, 0.800), (0.825, 0.775), (0.812, 0.900), (0.460, 0.905)], [(0.465, 0.815), (0.825, 0.790), (0.814, 0.886), (0.480, 0.890)],
+               wrap=[(3.440, 0.895), (3.500, 0.785), (3.730, 0.775), (3.728, 0.900)], wrap_lenses=([(3.475, 0.883), (3.515, 0.800), (3.730, 0.790), (3.728, 0.886)],))
+    k.plate(0.680, 0.270, 0.130)
+    seam(k, [(0, 0.625), (0.83, 0.625)])
+    k.patch([(0, 0.215), (0.700, 0.215), (0.660, 0.380), (0, 0.380)], "rear", "Trim")
+    pipes(k, [0.560], 0.310, 0.064)
+    low_rails(k, 0.545, 1.36, 3.26, "Rim")
+    flat_handles(k)
+    k.side(4)
 
 
-SPEC = {
-    "length": 4.586, "width": 1.816, "height": 1.415, "wheelbase": 2.651, "front_overhang": 0.915,
-    "wheel_r": 0.330, "rim_r": 0.238, "tire_w": 0.245, "track_f": 1.56, "track_r": 1.56,
-    "arch_r": 0.366, "arch_z": 0.336, "sill_z": 0.155,
-    "wheel_sides": 16, "wheel_style": "multi_spoke",
-    "paint_hex": "9DA3A8", "paint_metallic": 0.44, "paint_roughness": 0.30,  # Nardo/silver grey
-    "rim_hex": "4A4E52", "rim_metallic": 0.65, "rim_roughness": 0.30,    # dark grey wheels!
-    "fb_hw": 0.845, "fb_sweep": 0.20, "fb_pow": 1.72, "fb_belly": 0.028,
-    "fb_z_bot": 0.175, "fb_z_mid": 0.450, "fb_z_top": 0.675, "fb_upper_cut": 0.56, "fb_upper_pull": 0.08,
-    "rb_hw": 0.845, "rb_sweep": 0.14, "rb_pow": 1.85, "rb_belly": 0.024,
-    "rb_z_bot": 0.205, "rb_z_mid": 0.525, "rb_z_top": 0.925, "rb_upper_cut": 0.78, "rb_upper_pull": 0.04,
-    "a_foot_y": -0.780, "b_pillar_y": 0.260, "c_foot_y": 2.120, "c_pillar_w": 0.185, "c_win_end_y": 1.820,
-    "hood_crown": 0.020, "deck_crown": 0.012,
-    "door_handle_ys": [0.140, 1.040], "mirror_mat": "Trim", "shut_line_ys": [-0.720, 0.260, 1.180],
-    "side_profile": [
-        (-2.093, 0.175, 0.450, 0.675, 0.835, 0.895, 0.865),
-        (-1.378, 0.158, 0.530, 0.815, 0.865, 0.910, 0.880),
-        (-0.780, 0.155, 0.545, 0.875, 0.860, 0.908, 0.878),
-        ( 0.260, 0.158, 0.560, 0.900, 0.860, 0.908, 0.878),
-        ( 1.273, 0.170, 0.575, 0.922, 0.865, 0.910, 0.880),
-        ( 2.153, 0.205, 0.525, 0.925, 0.840, 0.885, 0.855),
-    ],
-    "roof_pts": [
-        (-0.140, 1.365, 0.640, -0.165, 1.392),
-        ( 0.440, 1.390, 0.650,  0.440, 1.415),
-        ( 1.240, 1.384, 0.645,  1.240, 1.408),
-        ( 1.940, 1.360, 0.620,  1.960, 1.384),
-    ],
-    # Large single-frame honeycomb grille (NO four-rings logo!)
-    "grille": {"u_max": 0.46, "z_bot": 0.255, "z_top": 0.645, "mat": "Grille_Dark"},
-    "headlights": {"kind": "twin_round", "u0": 0.50, "u1": 0.92, "z_bot": 0.540, "z_top": 0.655},
-    "taillights": {"kind": "stacked_bars", "u0": 0.54, "u1": 0.94, "z_bot": 0.655, "z_top": 0.855},
-    "cam_loc": (-4.05, -4.35, 1.26), "cam_tgt": (0.0, -0.05, 0.64), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, FO=FO, belt=(0.8,) * 5,
+    W=1.866, WB=2.826, R=0.350, rim=0.288, T=0.270, sill=0.165, nose=0.780, cowl=(0.46, 0.995), header=(1.20, 1.340), peak=1.385, rhead=(0.574, 1.305), gend=(0.934, 1.055), tail=0.990,
+    kind="wagon", flare=0.004, sweep=(0.24, 0.14), front_pow=2.4, rear_pow=3.0, shoulder=0.024, belt_in=0.105, rail_in=0.042, rear_pillar=0.06, creases=[F + 3.40], stations=[F + y for y in (0.46, 0.64, 1.20, 1.80, 3.40)],
+    profile=[(-0.900, 0.780), (-0.60, 0.865), (-0.20, 0.935), (0.46, 0.995), (0.82, 1.185), (1.20, 1.340), (1.60, 1.382), (2.10, 1.386), (2.80, 1.362), (3.40, 1.305), (3.60, 1.180), (3.76, 1.055), (3.881, 0.990)],
+    plan=[(-0.900, 0.810), (-0.60, 0.885), (-0.35, 0.926), (0.0, 0.929), (0.42, 0.908), (1.40, 0.902), (2.40, 0.908), (2.60, 0.926), (2.90, 0.929), (3.25, 0.915), (3.881, 0.825)],
+    belts=[(-0.900, 0.730), (-0.40, 0.860), (0.0, 0.905), (0.50, 0.932), (1.50, 0.955), (2.826, 0.985), (3.40, 0.995), (3.881, 0.945)],
+    crowns=[(-0.900, 0.010), (0.0, 0.018), (0.6, 0.006), (2.0, 0.0), (3.881, 0.006)],
+    rails=[(-0.900, 0.50), (0.0, 0.65), (0.46, 0.740), (1.20, 0.610), (2.00, 0.600), (3.40, 0.565), (3.76, 0.620), (3.881, 0.62)],
+    glass_side=[(0.66, 1.62, 0.56, 0.02), (1.68, 2.50, 0.02, 0.03), (2.55, 3.44, 0.03, -0.24, 0.02, 0.0)],
+    front_lean=[(0.165, 0.030), (0.30, 0.0), (0.50, 0.0), (0.66, 0.015), (0.78, 0.060)], rear_lean=[(0.18, 0.120), (0.34, 0.020), (0.50, 0.0), (0.72, 0.015), (0.90, 0.040), (0.990, 0.055)],
+    wheel_style="5_spoke", paint_hex="9DA3A8", paint_metallic=0.44, paint_roughness=0.30, rim_hex="8C9196",
+)
 
 if __name__ == "__main__":
-    run_car_build("41", "Lawine", "Tier_B", SPEC, __file__)
+    run_skin_car("41", "Lawine", "Tier_B", SPEC, dress, __file__)

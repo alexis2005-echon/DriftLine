@@ -123,7 +123,7 @@ static func _build(car_id: int, set_: Array, kit: Dictionary) -> ArrayMesh:
 				var b := tris[i + 1]
 				var c := tris[i + 2]
 				var n := (c - a).cross(b - a).normalized()
-				if n.dot(out) < float(rule.facing):
+				if n.dot(out) < (0.25 if zone.glass else float(rule.facing)):   # glass: as flat as the zone search takes it
 					continue
 				var deep := maxf((a - centre).dot(out), maxf((b - centre).dot(out), (c - centre).dot(out)))
 				if deep < -float(rule.depth):   # far behind the zone: the other flank, an inner panel
@@ -215,7 +215,7 @@ static func _measure(car_id: int) -> Dictionary:
 		var box := AABB(glass[i], Vector3.ZERO).expand(glass[i + 1]).expand(glass[i + 2])
 		if n.z < -0.25 and mid.z < roof_mid:
 			front_glass = box if front_glass.size == Vector3.ZERO else front_glass.merge(box)
-		elif n.z > 0.25 and mid.z > roof_mid:
+		elif n.z > 0.25 and absf(n.x) < 0.5 and mid.z > roof_mid:
 			rear_glass = box if rear_glass.size == Vector3.ZERO else rear_glass.merge(box)
 		elif absf(n.x) > 0.5 and mid.z > front_axle and mid.z < rear_axle:
 			belt = minf(belt, box.position.y)
@@ -241,7 +241,7 @@ static func _measure(car_id: int) -> Dictionary:
 		_zone(out, "windshield", {"": _frame(Vector3(0, y, front_glass.position.z), Vector3.FORWARD, Vector3.LEFT, Vector3.UP,
 			Vector3.LEFT, Vector2(front_glass.size.x * 0.36, strip * 0.5))})
 	if rear_glass.size.y > 0.12 and rear_glass.size.x > 0.4:
-		_zone(out, "rear_window", {"": _frame(Vector3(0, rear_glass.get_center().y, rear_glass.end.z), Vector3.BACK, Vector3.RIGHT, Vector3.UP,
+		_zone(out, "rear_window", {"": _frame(Vector3(0, rear_glass.get_center().y, rear_glass.get_center().z), Vector3.BACK, Vector3.RIGHT, Vector3.UP,
 			Vector3.RIGHT, Vector2(rear_glass.size.x * 0.4, rear_glass.size.y * 0.42))})
 	var low := Vector2(clearance + 0.06, maxf(0.56, clearance + 0.3))
 	_zone(out, "rear_bumper", {"": _frame(Vector3(0, (low.x + low.y) * 0.5, hi.z), Vector3.BACK, Vector3.RIGHT, Vector3.UP,

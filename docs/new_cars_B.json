@@ -1,0 +1,309 @@
+{
+ "_note": "New Tier B cars (228-232) for the merge session. Values only; not merged into data/ or tools/ yet. Every car is rated below 42 Rennwolf (PR 480, $178,500). performance_rating is an estimate fitted to the tier's present cars; run tools/rate_cars.py after the merge. 231 has pop-up lamps (Popup nodes). The five table rows below were baked in a private copy.",
+ "cars": [
+  {
+   "id": 228,
+   "name": "Kaiju",
+   "maker": "hagane",
+   "category": "Import",
+   "tier": "B",
+   "price_drift_dollars": 121500,
+   "price_gold": 610,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 43,
+    "top_speed": 72,
+    "handling": 59,
+    "grip": 56,
+    "boost": 51
+   },
+   "top_speed_kmh": 252,
+   "performance_rating": 452,
+   "starter": false
+  },
+  {
+   "id": 229,
+   "name": "Grauwolf",
+   "maker": "halvorsen",
+   "category": "Touring",
+   "tier": "B",
+   "price_drift_dollars": 136500,
+   "price_gold": 680,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 45,
+    "top_speed": 82,
+    "handling": 46,
+    "grip": 45,
+    "boost": 47
+   },
+   "top_speed_kmh": 287,
+   "performance_rating": 450,
+   "starter": false
+  },
+  {
+   "id": 230,
+   "name": "Hakobune",
+   "maker": "hagane",
+   "category": "Import",
+   "tier": "B",
+   "price_drift_dollars": 98000,
+   "price_gold": 490,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 41,
+    "top_speed": 69,
+    "handling": 55,
+    "grip": 52,
+    "boost": 48
+   },
+   "top_speed_kmh": 240,
+   "performance_rating": 430,
+   "starter": false
+  },
+  {
+   "id": 231,
+   "name": "Stiletto",
+   "maker": "ashcombe",
+   "category": "Touring",
+   "tier": "B",
+   "price_drift_dollars": 166000,
+   "price_gold": 830,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 48,
+    "top_speed": 80,
+    "handling": 50,
+    "grip": 50,
+    "boost": 49
+   },
+   "top_speed_kmh": 280,
+   "performance_rating": 460,
+   "starter": false
+  },
+  {
+   "id": 232,
+   "name": "Gorgon",
+   "maker": "ashcombe",
+   "category": "Powerhouse",
+   "tier": "B",
+   "price_drift_dollars": 125000,
+   "price_gold": 625,
+   "unlock_level": 20,
+   "stats": {
+    "acceleration": 45,
+    "top_speed": 80,
+    "handling": 44,
+    "grip": 41,
+    "boost": 50
+   },
+   "top_speed_kmh": 280,
+   "performance_rating": 458,
+   "starter": false
+  }
+ ],
+ "body_by_id": {
+  "228": "coupe",
+  "229": "sedan",
+  "230": "suv",
+  "231": "coupe",
+  "232": "coupe"
+ },
+ "cockpits": {
+  "228": {
+   "name": "Kaiju",
+   "interior": "sport_import",
+   "side": "right",
+   "dial_max": 300
+  },
+  "229": {
+   "name": "Grauwolf",
+   "interior": "saloon",
+   "side": "left",
+   "dial_max": 300
+  },
+  "230": {
+   "name": "Hakobune",
+   "interior": "sport_import",
+   "side": "right",
+   "dial_max": 300
+  },
+  "231": {
+   "name": "Stiletto",
+   "interior": "grand_tourer",
+   "side": "right",
+   "dial_max": 300
+  },
+  "232": {
+   "name": "Gorgon",
+   "interior": "racer",
+   "side": "right",
+   "dial_max": 300
+  }
+ },
+ "gen_kits_table": [
+  "228|square 90s coupe, factory wing|Tremor/Footfall/City Breaker|flcw|bs4Ev|sgw5U",
+  "229|sport sedan|Plain Clothes/Left Lane/Grey Pack|ctnd|ts4Lv|rgs6P",
+  "230|fast estate, roof spoiler|Cargo Hold/High Tide/Great Flood|flnw|bs4Ev|sdw5U",
+  "231|mid-engine wedge, factory wing|Letter Opener/Cold Steel/Quick Blade|vkpw|wc3Gn|btc5E",
+  "232|long-nose coupe, slashed hood|Hiss/Snake Pit/Turned to Stone|skcd|cr4Dn|tvp6P"
+ ],
+ "liveries": {
+  "228": {
+   "name": "Harbour Alarm",
+   "color": "#4b5159",
+   "pattern": "nose_tail_wedge",
+   "colors": [
+    "#e4572e",
+    "#f2f2ee"
+   ],
+   "scale": 1.1,
+   "offset": 0.0,
+   "finish": "metallic",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "kazeto",
+     "colour": "white"
+    },
+    {
+     "zone": "quarter",
+     "id": "spoolhaus",
+     "colour": "white"
+    }
+   ],
+   "unlock": {
+    "level": 23,
+    "story": "4-7"
+   }
+  },
+  "229": {
+   "name": "Winter Coat",
+   "color": "#9aa3ad",
+   "pattern": "two_tone",
+   "colors": [
+    "#22304a",
+    "#e8ecf0"
+   ],
+   "scale": 1.0,
+   "offset": 0.0,
+   "finish": "satin",
+   "decals": [
+    {
+     "zone": "quarter",
+     "id": "treadwolf"
+    },
+    {
+     "zone": "rear_bumper",
+     "id": "grundhalt"
+    }
+   ],
+   "unlock": {
+    "level": 23,
+    "story": "4-7"
+   }
+  },
+  "230": {
+   "name": "Ark Stripes",
+   "color": "#1f4e79",
+   "pattern": "side_bands",
+   "colors": [
+    "#f4f1de",
+    "#e07a5f",
+    "#81b29a"
+   ],
+   "scale": 1.05,
+   "offset": 0.05,
+   "finish": "pearl",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "maplab",
+     "colour": "white"
+    },
+    {
+     "zone": "rear_window",
+     "id": "side",
+     "colour": "white"
+    }
+   ],
+   "unlock": {
+    "level": 20,
+    "story": "4-3"
+   }
+  },
+  "231": {
+   "name": "Paper Cut",
+   "color": "#f4f4f0",
+   "pattern": "centre_stripe",
+   "colors": [
+    "#0b6e4f",
+    "#f2c14e"
+   ],
+   "scale": 1.1,
+   "offset": 0.0,
+   "finish": "gloss",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "fermata"
+    },
+    {
+     "zone": "rear_bumper",
+     "id": "tankard"
+    }
+   ],
+   "unlock": {
+    "level": 24,
+    "story": "4-9"
+   }
+  },
+  "232": {
+   "name": "Serpent Crown",
+   "color": "#2e1a47",
+   "pattern": "drift_shards",
+   "colors": [
+    "#9be564",
+    "#c9a0ff",
+    "#f2f2f2"
+   ],
+   "scale": 1.0,
+   "offset": 0.0,
+   "finish": "pearl",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "vorno",
+     "colour": "white"
+    },
+    {
+     "zone": "quarter",
+     "id": "bite9",
+     "colour": "white"
+    }
+   ],
+   "unlock": {
+    "level": 23,
+    "story": "4-7"
+   }
+  }
+ },
+ "commentary": {
+  "228": "Today's machine is the Kaiju.",
+  "229": "Today's machine is the Grauwolf.",
+  "230": "Today's machine is the Hakobune.",
+  "231": "Today's machine is the Stiletto.",
+  "232": "Today's machine is the Gorgon."
+ },
+ "real_names": {
+  "228": "Nissan Skyline GT-R R32",
+  "229": "BMW M5 E39",
+  "230": "Nissan Stagea 260RS",
+  "231": "Lotus Esprit V8",
+  "232": "TVR Sagaris"
+ },
+ "existing_table_rows_to_change": {
+  "35": "35|rally hatch, roof spoiler|Curfew/Back Alley/Riot Act|bknw|cf30v|sgp60"
+ },
+ "_why_row_35": "The remodelled 35 has its roof wing where the real car has it (0.53 m ahead of the tail). KitHull only looks for a factory wing in the last 0.45 m, so the E and U extras find none and gen_kits logs an error for 35_sport and 35_widebody. Both kits still fit and are baked without those extras; this row says the same thing without the error."
+}

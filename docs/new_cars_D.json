@@ -1,0 +1,646 @@
+{
+  "_note": "New Tier D cars (209-219) for the merge session. Values only; not merged into data/ or tools/ yet. performance_rating is an estimate fitted to the tier's present cars; measure the pace at the end.",
+  "cars": [
+    {
+      "id": 209,
+      "name": "Ryusei",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "D",
+      "price_drift_dollars": 12800,
+      "price_gold": 65,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 32,
+        "top_speed": 62,
+        "handling": 44,
+        "grip": 41,
+        "boost": 38
+      },
+      "top_speed_kmh": 217,
+      "performance_rating": 244,
+      "starter": false
+    },
+    {
+      "id": 210,
+      "name": "Karasu",
+      "maker": "asahina",
+      "category": "Import",
+      "tier": "D",
+      "price_drift_dollars": 13700,
+      "price_gold": 70,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 33,
+        "top_speed": 67,
+        "handling": 43,
+        "grip": 41,
+        "boost": 40
+      },
+      "top_speed_kmh": 235,
+      "performance_rating": 251,
+      "starter": false
+    },
+    {
+      "id": 211,
+      "name": "Sperber",
+      "maker": "halvorsen",
+      "category": "Touring",
+      "tier": "D",
+      "price_drift_dollars": 19400,
+      "price_gold": 95,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 35,
+        "top_speed": 67,
+        "handling": 40,
+        "grip": 39,
+        "boost": 36
+      },
+      "top_speed_kmh": 235,
+      "performance_rating": 251,
+      "starter": false
+    },
+    {
+      "id": 212,
+      "name": "Epoch",
+      "maker": "ashcombe",
+      "category": "Touring",
+      "tier": "D",
+      "price_drift_dollars": 18700,
+      "price_gold": 95,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 35,
+        "top_speed": 60,
+        "handling": 37,
+        "grip": 36,
+        "boost": 35
+      },
+      "top_speed_kmh": 209,
+      "performance_rating": 232,
+      "starter": false
+    },
+    {
+      "id": 213,
+      "name": "Tatsumaki",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "D",
+      "price_drift_dollars": 14800,
+      "price_gold": 75,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 34,
+        "top_speed": 68,
+        "handling": 44,
+        "grip": 42,
+        "boost": 40
+      },
+      "top_speed_kmh": 238,
+      "performance_rating": 257,
+      "starter": false
+    },
+    {
+      "id": 214,
+      "name": "Uzumaki",
+      "maker": "asahina",
+      "category": "Import",
+      "tier": "D",
+      "price_drift_dollars": 13200,
+      "price_gold": 65,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 32,
+        "top_speed": 66,
+        "handling": 45,
+        "grip": 41,
+        "boost": 38
+      },
+      "top_speed_kmh": 230,
+      "performance_rating": 252,
+      "starter": false
+    },
+    {
+      "id": 215,
+      "name": "Bussard",
+      "maker": "halvorsen",
+      "category": "Touring",
+      "tier": "D",
+      "price_drift_dollars": 19800,
+      "price_gold": 100,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 35,
+        "top_speed": 69,
+        "handling": 39,
+        "grip": 39,
+        "boost": 37
+      },
+      "top_speed_kmh": 242,
+      "performance_rating": 251,
+      "starter": false
+    },
+    {
+      "id": 216,
+      "name": "Habicht",
+      "maker": "halvorsen",
+      "category": "Touring",
+      "tier": "D",
+      "price_drift_dollars": 20200,
+      "price_gold": 100,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 36,
+        "top_speed": 70,
+        "handling": 37,
+        "grip": 37,
+        "boost": 38
+      },
+      "top_speed_kmh": 246,
+      "performance_rating": 249,
+      "starter": false
+    },
+    {
+      "id": 217,
+      "name": "Bandolero",
+      "maker": "ironfield",
+      "trunk_name": true,
+      "category": "Powerhouse",
+      "tier": "D",
+      "price_drift_dollars": 14300,
+      "price_gold": 70,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 35,
+        "top_speed": 57,
+        "handling": 35,
+        "grip": 33,
+        "boost": 39
+      },
+      "top_speed_kmh": 200,
+      "performance_rating": 218,
+      "starter": false
+    },
+    {
+      "id": 218,
+      "name": "Bootlegger",
+      "maker": "ironfield",
+      "trunk_name": true,
+      "category": "Powerhouse",
+      "tier": "D",
+      "price_drift_dollars": 15000,
+      "price_gold": 75,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 37,
+        "top_speed": 64,
+        "handling": 34,
+        "grip": 32,
+        "boost": 40
+      },
+      "top_speed_kmh": 225,
+      "performance_rating": 230,
+      "starter": false
+    },
+    {
+      "id": 219,
+      "name": "Whirlwind",
+      "maker": "ironfield",
+      "category": "Powerhouse",
+      "tier": "D",
+      "price_drift_dollars": 15300,
+      "price_gold": 75,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 38,
+        "top_speed": 58,
+        "handling": 37,
+        "grip": 37,
+        "boost": 41
+      },
+      "top_speed_kmh": 203,
+      "performance_rating": 231,
+      "starter": false
+    }
+  ],
+  "body_by_id": {
+    "209": "coupe",
+    "210": "sedan",
+    "211": "coupe",
+    "212": "coupe",
+    "213": "coupe",
+    "214": "coupe",
+    "215": "coupe",
+    "216": "coupe",
+    "217": "coupe",
+    "218": "coupe",
+    "219": "coupe"
+  },
+  "cockpits": {
+    "209": {
+      "name": "Ryusei",
+      "interior": "sport_import",
+      "side": "right",
+      "dial_max": 240
+    },
+    "210": {
+      "name": "Karasu",
+      "interior": "saloon",
+      "side": "right",
+      "dial_max": 300
+    },
+    "211": {
+      "name": "Sperber",
+      "interior": "classic",
+      "side": "left",
+      "dial_max": 300
+    },
+    "212": {
+      "name": "Epoch",
+      "interior": "grand_tourer",
+      "side": "left",
+      "dial_max": 240
+    },
+    "213": {
+      "name": "Tatsumaki",
+      "interior": "sport_import",
+      "side": "right",
+      "dial_max": 300
+    },
+    "214": {
+      "name": "Uzumaki",
+      "interior": "sport_import",
+      "side": "right",
+      "dial_max": 240
+    },
+    "215": {
+      "name": "Bussard",
+      "interior": "grand_tourer",
+      "side": "left",
+      "dial_max": 300
+    },
+    "216": {
+      "name": "Habicht",
+      "interior": "grand_tourer",
+      "side": "left",
+      "dial_max": 300
+    },
+    "217": {
+      "name": "Bandolero",
+      "interior": "muscle",
+      "side": "left",
+      "dial_max": 240
+    },
+    "218": {
+      "name": "Bootlegger",
+      "interior": "muscle",
+      "side": "left",
+      "dial_max": 240
+    },
+    "219": {
+      "name": "Whirlwind",
+      "interior": "muscle",
+      "side": "left",
+      "dial_max": 240
+    }
+  },
+  "gen_kits_table": [
+    "209|90s pop-up hatch coupe, low factory wing|First Meteor/Night Shower/Falling Star|ftpw|bs3Ev|rvw5U",
+    "210|sport sedan, factory wing|Ink Feather/Murder of Crows/Black Flock|ctnw|ts3E0|rgw5U",
+    "211|boxy 80s touring coupe, factory wing|Hedgerow/Swift Strike/Talon Cup|slpw|bs3E0|bdw5U",
+    "212|flat 80s wedge coupe, louvred rear|Brushed Steel/Time Slip/Lost Decade|vlpd|wc3Dn|btc5G",
+    "213|wide smooth wedge coupe|Dust Devil/Funnel Cloud/Eye Wall|clpd|ws3Dv|rtp5S",
+    "214|rounded four-door coupe|Ripple/Inner Spiral/Maelstrom Heart|cknd|cr3Dv|rvr5S",
+    "215|80s wedge coupe, rubber wing|Field Patrol/Long Glide/High Thermal|ctpw|ts3Gv|rgs5E",
+    "216|long pillarless coupe|Grey Mantle/Forest Hunt/Sky Sovereign|ctcd|tr3Lv|rgs5D",
+    "217|70s muscle coupe, ducktail|Loose Spurs/Border Run/Most Wanted|klcd|ss3Dl|tjw5D",
+    "218|long 60s muscle fastback|Back Road/Moonshine Run/Mason Jar King|kknd|sf3Dl|bjs5D",
+    "219|low performance pickup|Loading Dock/Cross Draft/Twister Alley|kln0|br3L0|sjs5D"
+  ],
+  "liveries": {
+    "209": {
+      "name": "Meteor Shower",
+      "color": "#1b1f4b",
+      "pattern": "street_fade",
+      "colors": [
+        "#ff5fa2",
+        "#ffd9ec",
+        "#6fe3ff"
+      ],
+      "scale": 1.0,
+      "offset": 0.0,
+      "finish": "pearl",
+      "decals": [
+        {
+          "zone": "door",
+          "id": "kazeto",
+          "colour": "white"
+        },
+        {
+          "zone": "rear_bumper",
+          "id": "spoolhaus",
+          "colour": "white"
+        }
+      ],
+      "unlock": {
+        "level": 6,
+        "story": "2-3"
+      }
+    },
+    "210": {
+      "name": "Crow Ledger",
+      "color": "#26282d",
+      "pattern": "offset_stripe",
+      "colors": [
+        "#e9eae6",
+        "#b3262a"
+      ],
+      "scale": 0.9,
+      "offset": 0.0,
+      "finish": "satin",
+      "decals": [
+        {
+          "zone": "quarter",
+          "id": "nowl",
+          "colour": "white"
+        },
+        {
+          "zone": "rear_bumper",
+          "id": "grundhalt",
+          "colour": "white"
+        }
+      ],
+      "unlock": {
+        "level": 7,
+        "story": "2-5"
+      }
+    },
+    "211": {
+      "name": "Group Day",
+      "color": "#f2f2f0",
+      "pattern": "diagonal_slashes",
+      "colors": [
+        "#2f6fb5",
+        "#1b2a57",
+        "#cf2a27"
+      ],
+      "scale": 0.9,
+      "offset": 0.0,
+      "finish": "gloss",
+      "decals": [
+        {
+          "zone": "door",
+          "id": "km100"
+        },
+        {
+          "zone": "quarter",
+          "id": "haltmark"
+        }
+      ],
+      "unlock": {
+        "level": 9,
+        "story": "2-10"
+      }
+    },
+    "212": {
+      "name": "Lost Hour",
+      "color": "#b4b7b6",
+      "pattern": "side_bands",
+      "colors": [
+        "#ff7a1a",
+        "#2a2d33",
+        "#ffd166"
+      ],
+      "scale": 0.7,
+      "offset": 0.0,
+      "finish": "satin",
+      "decals": [
+        {
+          "zone": "rear_bumper",
+          "id": "voltago"
+        }
+      ],
+      "unlock": {
+        "level": 9,
+        "story": "2-9"
+      }
+    },
+    "213": {
+      "name": "Spiral Warning",
+      "color": "#c8102e",
+      "pattern": "drift_shards",
+      "colors": [
+        "#14161a",
+        "#f5f5f5"
+      ],
+      "scale": 1.0,
+      "offset": 0.0,
+      "finish": "metallic",
+      "decals": [
+        {
+          "zone": "door",
+          "id": "treadwolf",
+          "colour": "white"
+        },
+        {
+          "zone": "rear_bumper",
+          "id": "rasptone",
+          "colour": "white"
+        }
+      ],
+      "unlock": {
+        "level": 8,
+        "story": "2-8"
+      }
+    },
+    "214": {
+      "name": "Rotor Tide",
+      "color": "#0e4f6e",
+      "pattern": "retro_horizon",
+      "colors": [
+        "#f2c14e",
+        "#f78154",
+        "#e8f1f2"
+      ],
+      "scale": 1.0,
+      "offset": 0.0,
+      "finish": "pearl",
+      "decals": [
+        {
+          "zone": "quarter",
+          "id": "spokeworks",
+          "colour": "white"
+        },
+        {
+          "zone": "rear_bumper",
+          "id": "vorno",
+          "colour": "white"
+        }
+      ],
+      "unlock": {
+        "level": 6,
+        "story": "2-4"
+      }
+    },
+    "215": {
+      "name": "Autumn Buzzard",
+      "color": "#6b4a2f",
+      "pattern": "two_tone",
+      "colors": [
+        "#e7d8b9",
+        "#c46a2d"
+      ],
+      "scale": 1.0,
+      "offset": 0.0,
+      "finish": "metallic",
+      "decals": [
+        {
+          "zone": "quarter",
+          "id": "kestrel",
+          "colour": "white"
+        }
+      ],
+      "unlock": {
+        "level": 9,
+        "story": "2-10"
+      }
+    },
+    "216": {
+      "name": "Midnight Mantle",
+      "color": "#15203b",
+      "pattern": "centre_stripe",
+      "colors": [
+        "#9fb4d0",
+        "#dfe7f2"
+      ],
+      "scale": 0.7,
+      "offset": 0.0,
+      "finish": "pearl",
+      "decals": [
+        {
+          "zone": "quarter",
+          "id": "fermata",
+          "colour": "white"
+        }
+      ],
+      "unlock": {
+        "level": 10,
+        "story": "2-10"
+      }
+    },
+    "217": {
+      "name": "Border Gold",
+      "color": "#3a0d12",
+      "pattern": "hood_panel",
+      "colors": [
+        "#d9a441",
+        "#16100c"
+      ],
+      "scale": 1.0,
+      "offset": 0.0,
+      "finish": "gloss",
+      "decals": [
+        {
+          "zone": "quarter",
+          "id": "hollerpipe",
+          "colour": "gold"
+        },
+        {
+          "zone": "rear_bumper",
+          "id": "mudlark",
+          "colour": "gold"
+        }
+      ],
+      "unlock": {
+        "level": 8,
+        "story": "2-7"
+      }
+    },
+    "218": {
+      "name": "Still Smoke",
+      "color": "#23402f",
+      "pattern": "twin_stripe",
+      "colors": [
+        "#efe6cf",
+        "#c9a227"
+      ],
+      "scale": 0.9,
+      "offset": 0.0,
+      "finish": "matte",
+      "decals": [
+        {
+          "zone": "quarter",
+          "id": "tankard",
+          "colour": "white"
+        },
+        {
+          "zone": "rear_bumper",
+          "id": "hollerpipe",
+          "colour": "white"
+        }
+      ],
+      "unlock": {
+        "level": 8,
+        "story": "2-9"
+      }
+    },
+    "219": {
+      "name": "Storm Chaser",
+      "color": "#4b5560",
+      "pattern": "nose_tail_wedge",
+      "colors": [
+        "#ffcc00",
+        "#15171a"
+      ],
+      "scale": 1.0,
+      "offset": 0.0,
+      "finish": "satin",
+      "decals": [
+        {
+          "zone": "door",
+          "id": "wrenchsons",
+          "colour": "white"
+        },
+        {
+          "zone": "rear_bumper",
+          "id": "lugnutt",
+          "colour": "white"
+        }
+      ],
+      "unlock": {
+        "level": 8,
+        "story": "2-9"
+      }
+    }
+  },
+  "commentary": {
+    "209": "Today's machine is the Ryusei.",
+    "210": "Today's machine is the Karasu.",
+    "211": "Today's machine is the Sperber.",
+    "212": "Today's machine is the Epoch.",
+    "213": "Today's machine is the Tatsumaki.",
+    "214": "Today's machine is the Uzumaki.",
+    "215": "Today's machine is the Bussard.",
+    "216": "Today's machine is the Habicht.",
+    "217": "Today's machine is the Bandolero.",
+    "218": "Today's machine is the Bootlegger.",
+    "219": "Today's machine is the Whirlwind."
+  },
+  "real_names": {
+    "209": "Nissan 180SX (S13)",
+    "210": "Toyota Chaser JZX100",
+    "211": "BMW M3 E30",
+    "212": "DeLorean DMC-12",
+    "213": "Nissan 300ZX Z32",
+    "214": "Mazda RX-8",
+    "215": "Porsche 944 Turbo",
+    "216": "BMW 850CSi E31",
+    "217": "Pontiac Firebird Trans Am 1977",
+    "218": "Dodge Charger R/T 1970",
+    "219": "GMC Syclone"
+  },
+  "existing_table_rows_to_change": {
+    "7": "7|mid-engine wedge coupe, factory wing|Plum Branch/Skybreak/Stormscroll|vkpw|wc3Pn|rtc5G"
+  }
+}

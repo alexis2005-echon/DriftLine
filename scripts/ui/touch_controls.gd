@@ -159,7 +159,7 @@ func _draw() -> void:
 	if layout.speedbreaker_shown:
 		_a = 1.0
 		for box: Rect2 in layout.speedbreakers:
-			_word(box, "Slow", 0.14, Color("#6ef2ff") if _sb_active else UiTheme.WHITE)
+			_word(box, "Slow", 0.14, UiTheme.SB_WORD if _sb_active else UiTheme.WHITE)
 	if layout.lights_shown:
 		_see("lights")
 		_icon("light" if lights_on else "loff", layout.lights, float(_cfg.get("lights_icon", 0.56)), UiTheme.INK if lights_on else UiTheme.WHITE)
@@ -269,12 +269,12 @@ func _speedbreaker_ring(box: Rect2) -> void:
 	var c := box.get_center()
 	var ring := maxf(float(_cfg.get("ring_px", 18.0)) * 0.72, 8.0)
 	var r := box.size.x * 0.5 - ring * 0.5
-	var active_fill := Color(0.15, 0.72, 0.92, 0.55) if _sb_active else UiTheme.HUD_PLATE
+	var active_fill := UiTheme.SB_FILL if _sb_active else UiTheme.HUD_PLATE
 	_disc(box, ring, active_fill)
-	var bg_col := Color(0.25, 0.28, 0.34, 0.7)
+	var bg_col := UiTheme.SB_TRACK
 	draw_arc(c, r, 0.0, TAU, 36, bg_col, ring, true)
 	if _sb_meter > 0.01:
-		var col := Color("#4cebff") if _sb_active else (Color("#7ce8ff") if _sb_meter >= 0.15 else UiTheme.MUTED)
+		var col := UiTheme.SB_ON if _sb_active else (UiTheme.SB_READY if _sb_meter >= 0.15 else UiTheme.MUTED)
 		draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * clampf(_sb_meter, 0.0, 1.0), 36, col, ring, true)
 
 

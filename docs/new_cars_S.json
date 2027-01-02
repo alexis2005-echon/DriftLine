@@ -1,0 +1,265 @@
+{
+ "_note": "New Tier S cars for the merge session. So far 243 and 244; 245 and 246 follow. Values only; not merged into data/ or tools/ yet. performance_rating is an estimate fitted to the tier's present cars (between 64 Supremo and 65 Sarthe); measure the pace at the end. Every car stays below 68 Nordlys (PR 693, 350 km/h, $1,249,500). Kit codes, decal ids, patterns and finishes are ones the game already uses; the kits themselves have not been baked. 244 has a factory wing.",
+ "cars": [
+  {
+   "id": 243,
+   "name": "Paragon",
+   "maker": "ashcombe",
+   "category": "Touring",
+   "tier": "S",
+   "price_drift_dollars": 1065000,
+   "price_gold": 5325,
+   "unlock_level": 31,
+   "stats": {
+    "acceleration": 58,
+    "top_speed": 99,
+    "handling": 62,
+    "grip": 60,
+    "boost": 58
+   },
+   "top_speed_kmh": 345,
+   "performance_rating": 683,
+   "starter": false
+  },
+  {
+   "id": 244,
+   "name": "Libeccio",
+   "maker": "valtieri",
+   "category": "Touring",
+   "tier": "S",
+   "price_drift_dollars": 1104000,
+   "price_gold": 5520,
+   "unlock_level": 31,
+   "stats": {
+    "acceleration": 58,
+    "top_speed": 96,
+    "handling": 64,
+    "grip": 62,
+    "boost": 59
+   },
+   "top_speed_kmh": 337,
+   "performance_rating": 687,
+   "starter": false
+  },
+  {
+   "id": 245,
+   "name": "Donnerkeil",
+   "maker": "halvorsen",
+   "category": "Touring",
+   "tier": "S",
+   "price_drift_dollars": 1052000,
+   "price_gold": 5260,
+   "unlock_level": 31,
+   "stats": {
+    "acceleration": 57,
+    "top_speed": 95,
+    "handling": 63,
+    "grip": 61,
+    "boost": 59
+   },
+   "top_speed_kmh": 334,
+   "performance_rating": 680,
+   "starter": false
+  },
+  {
+   "id": 246,
+   "name": "Richter",
+   "maker": "halvorsen",
+   "category": "Touring",
+   "tier": "S",
+   "price_drift_dollars": 1131000,
+   "price_gold": 5655,
+   "unlock_level": 31,
+   "stats": {
+    "acceleration": 59,
+    "top_speed": 92,
+    "handling": 64,
+    "grip": 63,
+    "boost": 60
+   },
+   "top_speed_kmh": 323,
+   "performance_rating": 688,
+   "starter": false
+  }
+ ],
+ "body_by_id": {
+  "243": "supercar",
+  "244": "supercar",
+  "245": "supercar",
+  "246": "supercar"
+ },
+ "cockpits": {
+  "243": {
+   "name": "Paragon",
+   "interior": "supercar",
+   "side": "mid",
+   "dial_max": 360
+  },
+  "244": {
+   "name": "Libeccio",
+   "interior": "hypercar",
+   "side": "left",
+   "dial_max": 360
+  },
+  "245": {
+   "name": "Donnerkeil",
+   "interior": "supercar",
+   "side": "left",
+   "dial_max": 360
+  },
+  "246": {
+   "name": "Richter",
+   "interior": "hypercar",
+   "side": "left",
+   "dial_max": 360
+  }
+ },
+ "gen_kits_table": [
+  "243|three-seat supercar, roof scoop|Good Example/Top Marks/Gold Standard|ckpd|tc4Sn|rgc7G",
+  "244|teardrop supercar, factory wing|Salt Air/Warm Gust/Breakwater|skpw|wf5Gn|tvc7E",
+  "245|ten-cylinder supercar, tail blade|Far Rumble/Bright Strike/Thunder Wedge|bkpw|wc5Gn|rvc7U",
+  "246|road-going race supercar, factory wing|Opening Word/Verdict/Final Sentence|ckpw|bf5En|sgp7E"
+ ],
+ "liveries": {
+  "243": {
+   "name": "Centre Seat",
+   "color": "#1f2b24",
+   "pattern": "twin_stripe",
+   "colors": [
+    "#e7dfc6",
+    "#b5762a"
+   ],
+   "scale": 1.1,
+   "offset": 0.0,
+   "finish": "metallic",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "lap1",
+     "colour": "gold"
+    },
+    {
+     "zone": "rear_bumper",
+     "id": "spokeworks",
+     "colour": "gold"
+    }
+   ],
+   "unlock": {
+    "level": 35,
+    "story": "6-8"
+   }
+  },
+  "244": {
+   "name": "Harbour Squall",
+   "color": "#123c4a",
+   "pattern": "street_fade",
+   "colors": [
+    "#e9f1ef",
+    "#f0a13a",
+    "#0b1f28"
+   ],
+   "scale": 1.1,
+   "offset": 0.0,
+   "finish": "pearl",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "oleandro",
+     "colour": "white"
+    },
+    {
+     "zone": "quarter",
+     "id": "fermata",
+     "colour": "white"
+    },
+    {
+     "zone": "rear_bumper",
+     "id": "joltana",
+     "colour": "white"
+    }
+   ],
+   "unlock": {
+    "level": 35,
+    "story": "6-9"
+   }
+  },
+  "245": {
+   "name": "Summer Lightning",
+   "color": "#20242b",
+   "pattern": "offset_stripe",
+   "colors": [
+    "#f4d23c",
+    "#f2f4f5"
+   ],
+   "scale": 1.0,
+   "offset": 0.3,
+   "finish": "satin",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "haltmark",
+     "colour": "white"
+    },
+    {
+     "zone": "rear_bumper",
+     "id": "treadwolf",
+     "colour": "white"
+    }
+   ],
+   "unlock": {
+    "level": 35,
+    "story": "6-8"
+   }
+  },
+  "246": {
+   "name": "Black Robe",
+   "color": "#0f1012",
+   "pattern": "two_tone",
+   "colors": [
+    "#c9ccd0",
+    "#8e1b22"
+   ],
+   "scale": 1.0,
+   "offset": 0.0,
+   "finish": "gloss",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "grundhalt",
+     "colour": "white"
+    },
+    {
+     "zone": "quarter",
+     "id": "lap1",
+     "colour": "white"
+    },
+    {
+     "zone": "rear_bumper",
+     "id": "holdfast",
+     "colour": "white"
+    }
+   ],
+   "unlock": {
+    "level": 35,
+    "story": "6-9"
+   }
+  }
+ },
+ "commentary": {
+  "243": "Today's machine is the Paragon.",
+  "244": "Today's machine is the Libeccio.",
+  "245": "Today's machine is the Donnerkeil.",
+  "246": "Today's machine is the Richter."
+ },
+ "real_names": {
+  "243": "McLaren F1",
+  "244": "Pagani Zonda Cinque",
+  "245": "Porsche Carrera GT",
+  "246": "Mercedes-Benz CLK GTR (1998 road car)"
+ },
+ "existing_table_rows_to_change": [
+  "62|heavy round supercar, factory wing|Pedestal/Titan Step/World Bearer|crcw|tc4Gn|rgc6U",
+  "67|open-top hybrid supercar, deck wing|Silk Thread/Web Trap/Orb Weaver|skpw|bc5Gn|tvp7U",
+  "68|cab-forward supercar, deck wing|Faint Glow/Solar Wind/Polar Night|bkpw|tc5Gn|rvc7E"
+ ]
+}

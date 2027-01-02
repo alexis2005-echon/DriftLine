@@ -1,64 +1,61 @@
-"""51 Picador — Lamborghini Gallardo 2005, orange mid-engine wedge, side intakes, engine-cover slats."""
+"""51 Picador: Italian mid-engine wedge: one line from nose to tail (proportions: 2005 V10 wedge)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from skin_builder import run_skin_car, shape
+from extra_A import bar, blade, disc, fix_side_window_spike, floor_strips, flush_tail, lamp, pipes, ring_lamp, shrink, side_floor, slim, uprights
+
+L, FO = 4.260, 0.964
+F = -L / 2 + FO      # front axle
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Huge twin angular lower front intakes flanking painted centre bridge
-    mb.add_box((0.44, -2.065, 0.270), (0.44, 0.06, 0.160), "Grille_Dark", rot_euler=(0.0, 0.0, 0.22))
-    mb.add_box((0.0, -2.03, 0.168), (1.52, 0.12, 0.028), paint, mirror_x=False)
-    # Sharp dark side intake scoops ahead of rear wheels (flush proud on side panel)
-    mb.add_box((0.946, 0.78, 0.505), (0.024, 0.28, 0.300), "Grille_Dark", rot_euler=(-0.14, 0.0, 0.0))
-    mb.add_box((0.944, 0.96, 0.775), (0.022, 0.24, 0.048), "Grille_Dark")
-    # Louvered dark engine-cover slats on high flat rear deck
-    for i in range(5):
-        yy = 1.06 + i * 0.145
-        zz = 0.895 + i * 0.008
-        mb.add_box((0.0, yy, zz), (0.78, 0.068, 0.024), "Grille_Dark", rot_euler=(0.08, 0.0, 0.0), mirror_x=False)
-    # Sharp side rocker blades
-    mb.add_box((0.922, 0.02, 0.175), (0.045, 1.84, 0.060), paint)
-    # Rear lower black diffuser + quad exhaust tips
-    mb.add_disc((0.56, 2.16, 0.245), 1.0, 0.036, 8, "Rim", thickness=0.045)
-    mb.add_disc((0.46, 2.16, 0.245), 1.0, 0.036, 8, "Rim", thickness=0.045)
+def dress(k):
+    s = lambda pts: [(F + y, z) for y, z in pts]
+    t = lambda pts: [(x, F + y) for x, y in pts]
+    # nose: two big angular ducts, lamps slanting up the fender
+    k.scoop([(0.370, 0.195), (0.730, 0.200), (0.772, 0.250), (0.757, 0.425), (0.375, 0.355)], "front", 0.07)
+    k.patch([(0, 0.150), (0.370, 0.155), (0.370, 0.225), (0, 0.225)], "front", "Trim")
+    lamp(k, [(0.592, 0.532), (0.775, 0.546), (0.872, 0.752), (0.738, 0.745)], ("Head_Lamp", [(0.632, 0.552), (0.655, 0.553), (0.728, 0.680), (0.742, 0.728), (0.726, 0.727)]), cone=0.05)
+    for x, z, r in ((0.738, 0.618, 0.050), (0.790, 0.697, 0.038)):
+        ring_lamp(k, x, z, [(r, "Rim"), (r * 0.66, "Head_Lamp")], "front", 7, cone=0.05, off=0.007)
+    k.vent(t([(0.41, -0.18), (0.44, -0.18), (0.505, -0.70)]), view="top")
+    # sides: the slash behind the door, the slot over the shoulder
+    k.scoop(s([(1.60, 0.330), (1.80, 0.330), (2.10, 0.690), (1.84, 0.680)]), "side", (0.02, 0.10))
+    k.vent(s([(1.72, 0.870), (2.12, 0.895), (2.10, 0.912), (1.76, 0.895)]))
+    k.vent(s([(0.40, 0.145), (2.16, 0.145), (2.16, 0.200), (0.40, 0.200)]), "Trim")
+    # engine lid: a dark louvred panel each side of the spine
+    k.patch(t([(0.085, 2.06), (0.365, 2.02), (0.325, 2.54), (0.060, 2.54)]), "top", "Trim", off=0.006)
+    for y in (2.10, 2.22, 2.34, 2.46):
+        k.patch(t([(0.085, y), (0.335, y - 0.01), (0.330, y + 0.045), (0.080, y + 0.055)]), "top", "Grille_Dark", off=0.014, cover=False)
+    # tail
+    k.patch([(0, 0.605), (0.360, 0.605), (0.390, 0.770), (0, 0.775)], "rear", "Grille_Dark")
+    flush_tail(k, [(0.480, 0.600), (0.757, 0.592), (0.730, 0.772), (0.490, 0.784)], [(0.492, 0.655), (0.744, 0.648), (0.720, 0.760), (0.501, 0.771)])
+    k.patch([(0.491, 0.612), (0.747, 0.604), (0.745, 0.640), (0.492, 0.647)], "rear", "Rim", off=0.006, cone=0.25, cover=False)
+    k.plate(0.370, 0.335, 0.110)
+    k.patch([(0.440, 0.350), (0.690, 0.350), (0.725, 0.485), (0.475, 0.490)], "rear", "Trim", cone=-0.1)
+    pipes(k, [0.575], 0.415, 0.055, sides=7)
+    k.patch([(0, 0.165), (0.740, 0.165), (0.620, 0.295), (0, 0.300)], "rear", "Trim")
+    k.lip(0.66, k.paint, rise=0.022, run=0.12)
+    slim(k)
+    k.side(2, mirror_z=0.085)
+    fix_side_window_spike(k)
+    floor_strips(k)
+    side_floor(k)
 
 
-SPEC = {
-    "length": 4.300, "width": 1.900, "height": 1.165, "wheelbase": 2.560, "front_overhang": 0.880,
-    "wheel_r": 0.332, "rim_r": 0.240, "tire_w": 0.255, "track_f": 1.62, "track_r": 1.64,
-    "arch_r": 0.368, "arch_z": 0.340, "sill_z": 0.145,
-    "wheel_sides": 16, "wheel_style": "5_spoke",
-    "paint_hex": "E47C12", "paint_metallic": 0.36, "paint_roughness": 0.24,  # Arancio Borealis orange
-    "rim_hex": "CED2D6", "rim_metallic": 0.72, "rim_roughness": 0.24,
-    "fb_hw": 0.890, "fb_sweep": 0.22, "fb_pow": 1.75, "fb_belly": 0.018,
-    "fb_z_bot": 0.155, "fb_z_mid": 0.360, "fb_z_top": 0.510, "fb_upper_cut": 0.42, "fb_upper_pull": 0.08,
-    "rb_hw": 0.905, "rb_sweep": 0.10, "rb_pow": 2.00, "rb_belly": 0.014,
-    "rb_z_bot": 0.215, "rb_z_mid": 0.545, "rb_z_top": 0.905, "rb_upper_cut": 0.76, "rb_upper_pull": 0.03,
-    "a_foot_y": -1.040, "c_foot_y": 0.860, "no_b_pillar": True, "c_pillar_w": 0.245, "c_win_end_y": 0.620,
-    "a_pillar_w": 0.062, "rail_drop": 0.036,
-    "hood_crown": 0.008, "deck_crown": 0.010, "side_strip": False,
-    "door_handle_ys": [0.360], "shut_line_ys": [-0.880, 0.520],
-    "side_profile": [
-        (-1.930, 0.155, 0.360, 0.510, 0.882, 0.922, 0.892),
-        (-1.270, 0.148, 0.430, 0.665, 0.910, 0.946, 0.918),
-        (-0.560, 0.145, 0.470, 0.745, 0.904, 0.942, 0.915),
-        ( 0.420, 0.148, 0.505, 0.805, 0.908, 0.946, 0.920),
-        ( 1.290, 0.168, 0.545, 0.878, 0.925, 0.958, 0.932),
-        ( 2.050, 0.215, 0.545, 0.905, 0.900, 0.938, 0.912),
-    ],
-    # Low flat sharp wedge roofline
-    "roof_pts": [
-        (-0.220, 1.132, 0.635, -0.240, 1.158),
-        ( 0.240, 1.140, 0.642,  0.240, 1.165),
-        ( 0.680, 1.095, 0.628,  0.695, 1.122),
-    ],
-    # Exact light layout per prompt
-    "headlights": {"kind": "twin_round", "u0": 0.54, "u1": 0.92, "z_bot": 0.410, "z_top": 0.500},
-    "taillights": {"kind": "three_square_dots", "u0": 0.50, "u1": 0.94, "z_bot": 0.720, "z_top": 0.840},
-    "cam_loc": (4.20, -4.35, 1.06), "cam_tgt": (0.0, -0.05, 0.50), "cam_lens": 45.0,
-    "diffuser_fins": 5, "coat_weight": 0.92, "coat_roughness": 0.06,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, W=1.900, WB=2.560, FO=FO, R=0.340, rim=0.262, T=0.270, sill=0.145, nose=0.470, cowl=(-0.16, 0.811), header=(0.76, 1.130), peak=1.172, rhead=(-0.76, 1.112), gend=(-0.48, 1.060), tail=0.925,
+    belt=(0.8, 0.8, 0.8, 0.8, 0.8), kind="mid", flare=0.012, sweep=(0.11, 0.11), front_pow=2.4, rear_pow=2.8, shoulder=0.022, belt_in=0.070, roof_crown=0.040, bow_front=0.17, bow_rear=0.0, crease=28.0, tuck=0.03,
+    profile=[(-0.964, 0.470), (-0.83, 0.546), (-0.63, 0.660), (-0.43, 0.744), (-0.16, 0.811), (0.07, 0.894), (0.27, 0.978), (0.47, 1.056), (0.76, 1.130), (1.00, 1.162), (1.25, 1.172), (1.55, 1.155), (1.80, 1.112), (2.08, 1.060), (2.47, 1.000), (2.87, 0.944), (3.10, 0.925), (3.296, 0.915)],
+    plan=[(-0.964, 0.775), (-0.73, 0.815), (-0.53, 0.886), (-0.33, 0.918), (0.0, 0.923), (1.30, 0.930), (2.56, 0.923), (2.90, 0.920), (3.05, 0.865), (3.17, 0.795), (3.296, 0.760)],
+    belts=[(-0.964, 0.435), (-0.50, 0.610), (-0.10, 0.730), (0.40, 0.720), (1.00, 0.745), (1.60, 0.785), (2.20, 0.825), (2.70, 0.840), (3.296, 0.820)],
+    crowns=[(-0.964, 0.008), (0.0, 0.030), (0.5, 0.020), (1.5, 0.010), (2.56, 0.030), (3.296, 0.030)],
+    rails=[(-0.964, 0.45), (-0.5, 0.56), (-0.16, 0.740), (0.76, 0.610), (1.40, 0.570), (1.80, 0.550), (2.20, 0.510), (3.296, 0.48)],
+    cabins=[(-0.964, 0.76), (-0.16, 0.805), (0.20, 0.820), (1.00, 0.790), (1.50, 0.730), (2.14, 0.640), (3.296, 0.60)],
+    feet=[(-0.964, 0.43), (-0.16, 0.775), (0.20, 0.785), (0.60, 0.795), (1.40, 0.865), (1.80, 0.900), (2.14, 0.920), (2.80, 0.905), (3.296, 0.865)],
+    glass_side=[(0.24, 1.46, 0.58, -0.04), (1.51, 2.10, -0.04, -0.30)], rail_in=0.030, rear_pillar=0.060,
+    front_lean=[(0.15, 0.035), (0.24, 0.07), (0.38, 0.01), (0.470, 0.0)], rear_lean=[(0.17, 0.12), (0.34, 0.03), (0.52, 0.0), (0.62, 0.04), (0.915, 0.075)],
+    wheel_style="5_spoke", paint_hex="E47C12", paint_metallic=0.36, paint_roughness=0.24, rim_hex="CED2D6",
+)
 
 if __name__ == "__main__":
-    run_car_build("51", "Picador", "Tier_A", SPEC, __file__)
+    run_skin_car("51", "Picador", "Tier_A", SPEC, dress, __file__)

@@ -22,6 +22,7 @@ static func player_model(car_id: int, kit: Dictionary = {}, preview: bool = fals
 	if owned:
 		CarGlb.apply_finish(node, Paint.finish_for(GameState.profile, car_id, cfg))
 		WheelStyle.apply(node, Paint.wheels_of(GameState.profile, car_id))
+		CarDamage.dress(node, car_id, float(CarHealth.config().max) - CarHealth.health_of(GameState.profile, car_id))
 	return node
 
 

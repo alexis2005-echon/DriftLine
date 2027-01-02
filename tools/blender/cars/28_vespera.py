@@ -1,63 +1,46 @@
-"""28 Vespera — Alfa Romeo 4C, blue small mid-engine coupe, side intakes, shield-shaped grille."""
+"""28 Vespera: compact carbon-tub mid-engine coupe with a V-shaped face (proportions: 2013 Italian lightweight)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build, offset_y
+from extra_C import fix_side_window_spike, places
+from skin_builder import oval, run_skin_car, shape
+
+L, FO = 3.960, 0.840
+F = -L / 2 + FO      # front axle
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Iconic Alfa inverted-triangle SHIELD GRILLE (no badge!)
-    mb.add_tri(
-        (0.0, -2.012, 0.215), (0.195, -1.978, 0.495), (-0.195, -1.978, 0.495),
-        "Grille_Dark", mirror_x=False
-    )
-    # Outer flanking lower triangular bumper intakes
-    mb.add_tri((0.26, -1.96, 0.225), (0.64, -1.84, 0.255), (0.48, -1.88, 0.365), "Grille_Dark")
-    # Prominent deep mid-engine SIDE AIR INTAKES behind doors!
-    mb.add_box((0.895, 0.54, 0.565), (0.068, 0.32, 0.220), "Grille_Dark", rot_euler=(0.0, 0.0, -0.10))
-    # Rear wide fender haunches & subtle ducktail lip
-    mb.add_box((0.0, 1.92, 0.815), (1.38, 0.12, 0.044), paint, rot_euler=(-0.20, 0.0, 0.0), mirror_x=False)
-    # Optional clean center racing stripe (matching photo!) + chin splitter, skirts & diffuser
-    mb.add_box((0.0, -1.16, 0.655), (0.14, 1.24, 0.014), "Rim", rot_euler=(0.20, 0.0, 0.0), mirror_x=False)
-    mb.add_box((0.0,  0.40, 1.182), (0.14, 0.72, 0.012), "Rim", mirror_x=False)
-    mb.add_box((0.0, -1.84, 0.140), (1.42, 0.14, 0.026), "Trim", mirror_x=False)
-    mb.add_box((0.875, -0.02, 0.148), (0.042, 1.52, 0.038), "Trim")
-    mb.add_box((0.0, 1.92, 0.195), (1.36, 0.10, 0.068), "Grille_Dark", mirror_x=False)
-    mb.add_box((0.28, 1.96, 0.195), (0.026, 0.08, 0.072), "Trim")
+def dress(k):
+    fix_side_window_spike(k)
+    s, t = places(F)
+    # sides: the intake that the haunch hides behind the door
+    k.scoop(s([(1.44, 0.735), (1.62, 0.715), (1.73, 0.790), (1.77, 0.865), (1.66, 0.870)]), "side", (0.01, 0.10))
+    # face: a V shield between two wide ducts, leaf-shaped black lamp pods
+    k.grille([(0, 0.215), (0.040, 0.270), (0.130, 0.450), (0.120, 0.480), (0, 0.485)], "Rim", view="front")
+    k.scoop([(0.130, 0.215), (0.480, 0.215), (0.640, 0.315), (0.600, 0.375), (0.220, 0.375)], "front", 0.05)
+    k.lamp([(0.560, 0.690), (0.610, 0.580), (0.700, 0.545), (0.800, 0.640), (0.820, 0.750), (0.740, 0.790), (0.620, 0.770)], *[oval(x, z, 0.038, 0.034, 7) for x, z in ((0.665, 0.612), (0.740, 0.655), (0.640, 0.695), (0.725, 0.735))])
+    k.tail(oval(0.640, 0.755, 0.118, 0.108, 10), oval(0.640, 0.755, 0.094, 0.086, 9))
+    k.patch(oval(0.640, 0.755, 0.040, 0.036, 7), "rear", "Trim", off=0.020)
+    k.patch([(0, 0.505), (0.24, 0.505), (0.24, 0.625), (0, 0.625)], "rear", "Trim")
+    k.grille([(0, 0.235), (0.42, 0.235), (0.48, 0.310), (0.42, 0.385), (0, 0.390)], view="rear")
+    k.grille([(0.555, 0.255), (0.740, 0.235), (0.760, 0.300), (0.610, 0.370)], view="rear")
+    k.tips([0.635], 0.310, 0.046)
+    k.splitter(0.02)
+    k.side(2)
 
 
-SPEC = {
-    "length": 3.989, "width": 1.864, "height": 1.183, "wheelbase": 2.380, "front_overhang": 0.815,
-    "wheel_r": 0.312, "rim_r": 0.220, "tire_w": 0.235, "track_f": 1.60, "track_r": 1.62,
-    "arch_r": 0.348, "arch_z": 0.318, "sill_z": 0.125,
-    "wheel_sides": 15, "wheel_style": "5_spoke",
-    "paint_hex": "2468C4", "paint_metallic": 0.48, "paint_roughness": 0.28,
-    "rim_hex": "D2D5D8",
-    "fb_hw": 0.855, "fb_sweep": 0.34, "fb_pow": 1.48, "fb_belly": 0.036,
-    "fb_z_bot": 0.145, "fb_z_mid": 0.355, "fb_z_top": 0.515, "fb_upper_cut": 0.38, "fb_upper_pull": 0.15,
-    "rb_hw": 0.865, "rb_sweep": 0.24, "rb_pow": 1.62, "rb_belly": 0.030,
-    "rb_z_bot": 0.185, "rb_z_mid": 0.485, "rb_z_top": 0.795, "rb_upper_cut": 0.62, "rb_upper_pull": 0.08,
-    "a_foot_y": -0.580, "c_foot_y": 1.120, "no_b_pillar": True, "c_pillar_w": 0.240,
-    "hood_crown": 0.022, "deck_crown": 0.018, "side_strip": False,
-    "door_handle_ys": [0.360], "shut_line_ys": [-0.460, 0.480],
-    "side_profile": [
-        (-1.650, 0.145, 0.355, 0.515, 0.845, 0.900, 0.870),
-        (-1.179, 0.130, 0.445, 0.690, 0.885, 0.928, 0.895),
-        (-0.580, 0.125, 0.470, 0.745, 0.870, 0.915, 0.885),
-        ( 0.480, 0.128, 0.525, 0.795, 0.880, 0.928, 0.895),
-        ( 1.201, 0.140, 0.575, 0.840, 0.900, 0.932, 0.900),
-        ( 1.755, 0.185, 0.485, 0.795, 0.855, 0.900, 0.865),
-    ],
-    "roof_pts": [
-        (0.060, 1.135, 0.585, 0.025, 1.160),
-        (0.420, 1.160, 0.598, 0.420, 1.183),
-        (0.760, 1.138, 0.578, 0.775, 1.160),
-    ],
-    "headlights": {"kind": "thin_slit", "u0": 0.50, "u1": 0.90, "z_bot": 0.445, "z_top": 0.555},
-    "taillights": {"kind": "full_width_bar", "u0": 0.0, "u1": 0.92, "z_bot": 0.600, "z_top": 0.735},
-    "cam_loc": (3.55, -3.75, 1.08), "cam_tgt": (0.0, -0.05, 0.54), "cam_lens": 42.0,
-    "diffuser_fins": 5, "coat_weight": 0.92, "coat_roughness": 0.06,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, W=1.864, WB=2.380, FO=FO, R=0.332, rim=0.250, T=0.245, sill=0.130, end_rise=0.055, nose=0.480, cowl=(0.24, 0.832), header=(0.86, 1.140), peak=1.200, rhead=(-0.54, 1.165), gend=(0.16, 0.978), tail=0.930,
+    belt=(0.8, 0.8, 0.8, 0.8, 0.8), kind="single", flare=0.022, sweep=(0.36, 0.25), front_pow=2.5, rear_pow=3.0, shoulder=0.030, belt_in=0.085, bow_front=0.24, bow_rear=0.06, roof_crown=0.055,
+    profile=[(-0.840, 0.475), (-0.76, 0.550), (-0.60, 0.640), (-0.35, 0.745), (-0.10, 0.800), (0.24, 0.832), (0.55, 0.995), (0.86, 1.142), (1.05, 1.185), (1.30, 1.200), (1.60, 1.195), (1.84, 1.165), (2.15, 1.085), (2.54, 0.978), (2.85, 0.948), (3.12, 0.935)],
+    plan=[(-0.840, 0.805), (-0.35, 0.890), (0.0, 0.905), (0.90, 0.900), (1.50, 0.895), (2.15, 0.910), (2.55, 0.908), (2.80, 0.895), (3.12, 0.830)],
+    belts=[(-0.840, 0.430), (-0.40, 0.665), (0.0, 0.768), (0.40, 0.765), (1.00, 0.758), (1.60, 0.815), (2.15, 0.885), (2.50, 0.900), (3.12, 0.860)],
+    crowns=[(-0.840, 0.012), (0.0, 0.034), (0.6, 0.008), (1.6, 0.006), (2.38, 0.022), (3.12, 0.010)],
+    rails=[(-0.840, 0.34), (-0.2, 0.50), (0.30, 0.640), (0.86, 0.525), (1.35, 0.530), (1.84, 0.500), (2.20, 0.440), (2.54, 0.360), (3.12, 0.34)],
+    cabins=[(-0.840, 0.62), (0.30, 0.710), (0.90, 0.690), (1.40, 0.690), (1.75, 0.640), (2.20, 0.560), (2.60, 0.480), (3.12, 0.46)],
+    feet=[(-0.840, 0.44), (0.30, 0.812), (0.90, 0.812), (1.40, 0.835), (1.75, 0.895), (2.20, 0.935), (2.60, 0.938), (3.12, 0.910)],
+    glass_side=[(0.74, 1.66, 0.28, -0.12, 0.060, 0.030)], rear_pillar=0.030, rear_round=0.08,
+    front_lean=[(0.13, 0.03), (0.24, 0.0), (0.34, 0.0), (0.475, 0.05)], rear_lean=[(0.18, 0.10), (0.34, 0.01), (0.48, 0.0), (0.76, 0.05), (0.935, 0.14)],
+    wheel_style="5_spoke", paint_hex="2468C4", paint_metallic=0.48, paint_roughness=0.28, rim_hex="D2D5D8",
+)
 
 if __name__ == "__main__":
-    run_car_build("28", "Vespera", "Tier_C", SPEC, __file__)
+    run_skin_car("28", "Vespera", "Tier_C", SPEC, dress, __file__)

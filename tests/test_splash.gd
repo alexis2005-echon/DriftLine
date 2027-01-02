@@ -106,9 +106,9 @@ func test_every_brand_file_named_in_the_settings_exists_at_the_right_size() -> v
 		for section in cfg.get_sections():
 			for key in cfg.get_section_keys(section):
 				var v: Variant = cfg.get_value(section, key)
-				if v is String and v.begins_with("res://assets/ui/brand/"):
+				if v is String and v.begins_with("res://assets/ui/brand/") and not named.has(v):   # both Android presets name the same files
 					named.append(v)
-	assert_eq(named.size(), 7, "icon, boot splash, four launcher icons, Android splash icon: " + str(named))
+	assert_eq(named.size(), 6, "icon, boot splash, launcher icons, Android splash icon, each file once: " + str(named))
 	for path in named:
 		var key: String = path.get_file().get_basename()
 		assert_true(BRAND.has(key), "expected brand file " + key)

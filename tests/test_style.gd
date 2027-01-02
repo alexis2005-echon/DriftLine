@@ -32,6 +32,7 @@ func test_a_kit_changes_no_car_stats() -> void:
 	GameState.profile = Profile.new_game(1)
 	var before := GameState.effective_car(1).physics_values(JsonData.load_physics())
 	GameState.profile.owned_kits.append("1_widebody")
+	GameState.profile.opened.append(Unlocks.opened_key("kit", "widebody", "1_widebody"))   # the level and story gate is open
 	assert_true(GameState.equip_kit(1, "1_widebody"))
 	assert_eq(GameState.style_score(1), 125.0)
 	assert_eq(GameState.effective_car(1).physics_values(JsonData.load_physics()), before)

@@ -171,3 +171,24 @@ func test_v1_save_migrates_to_v2_with_parts_fields() -> void:
 	assert_eq(r.profile.pity, 0)
 	assert_eq(r.profile.part_tokens.size(), 0)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func test_packages_opened_one_after_another_do_not_repeat_each_other() -> void:
+	var path: String = GameState.save_path
+	var keep: Profile = GameState.profile
+	GameState.save_path = "user://test_packages.json"
+	GameState.profile = Profile.new_game(1)
+	GameState.profile.parts_packages = 6
+	var seen := {}
+	for i in 6:
+		var toks: Array = GameState.open_package().tokens
+		seen[JSON.stringify(toks)] = true
+	assert_gt(seen.size(), 1, "six packages in a row are not all the same three parts")
+	assert_eq(GameState.profile.packages_opened, 6)
+	assert_eq(Profile.from_dict(GameState.profile.to_dict()).packages_opened, 6, "the count is saved")
+	var old := GameState.profile.to_dict()
+	old.erase("packages_opened")
+	assert_eq(Profile.from_dict(old).packages_opened, 0, "an older save starts at 0")
+	GameState.save_path = path
+	GameState.profile = keep
+	DirAccess.remove_absolute("user://test_packages.json")

@@ -1,58 +1,41 @@
-"""27 Orbis — Audi TT (2005) yellow rounded coupe, iconic dome roof."""
+"""27 Orbis: dome-roofed Bauhaus coupe, all circles and arcs (proportions: first-generation German design coupe)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from extra_C import fix_side_window_spike, places
+from skin_builder import run_skin_car, shape
+
+L, FO = 4.041, 0.875
+F = -L / 2 + FO      # front axle
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Subtle rear TT ducktail lip spoiler
-    mb.add_box((0.0, 1.88, 0.915), (1.38, 0.14, 0.044), paint, rot_euler=(-0.18, 0.0, 0.0), mirror_x=False)
-    # Rounded outer bumper corner brake vents + subtle chin lip, side skirts & arch flares
-    mb.add_box((0.54, -1.86, 0.275), (0.24, 0.05, 0.085), "Grille_Dark", rot_euler=(0.0, 0.0, 0.30))
-    mb.add_box((0.0, -1.88, 0.168), (1.48, 0.14, 0.028), "Trim", mirror_x=False)
-    mb.add_box((0.880, 0.02, 0.178), (0.040, 1.56, 0.042), paint)
-    mb.add_box((0.885, -1.16, 0.675), (0.038, 0.56, 0.042), paint)
-    mb.add_box((0.885,  1.26, 0.688), (0.038, 0.56, 0.042), paint)
+def dress(k):
+    fix_side_window_spike(k)
+    s, t = places(F)
+    k.grille([(0, 0.525), (0.330, 0.525), (0.390, 0.570), (0.420, 0.680), (0.380, 0.710), (0, 0.720)], bars=(0.565, 0.605, 0.645, 0.685), bar_mat="Trim")
+    k.eye([(0.460, 0.590), (0.560, 0.555), (0.800, 0.560), (0.835, 0.650), (0.770, 0.735), (0.500, 0.725)], (0.64,))
+    k.scoop([(0, 0.250), (0.34, 0.250), (0.38, 0.355), (0, 0.360)], "front", 0.05)
+    k.grille([(0.455, 0.260), (0.680, 0.285), (0.710, 0.355), (0.475, 0.355)])
+    k.tail([(0.500, 0.575), (0.800, 0.555), (0.845, 0.640), (0.780, 0.755), (0.500, 0.785)], [(0.515, 0.690), (0.790, 0.672), (0.770, 0.740), (0.515, 0.768)], [(0.515, 0.592), (0.640, 0.584), (0.640, 0.664), (0.515, 0.672)], [(0.660, 0.582), (0.795, 0.574), (0.825, 0.640), (0.660, 0.660)])
+    k.patch([(0, 0.575), (0.26, 0.575), (0.27, 0.705), (0, 0.705)], "rear", "Trim")
+    k.patch([(0, 0.400), (0.82, 0.400), (0.82, 0.409), (0, 0.409)], "rear", "Trim", off=0.004, cover=False)
+    k.grille([(0, 0.255), (0.40, 0.255), (0.38, 0.350), (0, 0.360)], view="rear")
+    k.tips([0.25], 0.265, 0.044)
+    k.lip(0.55, rise=0.030, run=0.12)
+    k.side(2)
 
 
-SPEC = {
-    "length": 4.041, "width": 1.856, "height": 1.346, "wheelbase": 2.429, "front_overhang": 0.855,
-    "wheel_r": 0.320, "rim_r": 0.228, "tire_w": 0.225, "track_f": 1.60, "track_r": 1.59,
-    "arch_r": 0.358, "arch_z": 0.326, "sill_z": 0.155,
-    "wheel_sides": 16, "wheel_style": "multi_spoke",
-    "paint_hex": "F2C212", "paint_metallic": 0.18, "paint_roughness": 0.28,
-    "rim_hex": "D4D7DA",
-    # Chunky wide rounded Bauhaus bubble coupe!
-    "fb_hw": 0.855, "fb_sweep": 0.28, "fb_pow": 1.52, "fb_belly": 0.036,
-    "fb_z_bot": 0.175, "fb_z_mid": 0.445, "fb_z_top": 0.655, "fb_upper_cut": 0.50, "fb_upper_pull": 0.12,
-    "rb_hw": 0.850, "rb_sweep": 0.26, "rb_pow": 1.55, "rb_belly": 0.034,
-    "rb_z_bot": 0.205, "rb_z_mid": 0.525, "rb_z_top": 0.895, "rb_upper_cut": 0.72, "rb_upper_pull": 0.08,
-    "a_foot_y": -0.660, "c_foot_y": 1.480, "no_b_pillar": True, "c_pillar_w": 0.260,
-    "hood_crown": 0.028, "deck_crown": 0.018, "side_strip": False,
-    "door_handle_ys": [0.420], "shut_line_ys": [-0.580, 0.560],
-    "side_profile": [
-        (-1.740, 0.175, 0.445, 0.655, 0.845, 0.905, 0.875),
-        (-1.165, 0.158, 0.525, 0.820, 0.880, 0.928, 0.898),
-        (-0.660, 0.155, 0.545, 0.880, 0.875, 0.925, 0.895),
-        ( 0.560, 0.156, 0.565, 0.910, 0.875, 0.925, 0.895),
-        ( 1.264, 0.168, 0.580, 0.925, 0.885, 0.928, 0.895),
-        ( 1.760, 0.205, 0.525, 0.895, 0.840, 0.888, 0.858),
-    ],
-    # Iconic high semicircular dome roofline!
-    "roof_pts": [
-        (-0.060, 1.260, 0.625, -0.090, 1.292),
-        ( 0.360, 1.320, 0.640,  0.360, 1.346),
-        ( 0.780, 1.298, 0.630,  0.790, 1.324),
-        ( 1.120, 1.210, 0.595,  1.140, 1.236),
-    ],
-    # Clean wide Audi grille opening (NO four-rings logo!)
-    "grille": {"u_max": 0.44, "z_bot": 0.460, "z_top": 0.625, "mat": "Grille_Dark", "slat_mat": "Trim", "slats": [0.33, 0.66]},
-    "lower_intake": {"u_max": 0.44, "z_bot": 0.225, "z_top": 0.340},
-    "headlights": {"kind": "thin_slit", "u0": 0.48, "u1": 0.90, "z_bot": 0.510, "z_top": 0.630},
-    "taillights": {"kind": "one_rect", "u0": 0.48, "u1": 0.92, "z_bot": 0.655, "z_top": 0.825},
-    "cam_loc": (3.75, -3.95, 1.32), "cam_tgt": (0.0, -0.05, 0.60), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, W=1.764, WB=2.422, FO=FO, R=0.320, rim=0.240, T=0.230, sill=0.190, nose=0.690, cowl=(0.17, 0.940), header=(0.84, 1.272), peak=1.348, rhead=(-0.58, 1.285), gend=(0.24, 0.965), tail=0.760,
+    belt=(0.8, 0.8, 0.8, 0.8, 0.8), kind="coupe", flare=0.034, sweep=(0.30, 0.28), front_pow=2.6, rear_pow=3.0, belt_in=0.090, shoulder=0.030, bow_front=0.16, bow_rear=0.16, roof_crown=0.055, crease=42.0,
+    profile=[(-0.875, 0.685), (-0.70, 0.770), (-0.50, 0.838), (-0.17, 0.905), (0.17, 0.940), (0.54, 1.120), (0.84, 1.272), (1.01, 1.325), (1.20, 1.348), (1.56, 1.335), (1.842, 1.285), (2.27, 1.150), (2.66, 0.968), (2.94, 0.880), (3.166, 0.770)],
+    plan=[(-0.875, 0.800), (-0.50, 0.838), (0.0, 0.850), (0.90, 0.845), (1.70, 0.832), (2.422, 0.848), (2.85, 0.828), (3.166, 0.770)],
+    belts=[(-0.875, 0.625), (-0.50, 0.760), (0.0, 0.838), (0.45, 0.875), (1.20, 0.892), (1.90, 0.905), (2.42, 0.892), (2.85, 0.820), (3.166, 0.705)],
+    crowns=[(-0.875, 0.015), (0.0, 0.022), (0.5, 0.008), (1.8, 0.004), (2.42, 0.016), (3.166, 0.010)],
+    rails=[(-0.875, 0.48), (-0.2, 0.56), (0.25, 0.680), (0.85, 0.575), (1.30, 0.550), (1.842, 0.535), (2.27, 0.540), (2.66, 0.480), (3.166, 0.46)],
+    glass_side=[(0.50, 1.68, 0.42, 0.05), (1.74, 2.24, 0.05, -0.34, 0.0, 0.010)], rear_pillar=0.050, rear_round=0.17, rear_taper=0.02,
+    front_lean=[(0.19, 0.03), (0.30, 0.0), (0.48, 0.0), (0.685, 0.06)], rear_lean=[(0.20, 0.10), (0.34, 0.01), (0.48, 0.0), (0.77, 0.10)],
+    wheel_style="multi_spoke", paint_hex="F2C212", paint_metallic=0.18, paint_roughness=0.28, rim_hex="D4D7DA",
+)
 
 if __name__ == "__main__":
-    run_car_build("27", "Orbis", "Tier_C", SPEC, __file__)
+    run_skin_car("27", "Orbis", "Tier_C", SPEC, dress, __file__)

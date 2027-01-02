@@ -28,6 +28,8 @@ static func build(track: Track) -> HorizonBuilder:
 
 
 func follow(cam_pos: Vector3) -> void:
+	if not is_inside_tree():   # the old race moves it for one more frame after it left the scene
+		return
 	# far hills keep their height on the screen: on a high road the ring climbs with the camera
 	global_position = Vector3(cam_pos.x, maxf(_base_y, cam_pos.y - EYE_ABOVE_M), cam_pos.z)
 

@@ -122,7 +122,7 @@ func test_cars_always_have_headlights_and_the_clock_shows_them() -> void:
 	assert_false(c.light_nodes[0].visible)
 	c.set_lights(true)
 	c.tick_lights(1.0)
-	assert_true(c.light_nodes[1].visible)
+	assert_true(c.light_nodes[0].visible)
 
 
 func test_the_road_stays_darker_than_the_ground_at_every_hour() -> void:

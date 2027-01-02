@@ -1,60 +1,54 @@
-"""14 Falke — BMW M3 E46, bright blue coupe, power-dome hood, twin kidney grille."""
+"""14 Falke: compact performance coupe with power dome, boxed arches and side gills (proportions: 2004 E46-era sport coupe)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from skin_builder import oval, run_skin_car, shape
+from extra_D import along, band, doors, floor_strips, flush_tail, lamps, lens, panes
+
+F = -1.4820      # front axle
+ZF, ZR = 1, 1      # heights read from the sheet's front and rear view, brought to the scale of its side view
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Signature M3 E46 POWER-DOME hood bulge (sleek sculpted height)
-    mb.add_box((0.0, -1.28, 0.798), (0.60, 0.88, 0.032), paint, rot_euler=(0.14, 0.0, 0.0), mirror_x=False)
-    # TWIN KIDNEY GRILLE (dark interior + chrome outer frames separated by body-colour center!)
-    for sx_k in (0.175,):
-        mb.add_box((sx_k, -2.238, 0.562), (0.27, 0.040, 0.148), "Rim", rot_euler=(0.06, 0.0, 0.05))
-        mb.add_box((sx_k, -2.248, 0.562), (0.22, 0.036, 0.112), "Grille_Dark", rot_euler=(0.06, 0.0, 0.05))
-    # Iconic front fender side gills (chrome + dark inset)
-    mb.add_box((0.892, -0.84, 0.680), (0.022, 0.185, 0.056), "Grille_Dark")
-    mb.add_box((0.898, -0.84, 0.680), (0.014, 0.165, 0.014), "Rim")
-    # Subtle rear trunk lip spoiler
-    mb.add_box((0.0, 2.15, 0.915), (1.36, 0.10, 0.036), paint, mirror_x=False)
-    # Round fog lights inside outer bumper vents
-    mb.add_disc((0.58, -2.14, 0.275), -1.0, 0.045, 8, "Trim", thickness=0.016, rot_z=0.28)
-    mb.add_disc((0.58, -2.15, 0.275), -1.0, 0.030, 8, "Head_Lamp", thickness=0.012, rot_z=0.28)
+def dress(k):
+    f = lambda *p: [(x, z * ZF) for x, z in p]
+    r = lambda *p: [(x, z * ZR) for x, z in p]
+    s = lambda *p: along(k, p)
+    # nose: twin kidneys, slanted twin lamps, wide lower mouth with round fogs in their own pockets
+    k.grille(f((0.025, 0.555), (0.235, 0.550), (0.270, 0.620), (0.255, 0.690), (0.045, 0.700)), "Rim", upright=(0.08, 0.13, 0.18, 0.22), bar_mat="Trim")
+    lens(k, f((0.340, 0.580), (0.700, 0.555), (0.790, 0.600), (0.800, 0.700), (0.420, 0.700)), (0.57,))
+    k.scoop(f((0, 0.220), (0.360, 0.225), (0.420, 0.400), (0, 0.400)), "front", 0.05)
+    k.patch(f((0.430, 0.300), (0.690, 0.300), (0.690, 0.410), (0.480, 0.405)), "front", "Trim", cone=-0.05)
+    lamps(k, [(x, z * ZF) for x, z in oval(0.63, 0.35, 0.050, 0.044, 8)])
+    # sides: gill behind the front wheel, thin rub strip
+    k.vent(s((0.33, 0.690), (0.61, 0.690), (0.61, 0.745), (0.34, 0.745)), off=0.010)
+    k.vent(s((0.35, 0.712), (0.60, 0.712), (0.60, 0.724), (0.35, 0.724)), "Rim", off=0.014)
+    band(k, 2.95, 3.58, 0.575, 0.600)
+    panes(k, [[(0.74, 0.915), (1.90, 0.930), (1.985, 1.290), (1.70, 1.305), (1.42, 1.280), (1.22, 1.205)], [(1.935, 0.935), (2.62, 0.960), (2.74, 1.030), (2.62, 1.150), (2.35, 1.270), (2.025, 1.300)]])
+    # tail
+    flush_tail(k, [(0.390, 0.700), (0.840, 0.690), (0.840, 0.868), (0.600, 0.872), (0.400, 0.820)], [(0.406, 0.714), (0.590, 0.710), (0.590, 0.858), (0.414, 0.812)], [(0.606, 0.710), (0.840, 0.704), (0.840, 0.854), (0.606, 0.858)],
+               wrap=[(3.420, 0.690), (3.760, 0.690), (3.760, 0.868), (3.530, 0.868)], wrap_lenses=[[(3.450, 0.704), (3.760, 0.704), (3.760, 0.854), (3.545, 0.854)]])
+    k.plate(0.680 * ZR, 0.28, 0.16)
+    k.grille(r((0, 0.235), (0.420, 0.235), (0.400, 0.330), (0, 0.330)), view="rear")
+    k.tips([0.27, 0.345], 0.275, 0.036)
+    k.lip(0.58, rise=0.018, run=0.10)
+    doors(k, [[(0.66, 0.30), (0.625, 0.60), (0.66, 0.89)], [(1.70, 0.30), (1.88, 0.42), (1.95, 0.80), (1.91, 0.92)]], 0.92, [(1.78, 0.80)])
+    floor_strips(k)
 
 
-SPEC = {
-    "length": 4.492, "width": 1.780, "height": 1.372, "wheelbase": 2.731, "front_overhang": 0.805,
-    "wheel_r": 0.330, "rim_r": 0.228, "tire_w": 0.225, "track_f": 1.51, "track_r": 1.53,
-    "arch_r": 0.366, "arch_z": 0.334, "sill_z": 0.155,
-    "wheel_sides": 16, "wheel_style": "multi_spoke",
-    "paint_hex": "0F7AB8", "paint_metallic": 0.44, "paint_roughness": 0.28,
-    "rim_hex": "CFD3D6", "rim_metallic": 0.72, "rim_roughness": 0.26,
-    "fb_hw": 0.830, "fb_sweep": 0.24, "fb_pow": 1.65, "fb_belly": 0.028,
-    "fb_z_bot": 0.175, "fb_z_mid": 0.445, "fb_z_top": 0.650, "fb_upper_cut": 0.52, "fb_upper_pull": 0.08,
-    "rb_hw": 0.825, "rb_sweep": 0.18, "rb_pow": 1.78, "rb_belly": 0.024,
-    "rb_z_bot": 0.210, "rb_z_mid": 0.520, "rb_z_top": 0.895, "rb_upper_cut": 0.74, "rb_upper_pull": 0.05,
-    "a_foot_y": -0.660, "b_pillar_y": 0.260, "c_foot_y": 1.440, "c_pillar_w": 0.185, "c_win_end_y": 1.120,
-    "hood_crown": 0.024, "deck_crown": 0.016, "side_strip": False,
-    "diffuser_fins": 4, "exhaust_tips": [0.46, 0.56], "coat_weight": 0.90, "coat_roughness": 0.07,
-    "door_handle_ys": [0.220], "shut_line_ys": [-0.600, 0.320],
-    "side_profile": [
-        (-2.020, 0.175, 0.445, 0.650, 0.820, 0.875, 0.845),
-        (-1.440, 0.158, 0.520, 0.790, 0.845, 0.895, 0.865),
-        (-0.660, 0.155, 0.535, 0.848, 0.835, 0.885, 0.858),
-        ( 0.260, 0.156, 0.550, 0.878, 0.835, 0.885, 0.858),
-        ( 1.290, 0.168, 0.565, 0.905, 0.850, 0.898, 0.865),
-        ( 2.080, 0.210, 0.520, 0.895, 0.815, 0.860, 0.828),
-    ],
-    "roof_pts": [
-        (-0.040, 1.320, 0.625, -0.065, 1.348),
-        ( 0.420, 1.348, 0.635,  0.420, 1.372),
-        ( 0.920, 1.328, 0.620,  0.935, 1.352),
-    ],
-    "lower_intake": {"u_max": 0.44, "z_bot": 0.220, "z_top": 0.355},
-    "headlights": {"kind": "thin_slit", "u0": 0.46, "u1": 0.92, "z_bot": 0.525, "z_top": 0.635},
-    "taillights": {"kind": "one_rect", "u0": 0.50, "u1": 0.92, "z_bot": 0.655, "z_top": 0.815},
-    "cam_loc": (4.35, -4.55, 1.26), "cam_tgt": (0.0, -0.05, 0.62), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=4.5, W=1.78, WB=2.731, FO=0.768, R=0.325, rim=0.24, T=0.235, sill=0.165, nose=0.69, cowl=(0.4, 0.954), header=(1.21, 1.312), peak=1.388,
+    rhead=(-0.211, 1.334), gend=(0.469, 1.064), tail=0.965, belt=(0.8, 0.8, 0.8, 0.8, 0.8), flare=0.004,
+    roof_mid=F + 1.8, stations=[F + y for y in [0.4, 0.56, 1.21, 1.8, 2.16, 2.52, 3.2]],
+    profile=[(-0.768, 0.69), (-0.585, 0.788), (-0.361, 0.832), (-0.26, 0.866), (-0.08, 0.9), (0.4, 0.954), (0.46, 0.96), (0.68, 1.062), (0.98, 1.212), (1.21, 1.312), (1.34, 1.348), (1.48, 1.372), (1.82, 1.388), (2.2, 1.376), (2.4, 1.356), (2.52, 1.334), (2.76, 1.252), (3.2, 1.064), (3.466, 1.032), (3.732, 0.965)],
+    plan=[(-0.768, 0.748), (-0.585, 0.8), (-0.361, 0.843), (-0.32, 0.86), (-0.12, 0.884), (0.28, 0.886), (0.38, 0.874), (0.42, 0.863), (1.08, 0.884), (2.08, 0.884), (2.34, 0.874), (2.4, 0.888), (3.02, 0.888), (3.2, 0.851), (3.466, 0.812), (3.732, 0.736)],
+    belts=[(-0.768, 0.64), (-0.55, 0.72), (-0.3, 0.8), (0, 0.845), (0.4, 0.87), (1, 0.89), (1.8, 0.91), (2.73, 0.925), (3.2, 0.915), (3.73, 0.88)],
+    crowns=[(-0.768, 0.006), (0, 0.014), (0.7, 0.004), (2.031, 0.004), (2.731, 0.014), (3.732, 0.006)],
+    rails=[(-0.768, 0.5), (-0.2, 0.62), (0.4, 0.72), (0.62, 0.72), (1.21, 0.545), (1.8, 0.525), (2.52, 0.545), (3.1, 0.63), (3.73, 0.6)],
+    cabins=[(-0.768, 0.72), (0.45, 0.79), (1, 0.8), (1.9, 0.795), (2.7, 0.74), (3.2, 0.69), (3.73, 0.66)],
+    feet=[(-0.768, 0.68), (0.45, 0.895), (1, 0.91), (1.9, 0.93), (2.7, 0.955), (3.2, 0.96), (3.73, 0.93)],
+    glass_side=[], sweep=(0.232, 0.112), front_pow=2.14, rear_pow=3.18,
+    front_lean=[(0.165, 0.096), (0.25, 0.056), (0.35, 0.048), (0.45, 0), (0.55, 0.068), (0.65, 0.068), (0.69, 0.084)], rear_lean=[(0.165, 0.16), (0.25, 0.06), (0.35, 0.048), (0.45, 0.008), (0.55, 0.004), (0.65, 0.068), (0.75, 0.084), (0.85, 0.072), (0.965, 0.08)],
+    wheel_style="multi_spoke", paint_hex="0F7AB8", paint_metallic=0.44, paint_roughness=0.28, rim_hex="CFD3D6", shoulder=0.014, belt_in=0.045, roof_crown=0.045, bow_front=0.17, bow_rear=0.12, rear_pillar=0.045, crease=34.0, pillar=0.05,
+)
 
 if __name__ == "__main__":
-    run_car_build("14", "Falke", "Tier_D", SPEC, __file__)
+    run_skin_car("14", "Falke", "Tier_D", SPEC, dress, __file__)

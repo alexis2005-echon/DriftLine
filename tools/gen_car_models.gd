@@ -25,7 +25,7 @@ const BASES := {
 }
 
 const BODY_BY_ID := {
-	1: "sedan", 2: "coupe", 3: "coupe", 4: "sedan", 5: "sedan", 6: "hatch",
+1: "sedan", 2: "coupe", 3: "coupe", 4: "sedan", 5: "sedan", 6: "hatch",
 	7: "coupe", 8: "hatch", 9: "coupe", 10: "coupe", 11: "coupe", 12: "sedan", 13: "sedan", 14: "coupe",
 	15: "hatch", 16: "sedan", 17: "coupe", 18: "coupe", 19: "coupe", 20: "coupe", 21: "coupe", 22: "coupe", 23: "coupe",
 	24: "coupe", 25: "coupe", 26: "suv", 27: "coupe", 28: "coupe", 29: "coupe",
@@ -34,6 +34,13 @@ const BODY_BY_ID := {
 	44: "coupe", 45: "hatch", 46: "supercar", 47: "supercar", 48: "coupe", 49: "coupe", 50: "coupe", 51: "supercar", 52: "supercar",
 	53: "supercar", 54: "coupe", 55: "supercar", 56: "supercar", 57: "supercar", 58: "supercar", 59: "coupe", 60: "coupe",
 	61: "supercar", 62: "supercar", 63: "supercar", 64: "supercar", 65: "supercar", 66: "supercar", 67: "supercar", 68: "supercar", 69: "supercar",
+	201: "coupe", 202: "coupe", 203: "coupe", 204: "sedan", 205: "hatch", 206: "hatch", 207: "hatch", 208: "sedan",
+	209: "coupe", 210: "sedan", 211: "coupe", 212: "coupe", 213: "coupe", 214: "coupe", 215: "coupe", 216: "coupe",
+	217: "coupe", 218: "coupe", 219: "coupe", 220: "coupe", 221: "coupe", 222: "coupe", 223: "sedan", 224: "hatch",
+	225: "hatch", 226: "sedan", 227: "sedan", 228: "coupe", 229: "sedan", 230: "suv", 231: "coupe", 232: "coupe",
+	233: "coupe", 234: "coupe", 235: "coupe", 236: "coupe", 237: "supercar", 238: "supercar", 239: "supercar", 240: "supercar",
+	241: "supercar", 242: "coupe", 243: "supercar", 244: "supercar", 245: "supercar", 246: "supercar", 247: "supercar", 248: "supercar",
+	249: "supercar", 250: "supercar",
 }
 
 

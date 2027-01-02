@@ -1,54 +1,50 @@
-"""32 Kaminari — Nissan Skyline R34 GT-R, silver-green coupe, rear wing, front splitter, grey wheels."""
+"""32 Kaminari: square-shouldered all-wheel-drive legend with four round lamps (proportions: R34-era)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from skin_builder import oval, run_skin_car, shape
+from extra_B import fix_side_window_spike, flat_handles, floor_strips, flush_tail, front_lamp, pipes, seam, uprights
+
+L, FO = 4.600, 0.925
+F = -L / 2 + FO      # front axle; side and top places below count from it
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Signature R34 GT-R rear wing + thick side endplates
-    mb.add_box((0.0, 2.08, 1.140), (1.44, 0.22, 0.044), paint, rot_euler=(0.04, 0.0, 0.0), mirror_x=False)
-    mb.add_box((0.68, 2.06, 1.030), (0.048, 0.22, 0.220), paint)
-    # Dark front chin splitter & side skirts
-    mb.add_box((0.0, -2.14, 0.165), (1.50, 0.16, 0.042), "Trim", mirror_x=False)
-    mb.add_box((0.865, 0.04, 0.180), (0.044, 1.78, 0.052), paint)
-    # Outer lower bumper intercooler side ducts
-    mb.add_box((0.54, -2.14, 0.295), (0.24, 0.06, 0.105), "Grille_Dark", rot_euler=(0.0, 0.0, 0.18))
+def dress(k):
+    floor_strips(k)
+    fix_side_window_spike(k)
+    k.scoop([(0, 0.565), (0.315, 0.565), (0.340, 0.680), (0, 0.682)], "front", 0.03)
+    k.scoop([(0, 0.295), (0.340, 0.295), (0.360, 0.460), (0, 0.465)], "front", 0.05)
+    front_lamp(k, [(0.385, 0.598), (0.765, 0.598), (0.815, 0.680), (0.790, 0.735), (0.400, 0.705)], oval(0.470, 0.651, 0.052, 0.042, 7), [(0.545, 0.612), (0.755, 0.612), (0.800, 0.680), (0.780, 0.720), (0.545, 0.702)])
+    k.grille([(0.43, 0.305), (0.69, 0.315), (0.67, 0.380), (0.44, 0.380)])
+    k.lamp([(0.555, 0.425), (0.690, 0.430), (0.690, 0.505), (0.555, 0.505)], [(0.572, 0.440), (0.675, 0.443), (0.675, 0.490), (0.572, 0.490)])
+    flush_tail(k, oval(0.440, 0.805, 0.072, 0.072, 10), oval(0.440, 0.805, 0.060, 0.060, 9))
+    flush_tail(k, oval(0.632, 0.828, 0.094, 0.094, 10), oval(0.632, 0.828, 0.080, 0.080, 9))
+    seam(k, [(0, 0.625), (0.78, 0.625)])
+    k.plate(0.400, 0.20, 0.14)
+    k.valance(0.300, 0.64)
+    for x in (0.24, 0.63):
+        k.box((x, k.y1 - 0.06, 0.234), (0.016, 0.16, 0.14), "Trim")
+    pipes(k, [0.44], 0.300, 0.050)
+    uprights(k, 0.42, (3.27, 3.46), (3.34, 3.46), 1.160, k.paint)
+    k.wing(F + 3.415, 1.170, 0.66, 0.26, "Trim", plate=0.09, plate_mat="Trim", tilt=0.11)
+    k.splitter(0.004, z=0.162, thick=0.045)
+    k.skirt(0.010, k.paint)
+    flat_handles(k)
+    k.side(2)
 
 
-SPEC = {
-    "length": 4.600, "width": 1.785, "height": 1.360, "wheelbase": 2.665, "front_overhang": 0.945,
-    "wheel_r": 0.326, "rim_r": 0.228, "tire_w": 0.235, "track_f": 1.54, "track_r": 1.54,
-    "arch_r": 0.362, "arch_z": 0.332, "sill_z": 0.155,
-    "wheel_sides": 16, "wheel_style": "6_spoke",
-    "paint_hex": "9BA48F", "paint_metallic": 0.48, "paint_roughness": 0.30,  # Millennium Jade!
-    "rim_hex": "6B7074", "rim_metallic": 0.68, "rim_roughness": 0.28,    # bronze/grey 6-spoke wheels
-    "fb_hw": 0.835, "fb_sweep": 0.14, "fb_pow": 1.85, "fb_belly": 0.024,
-    "fb_z_bot": 0.175, "fb_z_mid": 0.445, "fb_z_top": 0.640, "fb_upper_cut": 0.54, "fb_upper_pull": 0.06,
-    "rb_hw": 0.830, "rb_sweep": 0.12, "rb_pow": 1.92, "rb_belly": 0.020,
-    "rb_z_bot": 0.210, "rb_z_mid": 0.525, "rb_z_top": 0.910, "rb_upper_cut": 0.76, "rb_upper_pull": 0.04,
-    "a_foot_y": -0.680, "c_foot_y": 1.460, "no_b_pillar": True, "c_pillar_w": 0.185,
-    "hood_crown": 0.020, "deck_crown": 0.014, "side_strip": False,
-    "door_handle_ys": [0.360], "shut_line_ys": [-0.620, 0.480],
-    "side_profile": [
-        (-2.160, 0.175, 0.445, 0.640, 0.825, 0.875, 0.845),
-        (-1.355, 0.158, 0.525, 0.800, 0.855, 0.895, 0.865),
-        (-0.680, 0.155, 0.540, 0.855, 0.845, 0.892, 0.862),
-        ( 0.480, 0.158, 0.558, 0.885, 0.850, 0.895, 0.865),
-        ( 1.310, 0.170, 0.575, 0.910, 0.860, 0.898, 0.868),
-        ( 2.180, 0.210, 0.525, 0.910, 0.825, 0.870, 0.838),
-    ],
-    "roof_pts": [
-        (-0.040, 1.310, 0.625, -0.065, 1.338),
-        ( 0.440, 1.336, 0.635,  0.440, 1.360),
-        ( 0.960, 1.315, 0.620,  0.975, 1.338),
-    ],
-    "grille": {"u_max": 0.42, "z_bot": 0.505, "z_top": 0.620, "mat": "Grille_Dark"},
-    "lower_intake": {"u_max": 0.50, "z_bot": 0.220, "z_top": 0.375},
-    "headlights": {"kind": "thin_slit", "u0": 0.46, "u1": 0.92, "z_bot": 0.515, "z_top": 0.625},
-    "taillights": {"kind": "one_rect", "u0": 0.46, "u1": 0.92, "z_bot": 0.655, "z_top": 0.815},
-    "cam_loc": (4.05, -4.35, 1.24), "cam_tgt": (0.0, -0.05, 0.62), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, FO=FO, belt=(0.8,) * 5,
+    W=1.785, WB=2.665, R=0.328, rim=0.250, T=0.250, sill=0.175, nose=0.695, cowl=(0.48, 0.945), header=(1.08, 1.290), peak=1.360, rhead=(-0.365, 1.300), gend=(0.315, 1.022), tail=0.995,
+    flare=0.004, sweep=(0.34, 0.10), front_pow=2.6, rear_pow=3.0, shoulder=0.045, belt_in=0.125, creases=[F + 2.98], rail_in=0.042, rear_pillar=0.05, rear_round=0.07,
+    profile=[(-0.925, 0.695), (-0.84, 0.712), (-0.70, 0.770), (-0.40, 0.848), (0.25, 0.945), (0.48, 0.945), (0.87, 1.168), (1.08, 1.290), (1.57, 1.358), (2.00, 1.345), (2.30, 1.300), (2.73, 1.125), (2.98, 1.022), (3.50, 1.000), (3.675, 0.995)],
+    plan=[(-0.925, 0.822), (-0.67, 0.856), (-0.37, 0.888), (0.25, 0.890), (0.55, 0.872), (1.33, 0.866), (1.93, 0.866), (2.35, 0.890), (2.70, 0.890), (3.03, 0.882), (3.35, 0.850), (3.675, 0.785)],
+    belts=[(-0.925, 0.650), (-0.50, 0.770), (0.0, 0.830), (0.55, 0.895), (1.50, 0.905), (2.30, 0.945), (3.00, 0.965), (3.675, 0.930)],
+    crowns=[(-0.925, 0.008), (0.0, 0.020), (0.6, 0.006), (2.0, 0.0), (2.665, 0.010), (3.675, 0.010)],
+    rails=[(-0.925, 0.46), (0.0, 0.58), (0.48, 0.690), (1.08, 0.540), (1.60, 0.510), (2.30, 0.510), (2.90, 0.630), (3.675, 0.60)],
+    glass_side=[(0.70, 1.85, 0.52, -0.05), (1.92, 2.38, -0.06, -0.33)],
+    front_lean=[(0.175, 0.020), (0.30, 0.010), (0.40, 0.0), (0.50, 0.006), (0.60, 0.065), (0.695, 0.085)], rear_lean=[(0.20, 0.080), (0.30, 0.028), (0.50, 0.0), (0.62, 0.010), (0.70, 0.061), (0.90, 0.078), (0.995, 0.110)],
+    wheel_style="6_spoke", paint_hex="9BA48F", paint_metallic=0.48, paint_roughness=0.30, rim_hex="6B7074",
+)
 
 if __name__ == "__main__":
-    run_car_build("32", "Kaminari", "Tier_B", SPEC, __file__)
+    run_skin_car("32", "Kaminari", "Tier_B", SPEC, dress, __file__)

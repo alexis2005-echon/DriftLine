@@ -21,6 +21,8 @@ var _slips: PinkSlipScreen
 var _story: CampaignMap
 var _trial: TimeTrialScreen
 var _online: OnlineScreen
+var _net: NetSession          # NET-01 the room this phone is in, if any
+var _net_race: NetRace        # handed to the next RaceDirector by _load_race
 var _card: StoryCard
 var _card_left: Array = []      # scenes still to show
 var _card_then: Callable        # what follows them
@@ -59,6 +61,7 @@ func _ready() -> void:
 
 	var args := OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()   # SYS-09: a release takes none
 	GameState.trophies_earned.connect(func(_r: Dictionary) -> void: _show_toast.call_deferred())
+	GameState.save_failed.connect(func() -> void: add_child(TipToast.new("Could not save your progress. Free some storage space on the phone.")))
 	for a in args:   # dev: winsize=540x1200 resizes the window to test other aspect ratios
 		if a.begins_with("winsize="):
 			var wh := a.substr(8).split("x")
@@ -126,6 +129,8 @@ func _boot(args: PackedStringArray) -> void:
 		_show_trials()
 	elif args.has("online=1"):
 		_show_online()
+	elif args.has("online_role=host") or args.has("online_role=join") or args.has("online_role=quick"):
+		_online_probe("host" if args.has("online_role=host") else ("quick" if args.has("online_role=quick") else "join"))
 	elif args.has("settings=1"):
 		_show_settings()
 	elif (not GameState.profile.tutorial_done or Ftue.course_pending(GameState.profile)) and args.is_empty():
@@ -195,6 +200,18 @@ func _go(action: Callable) -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:   # Android may end a background app without a close request
+		if Tips.dirty:
+			Tips.dirty = false
+			GameState.save()
+		if _settings != null:
+			_settings.save_pending()
+	if _director != null and _director.net != null:   # NET-04 7: away for over 10 s counts as leaving the race
+		if what == NOTIFICATION_APPLICATION_PAUSED:
+			_director.net.backgrounded(true)
+		elif what == NOTIFICATION_APPLICATION_RESUMED and _director.net.backgrounded(false):
+			_director.net.leave()
+			_director.request_menu.emit()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		if _director != null and _loading == null and _film == null and _card == null and _screen in ["race", "garage_drive"]:
 			_director.pause_for_focus_loss()
@@ -596,13 +613,19 @@ func _show_trials() -> void:
 	_show_toast()
 
 
-## UI-12: a preview, nothing in it goes online yet.
+## UI-12 and NET-09: races with friends on the same Wi-Fi. Online boards and internet races are not in yet.
 func _show_online() -> void:
 	AudioManager.music_for("events")
 	_clear()
 	_screen = "online"
 	_hub_drive = false
+	if _net == null:
+		_net = NetSession.new()
+		_net.name = "NetSession"
+		add_child(_net)
+		_net.race_start.connect(_on_net_race)
 	_online = OnlineScreen.new()
+	_online.session = _net
 	add_child(_online)
 	_online.back.connect(_back_to_hub)
 	_show_toast()
@@ -637,7 +660,7 @@ func _before_race(setup_args: Array, go: Callable) -> bool:
 			return
 		GameDialog.open({"kind": "tyres", "title": "Swap tyres?", "car": car_id,
 			"lines": ["This road is %s." % str(RoadTypes.info(road).name).to_lower(), "Your %s grip it better." % Tyres.name_of(Tyres.sets(p, car_id)[best], Config.parts)],
-			"yes": "Swap and race", "no": "Keep these",
+			"yes": "Swap and race", "no": "Keep these", "back_cancels": true,
 			"on_yes": func() -> void:
 				GameState.swap_tyres(car_id, best)
 				go.call(),
@@ -688,6 +711,9 @@ func _show_toast() -> void:
 
 
 func _back_to_hub() -> void:
+	if _net != null and _screen == "online":
+		_net.leave()
+		DisplayServer.screen_set_keep_on(false)
 	_go(_show_hub.bind(_return_tab))
 
 
@@ -782,6 +808,79 @@ func _show_settings() -> void:
 		_go(_start.bind("testdrive", GameState.profile.active_car)))
 
 
+## NET-04: the room's race was sent; load it. The same function serves a rematch (a new spec arrives).
+func _on_net_race(spec: Dictionary) -> void:
+	if _loading != null or _net == null or _net.client == null:
+		return
+	_mode = "online"
+	_car = GameState.profile.active_car
+	var event := NetSession.event_of(spec)
+	_event = event
+	var setup := event.duplicate(true)
+	setup["track"] = EventSelect.track_of(str(event.track))
+	_net_race = NetRace.new(_net.client)
+	DisplayServer.screen_set_keep_on(true)
+	var kind := str(spec.room.mode)
+	_go(func() -> void:
+		_load_race("race", _online_again, _race_title(kind, event), [kind, _car, {}, setup]))
+
+
+func _online_again() -> void:
+	if _net != null and _net.client != null and _net.client.is_owner and _net.client.phase == NetClient.Phase.RESULTS:
+		_net.client.send_rematch()
+	_go(_show_online)
+
+
+## dev: online_role=host|join [route=map:road] [laps=n] [ip=a.b.c.d] bot=1. Two copies of the game race over the real network.
+func _online_probe(role: String) -> void:
+	var route := "city:downtown_loop"
+	var laps := 1
+	var ip := "127.0.0.1"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("route="):
+			route = a.substr(6)
+		elif a.begins_with("laps="):
+			laps = int(a.substr(5))
+		elif a.begins_with("ip="):
+			ip = a.substr(3)
+	OnlineScreen.mode = 0
+	OnlineScreen.room.ai = false
+	OnlineScreen.room.contact = false
+	OnlineScreen.room.laps = laps
+	var tier_now := Config.car(GameState.profile.active_car).tier
+	var list := OnlineScreen.routes_for("circuit", tier_now)
+	for k in list.size():
+		if "%s:%s" % [list[k].map, list[k].route] == route:
+			OnlineScreen.room.route = k
+	_show_online()
+	_net.failed.connect(func(t: String) -> void: print("ONLINE failed: ", t))
+	_net.race_start.connect(func(_s: Dictionary) -> void: print("ONLINE race_start"))
+	if role == "quick":   # over the internet service (server=ws://... on one PC): both ask for a quick match
+		_net.quick_match("circuit")
+		for i in 3000:
+			await get_tree().create_timer(0.1).timeout
+			if _net.client != null and _net.client.phase == NetClient.Phase.ROOM:
+				return
+		return
+	if role == "host":
+		_net.host_room()
+		for i in 600:
+			await get_tree().create_timer(0.1).timeout
+			var r := _net.client.room if _net.client != null else {}
+			var seats: Array = r.get("seats", [])
+			if seats.size() >= 2 and seats.all(func(x: Dictionary) -> bool: return bool(x.ready)):
+				await get_tree().create_timer(0.5).timeout
+				_net.client.send_start()
+				return
+	else:
+		_net.join_ip(ip)
+		for i in 100:
+			await get_tree().create_timer(0.1).timeout
+			if _net.client != null and _net.client.phase == NetClient.Phase.ROOM:
+				_net.client.send_ready(true)
+				return
+
+
 func _start(mode_id: String, car_id: int, event: Dictionary = {}) -> void:
 	_mode = mode_id
 	_car = car_id
@@ -841,6 +940,10 @@ func _load_race(screen: String, again: Callable, title: String, setup_args: Arra
 	Config.reload()   # picks up edited data/*.json (and saved tuning) on every start/retry
 	_director = RaceDirector.new()
 	_director.bot_enabled = OS.get_cmdline_user_args().has("bot=1")
+	_director.net = _net_race
+	if _net_race != null:
+		_net_race.d = _director
+	_net_race = null
 	_director.hold = true
 	_director.kept_track = kept
 	_director.lineup_ready.connect(_loading.show_lineup)
@@ -877,12 +980,14 @@ func _load_race(screen: String, again: Callable, title: String, setup_args: Arra
 		await _on_screen()
 	_director.warm_up(false)
 	print("Loaded in %d ms, longest stretch without a frame %d ms" % [Time.get_ticks_msec() - t0, pacer.longest_ms])
-	if not again_same and not _director.bot_enabled:
+	if not again_same and not _director.bot_enabled and _director.net == null:
 		await _loading.linger()
 	_loading.close()
 	_loading = null
 	if not list.is_empty():
 		await _open_race(first, list)
+	if _director.net != null:
+		_director.net.client.send_loaded()   # the room starts the clock when everybody has
 	_director.begin()
 
 
@@ -897,7 +1002,9 @@ func _race_title(mode_id: String, event: Dictionary) -> String:
 
 
 func _after_drive() -> void:
-	if _mode == "story":
+	if _mode == "online":
+		_go(_show_online)
+	elif _mode == "story":
 		_after_story()
 	elif not GameState.profile.pink_slip.is_empty():
 		_go(_show_pink_slip)

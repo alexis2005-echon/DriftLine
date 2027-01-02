@@ -410,6 +410,9 @@ func touch(sim: VehicleSim) -> bool:
 		var over_side := c.half_w + 0.9 - absf(side)
 		if sim.air.airborne or over_long <= 0.0 or over_side <= 0.0:
 			continue
+		if sim.ghost_t > 0.0:
+			sim.ghost_overlap = true
+			continue
 		var depth := minf(over_long, over_side)
 		var out := c.right * (1.0 if side >= 0.0 else -1.0)
 		if over_long < over_side:   # nose or tail first
@@ -441,23 +444,26 @@ func touch(sim: VehicleSim) -> bool:
 					smfx.burst_pallet(Vector3(c.pos.x, _track.height_at(c.pos) + 0.3, c.pos.y), h_vel)
 			vehicle_knocked.emit(i, true, h_vel, side_away, c.tip_origin, c.tip_heading)
 			return true
-		if c.state == TrafficFlow.LOOSE:
-			# Already knocked loose: push aside cleanly with no second penalty or cue.
-			c.pos -= out * (depth + 0.02)
-			flow.clamp_loose(c)
-			var rel_n := (sim.model.vel - c.vel).dot(-out)
-			if rel_n > 0.0:
-				c.vel += -out * rel_n * 0.85
-			_separate_player_if_overlapping(sim, c, out)
-			continue
 		if c.solid:
 			sim.model.pos += out * (depth + 0.02)
 			var c_vel := c.fwd * c.speed
 			var closing := -(sim.model.vel - c_vel).dot(out)
-			if closing > 0.0:
-				sim.model.vel += out * (1.0 + float(cr.get("solid_bounce", 0.12))) * closing
-			var slide_sign := 1.0 if side > 0.02 else (-1.0 if side < -0.02 else (-1.0 if sim.track != null and sim.main_side() > 0.0 else 1.0))
-			sim.add_shove(c.right * slide_sign * float(cr.get("solid_slide_mps", 6.0)), float(cr.get("solid_slide_s", 0.6)))
+			var p_fwd_s := Vector2(sin(sim.model.heading), -cos(sim.model.heading))
+			var is_side_solid := over_side < over_long and absf(out.dot(p_fwd_s)) < 0.65 and sim.model.vel.dot(c.fwd) >= 0.0
+			if is_side_solid:
+				# Sideswiping a heavy truck/bus: scrape along its side without dead-stopping.
+				if closing > 0.0:
+					sim.model.vel += out * (1.0 + float(cr.get("solid_bounce", 0.12)) * 0.5) * closing
+				sim.model.vel *= 0.985
+				var p_right_s := Vector2(-p_fwd_s.y, p_fwd_s.x)
+				sim.sideswipe_t = maxf(sim.sideswipe_t, 0.22)
+				sim.sideswipe_side = -1.0 if out.dot(p_right_s) > 0.0 else 1.0
+				sim.sideswipe_intensity = clampf(sim.model.speed() / 25.0, 0.3, 1.0)
+			else:
+				if closing > 0.0:
+					sim.model.vel += out * (1.0 + float(cr.get("solid_bounce", 0.12))) * closing
+				var slide_sign := 1.0 if side > 0.02 else (-1.0 if side < -0.02 else (-1.0 if sim.track != null and sim.main_side() > 0.0 else 1.0))
+				sim.add_shove(c.right * slide_sign * float(cr.get("solid_slide_mps", 6.0)), float(cr.get("solid_slide_s", 0.6)))
 			# Semi-truck rear quarter panel hit spills cargo onto the road!
 			if c.spillable and not c.spilled and is_rear_quarter_hit(along, side, c.half_l, c.half_w, maxf(closing, sim.model.speed())):
 				c.spilled = true
@@ -467,13 +473,17 @@ func touch(sim: VehicleSim) -> bool:
 			if sim.traffic_cd > 0.0:
 				continue
 			last_hit_index = i
-			sim.traffic_cd = 0.8
+			sim.traffic_cd = 0.35 if is_side_solid else 0.8
 			c.stun = float(cr.get("solid_brake_s", 1.5))
 			c.rock_t = float(cr.get("solid_rock_s", 0.8))
 			c.rock_dir = -out
 			sim.last_closing = maxf(closing, 0.0)
-			sim.last_impact_kind = "traffic_heavy"
-			sim.hurt("traffic", sim.last_closing)
+			sim.last_impact_kind = "sideswipe" if is_side_solid else "traffic_heavy"
+			sim.last_hit_dir = -out
+			if not is_side_solid and VehicleSim.is_major_crash(sim.last_closing, out, p_fwd_s, "traffic_heavy", sim.major_crash_cd, sim.ghost_t, sim.immobilize_t):
+				sim.major_crash_pending = true
+				sim.major_crash_pos = (sim.model.pos + c.pos) * 0.5
+			sim.hurt("scrape" if is_side_solid else "traffic", sim.last_closing)
 			sim.car_bumps += 1
 			sim.wall_event = "bump"
 			sim.scorer.on_wall_hit()
@@ -481,33 +491,73 @@ func touch(sim: VehicleSim) -> bool:
 				cars[i].spark_burst(Color.html(str(Config.feedback.get("sparks", {}).get("bump", "#FFFFFF"))))
 				cars[i].contact_flash()
 				cars[i].wobble_hit(-out, sim.last_closing)
+				cars[i].take_dent(out, sim.last_closing * 0.6)
 			return true
-		# Loose-able traffic car: full separation so neither car sinks into the other.
-		var c_vel := c.fwd * c.speed
+		# Loose-able traffic car (both on first hit AND on repeated hits while LOOSE):
+		# Always preserve full mass-based momentum exchange so traffic never feels weightless.
+		var was_loose := c.state == TrafficFlow.LOOSE
+		var c_vel := c.vel if was_loose else c.fwd * c.speed
 		var closing := maxf(-(sim.model.vel - c_vel).dot(out), 0.0)
+		var total_m := maxf(sim.mass + c.mass, 0.01)
+		var m_ratio := c.mass / total_m   # share of impulse taken by the player/attacker
 		c.pos -= out * (depth + 0.02)
 		flow.clamp_loose(c)
 		_separate_player_if_overlapping(sim, c, out)
-		var e := float(cr.get("restitution", 0.10))
-		var exchange := (1.0 + e) * closing
-		var m := c.mass
 		var spd := sim.model.speed()
-		var player_loss := minf(exchange * m / (1.0 + m), float(cr.get("max_loss", 0.35)) * spd)
-		var c_take := exchange - player_loss
-		sim.model.vel += out * player_loss
 		var p_fwd := sim.model.vel.normalized() if spd > 0.5 else Vector2(sin(sim.model.heading), -cos(sim.model.heading))
 		var p_right := Vector2(-p_fwd.y, p_fwd.x)
-		var throw_sign := 1.0 if (c.pos - sim.model.pos).dot(p_right) >= 0.0 else -1.0
-		var side_throw := p_right * throw_sign * (float(cr.get("side_base_mps", 3.5)) + float(cr.get("side_per_closing", 0.09)) * closing)
-		flow.knock_loose(c, c_vel + (-out) * c_take + side_throw, closing, throw_sign)
-		vehicle_knocked.emit(i, false, c.vel, throw_sign, c.pos, c.spin_base_h)
-		if sim.traffic_cd > 0.0:
+		var angle_cos := absf(out.dot(p_fwd))   # 1.0 = head-on/rear-end, 0.0 = pure side contact
+		var is_sideswipe := over_side < over_long and angle_cos < 0.65 and sim.model.vel.dot(c.fwd) >= 0.0
+		var e := float(cr.get("restitution", 0.10))
+		var exchange := (1.0 + e) * closing
+		if is_sideswipe:
+			# Sideswipe: push and scrape both cars laterally without stopping the player or launching traffic.
+			var p_lat_push := minf(exchange * m_ratio, 3.0)
+			var c_lat_push := minf(exchange * (1.0 - m_ratio), 4.5)
+			sim.model.vel += out * p_lat_push
+			sim.model.vel *= 0.988
+			sim.sideswipe_t = maxf(sim.sideswipe_t, 0.22)
+			sim.sideswipe_side = -1.0 if out.dot(p_right) > 0.0 else 1.0
+			sim.sideswipe_intensity = clampf((closing + spd * 0.2) / 22.0, 0.25, 1.0)
+			if was_loose:
+				c.vel += (-out) * c_lat_push
+				c.speed = c.vel.length()
+				c.rest_t = 0.0
+			else:
+				var push_dir := (-out).dot(c.right)
+				c.push = clampf(c.push + signf(push_dir) * clampf(c_lat_push * 1.2, 1.5, 5.0), -6.0, 6.0)
+		else:
+			# Solid, weighty impact scaled by speed, impact angle, and vehicle weight.
+			var max_loss := lerpf(0.20, float(cr.get("max_loss", 0.35)) * 1.45, angle_cos)
+			var player_loss := minf(exchange * m_ratio, max_loss * spd)
+			var c_take := exchange - player_loss
+			sim.model.vel += out * player_loss
+			var throw_sign := 1.0 if (c.pos - sim.model.pos).dot(p_right) >= 0.0 else -1.0
+			var side_scale := 0.45 if was_loose else 1.0
+			var side_throw := p_right * throw_sign * (float(cr.get("side_base_mps", 3.5)) + float(cr.get("side_per_closing", 0.09)) * closing) * side_scale / maxf(c.mass, 0.5)
+			var new_c_vel := c_vel + (-out) * c_take + side_throw
+			if was_loose:
+				c.vel = new_c_vel
+				c.speed = new_c_vel.length()
+				c.spin_base_h = c.heading
+				c.spin_init_spd = maxf(c.speed, 1.0)
+				c.rest_t = 0.0
+				c.hazard = false
+			else:
+				flow.knock_loose(c, new_c_vel, closing, throw_sign)
+				vehicle_knocked.emit(i, false, c.vel, throw_sign, c.pos, c.spin_base_h)
+		if c.hit_cd > 0.0 or (sim.traffic_cd > 0.0 and not was_loose):
 			continue
 		last_hit_index = i
-		sim.traffic_cd = 0.8
+		c.hit_cd = 0.28
+		sim.traffic_cd = 0.25 if is_sideswipe else 0.45
 		sim.last_closing = closing
-		sim.last_impact_kind = "traffic"
-		sim.hurt("traffic", closing)
+		sim.last_impact_kind = "sideswipe" if is_sideswipe else "traffic"
+		sim.last_hit_dir = -out
+		if not is_sideswipe and VehicleSim.is_major_crash(closing, out, p_fwd, "traffic", sim.major_crash_cd, sim.ghost_t, sim.immobilize_t):
+			sim.major_crash_pending = true
+			sim.major_crash_pos = (sim.model.pos + c.pos) * 0.5
+		sim.hurt("scrape" if is_sideswipe else "traffic", closing)
 		sim.car_bumps += 1
 		sim.wall_event = "bump"
 		sim.scorer.on_wall_hit()
@@ -515,6 +565,7 @@ func touch(sim: VehicleSim) -> bool:
 			cars[i].spark_burst(Color.html(str(Config.feedback.get("sparks", {}).get("bump", "#FFFFFF"))))
 			cars[i].contact_flash()
 			cars[i].wobble_hit(-out, closing)
+			cars[i].take_dent(out, closing * 0.8)
 		return true
 	return false
 

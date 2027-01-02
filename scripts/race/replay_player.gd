@@ -283,16 +283,12 @@ func _update_car_view() -> void:
 		for c in cars:
 			c.hide_tag()
 			c.face_lamps(eye)
-			if not c.light_nodes.is_empty() and eye.distance_to(c.position) < 9.0:
-				c.light_nodes[0].visible = false   # the glow blocks float in front of the lamps up close
 		return
 	var cam: Camera3D = cam_rig if VIEWS.has(camera_mode) else _cam
 	var lead := cars[follow]
 	for c in cars:
 		c.update_tag(cam, lead.model.pos, lead.model.heading, not VIEWS.has(camera_mode))
 		c.face_lamps(cam.global_position)
-		if cam == _cam and not c.light_nodes.is_empty() and _cam.global_position.distance_to(c.position) < 9.0:
-			c.light_nodes[0].visible = false   # the glow blocks float in front of the lamps up close
 
 
 func _pose_cars(cut: bool) -> void:
@@ -302,6 +298,10 @@ func _pose_cars(cut: bool) -> void:
 	for i in cars.size():
 		rec.read(i, t)
 		cars[i].show_pose(rec.pos, rec.heading, rec.vel, rec.steer, rec.flags, speed if playing else 0.0, cut)
+		cars[i].dents.show_at(t)
+		if cars[i].police:
+			var siren_flag := (rec.flags & RaceRecording.SIREN) != 0 and (rec.flags & RaceRecording.AWAY) == 0 and playing
+			cars[i].set_siren(siren_flag, siren_flag)
 		if (rec.flags & RaceRecording.AWAY) != 0:
 			continue
 		var fk := rec.latest_vehicle_knock(0, i, t)

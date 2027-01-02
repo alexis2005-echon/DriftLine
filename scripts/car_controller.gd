@@ -17,6 +17,10 @@ var stripe_color := Color(0, 0, 0, 0)   # livery stripe (garage paint); alpha 0 
 var body_color: Variant = null  # Color override (suspect red, police white); null = roster colour
 var paint_finish: Dictionary = {}   # shader finish & livery parameters from Paint.finish_for()
 var police := false
+var siren_on := false
+var _player_siren: AudioStreamPlayer
+var _siren_3d: AudioStreamPlayer3D
+var _body_hidden := false
 var health_max := 100.0         # a hunted racer starts with less
 var vehicle := ""               # GDM-31: "police" or a traffic kind (VehicleModels) instead of the car's own model
 var decals: Array = []          # the set on the car (DecalSet): the player's own, a rival's
@@ -29,10 +33,13 @@ var smoke_tint: Variant = null   # GDM-17: a smoke colour earned with the Driver
 
 var _stats: CarStats
 var _tail_mat: StandardMaterial3D
+var _head_mat: ShaderMaterial
+var _head_lamps: Array[Vector3] = []   # exact [left, right] bulb origins in car-local space
 var _bar_a: StandardMaterial3D
 var _bar_b: StandardMaterial3D
 var _smoke: CPUParticles3D
 var _damage_level := 0
+var dents := CarDamage.new()      # what its crashes did to the body
 var _bumper: MeshInstance3D
 var _hurt_smoke: CPUParticles3D
 var _spark_t := 0.0
@@ -63,7 +70,7 @@ const TAG_PIXEL := 0.00105       # Label3D pixel size at a 62 degree vertical fi
 const FADE_NEAR_M := 6.0         # other cars dither away between these distances from the camera
 const FADE_FAR_M := 11.0
 var _lit := false                        # ENV-10: lamps on (the clock decides)
-var light_nodes: Array[MeshInstance3D] = []   # headlamps and beams
+var light_nodes: Array[MeshInstance3D] = []   # volumetric headlight beams
 var light_amount := 0.0                  # ENV-13: the lamps fading on (1) and off (0)
 var _night := 0.0                        # the same for "lamps are lit", for the edge light on the player's car
 var _snap_lights := true                 # the first look after setup() does not fade
@@ -73,8 +80,7 @@ var _edge: ShaderMaterial
 var _edge_on: Array[BaseMaterial3D] = []
 var _tail_at: Array = [Vector3(-0.6, 0.6, 2.1), Vector3(0.6, 0.6, 2.1)]   # tail lamps, left and right (ENV-14)
 var _dark := false
-static var _light_cache := {}            # "width|length|reach" -> [lamp mesh, beam mesh]
-static var _lamp_mat: ShaderMaterial
+static var _light_cache := {}            # bulb key -> beam ArrayMesh
 static var _cone_mat: ShaderMaterial
 var _blob: BlobShadow          # ENV-01: soft blob shadow on Medium and Low (real shadows on High)
 
@@ -122,6 +128,8 @@ func apply_config() -> void:
 
 func place(pose: Dictionary) -> void:
 	sim.place(pose.pos, pose.heading)
+	if vehicle != "":
+		dents.clear()   # the next traffic car, not the same one again
 	_apply_transform()
 	_reset_motion()
 	reset_physics_interpolation()
@@ -145,12 +153,15 @@ func tick_ai(gap_m: float, dt: float) -> void:
 	_tick_damage(dt)
 
 
-## Big Rework page 3, what damage looks like: a loose bumper, then smoke, then heavy smoke with sparks. The paint stays
-## clean (no overlay pass). The bumper is only on the player's car (draw calls); any car smokes.
+## Big Rework page 3, what damage looks like: dents and scratches where it was hit (CarDamage), a loose bumper, then
+## smoke, then heavy smoke with sparks. The bumper is only on the player's car (draw calls); any car smokes.
 func _tick_damage(dt: float) -> void:
 	if sim.health == null:
 		return
+	dents.watch()
 	var hp := sim.health.health
+	if not dents.started:
+		dents.start(car_id, float(CarHealth.config().max) - hp if is_player else 0.0)   # a hunted car only starts weaker
 	var looks: Dictionary = CarHealth.config().looks
 	var level := 0
 	if hp < float(CarHealth.config().max):
@@ -159,6 +170,8 @@ func _tick_damage(dt: float) -> void:
 			if hp <= float(looks[key]):
 				level += 1
 	if level != _damage_level:
+		if level == 0:
+			dents.clear()   # repaired
 		_damage_level = level
 		_show_damage(level)
 	if level >= 4:
@@ -329,7 +342,7 @@ func _process(dt: float) -> void:
 			_tag.scale = Vector3.ONE
 	if not police and _flash_left <= 0.0 and _tag_left <= 0.0:
 		set_process(false)
-	if police and _bar_a != null:
+	if police and _bar_a != null and siren_on:
 		_light_t += dt
 		var a := int(_light_t * 6.0) % 2 == 0
 		_bar_a.emission_energy_multiplier = 5.0 if a else 0.2
@@ -362,18 +375,29 @@ func _apply_transform(dt: float = 0.0) -> void:
 	var climb := clampf(atan2(sim.air.vz, maxf(model.speed(), 8.0)), -0.35, 0.35)
 	if sim.air.airborne:
 		y = sim.air.y
-		pitch = climb
-		roll = 0.0
+		pitch = sim.air.air_pitch
+		roll = sim.air.air_roll
+	elif sim.air.flipped:
+		y = sim.air.y + 0.55
+		pitch = sim.air.air_pitch
+		roll = sim.air.air_roll
 	elif sim.track.raised != null:   # the front wheels hang over a lip before the car falls
 		y = maxf(y, sim.air.y)
 		if absf(pitch) > 0.25:
 			pitch = climb
 	if sim.air.landed_s > 0.1:
-		_dip = 0.18
+		_dip = 0.24 if sim.air.landing_quality == "sloppy" else 0.18
 		spark_burst(Color(0.62, 0.56, 0.46))
 	_dip = maxf(_dip - dt, 0.0)
-	position = Vector3(model.pos.x, y + (Track.ROAD_Y + Track.ROAD_LIFT) * on_road - sin(_dip / 0.18 * PI) * 0.12, model.pos.y)
+	var dip_off := sin(_dip / 0.24 * PI) * (0.18 if sim.land_quality == "sloppy" else 0.13)
+	position = Vector3(model.pos.x, y + sim.air.bounce_y + (Track.ROAD_Y + Track.ROAD_LIFT) * on_road - dip_off, model.pos.y)
 	rotation = Vector3(pitch, -model.heading, roll)
+	# Subtle blink during post-crash recovery ghosting (never unhides cockpit-hidden body).
+	if not _body_hidden and _body != null:
+		if sim.ghost_t > 0.0 and is_player:
+			_body.visible = int(Time.get_ticks_msec() / 90) % 2 == 0
+		elif not _body.visible:
+			_body.visible = true
 	if _unseen_s > 0.0:
 		_unseen_s -= dt
 		if _unseen_s <= 0.0:
@@ -407,6 +431,7 @@ func _apply_tail() -> void:
 	if _tail_mat == null:
 		return
 	_tail_mat.emission_energy_multiplier = tail_energy()
+	dents.glow(_tail_mat.emission_energy_multiplier)
 
 
 ## Brake lights stay bright (and pass the glow threshold) while the handbrake or the brake is held, lights on or off.
@@ -430,14 +455,60 @@ func film_smoke(on: bool) -> void:
 	_smoke.emitting = on
 
 
-## A police car's light bar, flashing or dark.
-func set_siren(on: bool) -> void:
-	if not police or _bar_a == null:
+## A police car's light bar and siren audio, on or off.
+func set_siren(on: bool, with_audio: bool = true) -> void:
+	if not police:
+		siren_on = false
 		return
-	set_process(on)
-	if not on:
-		_bar_a.emission_energy_multiplier = 0.2
-		_bar_b.emission_energy_multiplier = 0.2
+	siren_on = on
+	if _bar_a != null:
+		set_process(on or _flash_left > 0.0 or _tag_left > 0.0)
+		if not on:
+			_bar_a.emission_energy_multiplier = 0.2
+			_bar_b.emission_energy_multiplier = 0.2
+	if not with_audio:
+		stop_siren_audio()
+		return
+	if is_player:
+		if on:
+			if _player_siren == null:
+				_player_siren = AudioStreamPlayer.new()
+				_player_siren.bus = "SFX"
+				_player_siren.stream = AudioManager.load_sound("siren_loop")
+				_player_siren.volume_db = -13.0
+				add_child(_player_siren)
+			if _player_siren.stream != null and not _player_siren.playing:
+				_player_siren.play()
+		elif _player_siren != null and _player_siren.playing:
+			_player_siren.stop()
+	else:
+		if on:
+			if _siren_3d == null:
+				_siren_3d = AudioStreamPlayer3D.new()
+				_siren_3d.bus = "SFX"
+				_siren_3d.stream = AudioManager.load_sound("siren_loop")
+				_siren_3d.unit_size = 7.0
+				_siren_3d.max_distance = 105.0
+				_siren_3d.volume_db = -11.0
+				add_child(_siren_3d)
+			if _siren_3d.stream != null and not _siren_3d.playing:
+				_siren_3d.play()
+		elif _siren_3d != null and _siren_3d.playing:
+			_siren_3d.stop()
+
+
+func set_siren_ducked(ducked: bool) -> void:
+	if _player_siren != null:
+		_player_siren.volume_db = -25.0 if ducked else -13.0
+	if _siren_3d != null:
+		_siren_3d.volume_db = -23.0 if ducked else -11.0
+
+
+func stop_siren_audio() -> void:
+	if _player_siren != null and _player_siren.playing:
+		_player_siren.stop()
+	if _siren_3d != null and _siren_3d.playing:
+		_siren_3d.stop()
 
 
 func set_lights(on: bool) -> void:
@@ -482,11 +553,13 @@ func tick_lights(dt: float) -> void:
 func _show_lights() -> void:
 	var lt: Dictionary = Config.feedback.get("lights", {})
 	var a := smoothstep(0.0, 1.0, light_amount)
+	if _body != null:
+		CarGlb.raise_lamps(_body.get_parent() as Node3D, a)   # pop-up lamps
+	if _head_mat != null:
+		_head_mat.set_shader_parameter("amount", a)
 	for n in light_nodes:
 		n.visible = light_amount > 0.0
 		n.set_instance_shader_parameter("amount", a)
-	if not _lamps_seen and not light_nodes.is_empty():
-		light_nodes[0].visible = false
 	for l in _spots:
 		l.visible = _spots_on and light_amount > 0.0
 		l.light_energy = float(lt.get("spot_energy", 20.0)) * a
@@ -505,11 +578,20 @@ func set_road_light(on: bool) -> void:
 	var lt: Dictionary = Config.feedback.get("lights", {})
 	if on and _spots.is_empty():
 		var low := str(Prefs.get_s("quality")) == "low"
-		var xs: Array = [0.0] if low else [-0.55, 0.55]
-		for x: float in xs:
+		var origins: Array[Vector3] = []
+		if low:
+			origins.append((_head_lamps[0] + _head_lamps[1]) * 0.5)
+		else:
+			origins.append(_head_lamps[0])
+			origins.append(_head_lamps[1])
+		var base_down := float(lt.get("spot_down_deg", 5.0))
+		var base_toe := float(lt.get("spot_toe_deg", 6.0))
+		for p: Vector3 in origins:
 			var l := SpotLight3D.new()
-			l.position = Vector3(x, float(lt.get("spot_height_m", 1.15)), -_length * 0.5 + 0.2)
-			l.rotation_degrees = Vector3(-float(lt.get("spot_down_deg", 5.0)), -x * float(lt.get("spot_toe_deg", 6.0)), 0.0)
+			l.position = p + Vector3(0.0, 0.0, -0.05)
+			var down_deg := clampf(base_down * (p.y / 0.95), 2.2, 7.0)
+			var toe_deg := 0.0 if low else -clampf(p.x, -0.9, 0.9) * base_toe
+			l.rotation_degrees = Vector3(-down_deg, toe_deg, 0.0)
 			l.light_color = Color.html(str(lt.get("spot_color", "#FFE9C4")))
 			l.spot_range = float(lt.get("spot_range_low_m" if low else "spot_range_m", 80.0))
 			l.spot_angle = float(lt.get("spot_angle_deg", 27.0))
@@ -525,32 +607,32 @@ func set_road_light(on: bool) -> void:
 	_show_lights()
 
 
+## Exact left and right headlight bulb origins in car-local space.
+func head_lamps() -> Array[Vector3]:
+	return _head_lamps
+
+
 ## Where a tail lamp is in the world: 0 left, 1 right (ENV-14).
 func tail_lamp(k: int) -> Vector3:
 	return global_transform * ((_sway.transform if _sway != null else Transform3D.IDENTITY) * (_tail_at[k] as Vector3))
 
 
-## The front headlamps are drawn only for a camera ahead of the car: from behind they are hidden anyway, and every car
-## would still cost a draw call for them.
+## Tracks whether the camera is ahead of the car. Actual bulb lenses are part of the body mesh and self-occlude from behind.
 func face_lamps(cam_pos: Vector3) -> void:
 	if not _seen:
 		return
 	var fwd := Vector2(sin(model.heading), -cos(model.heading))
-	var seen := (Vector2(cam_pos.x, cam_pos.z) - model.pos).dot(fwd) > 0.0
-	if seen != _lamps_seen:
-		_lamps_seen = seen
-		_show_lights()
+	_lamps_seen = (Vector2(cam_pos.x, cam_pos.z) - model.pos).dot(fwd) > 0.0
 
 
-## GDM-34: for a camera inside the car. The lamps, the light on the road and the shadow stay.
+## GDM-34: for a camera inside the car. The beams, the light on the road and the shadow stay.
 func hide_body(on: bool) -> void:
+	_body_hidden = on
 	for mi in _body_meshes + _extras:
 		if is_instance_valid(mi):
 			mi.visible = not on
 	for l in find_children("*", "Label3D", true, false):
 		(l as Label3D).visible = not on
-	if not light_nodes.is_empty() and on:
-		light_nodes[0].visible = false
 
 
 ## -1 left, +1 right, 2 hazard (both), 0 off.
@@ -580,6 +662,16 @@ func wobble_hit(world_dir: Vector2, closing: float) -> void:
 	var fwd := Vector2(sin(model.heading), -cos(model.heading))
 	var right := Vector2(-fwd.y, fwd.x)
 	motion.kick(Vector2(world_dir.dot(right), world_dir.dot(fwd)), closing)
+
+
+## A crash leaves its mark. world_dir: towards the thing that was hit. Modes without health leave no marks either.
+func take_dent(world_dir: Vector2, mps: float) -> void:
+	if sim.health == null and vehicle == "":
+		return
+	var fwd := Vector2(sin(model.heading), -cos(model.heading))
+	dents.hit(Vector2(world_dir.dot(Vector2(-fwd.y, fwd.x)), world_dir.dot(fwd)), mps)
+	if is_player:
+		CarDamage.kept[car_id] = dents.hits
 
 
 func length_m() -> float:
@@ -696,6 +788,7 @@ func _move_body(dt: float) -> void:
 	if (_hit_pending or hits > _hits_seen) and _kick_cd <= 0.0:
 		var lost := _vel_lag - model.vel
 		motion.kick(Vector2(lost.dot(Vector2(-fwd.y, fwd.x)), lost.dot(fwd)), lost.length())
+		take_dent(lost, lost.length())
 		_kick_cd = _kick_cooldown
 	_hit_pending = false
 	_hits_seen = hits
@@ -755,10 +848,19 @@ func _build_visual() -> void:
 	motion.configure(bm_cfg)
 	_kick_cooldown = float(bm_cfg.get("kick_cooldown_s", _kick_cooldown))
 	_tail_mat = node.get_meta("tail_mat", null)
+	_head_mat = node.get_meta("head_mat", null) as ShaderMaterial
 	_blinkers = node.get_meta("blinkers", [])
 	_length = float(node.get_meta("length", 4.6))
 	_roof = float(node.get_meta("roof_y", 1.4))
 	_width = float(node.get_meta("width", 1.9))
+	_head_lamps.clear()
+	var raw_hl: Variant = node.get_meta("head_lamps", [])
+	if raw_hl is Array:
+		for p: Variant in raw_hl:
+			if p is Vector3:
+				_head_lamps.append(p as Vector3)
+	if _head_lamps.size() < 2:
+		_head_lamps = [Vector3(-_width * 0.3, 0.62, -_length * 0.5), Vector3(_width * 0.3, 0.62, -_length * 0.5)]
 	_blob = BlobShadow.new()
 	_blob.setup(_length)
 	add_child(_blob)
@@ -799,9 +901,9 @@ func _build_visual() -> void:
 		_build_fx()
 	else:
 		_build_name_tag(node)
-		set_camera_fade(true)
 	if not is_player:   # far off it is one mesh, and off screen it does next to nothing
 		_body_meshes.append(CarFar.fit(node, float(Config.physics.get("perf", {}).get("opponent_detail_m", 60.0))))
+		set_camera_fade(true)
 		var watch := VisibleOnScreenNotifier3D.new()
 		watch.aabb = AABB(Vector3(-3.0, -0.5, -3.0), Vector3(6.0, 3.0, 6.0))
 		watch.screen_entered.connect(func() -> void:
@@ -816,6 +918,9 @@ func _build_visual() -> void:
 		_build_edge()
 		set_road_light(true)
 	_build_contact_fx()
+	dents.fit(node)   # after CarFar, which reads the materials as built
+	if not is_player:
+		set_camera_fade(true)
 	set_lights(sim.track != null and sim.track.night)
 
 
@@ -948,15 +1053,32 @@ static func _fade_near_camera(mat: BaseMaterial3D) -> void:
 
 ## Rival and traffic cars between the camera and the player dither away. Off for replay cameras that sit close to a car.
 func set_camera_fade(on: bool) -> void:
+	var fade := Vector2(FADE_NEAR_M, FADE_FAR_M) if on else Vector2.ZERO
 	for mi in _body_meshes:
+		var dithers := false
 		for s in mi.mesh.get_surface_count():
-			var mat := mi.get_active_material(s) as BaseMaterial3D
-			if mat != null:
+			var raw := mi.get_active_material(s)
+			if raw is BaseMaterial3D:
+				var mat := raw as BaseMaterial3D
 				mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER if on else BaseMaterial3D.DISTANCE_FADE_DISABLED
 				mat.distance_fade_min_distance = FADE_NEAR_M
 				mat.distance_fade_max_distance = FADE_FAR_M
+			elif raw is ShaderMaterial and _shader_has_fade((raw as ShaderMaterial).shader):
+				dithers = true
+		if dithers:   # the paint and trim shaders dither with an instance uniform
+			mi.set_instance_shader_parameter("cam_fade", fade)
 	for mi in _extras:   # their own shaders dither the same way
-		mi.set_instance_shader_parameter("fade", Vector2(FADE_NEAR_M, FADE_FAR_M) if on else Vector2.ZERO)
+		mi.set_instance_shader_parameter("fade", fade)
+
+
+static var _fade_shaders := {}   # Shader -> bool
+
+static func _shader_has_fade(shader: Shader) -> bool:
+	if shader == null:
+		return false
+	if not _fade_shaders.has(shader):
+		_fade_shaders[shader] = shader.code.contains("instance uniform vec2 cam_fade")
+	return _fade_shaders[shader]
 
 
 ## 0..1: how visible a name tag is. ahead = metres in front of the player, dist = metres from the player, at = its place
@@ -1019,30 +1141,26 @@ static func set_beam_fade(on: bool) -> void:
 		_cone_mat.set_shader_parameter("near_to", 11.0 if on else -1.0)
 
 
-## Headlight glow and cones (emissive, unshaded, additive: no real lights, so it stays cheap on phones). Always built and
-## shown by the clock. Both lamps are one mesh and both beams another: two draw calls a car.
+## Volumetric headlight cones + low-beam road pool (emissive, unshaded, additive: 1 draw call per car).
+## The actual headlight bulbs glow via `_head_mat` on the vehicle's own mesh; these beams originate directly from `_head_lamps`.
 func _build_night_lights(node: Node3D) -> void:
 	var reach := float(Config.feedback.get("lights", {}).get("night_headlight_len_m", 9.0))
 	var w := float(node.get_meta("width", 1.8))
 	if _cone_mat == null:
 		_cone_mat = ShaderMaterial.new()
 		_cone_mat.shader = load("res://assets/shaders/headlight.gdshader")
-		_lamp_mat = ShaderMaterial.new()
-		_lamp_mat.shader = load("res://assets/shaders/headlamp.gdshader")
-	var key := "%.2f|%.2f|%.1f" % [w, _length, reach]
+	var lb: Vector3 = _head_lamps[0]
+	var rb: Vector3 = _head_lamps[1]
+	var key := "%.2f,%.2f,%.2f|%.2f,%.2f,%.2f|%.2f|%.1f" % [lb.x, lb.y, lb.z, rb.x, rb.y, rb.z, w, reach]
 	if not _light_cache.has(key):
-		_light_cache[key] = [_pair_mesh(w, _length, 0.0), _pair_mesh(w, _length, reach)]
-	for k in 2:
-		var mi := MeshInstance3D.new()
-		mi.mesh = _light_cache[key][k]
-		mi.material_override = _lamp_mat if k == 0 else _cone_mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if k == 0:
-			_sway.add_child(mi)   # the lamps move with the body; the beams stay level on the road
-		else:
-			add_child(mi)
-		mi.set_instance_shader_parameter("haze", float(Config.feedback.get("lights", {}).get("haze", 0.4)))
-		light_nodes.append(mi)
+		_light_cache[key] = _beam_mesh(_head_lamps, w, reach)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _light_cache[key]
+	mi.material_override = _cone_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)   # beams stay level on the road while the bulbs sway with the body
+	mi.set_instance_shader_parameter("haze", float(Config.feedback.get("lights", {}).get("haze", 0.4)))
+	light_nodes.append(mi)
 
 
 ## The middle of the tail lamps on each side, from the car's own mesh.
@@ -1078,53 +1196,57 @@ func _build_edge() -> void:
 				_edge_on.append(m)
 
 
-## Left and right headlamp (reach 0) or their beams, as one mesh.
-static func _pair_mesh(w: float, length: float, reach: float) -> ArrayMesh:
+## Left and right volumetric headlight cones (apex pinned directly to each bulb origin) plus the ground-hugging low-beam pool,
+## built as a single surface (1 draw call, zero SurfaceTool errors).
+static func _beam_mesh(bulbs: Array[Vector3], w: float, reach: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for sx in [-1.0, 1.0]:
-		var x: float = sx * w * 0.3
-		var z := -length * 0.5
-		if reach <= 0.0:
-			var box := BoxMesh.new()
-			box.size = Vector3(0.34, 0.14, 0.1)
-			st.append_from(box, 0, Transform3D(Basis(), Vector3(x, 0.62, z)))
-		else:
-			var cm := CylinderMesh.new()
-			cm.top_radius = 0.14
-			cm.bottom_radius = 2.65
-			cm.cap_top = false
-			cm.cap_bottom = false
-			cm.height = reach
-			cm.radial_segments = 10
-			cm.rings = 1
-			# the narrow end (top) at the lamp, tilted slightly down so the beam hugs the asphalt
-			var bx := Basis(Vector3.RIGHT, PI * 0.5 - 0.035)
-			st.append_from(cm, 0, Transform3D(bx, Vector3(x, 0.42, z - reach * 0.5)))
-	# Soft wide ground-hugging low-beam pool directly ahead of the car bumper (feathered outer edges via normals)
-	if reach > 0.0:
-		var pool_len := reach * 0.85
-		var pool_w := w * 2.0
-		var z0 := -length * 0.5
-		var z1 := z0 - pool_len
-		var y := 0.16
-		var n_l := Vector3(-0.72, 0.69, 0.0).normalized()
-		var n_r := Vector3(0.72, 0.69, 0.0).normalized()
-		var p0 := Vector3(-pool_w * 0.30, y, z0)
-		var p1 := Vector3(0.0, y, z0)
-		var p2 := Vector3(pool_w * 0.30, y, z0)
-		var p3 := Vector3(-pool_w * 0.55, y, z1)
-		var p4 := Vector3(0.0, y, z1)
-		var p5 := Vector3(pool_w * 0.55, y, z1)
-		for tri: Array in [
-			[p0, n_l, 0.0], [p1, Vector3.UP, 0.0], [p4, Vector3.UP, 1.0],
-			[p0, n_l, 0.0], [p4, Vector3.UP, 1.0], [p3, n_l, 1.0],
-			[p1, Vector3.UP, 0.0], [p2, n_r, 0.0], [p5, n_r, 1.0],
-			[p1, Vector3.UP, 0.0], [p5, n_r, 1.0], [p4, Vector3.UP, 1.0],
-		]:
-			st.set_normal(tri[1])
-			st.set_uv(Vector2(2.5, tri[2]))   # marks the glow on the road
-			st.add_vertex(tri[0])
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.09
+	cm.bottom_radius = 2.45
+	cm.cap_top = false
+	cm.cap_bottom = false
+	cm.height = reach
+	cm.radial_segments = 10
+	cm.rings = 1
+	var carr: Array = cm.get_mesh_arrays()
+	var cverts: PackedVector3Array = carr[Mesh.ARRAY_VERTEX]
+	var cnorms: PackedVector3Array = carr[Mesh.ARRAY_NORMAL]
+	var cuvs: PackedVector2Array = carr[Mesh.ARRAY_TEX_UV]
+	var cidx: PackedInt32Array = carr[Mesh.ARRAY_INDEX]
+	for p: Vector3 in bulbs:
+		# Aim gently from the bulb height down toward the road ahead; pin the narrow top apex directly to `p`.
+		var tilt := clampf(atan2(maxf(p.y - 0.18, 0.05), reach * 0.9), 0.025, 0.09)
+		var dir := Vector3(0.0, -sin(tilt), -cos(tilt))
+		var bx := Basis(Vector3.RIGHT, PI * 0.5 - tilt)
+		var xf := Transform3D(bx, p + dir * (reach * 0.5))
+		for idx: int in cidx:
+			st.set_normal((bx * cnorms[idx]).normalized())
+			st.set_uv(cuvs[idx])
+			st.add_vertex(xf * cverts[idx])
+	# Soft wide ground-hugging low-beam pool directly ahead of the front bulbs (feathered outer edges via normals)
+	var pool_len := reach * 0.85
+	var pool_w := w * 2.0
+	var z0 := minf(bulbs[0].z, bulbs[1].z)
+	var z1 := z0 - pool_len
+	var y := 0.16
+	var n_l := Vector3(-0.72, 0.69, 0.0).normalized()
+	var n_r := Vector3(0.72, 0.69, 0.0).normalized()
+	var p0 := Vector3(-pool_w * 0.30, y, z0)
+	var p1 := Vector3(0.0, y, z0)
+	var p2 := Vector3(pool_w * 0.30, y, z0)
+	var p3 := Vector3(-pool_w * 0.55, y, z1)
+	var p4 := Vector3(0.0, y, z1)
+	var p5 := Vector3(pool_w * 0.55, y, z1)
+	for tri: Array in [
+		[p0, n_l, 0.0], [p1, Vector3.UP, 0.0], [p4, Vector3.UP, 1.0],
+		[p0, n_l, 0.0], [p4, Vector3.UP, 1.0], [p3, n_l, 1.0],
+		[p1, Vector3.UP, 0.0], [p2, n_r, 0.0], [p5, n_r, 1.0],
+		[p1, Vector3.UP, 0.0], [p5, n_r, 1.0], [p4, Vector3.UP, 1.0],
+	]:
+		st.set_normal(tri[1])
+		st.set_uv(Vector2(2.5, tri[2]))   # marks the glow on the road
+		st.add_vertex(tri[0])
 	return st.commit()
 
 

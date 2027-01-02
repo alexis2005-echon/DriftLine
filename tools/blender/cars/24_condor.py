@@ -1,72 +1,52 @@
-"""24 Condor — Plymouth Superbird (1970) orange, long pointed nose cone, VERY tall rear wing, black vinyl roof (Accent), fender scoops."""
+"""24 Condor: winged 70s stock-car special: needle nose, towering wing, black roof (proportions: 1970 aero muscle)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from extra_C import fix_side_window_spike, places
+from skin_builder import run_skin_car, shape
+
+L, FO = 5.613, 1.345
+F = -L / 2 + FO      # front axle
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Signature Plymouth Superbird VERY TALL angled aero wing!
-    mb.add_box((0.0, 2.38, 1.565), (1.64, 0.26, 0.048), paint, rot_euler=(0.04, 0.0, 0.0), mirror_x=False)
-    mb.add_box((0.79, 2.28, 1.210), (0.056, 0.32, 0.720), paint, rot_euler=(0.18, 0.0, 0.0))
-    # Signature iconic front aerodynamic drooping NOSE CONE extension!
-    nb_b = [
-        (0.0, -2.28, 0.340), (0.88, -2.20, 0.360),
-        (0.86, -2.18, 0.680), (0.0, -2.25, 0.700),
-    ]
-    nb_f = [
-        (0.0, -2.86, 0.345), (0.82, -2.68, 0.365),
-        (0.80, -2.62, 0.565), (0.0, -2.80, 0.585),
-    ]
-    mb.add_tapered_box(nb_b, nb_f, paint)
-    # Closed black recessed headlight panels on the drooping nose cone + front under-bumper intake
-    mb.add_box((0.46, -2.74, 0.535), (0.52, 0.08, 0.125), "Trim", rot_euler=(0.24, 0.0, 0.20))
-    mb.add_box((0.0, -2.845, 0.395), (1.02, 0.045, 0.072), "Grille_Dark", mirror_x=False)
-    # Thin black horizontal nose blade strip
-    mb.add_box((0.0, -2.87, 0.435), (1.06, 0.048, 0.022), "Trim", mirror_x=False)
-    # Signature raised FENDER AIR SCOOPS above front wheels!
-    mb.add_box((0.68, -1.52, 0.855), (0.18, 0.44, 0.068), paint, rot_euler=(0.06, 0.0, 0.0))
-    mb.add_box((0.68, -1.30, 0.852), (0.14, 0.036, 0.046), "Grille_Dark")
+def dress(k):
+    fix_side_window_spike(k)
+    s, t = places(F)
+    # nose cone: two black lamp panels split by a body-colour keel, slim grille under them
+    k.patch(t([(0.060, -1.285), (0.300, -1.235), (0.560, -1.070), (0.690, -0.860), (0.560, -0.840), (0.060, -0.930)]), "top", "Trim", cone=0.05)
+    k.patch([(0, 0.405), (0.58, 0.405), (0.60, 0.430), (0, 0.430)], "front", "Grille_Dark", cone=-0.1)
+    k.popup(0.32, 0.54, F - 1.09, F - 0.88, 0.13, "round", "Trim")
+    k.lamp(None, [(0.40, 0.372), (0.56, 0.374), (0.56, 0.398), (0.40, 0.396)])
+    k.roof(k.accent, y0=SPEC["header"] - 0.03, y1=SPEC["rear_header"] + 0.01)
+    k.patch(t([(0.475, 2.55), (0.545, 2.55), (0.585, 3.08), (0.515, 3.06)]), "top", k.accent, off=0.006, cover=False)
+    k.vent(s([(1.96, 1.300), (2.57, 1.030), (3.06, 1.040), (2.56, 1.320)]), k.accent, off=0.005)
+    # fender-top scoops over the front wheels
+    k.block([(0.60, F - 0.30, 0.84), (0.83, F - 0.30, 0.82), (0.83, F + 0.05, 0.86), (0.60, F + 0.05, 0.88)], [(0.62, F - 0.12, 0.950), (0.81, F - 0.12, 0.940), (0.81, F + 0.05, 0.960), (0.62, F + 0.05, 0.968)], k.paint)
+    # the false scoops in the rear quarters
+    for z in (0.580, 0.790):
+        k.vent(s([(2.12, z), (2.32, z - 0.012), (2.54, z), (2.32, z + 0.012)]), "Trim", off=0.004)
+    k.vent(s([(2.29, 0.600), (2.33, 0.600), (2.33, 0.770), (2.29, 0.770)]))
+    k.tail([(0.440, 0.620), (0.850, 0.620), (0.850, 0.785), (0.440, 0.785), (0.400, 0.735), (0.400, 0.670)], [(0.450, 0.636), (0.835, 0.636), (0.835, 0.690), (0.420, 0.690)], [(0.420, 0.712), (0.835, 0.712), (0.835, 0.768), (0.450, 0.768)])
+    k.bumper(0.375, 0.560, rear=True, out=0.045)
+    k.box((0, k.y1 + 0.052, 0.460), (0.34, 0.010, 0.15), "Trim", mirror=False)
+    k.tips([0.42], 0.362, 0.034)
+    y = F + 4.13
+    k.wing(y, 1.590, 0.870, 0.21, k.paint, tilt=0.06)
+    k.block([(0.770, F + 3.42, 0.93), (0.825, F + 3.42, 0.91), (0.825, F + 3.94, 0.90), (0.770, F + 3.94, 0.92)], [(0.835, F + 4.03, 1.585), (0.880, F + 4.03, 1.585), (0.880, F + 4.235, 1.595), (0.835, F + 4.235, 1.595)], k.paint)
+    k.side(2, handle="Rim", mirror="Rim")
 
 
-SPEC = {
-    "length": 5.200, "width": 1.941, "height": 1.380, "wheelbase": 2.941, "front_overhang": 1.050,
-    "wheel_r": 0.345, "rim_r": 0.195, "tire_w": 0.235, "track_f": 1.62, "track_r": 1.62,
-    "arch_r": 0.382, "arch_z": 0.352, "sill_z": 0.195,
-    "wheel_sides": 14, "wheel_style": "steel_hubcap", "fender_swell": False, "bumper_belly_boost": 0.0,
-    "paint_hex": "E44D18", "paint_metallic": 0.16, "paint_roughness": 0.32,
-    "accent_hex": "1B1E22", "accent_roughness": 0.86,   # iconic black vinyl roof!
-    "roof_mat": "accent", "landau_from_idx": 0,
-    "rim_hex": "CFD3D6", "rim_metallic": 0.80, "rim_roughness": 0.24,
-    "fb_hw": 0.880, "fb_sweep": 0.10, "fb_pow": 2.0, "fb_belly": 0.018,
-    "fb_z_bot": 0.335, "fb_z_mid": 0.515, "fb_z_top": 0.705, "fb_upper_cut": 0.64, "fb_upper_pull": 0.04,
-    "rb_hw": 0.895, "rb_sweep": 0.08, "rb_pow": 2.0, "rb_belly": 0.016,
-    "rb_z_bot": 0.285, "rb_z_mid": 0.545, "rb_z_top": 0.885, "rb_upper_cut": 0.74, "rb_upper_pull": 0.04,
-    "a_foot_y": -0.520, "c_foot_y": 1.480, "no_b_pillar": True, "c_pillar_w": 0.240,
-    "hood_crown": 0.018, "deck_crown": 0.012, "side_strip": False,
-    "door_handle_ys": [0.540], "handle_mat": "Rim", "mirror_mat": "Rim",
-    "shut_line_ys": [-0.460, 0.660],
-    "side_profile": [
-        (-2.220, 0.335, 0.515, 0.705, 0.875, 0.925, 0.895),
-        (-1.550, 0.215, 0.540, 0.825, 0.910, 0.955, 0.925),
-        (-0.520, 0.195, 0.555, 0.865, 0.900, 0.955, 0.920),
-        ( 0.660, 0.195, 0.575, 0.895, 0.905, 0.960, 0.925),
-        ( 1.391, 0.215, 0.590, 0.915, 0.915, 0.965, 0.930),
-        ( 2.520, 0.285, 0.545, 0.885, 0.885, 0.935, 0.898),
-    ],
-    "roof_pts": [
-        (0.060, 1.335, 0.680, 0.030, 1.360),
-        (0.560, 1.358, 0.690, 0.560, 1.380),
-        (1.060, 1.332, 0.672, 1.075, 1.355),
-    ],
-    # Heads moved onto outer nose cone as crisp thin slits!
-    "headlights": {"kind": "none"},
-    "taillights": {"kind": "twin_round", "u0": 0.48, "u1": 0.92, "z_bot": 0.565, "z_top": 0.735},
-    "cam_loc": (-4.65, -5.25, 1.24), "cam_tgt": (0.0, -0.25, 0.68), "cam_lens": 40.0,
-    "extra_fn": lambda mb, spec, fp, rp, p, a, ip: (
-        extra(mb, spec, fp, rp, p, a, ip),
-        mb.add_box((0.46, -2.79, 0.525), (0.38, 0.026, 0.042), "Head_Lamp", rot_euler=(0.24, 0.0, 0.20)),
-    ),
-}
+SPEC = shape(
+    L=L, W=1.941, WB=2.941, FO=FO, R=0.352, rim=0.214, T=0.235, sill=0.220, end_rise=0.150, nose=0.600, cowl=(0.62, 0.955), header=(1.11, 1.312), peak=1.350, rhead=(-0.40, 1.315), gend=(0.20, 1.050), tail=0.925,
+    belt=(0.8, 0.8, 0.8, 0.8, 0.8), kind="single", flare=0.010, sweep=(0.28, 0.10), front_pow=2.4, rear_pow=3.0, shoulder=0.016, belt_in=0.060, bow_front=0.14, bow_rear=0.05, roof_crown=0.045,
+    stations=[F - 0.74, F + 0.62, F + 0.80, F + 1.11, F + 1.65, F + 2.10, F + 2.54, F + 3.14],
+    profile=[(-1.345, 0.610), (-1.20, 0.705), (-0.90, 0.812), (-0.50, 0.878), (0.0, 0.915), (0.62, 0.955), (0.86, 1.145), (1.11, 1.312), (1.50, 1.345), (1.90, 1.350), (2.30, 1.340), (2.54, 1.315), (2.85, 1.190), (3.14, 1.050), (3.45, 0.980), (3.95, 0.962), (4.268, 0.925)],
+    plan=[(-1.345, 0.660), (-0.90, 0.850), (-0.35, 0.945), (0.30, 0.960), (2.00, 0.950), (2.94, 0.958), (3.60, 0.940), (4.268, 0.895)],
+    belts=[(-1.345, 0.565), (-0.90, 0.735), (-0.35, 0.835), (0.30, 0.880), (0.70, 0.900), (1.60, 0.905), (2.50, 0.960), (3.20, 0.940), (4.268, 0.875)],
+    rails=[(-1.345, 0.36), (-0.5, 0.52), (0.2, 0.60), (0.65, 0.670), (1.11, 0.575), (1.80, 0.550), (2.54, 0.530), (3.14, 0.570), (4.268, 0.60)],
+    glass_side=[(0.90, 2.56, 0.28, -0.60, 0.030, 0.0)], rear_pillar=0.045, rear_round=0.06,
+    front_lean=[(0.36, 0.05), (0.46, 0.02), (0.54, 0.0), (0.61, 0.03)], rear_lean=[(0.36, 0.06), (0.50, 0.0), (0.80, 0.02), (0.925, 0.06)],
+    wheel_style="steel_hubcap", paint_hex="E44D18", paint_metallic=0.16, paint_roughness=0.32, rim_hex="CFD3D6", accent_hex="1B1E22",
+)
 
 if __name__ == "__main__":
-    run_car_build("24", "Condor", "Tier_C", SPEC, __file__)
+    run_skin_car("24", "Condor", "Tier_C", SPEC, dress, __file__)

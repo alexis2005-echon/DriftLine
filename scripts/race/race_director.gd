@@ -24,7 +24,8 @@ var rivals: Array[CarController] = []
 var progress: Array[RaceProgress] = []   # [0] = player, then rivals (circuit / sprint)
 var finish_time: Array[float] = []
 var suspect_routes: Array[SuspectRoute] = []   # hunt: each suspect picks its way
-var gone: Array[bool] = []                # race pursuit: a racer that reached the finish
+var gone: Array[bool] = []                # race pursuit: a racer that reached the finish, or sat still for good
+var _stall_s: Array[float] = []           # race pursuit: how long each suspect has stood still
 var away := 0.0                           # hunt: seconds the suspect has been too far
 var last_seen := Vector2.INF              # hunt: where it was when it was lost
 var hunt := false                         # pursuit of one suspect over the whole map
@@ -133,6 +134,7 @@ var police: PoliceChase        # GDM-31; null = no police in this race
 var police_radio: PoliceRadioPlayer
 var pursuit_breakers: PursuitBreakers
 var speedbreaker := Speedbreaker.new()
+var net: NetRace               # NET-04: an online race; null offline. main.gd sets it before setup()
 var _speedbreaker_on := false
 var road_traffic: RoadTraffic  # Big Rework page 4: sprints on four maps and every pursuit
 var hazards: SetHazards        # what a map set moves with the race clock
@@ -155,6 +157,7 @@ var _world_env: WorldEnvironment
 var _sun: DirectionalLight3D
 var _haze: HeatHaze
 var _motion_blur: MotionBlur
+var _vfx_mgr: VisualFxManager
 var juice := Juice.new()      # ENV-07 hit-stop, boost zoom, combo slow-motion, camera roll
 var quest_result: Dictionary = {}
 var hold := false          # main.gd: wait for begin() after setup() (the loading screen is still up)
@@ -279,7 +282,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	add_child(controls)
 
 	player = CarController.new()
-	player.police = _pursuit
+	player.police = _pursuit or Config.car(car_id).police_car
 	var paint_cfg := JsonData.load_file("res://data/paint.json")
 	if not Config.car(car_id).special:
 		player.body_color = Paint.color_for(GameState.profile, car_id, paint_cfg)
@@ -309,15 +312,18 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		player.sim.model.damage = player.sim.health.slow()
 
 	var n := 0 if (_free or _scripted) else int(cfg.get("suspects", cfg.get("ai_count", 1)))
-	var rival_ids := _rival_car_ids(n, car_id)
+	if net != null:
+		n = net.rival_count()
+	var rival_ids := _rival_car_ids(n, car_id) if net == null else net.rival_car_ids()
 	var gaps := AIDriver.gap_targets(Config.ai, n, _seed)
 	for i in n:
 		if LoadPacer.due():
 			await LoadPacer.frame()
 		var c := CarController.new()
 		c.car_id = rival_ids[i]
+		c.police = Config.car(rival_ids[i]).police_car
 		c.body_color = Color(0.85, 0.1, 0.1) if _pursuit else null
-		c.driver_name = _records._driver_name(i)
+		c.driver_name = _records._driver_name(i) if net == null else net.rival_name(i)
 		if Cutscenes.look(c.driver_name).has("color"):   # GDM-28: a King or Jace drives the car his film shows
 			c.body_color = Color.html(str(Cutscenes.look(c.driver_name).color))
 			c.kit = Cutscenes.look_kit(c.driver_name, c.car_id)
@@ -327,7 +333,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 		if mode_id == "tandem":   # the lead car is the player's equal, in its driver's own colour
 			c.stats_override = player.stats_override.duplicate()
 			c.body_color = Color.html(str(TandemRules.lead_of(str(cfg.track), cfg).paint))
-		if mode_id != "tandem":   # a rival comes on the tyres for this road
+		if mode_id != "tandem" and net == null:   # a rival comes on the tyres for this road
 			c.stats_override.tyre_type = Tyres.rival_type(track.route_road)
 		var grudge := _records._grudge_of(i)
 		if not grudge.is_empty():   # they come back faster, and from the second step in their own paint
@@ -418,7 +424,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	cam.apply_config(Config.physics.get("camera", {}))
 	juice.configure(Config.feedback.get("juice", {}))
 	juice.sense = Config.feedback.get("speed_sense", {})
-	juice.time_effects = not bool(ctx.get("ranked", false))
+	juice.time_effects = not bool(ctx.get("ranked", false)) and net == null
 	cam.juice = juice
 	CarController.set_beam_fade(true)
 	_slip.configure(Config.physics.get("slipstream", {}))
@@ -441,9 +447,14 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	hud.apply_handedness(bool(Prefs.get_s("left_handed")))
 	_apply_controls()
 	hud.view_pressed.connect(next_view)
+	hud.siren_pressed.connect(toggle_siren)
+	hud.set_siren_button(player.police, false)
 	hud.set_view(cam.view)
 	hud.set_curve_arrow(_screens._has_curve_arrow())
 	Prefs.changed.connect(_on_pref_changed)
+	_vfx_mgr = VisualFxManager.new()
+	add_child(_vfx_mgr)
+	_vfx_mgr.setup(self, track, player, _sun)
 
 	overlay = DebugOverlay.new()
 	add_child(overlay)
@@ -551,6 +562,8 @@ func _pick_season(event: Dictionary) -> String:
 	for a in OS.get_cmdline_user_args():   # dev: season=winter
 		if a.begins_with("season="):
 			return a.substr(7)
+	if str(ctx.get("season", "")) != "":   # NET-08 4: the room draws it once
+		return str(ctx.season)
 	if bot_enabled or not _quest.is_empty() or bool(ctx.get("ranked", false)) or not mode_id in ["circuit", "sprint", "pursuit", "touge", "testdrive"]:
 		return ""
 	if _free:
@@ -602,10 +615,14 @@ func film_stage(on: bool) -> void:
 		road_traffic.show_cars(not on)
 	if on:
 		speedbreaker.deactivate()
+		if player != null and player.police:
+			player.set_siren_ducked(true)
 		_before_film = state
 		state = State.FILM
 		Engine.time_scale = 1.0
 		return
+	if player != null and player.police:
+		player.set_siren_ducked(false)
 	state = _before_film
 	chase_film = null
 	cam.apply_config(Config.physics.get("camera", {}))   # snaps behind the car
@@ -665,6 +682,8 @@ func _arrest_player() -> bool:
 ## A chase with police ends rolling: no 3-2-1.
 func _go() -> void:
 	state = State.RACING
+	if _pursuit and player != null and player.police:
+		set_player_siren(true)
 	player.frozen = false
 	for c in rivals:
 		c.frozen = false
@@ -792,6 +811,8 @@ func _apply_world() -> void:
 	_haze.apply(bool(p.get("haze", false)), bool(perf.get("haze", false)))
 	if _motion_blur != null and not bool(perf.get("fx_motion_blur", false)):
 		_motion_blur.hide_now()
+	if _vfx_mgr != null:
+		_vfx_mgr.apply_from_perf(perf)
 
 
 ## The map's look at this hour under this weather, with the view closed in while the headlights are off.
@@ -1005,6 +1026,8 @@ func _place_all() -> void:
 		_place_pursuit()
 		return
 	var main := track.main
+	if net != null:
+		track.player_slot = clampi(net.my_grid, 0, track.grid_slots.size() - 1)
 	_slot_s.clear()
 	_slot_s.append(float(track.grid_slots[clampi(track.player_slot, 0, track.grid_slots.size() - 1)][0]))
 	player.place(track.grid_pose(track.player_slot))
@@ -1041,6 +1064,9 @@ func _place_pursuit() -> void:
 	gone.clear()
 	gone.resize(rivals.size())
 	gone.fill(false)
+	_stall_s.clear()
+	_stall_s.resize(rivals.size())
+	_stall_s.fill(0.0)
 	away = 0.0
 	last_seen = Vector2.INF
 	progress.clear()
@@ -1165,9 +1191,9 @@ func _physics_process(dt: float) -> void:
 		State.COUNTDOWN:
 			controls.consume_boost()
 			controls.consume_lights()
-			countdown -= dt
+			countdown = net.countdown_s() if net != null else countdown - dt
 			var n := ceili(countdown)
-			if n != _last_count and n > 0:
+			if n != _last_count and n > 0 and (net == null or n <= 5):
 				_last_count = n
 				hud.show_big(str(n))
 				AudioManager.sfx("countdown_tick")
@@ -1198,7 +1224,7 @@ func _tick_racing(dt: float) -> void:
 		if calls >= 150 or prims >= 400000:
 			push_error("PERF_FAIL %s: %d draw calls, %d primitives (limits 150 / 400000)" % [track.track_id, calls, prims])
 			print("PERF_FAIL %s" % track.track_id)
-	race_time += dt
+	race_time = net.race_s() if net != null and not net.finished else race_time + dt
 	if not _free and str(_quest.get("id", "")) != "tutorial":
 		_tick_clock(dt)
 	if not bot_enabled:   # SYS-06: log a stuck event once per episode (under 2 m/s for 5 s)
@@ -1214,7 +1240,7 @@ func _tick_racing(dt: float) -> void:
 	_tick_headlights()
 	_tick_dark(dt)
 	_tick_tips(dt)
-	if bot_enabled:
+	if bot_enabled or net != null and net.finished:
 		player.tick_ai(0.0, dt)
 	else:
 		input_steer = clampf(controls.poll(dt) * speedbreaker.steer_mult(), -1.0, 1.0)   # already in the 127 steps a recording holds (SYS-08)
@@ -1228,10 +1254,13 @@ func _tick_racing(dt: float) -> void:
 	if player.sim.is_out() and state == State.RACING and _out_t == 0.0 and _arrest_player():
 		return   # the takedown film replaces the roll to a stop
 	if player.sim.is_out() and state == State.RACING:
+		if player.police and player.siren_on:
+			set_player_siren(false)
 		_out_t += dt
 		if _out_t >= float(CarHealth.config().out_results_after_s):
 			_wrecked()
 			return
+	_tick_immobilize_and_crashes()
 	if train != null:
 		_roads._tick_train()
 	if jump != null:
@@ -1296,6 +1325,29 @@ func _tick_racing(dt: float) -> void:
 	if _hud_acc >= 0.1 and state == State.RACING and lesson == null:
 		_hud_acc = 0.0
 		_screens._update_hud()
+
+
+## NET-04 the player crossed the line: the car drives on by itself and the room's order decides the place.
+func _net_finished() -> void:
+	net.finished = true
+	player.ai = AIDriver.new()
+	player.ai.configure(Config.ai, "S", 99, player.model.top_speed)
+	player.ai.gutter_share = 1.0
+	player.ai.rubber_enabled = false
+	player.ai.mistake_per_s = 0.0
+	player.ai.set_route(track.routes[0], player.model.pos)
+	player.sim.scorer.break_chain()
+	hud.banner("FINISHED", 2.0)
+	hud.show_hint("Waiting for the others")
+	if not net.results.is_empty():
+		net_results(net.results)
+
+
+## The room's order arrived (NET-04 4): the results screen, once, paid once.
+func net_results(r: Dictionary) -> void:
+	if state == State.FINISHED or net == null:
+		return
+	NetResults.show(self, r)
 
 
 ## The player's car is at no health: the race is over and lost.
@@ -1476,12 +1528,18 @@ func _tick_field(dt: float) -> void:
 func _tick_race(dt: float) -> void:
 	_tick_field(dt)
 	_roads._tick_guests(dt)
+	if net != null:
+		net.pose(dt)
 	for i in rivals.size():
+		if net != null and not net.drives(i):
+			continue   # another phone steers it; net.pose() shows it
 		rivals[i].ai.race_frac = progress[i + 1].unwrapped / maxf(track.main.length * (_laps if track.closed else 1), 1.0)
 		rivals[i].tick_ai(progress[i + 1].unwrapped - progress[0].unwrapped, dt)
 	_tick_sight()
 	var main := track.main
 	for i in progress.size():
+		if net != null and i > 0 and not net.drives(i - 1):
+			continue   # its laps and place come from its own phone
 		var car := _car(i)
 		var ev := progress[i].update(main.s_of(car.sim.main_idx), car.sim.main_lat)
 		if i == 0:
@@ -1492,16 +1550,25 @@ func _tick_race(dt: float) -> void:
 			_player_event(ev)
 		elif progress[i].finished and finish_time[i] == INF:
 			finish_time[i] = race_time
+	if net != null:
+		net.send()
 	if _lap_armed and track.closed:
 		ghost.tick(dt, player.model.pos, player.model.heading)
 		_update_ghost()
-	# Wrong-way warning after 2 s against the racing line.
+	# Wrong-way warning after ~1 s driving against the race direction (never in free-roam, drifts, spins, or post-crash reverse).
 	var m := player.model
-	if m.speed() > 3.0 and m.vel.dot(main.tangents[player.sim.main_idx]) < -2.0:
+	var psim := player.sim
+	var has_dir := not _free and not hunt and not _scripted and main != null and main.count > 0
+	var tangent := main.tangents[clampi(psim.main_idx, 0, main.count - 1)] if has_dir else Vector2.UP
+	var spinning := m._spun or m.oversteer_warn > 0.5 or psim.stun_t > 0.0 or psim.immobilize_t > 0.0
+	var reversing := input_brake or psim.braking
+	if RaceProgress.is_wrong_way(m.vel, m.heading, tangent, m.drifting, m.slip_deg(), spinning, reversing, psim._since_hit, has_dir):
 		wrong_way += dt
-		if wrong_way >= float(Config.modes.get("wrong_way_s", 2.0)):
-			hud.banner("WRONG WAY", 0.3)
+		if wrong_way >= 1.0:
+			hud.banner("WRONG WAY", 0.35, UiTheme.RED_TEXT)
 	else:
+		if wrong_way > 0.0 and (not has_dir or RaceProgress.turned_right_way(m.vel, m.heading, tangent)):
+			hud.clear_wrong_way()
 		wrong_way = 0.0
 
 
@@ -1509,6 +1576,8 @@ func _player_event(ev: String) -> void:
 	if state != State.RACING or lesson != null and ev != "missed":   # a lesson has no laps to count
 		return
 	var rp := progress[0]
+	if net != null and not net.finished:
+		net.on_event(ev)
 	# the last stretch: the last lap, or on one long lap or run the last checkpoints
 	var from_cp := rp.cps.size() if rp.cps.size() <= 8 else ceili(rp.cps.size() * 0.6)
 	if ev in ["checkpoint", "lap"] and (rp.laps_done == _laps - 1 and ev == "lap" if track.closed and _laps > 1 else rp.next_cp == from_cp):
@@ -1528,7 +1597,10 @@ func _player_event(ev: String) -> void:
 			lap_start = race_time
 			if ev == "finish":
 				finish_time[0] = race_time + penalty
-				_finish_race()
+				if net != null:
+					_net_finished()
+				else:
+					_finish_race()
 			elif rp.laps_done == _laps - 1:
 				hud.banner("FINAL LAP", 1.5)
 			else:
@@ -1574,6 +1646,8 @@ func _place_of_player() -> int:
 
 
 func _finish_race() -> void:
+	if player != null and player.police:
+		player.stop_siren_audio()
 	state = State.FINISHED
 	player.sim.scorer.break_chain()   # bank pending drift points
 	var place := _place_of_player()
@@ -1848,6 +1922,8 @@ func _award_lines(res: Dictionary) -> Array[String]:
 ## Rivals / suspects drive other roster cars of the event tier (never the player's own car).
 ## A rival drives the stock car, on the same brakes as the player's.
 func _rival_stats(car_id: int) -> CarStats:
+	if net != null:   # online: every car is the same equal Sport spec
+		return Ruleset.spec_car(Config.car(car_id), Config.parts)
 	var st: CarStats = Config.car(car_id).duplicate()
 	st.brake_mps2 = player.stats_override.brake_mps2
 	st.nitrous_tier = player.stats_override.nitrous_tier   # the same shots as the player
@@ -1875,7 +1951,8 @@ func _rival_car_ids(n: int, player_id: int) -> Array[int]:
 func hit_own_tool(what: String) -> void:
 	if what == "flat":
 		AudioManager.sfx("spike_hit")
-		hud.alert("Your own spikes: slow for %d s" % int(PoliceRules.config().spikes.flat_s), "red", 2.0)
+		hud.alert("Your own spikes: TIRES SPIKED!", "red", 2.0)
+		_on_player_spiked()
 	_fx._impact_fx("hit", false)
 
 
@@ -1908,6 +1985,9 @@ func _tick_pursuit(dt: float) -> void:
 		elif _chase_progress[i].update(track.main.s_of(sus.sim.main_idx), sus.sim.main_lat) == "finish" or _chase_progress[i].finished:
 			gone[i] = true
 			continue
+		elif _suspect_stalled(i, sus.model.speed(), dt, float(p.get("stall_s", 8.0))):
+			gone[i] = true   # stuck for good: he is out of the chase (not taken down), so the race can end
+			continue
 		open += int(not suspect_down(i))
 	if _takedown_film(open):
 		return
@@ -1915,7 +1995,7 @@ func _tick_pursuit(dt: float) -> void:
 	var at := rivals[target].model.pos
 	hud.set_suspect(rivals[target], not suspect_out(target))
 	if chase:
-		if open == 0:
+		if open == 0 or race_time >= float(p.get("chase_max_s", 600.0)):
 			_finish_pursuit(_down_count() > 0)
 		return
 	time_left -= dt
@@ -1932,6 +2012,15 @@ func _tick_pursuit(dt: float) -> void:
 		_finish_pursuit(true)
 	elif away >= float(p.escape_s) or time_left <= 0.0:
 		_finish_pursuit(false)
+
+
+## A racing suspect that has not moved for `limit` seconds (a wreck on the road, a spot the driver cannot leave).
+func _suspect_stalled(i: int, speed: float, dt: float, limit: float) -> bool:
+	if race_time < 10.0 or speed > 1.0:
+		_stall_s[i] = 0.0
+		return false
+	_stall_s[i] += dt
+	return _stall_s[i] >= limit
 
 
 ## One suspect's new road a tick gets its gutter lines.
@@ -2031,6 +2120,8 @@ func _record(force: bool = false) -> void:
 			flags |= RaceRecording.AWAY
 		if c.gutter_side != 0.0:
 			flags |= RaceRecording.GUTTER_R if c.gutter_side > 0.0 else RaceRecording.GUTTER_L
+		if c.police and c.siren_on:
+			flags |= RaceRecording.SIREN
 		_rec.set_car(i, c.model.pos, c.model.heading, c.sim.steer, flags)
 	var air := _chopper()
 	if air != null and air.visible:
@@ -2338,6 +2429,12 @@ func toggle_pause_off() -> void:
 
 ## The app went to the background (a call, the home button): a race or its countdown waits under the pause menu.
 func pause_for_focus_loss() -> void:
+	if _replay != null:   # the finished race's replay (and its commentator) stands still too
+		if _replay.playing:
+			_replay.set_playing(false)
+		return
+	if net != null:
+		return   # NET-04 6: an online race never waits; the car goes on and the room hears from us
 	if _running and state != State.FINISHED and _pause_menu == null and not get_tree().paused:
 		toggle_pause()
 
@@ -2345,12 +2442,20 @@ func pause_for_focus_loss() -> void:
 func toggle_pause() -> void:
 	if state == State.FINISHED:
 		return
+	if net != null:   # no pause online: the race goes on under the question
+		ConfirmPrompt.ask(self, "Leave the race?", "You earn nothing for it. The others race on.", "Leave", "Keep driving",
+			func() -> void:
+				net.leave()
+				request_menu.emit())
+		return
 	if _pause_menu:
 		_resume()
 	else:
 		get_tree().paused = true
 		_pause_from = Time.get_ticks_msec()
 		AudioManager.set_race_paused(true)
+		if player != null and player.police:
+			player.stop_siren_audio()
 		_pause_menu = PauseMenu.new()
 		_pause_menu.track = track
 		_pause_menu.player = player
@@ -2419,11 +2524,68 @@ func _ask_skip() -> void:
 
 func _resume() -> void:
 	AudioManager.set_race_paused(false)
+	if player != null and player.police and player.siren_on and state == State.RACING and not player.sim.is_out():
+		player.set_siren(true, true)
 	get_tree().paused = false
 	paused_ms += Time.get_ticks_msec() - _pause_from
 	if _pause_menu:
 		_pause_menu.queue_free()
 		_pause_menu = null
+
+
+func toggle_siren() -> void:
+	if player == null or not player.police or state == State.FINISHED or player.sim.is_out():
+		return
+	set_player_siren(not player.siren_on)
+
+
+func set_player_siren(on: bool) -> void:
+	if player == null or not player.police:
+		return
+	var active := on and state != State.FINISHED and not player.sim.is_out()
+	player.set_siren(active, active and not AudioManager.is_race_paused())
+	if hud != null:
+		hud.set_siren_button(true, active)
+
+
+func _on_player_spiked() -> void:
+	if player == null or state != State.RACING:
+		return
+	_fx._impact_fx("hit", false)
+	if net != null or bot_enabled or chase_film != null:
+		hud.show_immobilized("TIRES SPIKED", player.sim.immobilize_t)
+		return
+	_play_chase_film(func(film: ChaseFilm) -> void:
+		film.spike_hit(player),
+		func() -> void:
+			hud.show_immobilized("TIRES SPIKED", player.sim.immobilize_t))
+
+
+func _tick_immobilize_and_crashes() -> void:
+	if player == null or state != State.RACING:
+		return
+	var psim := player.sim
+	if psim.major_crash_pending:
+		psim.major_crash_pending = false
+		var hit_pos := psim.major_crash_pos
+		if net != null or bot_enabled or chase_film != null:
+			# Online / bot: skip cutscene and race pause; apply 3 s immobilization directly.
+			psim.start_immobilize(3.0, "crash")
+			hud.show_immobilized("CAR IMMOBILIZED", psim.immobilize_t)
+		else:
+			_play_chase_film(func(film: ChaseFilm) -> void:
+				film.major_crash(player, hit_pos),
+				func() -> void:
+					psim.respawn_to_road()
+					player.place({"pos": psim.model.pos, "heading": psim.model.heading})
+					psim.start_immobilize(3.0, "crash")
+					hud.show_immobilized("CAR IMMOBILIZED", psim.immobilize_t))
+		return
+	if psim.immobilize_t > 0.0:
+		var title := "TIRES SPIKED" if psim.immobilize_kind == "spikes" else "CAR IMMOBILIZED"
+		hud.show_immobilized(title, psim.immobilize_t)
+	else:
+		hud.show_immobilized("", 0.0)
 
 
 func _apply_controls() -> void:
@@ -2523,6 +2685,8 @@ func _finish_lesson(skipped: bool) -> void:
 ## Car-to-car contact between the player and every AI car, and between the AI cars themselves (CarCollision).
 func _car_collisions() -> void:
 	if rivals.is_empty() and police == null or state != State.RACING or _respawning:
+		return
+	if net != null and (not net.contact or race_time < 3.0):   # NET-03 6: contact is off online unless the room turns it on
 		return
 	var cc: Dictionary = Config.physics.walls.collision
 	if police != null or _sims.size() != rivals.size() + 1:

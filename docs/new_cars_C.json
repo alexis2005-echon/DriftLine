@@ -1,0 +1,229 @@
+{
+  "_note": "New Tier C cars (220-227) for the merge session. Values only; not merged into data/ or tools/ yet. Every car is slower / lower PR than 29 Lanze (PR 365, $69,500).",
+  "cars": [
+    {
+      "id": 220,
+      "name": "Mikazuki",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "C",
+      "price_drift_dollars": 40000,
+      "price_gold": 200,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 37,
+        "top_speed": 69,
+        "handling": 51,
+        "grip": 48,
+        "boost": 44
+      },
+      "top_speed_kmh": 242,
+      "performance_rating": 344,
+      "starter": false
+    },
+    {
+      "id": 221,
+      "name": "Hakuba",
+      "maker": "asahina",
+      "category": "Import",
+      "tier": "C",
+      "price_drift_dollars": 38000,
+      "price_gold": 190,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 36,
+        "top_speed": 65,
+        "handling": 50,
+        "grip": 47,
+        "boost": 43
+      },
+      "top_speed_kmh": 226,
+      "performance_rating": 334,
+      "starter": false
+    },
+    {
+      "id": 222,
+      "name": "Yoake",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "C",
+      "price_drift_dollars": 35500,
+      "price_gold": 178,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 35,
+        "top_speed": 65,
+        "handling": 48,
+        "grip": 45,
+        "boost": 42
+      },
+      "top_speed_kmh": 228,
+      "performance_rating": 325,
+      "starter": false
+    },
+    {
+      "id": 223,
+      "name": "Arashi",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "C",
+      "price_drift_dollars": 40500,
+      "price_gold": 203,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 37,
+        "top_speed": 69,
+        "handling": 52,
+        "grip": 49,
+        "boost": 44
+      },
+      "top_speed_kmh": 241,
+      "performance_rating": 347,
+      "starter": false
+    },
+    {
+      "id": 224,
+      "name": "Torrente",
+      "maker": "valtieri",
+      "trunk_name": true,
+      "category": "Touring",
+      "tier": "C",
+      "price_drift_dollars": 57500,
+      "price_gold": 288,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 40,
+        "top_speed": 63,
+        "handling": 44,
+        "grip": 43,
+        "boost": 41
+      },
+      "top_speed_kmh": 220,
+      "performance_rating": 331,
+      "starter": false
+    },
+    {
+      "id": 225,
+      "name": "Farfadet",
+      "maker": "valtieri",
+      "trunk_name": true,
+      "category": "Touring",
+      "tier": "C",
+      "price_drift_dollars": 61000,
+      "price_gold": 305,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 41,
+        "top_speed": 70,
+        "handling": 45,
+        "grip": 44,
+        "boost": 42
+      },
+      "top_speed_kmh": 245,
+      "performance_rating": 349,
+      "starter": false
+    },
+    {
+      "id": 226,
+      "name": "Ardente",
+      "maker": "valtieri",
+      "trunk_name": true,
+      "category": "Touring",
+      "tier": "C",
+      "price_drift_dollars": 67500,
+      "price_gold": 338,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 43,
+        "top_speed": 74,
+        "handling": 46,
+        "grip": 45,
+        "boost": 44
+      },
+      "top_speed_kmh": 258,
+      "performance_rating": 361,
+      "starter": false
+    },
+    {
+      "id": 227,
+      "name": "Seiran",
+      "maker": "asahina",
+      "category": "Import",
+      "tier": "C",
+      "price_drift_dollars": 36000,
+      "price_gold": 180,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 35,
+        "top_speed": 66,
+        "handling": 48,
+        "grip": 45,
+        "boost": 42
+      },
+      "top_speed_kmh": 230,
+      "performance_rating": 328,
+      "starter": false
+    }
+  ],
+  "body_by_id": {
+    "220": "coupe",
+    "221": "coupe",
+    "222": "coupe",
+    "223": "sedan",
+    "224": "hatch",
+    "225": "hatch",
+    "226": "sedan",
+    "227": "sedan"
+  },
+  "cockpits": {
+    "220": {"name": "Mikazuki", "interior": "sport_import", "side": "right", "dial_max": 300},
+    "221": {"name": "Hakuba", "interior": "sport_import", "side": "right", "dial_max": 240},
+    "222": {"name": "Yoake", "interior": "sport_import", "side": "right", "dial_max": 240},
+    "223": {"name": "Arashi", "interior": "sport_import", "side": "right", "dial_max": 300},
+    "224": {"name": "Torrente", "interior": "classic", "side": "left", "dial_max": 240},
+    "225": {"name": "Farfadet", "interior": "compact", "side": "left", "dial_max": 300},
+    "226": {"name": "Ardente", "interior": "saloon", "side": "left", "dial_max": 300},
+    "227": {"name": "Seiran", "interior": "saloon", "side": "right", "dial_max": 240}
+  },
+  "gen_kits_table_changes": {"23": "ftpd -> ftpw: car 23 now has its factory deck wing"},
+  "gen_kits_table": [
+    "220|sleek coupe, factory wing|New Moon/Silver Sickle/Crescent Blade|srpw|wr3Ev|rtp5U",
+    "221|low coupe, duckbill tail|Snow Pass/Timberline/White Summit|crpd|br3Dv|rvp5S",
+    "222|long-hood coupe|First Light/Horizon Bar/Daybreak|flnd|sr3Dl|tdw5D",
+    "223|rally sedan, factory wing|Headwind/Storm Front/Typhoon Eye|klnw|sf3E0|bgp5E",
+    "224|box-flared rally hatch, roof spoiler|Gravel Wash/Flash Flood/River Gorge|flnw|bs3El|bdw5U",
+    "225|widebody mid-engine hatch|Will-o-Wisp/Trickster/Night Imp|bkpr|wf3Ln|rvc5U",
+    "226|sports sedan, lip spoiler|Warm Coal/Red Hearth/Blazing Core|vtpd|cs4Dv|rgp6D",
+    "227|compact sports sedan|Blue Mist/Mountain Haze/Clear Ridge|ctnd|tr3Dl|bds5D"
+  ],
+  "liveries": {
+    "220": {"name": "Crescent Spec", "color": "#e6e9ee", "pattern": "side_bands", "colors": ["#1e3f8c", "#c82228", "#1a1d22"], "scale": 0.9, "offset": 0.0, "finish": "pearl", "decals": [{"zone": "door", "id": "kazeto"}, {"zone": "rear_bumper", "id": "spoolhaus"}], "unlock": {"level": 13, "story": "3-4"}},
+    "221": {"name": "Alpine Ridge", "color": "#1e7fb8", "pattern": "offset_stripe", "colors": ["#f2f4f7", "#1a1d22"], "scale": 0.95, "offset": 0.0, "finish": "gloss", "decals": [{"zone": "door", "id": "camclub"}, {"zone": "quarter", "id": "maplab"}], "unlock": {"level": 12, "story": "3-3"}},
+    "222": {"name": "Dawn Run", "color": "#245b63", "pattern": "two_tone", "colors": ["#e6e2d8", "#1c2024"], "scale": 1.0, "offset": 0.0, "finish": "metallic", "decals": [{"zone": "door", "id": "tofu"}, {"zone": "rear_bumper", "id": "joltana"}], "unlock": {"level": 12, "story": "3-2"}},
+    "223": {"name": "Stage Six", "color": "#c62026", "pattern": "diagonal_slashes", "colors": ["#f2f3f5", "#181a1f", "#e6b818"], "scale": 0.9, "offset": 0.0, "finish": "gloss", "decals": [{"zone": "door", "id": "sparrow"}, {"zone": "quarter", "id": "dking"}], "unlock": {"level": 13, "story": "3-5"}},
+    "224": {"name": "Sanremo Gold", "color": "#e8b81a", "pattern": "centre_stripe", "colors": ["#1b3b82", "#c81e24", "#f5f5f5"], "scale": 1.0, "offset": 0.0, "finish": "gloss", "decals": [{"zone": "door", "id": "oleandro"}, {"zone": "quarter", "id": "fermata"}], "unlock": {"level": 15, "story": "3-8"}},
+    "225": {"name": "Iliad Cup", "color": "#2462b8", "pattern": "hood_panel", "colors": ["#e8ecf0", "#e6bd18"], "scale": 0.95, "offset": 0.0, "finish": "metallic", "decals": [{"zone": "door", "id": "slickwell"}, {"zone": "rear_bumper", "id": "lap1"}], "unlock": {"level": 16, "story": "3-9"}},
+    "226": {"name": "Monza Clover", "color": "#196b3d", "pattern": "twin_stripe", "colors": ["#f2f3f5", "#c81e24"], "scale": 1.0, "offset": 0.0, "finish": "metallic", "decals": [{"zone": "door", "id": "fermata"}, {"zone": "quarter", "id": "vorno"}], "unlock": {"level": 17, "story": "3-10"}},
+    "227": {"name": "Clear Crystal", "color": "#555d66", "pattern": "side_bands", "colors": ["#d4d8de", "#205096"], "scale": 0.85, "offset": 0.0, "finish": "metallic", "decals": [{"zone": "door", "id": "rasptone"}, {"zone": "rear_bumper", "id": "noctave"}], "unlock": {"level": 12, "story": "3-2"}}
+  },
+  "commentary": {
+    "220": "Today's machine is the Mikazuki.",
+    "221": "Today's machine is the Hakuba.",
+    "222": "Today's machine is the Yoake.",
+    "223": "Today's machine is the Arashi.",
+    "224": "Today's machine is the Torrente.",
+    "225": "Today's machine is the Farfadet.",
+    "226": "Today's machine is the Ardente.",
+    "227": "Today's machine is the Seiran."
+  },
+  "real_names": {
+    "220": "Nissan Silvia S15",
+    "221": "Toyota GR86",
+    "222": "Honda Prelude (5th gen)",
+    "223": "Mitsubishi Lancer Evolution VI",
+    "224": "Lancia Delta HF Integrale Evo II",
+    "225": "Renault Clio V6",
+    "226": "Alfa Romeo Giulia Quadrifoglio",
+    "227": "Lexus IS300"
+  }
+}

@@ -23,6 +23,15 @@ Source: github.com/google/fonts (ofl/lilitaone, ofl/rubik), downloaded 21 Dec 20
 
 Generated offline by `tools/gen_police_radio.py` (radio filtering/loudnorm via FFmpeg; offline ASR check via `faster-whisper`, MIT; build-time phonemizer `espeakng-loader` / `espeak-ng`, never bundled in the game). Mic-key clicks, tail squelches, static bed, and AIR ONE rotor noise are procedurally synthesized.
 
+## Replay Commentary Voice (Apache License 2.0)
+
+| Component | Name / ID | Source | Licence |
+|---|---|---|---|
+| TTS model | Kokoro-82M v1.0 (`kokoro-v1.0.onnx`, `voices-v1.0.bin`) | `hexgrad/Kokoro-82M` / `thewh1teagle/kokoro-onnx` (`model-files-v1.0`) | Apache License 2.0 |
+| Commentator | `bm_fable` (British English, male) | Kokoro-82M v1.0 built-in voice | Apache License 2.0 |
+
+The lines in `assets/audio/commentary/` are generated offline by `tools/gen_commentary.py` (text in `data/commentary.json`). No recording of a real person is used.
+
 ## Procedural Sound Pack (`assets/audio/`, `assets/audio/engines/`)
 
-Generated offline by `tools/gen_gemini_sounds.py` using original `numpy` + `scipy` synthesis (no third-party samples or copyrighted audio).
+Generated offline by `tools/gen_gemini_sounds.py` and `tools/gen_engine_profiles.py` using original `numpy` + `scipy` synthesis (no third-party samples or copyrighted audio).

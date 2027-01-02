@@ -1,91 +1,41 @@
-"""06 Pfennig — VW Golf Mk4 (1999) 3-door hatchback with roof spoiler."""
-import os
-import sys
-
+"""06 Pfennig: plain three-door hatch with a thick rear pillar (proportions: Mk4-era hatch)."""
+import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build, offset_y, offset_xy
+from extra_F import close_floor, fix_side_window_spike
+from skin_builder import oval, run_skin_car, shape
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Signature Golf Mk4 body-coloured roof spoiler overhanging rear hatch!
-    mb.add_box((0.0, 1.720, 1.405), (1.160, 0.220, 0.052), paint, rot_euler=(-0.10, 0.0, 0.0), mirror_x=False)
-    # Dark lower front chin lip spoiler (exact match to golf mkiv.jpg!)
-    for u0, u1 in ((0.0, 0.52), (0.52, 1.0)):
-        mb.add_quad(
-            offset_y(front_pt(u0, 0.175), -0.022), offset_y(front_pt(u1, 0.175), -0.022),
-            offset_y(front_pt(u1, 0.240), -0.018), offset_y(front_pt(u0, 0.240), -0.018), "Trim"
-        )
-    # Small outer bumper lower vents
-    mb.add_quad(
-        offset_xy(front_pt(0.54, 0.255), 0.0, -0.016), offset_xy(front_pt(0.84, 0.265), 0.008, -0.014),
-        offset_xy(front_pt(0.86, 0.340), 0.008, -0.014), offset_xy(front_pt(0.56, 0.335), 0.0, -0.016), "Grille_Dark"
-    )
-    # Subtle rear roof antenna stub
-    mb.add_box((0.0, 1.240, 1.462), (0.020, 0.024, 0.052), "Trim", rot_euler=(-0.45, 0.0, 0.0), mirror_x=False)
-    # Twin windshield wipers
-    mb.add_box((0.22, -0.760, 0.905), (0.40, 0.020, 0.014), "Trim", rot_euler=(0.45, 0.0, -0.14), mirror_x=False)
-    mb.add_box((-0.20, -0.760, 0.905), (0.40, 0.020, 0.014), "Trim", rot_euler=(0.45, 0.0, -0.12), mirror_x=False)
+def dress(k):
+    close_floor(k)
+    fix_side_window_spike(k)
+    # nose: lamps rounded at the fender, three-bar grille between them, rub strips and a wide low mouth
+    k.eye([(0.395, 0.590), (0.62, 0.582), (0.745, 0.630), (0.750, 0.720), (0.66, 0.757), (0.42, 0.712)], (0.555,))
+    k.grille([(0, 0.605), (0.375, 0.605), (0.370, 0.695), (0, 0.705)], "Trim", bars=(0.628, 0.655, 0.682), bar_mat=k.paint)
+    k.patch([(0.30, 0.475), (0.81, 0.475), (0.81, 0.540), (0.30, 0.540)], "front", "Trim", off=0.004, cone=-0.1, cover=False)
+    k.patch([(0.30, 0.483), (0.81, 0.483), (0.81, 0.532), (0.30, 0.532)], "front", k.paint, off=0.009, cone=-0.1, cover=False)
+    k.grille([(0, 0.300), (0.62, 0.305), (0.655, 0.345), (0.63, 0.395), (0, 0.395)], bars=(0.343,), upright=(0.34,), bar_mat="Trim")
+    # tail: lamps stand on the corner pillar, plate in the bumper
+    k.tail([(0.53, 0.645), (0.772, 0.645), (0.765, 0.780), (0.730, 0.905), (0.540, 0.905)], [(0.540, 0.665), (0.757, 0.665), (0.750, 0.750), (0.545, 0.750)], [(0.545, 0.825), (0.730, 0.825), (0.705, 0.888), (0.548, 0.888)])
+    k.plate(0.420, 0.29, 0.140)
+    k.patch([(0.36, 0.520), (0.80, 0.520), (0.80, 0.580), (0.36, 0.580)], "rear", "Trim", off=0.004, cone=-0.1, cover=False)
+    k.patch([(0.36, 0.528), (0.80, 0.528), (0.80, 0.572), (0.36, 0.572)], "rear", k.paint, off=0.009, cone=-0.1, cover=False)
+    k.valance(0.290, 0.58)
+    k.tips([0.46], 0.265, 0.030)
+    k.side(2, strip=(0.515, 0.040, "Trim"))
 
 
-SPEC = {
-    "length": 4.149,
-    "width": 1.735,
-    "height": 1.444,
-    "wheelbase": 2.511,
-    "front_overhang": 0.875,
-    "wheel_r": 0.312,       # 205/55 R16 -> ~632 mm OD
-    "rim_r": 0.203,
-    "tire_w": 0.205,
-    "track_f": 1.505,
-    "track_r": 1.490,
-    "arch_r": 0.348,
-    "arch_z": 0.318,
-    "sill_z": 0.155,
-    "wheel_sides": 15,
-    "wheel_style": "5_spoke",
-    "paint_hex": "A7B0B8",
-    "paint_metallic": 0.46,
-    "paint_roughness": 0.32,
-    "rim_hex": "D2D5D8",
-    "fb_hw": 0.810, "fb_sweep": 0.20, "fb_pow": 1.75, "fb_belly": 0.026,
-    "fb_z_bot": 0.180, "fb_z_mid": 0.460, "fb_z_top": 0.675, "fb_upper_cut": 0.56, "fb_upper_pull": 0.07,
-    "rb_hw": 0.815, "rb_sweep": 0.16, "rb_pow": 1.85, "rb_belly": 0.022,
-    "rb_z_bot": 0.205, "rb_z_mid": 0.530, "rb_z_top": 0.905, "rb_upper_cut": 0.74, "rb_upper_pull": 0.04,
-    # Upright iconic Golf Mk4 3-door hatch silhouette!
-    "a_foot_y": -0.780,
-    "b_pillar_y": 0.360,
-    "c_foot_y": 1.850,
-    "c_pillar_w": 0.250,
-    "c_win_end_y": 1.380,
-    "hood_crown": 0.020,
-    "deck_crown": 0.012,
-    "door_handle_ys": [0.240],
-    "shut_line_ys": [-0.720, 0.380],
-    "side_strip_z": 0.540,
-    "side_profile": [
-        (-1.870, 0.180, 0.460, 0.675, 0.805, 0.855, 0.825),
-        (-1.200, 0.160, 0.540, 0.825, 0.825, 0.868, 0.838),
-        (-0.780, 0.155, 0.550, 0.885, 0.820, 0.868, 0.838),
-        ( 0.360, 0.158, 0.565, 0.920, 0.820, 0.868, 0.838),
-        ( 1.400, 0.175, 0.580, 0.945, 0.825, 0.868, 0.832),
-        ( 1.910, 0.205, 0.530, 0.905, 0.805, 0.845, 0.815),
-    ],
-    "roof_pts": [
-        (-0.080, 1.388, 0.610, -0.105, 1.418),
-        ( 0.420, 1.418, 0.620,  0.420, 1.444),
-        ( 1.160, 1.404, 0.612,  1.160, 1.430),
-        ( 1.720, 1.366, 0.592,  1.740, 1.394),
-    ],
-    # Classic 3-slat horizontal Mk4 grille (no VW emblem!)
-    "grille": {"u_max": 0.46, "z_bot": 0.525, "z_top": 0.655, "mat": "Grille_Dark", "slat_mat": "Paint_Pfennig", "slats": [0.35, 0.70]},
-    "lower_intake": {"u_max": 0.48, "z_bot": 0.250, "z_top": 0.340},
-    "headlights": {"kind": "thin_slit", "u0": 0.50, "u1": 0.90, "z_bot": 0.530, "z_top": 0.665},
-    "taillights": {"kind": "twin_round", "u0": 0.56, "u1": 0.94, "z_bot": 0.640, "z_top": 0.820},
-    "cam_loc": (-3.85, -4.05, 1.42),
-    "cam_tgt": (0.0, -0.05, 0.68),
-    "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=4.149, W=1.735, WB=2.511, FO=0.870, R=0.318, rim=0.225, T=0.205, sill=0.185, nose=0.690, cowl=(0.27, 0.970), header=(0.94, 1.360), peak=1.446, rhead=(0.31, 1.385), gend=(0.58, 1.015), tail=0.930,
+    belt=(0.840, 0.890, 0.925, 0.945, 0.920), kind="hatch", sweep=(0.24, 0.05), front_pow=2.6, rear_pow=3.0, flare=0.018, belt_in=0.070, roof_crown=0.045, bow_front=0.16, bow_rear=0.04,
+    profile=[(-0.87, 0.680), (-0.75, 0.755), (-0.52, 0.843), (-0.17, 0.918), (0.10, 0.955), (0.27, 0.970), (0.60, 1.188), (0.94, 1.360), (1.23, 1.428), (1.68, 1.446), (2.40, 1.430), (2.821, 1.385), (2.96, 1.230), (3.091, 1.015), (3.18, 0.965), (3.279, 0.940)],
+    plan=[(-0.87, 0.775), (-0.45, 0.832), (0.0, 0.850), (1.30, 0.842), (2.511, 0.850), (3.00, 0.828), (3.279, 0.790)],
+    belts=[(-0.87, 0.630), (-0.55, 0.775), (0.0, 0.860), (0.50, 0.850), (1.60, 0.878), (2.511, 0.915), (3.00, 0.910), (3.279, 0.870)],
+    crowns=[(-0.87, 0.008), (0.0, 0.022), (0.60, 0.004), (1.60, 0.0), (2.511, 0.006), (3.279, 0.004)],
+    rails=[(-0.87, 0.50), (-0.20, 0.57), (0.27, 0.680), (0.94, 0.575), (1.68, 0.560), (2.821, 0.545), (3.091, 0.615), (3.279, 0.61)],
+    glass_side=[(0.52, 1.62, 0.55, 0.06), (1.74, 2.57, 0.03, -0.14, 0.02, 0.0)], rear_pillar=0.045, rail_in=0.040,
+    front_lean=[(0.185, 0.07), (0.36, 0.01), (0.53, 0.0), (0.68, 0.07)], rear_lean=[(0.24, 0.10), (0.42, 0.01), (0.60, 0.0), (0.68, 0.06), (0.94, 0.085)],
+    wheel_style="5_spoke", paint_hex="A7B0B8", paint_metallic=0.46, paint_roughness=0.32, rim_hex="D2D5D8",
+)
 
 if __name__ == "__main__":
-    run_car_build("06", "Pfennig", "Tier_F", SPEC, __file__)
+    run_skin_car("06", "Pfennig", "Tier_F", SPEC, dress, __file__)

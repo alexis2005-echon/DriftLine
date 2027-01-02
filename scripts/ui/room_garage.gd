@@ -6,6 +6,7 @@ extends HubRoom
 ## it, what can be done with the picked car. Cards are created a few per frame. The picture is one still render.
 
 const BATCH := 9
+const PICTURES_A_FRAME := 4
 const CARD_H := 250
 const STATS := [["Accel", "acceleration"], ["Speed", "top_speed"], ["Handling", "handling"], ["Grip", "grip"], ["Nitrous", "boost"]]
 const CATEGORIES := ["Import", "Powerhouse", "Touring", "Electric"]
@@ -115,6 +116,7 @@ func _build_right() -> void:
 
 
 func _process(_dt: float) -> void:
+	_load_pictures()
 	if _queue.is_empty():
 		return
 	var p := GameState.profile
@@ -128,6 +130,23 @@ func _process(_dt: float) -> void:
 				UiTheme.pulse(card, false)
 	if _queue.is_empty():
 		restore_scroll()
+
+
+## Only the cards in view, and one screen above and below, hold their picture: the roster is long and phones are small.
+func _load_pictures() -> void:
+	var view := scroll.get_global_rect()
+	var near := view.grow_individual(0.0, view.size.y, 0.0, view.size.y)
+	var left := PICTURES_A_FRAME
+	for card: Control in _grid.get_children():
+		var art := card.get_node_or_null(^"Col/Art") as TextureRect
+		if art == null or not art.has_meta("thumb"):   # no picture baked yet: a silhouette
+			continue
+		if card.size.y > 0.0 and near.intersects(card.get_global_rect()):
+			if art.texture == null and left > 0:
+				art.texture = load(str(art.get_meta("thumb")))
+				left -= 1
+		elif art.texture != null:
+			art.texture = null
 
 
 ## The cards arrive over several frames, so the guided one pulses as it is added.
@@ -348,11 +367,12 @@ func _car_card(car: CarStats, p: Profile) -> Button:
 	b.pressed.connect(func() -> void: _show(car.id))
 	_frame(b, car.id == selected)
 	var col := VBoxContainer.new()
+	col.name = "Col"
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 	col.add_theme_constant_override("separation", 4)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(col)
-	var art := ArtCard.car_picture(car)
+	var art := ArtCard.car_picture(car, true)
 	art.name = "Art"
 	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if state == "locked":

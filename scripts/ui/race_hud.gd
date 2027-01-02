@@ -11,6 +11,7 @@ extends CanvasLayer
 signal pause_pressed
 signal skip_pressed
 signal view_pressed
+signal siren_pressed
 
 const SIGHT_NONE := 0      # GDM-15: what the nearest rival ahead knows about the player
 const SIGHT_SEES := 1
@@ -57,6 +58,7 @@ var _map: MiniMap
 var _map_plate: PanelContainer
 var _chip_time: Label           # ENV-10
 var _view: Button
+var _siren: Button
 var _alert: PanelContainer        # GDM-31: roadblock, spikes, heat: the most urgent message
 var _alert_text: Label
 var _alert_icon: TextureRect
@@ -223,6 +225,15 @@ func _ready() -> void:
 	_view.custom_minimum_size = Vector2(112, 112)
 	_view.pressed.connect(func() -> void: view_pressed.emit())
 	_corner.add_child(_view)
+	_siren = Button.new()
+	_siren.name = "SirenButton"
+	_siren.text = "SIREN"
+	_siren.custom_minimum_size = Vector2(104, 88)
+	_siren.focus_mode = Control.FOCUS_NONE
+	_siren.visible = false
+	_siren.add_theme_font_size_override("font_size", UiTheme.fs(22))
+	_siren.pressed.connect(func() -> void: siren_pressed.emit())
+	_corner.add_child(_siren)
 	_chip_time = _clock(_corner)
 	_chip_time.get_parent().size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_hunted_plate = _pill(UiTheme.hud_plate(), UiTheme.HUD_LINE, 18)
@@ -1157,13 +1168,46 @@ func banner(text: String, seconds: float = 1.2, color: Color = UiTheme.WHITE) ->
 	_banner_text.text = head
 	_banner_sub.text = sub
 	var checkpoint := head.begins_with("CHECKPOINT") and not head.contains("MISSED")
-	var lost := head.contains("WRONG") or head.contains("MISSED") or head.contains("NOT COUNTED") or (head.begins_with("-") and color == UiTheme.RED_TEXT)
+	var lost := head.contains("WRONG") or head.contains("MISSED") or head.contains("NOT COUNTED") or head.contains("IMMOBILIZED") or head.contains("SPIKED") or (head.begins_with("-") and color == UiTheme.RED_TEXT)
 	_banner_icon.texture = UiTheme.icon("check" if checkpoint else ("redo" if head.contains("WRONG") else ("tri" if lost else "flag")))
 	_tone(_banner, "red" if lost else "green")
 	_banner_sub.visible = sub != ""
 	_want(_banner, true)
 	_set_big("")
 	_banner_left = seconds
+
+
+func clear_wrong_way() -> void:
+	if _banner_text != null and _banner_text.text == "WRONG WAY":
+		_banner_left = 0.0
+		_want(_banner, false)
+
+
+func set_siren_button(shown: bool, on: bool) -> void:
+	if _siren == null:
+		return
+	_siren.visible = shown
+	if not shown:
+		return
+	_siren.text = "SIREN ON" if on else "SIREN"
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTheme.BLUE if on else UiTheme.hud_plate()
+	sb.border_color = UiTheme.RED_TEXT if on else UiTheme.HUD_LINE
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(16)
+	_siren.add_theme_stylebox_override("normal", sb)
+	_siren.add_theme_stylebox_override("hover", sb)
+	_siren.add_theme_stylebox_override("pressed", sb)
+
+
+func show_immobilized(title: String, remaining_s: float) -> void:
+	if remaining_s <= 0.0:
+		if _banner_text != null and (_banner_text.text == "CAR IMMOBILIZED" or _banner_text.text == "TIRES SPIKED"):
+			_banner_left = 0.0
+			_want(_banner, false)
+		return
+	var secs := maxi(ceili(remaining_s), 1)
+	banner("%s  %d" % [title, secs], 0.25, UiTheme.RED_TEXT)
 
 
 ## GDM-16: one radio line in the message slot, 3.5 s. Anything about driving goes first.

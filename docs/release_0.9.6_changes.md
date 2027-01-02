@@ -1,0 +1,2828 @@
+# DriftLine 0.9.6 change list
+
+All uncommitted paths on branch `brake-physics`: 2683. Nothing is committed. `??` is new, `M` is modified, `D` is deleted.
+
+## Counts
+
+| Bucket | Count | New | Modified | Deleted |
+|---|---|---|---|---|
+| version and release | 2 | 0 | 2 | 0 |
+| car models and kits | 874 | 416 | 458 | 0 |
+| car data | 8 | 0 | 8 | 0 |
+| audio | 1262 | 1090 | 46 | 126 |
+| UI | 13 | 0 | 13 | 0 |
+| gameplay | 77 | 42 | 35 | 0 |
+| tests | 34 | 10 | 24 | 0 |
+| docs | 378 | 375 | 0 | 3 |
+| other | 35 | 32 | 3 | 0 |
+
+## Unfinished-looking files
+
+All changed and new JSON files parse. Markers searched: TODO, WIP, FIXME, XXX, placeholder, not finished, unfinished, half done. No TODO, WIP or FIXME was found. Binary files were not checked.
+
+- **version and release:** none found.
+- **car models and kits:** `scripts/cars/car_kit.gd`, `scripts/cars/car_models.gd` and `tools/gen_car_models.gd` mention placeholders. This is the intended fallback for special vehicles.
+- **car data:** `data/car_models.json` still has a `_comment` that says "Placeholder model data (CAR-03)". It is a stale comment, not unfinished data.
+- **audio:** none found.
+- **UI:** The only marker hits are text box `placeholder_text` properties, which are normal.
+- **gameplay:** `scripts/race/race_director.gd:2228` says "Placeholder art" for the zone, drop and pickup markers. These look unfinished. `data/net.json` has an empty `server_url` (server not deployed).
+- **tests:** none found.
+- **docs:** `docs/car_remodel_progress_D.md:49` records tests that were not finished at that time. The `docs/new_cars_*.json` files and the per-tier progress files still say "not merged". That is out of date.
+- **other:** none found.
+
+## Version strings
+
+Changed: `project.godot` (`config/version`), `export_presets.cfg` (`version/name` and `version/code`, both presets).
+
+Left as they are:
+
+- `export_presets.cfg` preset "Android Unlocked": `export_path="../DRIFTLINE-0.95-beta.apk"` (output file name, old).
+- `docs/PHONE_TEST_CHECKLIST.md`, `docs/FEATURES_PROGRESS.md`, `docs/online-progress.md`, `docs/beta-readiness/*`: records of 0.9.5.
+- No "0.9.5" was found in `data/`, `scripts/` or `assets/` text files.
+
+## Line endings
+
+No file was restored. All 717 modified tracked files also differ when line endings and whitespace are ignored, including `scripts/audio_manager.gd` (21 added, 11 removed).
+
+## Signing
+
+- `export_presets.cfg` holds no keystore values. They are in `.godot/export_credentials.cfg`, which git ignores.
+- Preset "Android": debug and release keystore path, alias and password are all empty.
+- Preset "Android Unlocked": release keystore path, alias and password are set; debug ones are empty. The keystore is outside the repository, opens with the stored password, and its certificate is not Android Debug.
+- The 0.9.5 APKs in `apk/` are signed with the Android debug certificate.
+
+## Android permissions
+
+Same set in both presets. `custom_permissions` is empty, there is no custom manifest and the Gradle build is off.
+
+| Permission | Code that needs it | Flag |
+|---|---|---|
+| `internet` | `scripts/net/net_session.gd` (HTTP), `net_ws_client.gd`, `net_enet_client.gd`, `net_enet_server.gd`, `net_beacon.gd` | |
+| `vibrate` | `scripts/logic/haptics.gd` | |
+| `write_external_storage` | `scripts/logic/photo_store.gd`: direct PNG write, used if the MediaStore save fails | Not needed on Android 10+. No script calls `OS.request_permission`, so on Android 9 or older the write probably fails. |
+| `change_wifi_multicast_state` | `scripts/net/net_beacon.gd` (UDP broadcast). The Godot engine takes the multicast lock; no script does. | Based on engine behaviour, not verified in this repo. |
+| `access_wifi_state` | Same as above | Based on engine behaviour, not verified in this repo. |
+| `access_network_state` | None found | **No code uses it.** |
+
+No camera permission is declared.
+
+## Real-name scan
+
+119 values from `tools/car_design_reference.json`, searched as full name and as brand plus model, in 2,230 text files under `data/`, `scripts/`, `assets/`, `scenes/`, `addons/`, `project.godot` and `export_presets.cfg`. Credits text included.
+
+- Hits: **none**, including `assets/LICENSES.md` and `data/credits.json`.
+- File names under `data/`, `scripts/`, `assets/`, `scenes/`: no hits.
+- A brand-word-only search matched "VW" in line 1 of four `data/maps/driftline_map_pack/*_roads.json` files. These are chance letters inside encoded data, not a car name.
+- Not checked: short nicknames (for example a model code alone) and binary files (`.glb`, `.res`, images, audio).
+- `assets/LICENSES.md` still names the fonts "lilitaone" and "rubik" in its source line, although only Overpass is listed.
+
+## Not in this build
+
+### The three named items are in the working tree (uncommitted), so they are in the build
+
+| Work | State |
+|---|---|
+| 50 new cars, ids 201-250 | Merged. All 50 are in `data/cars.json`, `car_models.json`, `cockpits.json`, `liveries.json`, `engine_sounds.json`, with GLB, kit, thumbnail and commentary files. |
+| `docs/new_cars_A.json` to `new_cars_S.json` | Staging copies. Ids and names match `data/cars.json`. |
+| Engine sounds | Merged: `data/engine_sounds.json`, `assets/audio/engines/`, `scripts/audio/engine_audio.gd`, `scripts/logic/audio_map.gd`, `scripts/audio_manager.gd`. Report: `docs/engine_sounds_report.md`. |
+| Remodel merge | Merged per `docs/car_remodel_progress.md` ("Merge session: DONE"). Its open items: server deploy and phone testing. It records `test_car_rating` as failing. Not re-run here. |
+
+### Unmerged branches (not in this build)
+
+| Branch | Commits ahead | Content |
+|---|---|---|
+| `police-lag-physics` | 7 | Police lag, crash physics, air time |
+| `perf-flicker` | 6 | Flicker and performance pass |
+| `smack-sounds-crops` | 1 | Impact sounds by material, crops that flatten |
+
+Their worktree folders are marked prunable by git (folders missing). Any uncommitted work that was in them is not here.
+
+## Files by bucket
+
+### version and release (2)
+
+```
+ M export_presets.cfg
+ M project.godot
+```
+
+### car models and kits (874)
+
+```
+ M assets/cars/Tier_A/44_Oni.glb
+ M assets/cars/Tier_A/45_Ronin.glb
+ M assets/cars/Tier_A/46_Kabuto.glb
+ M assets/cars/Tier_A/47_Ironclad.glb
+ M assets/cars/Tier_A/48_Defiant.glb
+ M assets/cars/Tier_A/49_Duelist.glb
+ M assets/cars/Tier_A/50_Pfeil.glb
+ M assets/cars/Tier_A/51_Picador.glb
+ M assets/cars/Tier_A/52_Argent.glb
+ M assets/cars/Tier_A/73_Vanguard.glb
+ M assets/cars/Tier_B/30_Ryujin.glb
+ M assets/cars/Tier_B/31_Kensei.glb
+ M assets/cars/Tier_B/32_Kaminari.glb
+ M assets/cars/Tier_B/33_Tsurugi.glb
+ M assets/cars/Tier_B/34_Shinku.glb
+ M assets/cars/Tier_B/35_Hooligan.glb
+ M assets/cars/Tier_B/36_Brawler.glb
+ M assets/cars/Tier_B/37_Enforcer.glb
+ M assets/cars/Tier_B/38_Sturm.glb
+ M assets/cars/Tier_B/39_Regalia.glb
+ M assets/cars/Tier_B/40_Gharial.glb
+ M assets/cars/Tier_B/41_Lawine.glb
+ M assets/cars/Tier_B/42_Rennwolf.glb
+ M assets/cars/Tier_B/43_Seraph.glb
+ M assets/cars/Tier_B/72_Constable.glb
+ M assets/cars/Tier_C/15_Shiden.glb
+ M assets/cars/Tier_C/16_Hokuto.glb
+ M assets/cars/Tier_C/17_Senko.glb
+ M assets/cars/Tier_C/18_Umbra.glb
+ M assets/cars/Tier_C/19_Hime.glb
+ M assets/cars/Tier_C/20_Cuneo.glb
+ M assets/cars/Tier_C/21_Plume.glb
+ M assets/cars/Tier_C/22_Highball.glb
+ M assets/cars/Tier_C/23_Wildhorse.glb
+ M assets/cars/Tier_C/24_Condor.glb
+ M assets/cars/Tier_C/25_Kanzler.glb
+ M assets/cars/Tier_C/26_Fjord.glb
+ M assets/cars/Tier_C/27_Orbis.glb
+ M assets/cars/Tier_C/28_Vespera.glb
+ M assets/cars/Tier_C/29_Lanze.glb
+ M assets/cars/Tier_C/71_Marshal.glb
+ M assets/cars/Tier_D/07_Tenjin.glb
+ M assets/cars/Tier_D/08_Hayate.glb
+ M assets/cars/Tier_D/09_Kaiten.glb
+ M assets/cars/Tier_D/10_Touge.glb
+ M assets/cars/Tier_D/11_Outlaw.glb
+ M assets/cars/Tier_D/12_Magnate.glb
+ M assets/cars/Tier_D/13_Baronet.glb
+ M assets/cars/Tier_D/14_Falke.glb
+ M assets/cars/Tier_D/70_Warden.glb
+ M assets/cars/Tier_F/01_Tsubame.glb
+ M assets/cars/Tier_F/02_Kitsune.glb
+ M assets/cars/Tier_F/03_Blackjack.glb
+ M assets/cars/Tier_F/04_Precinct.glb
+ M assets/cars/Tier_F/05_Komrad.glb
+ M assets/cars/Tier_F/06_Pfennig.glb
+ M assets/cars/Tier_S/53_Kamui.glb
+ M assets/cars/Tier_S/54_Shura.glb
+ M assets/cars/Tier_S/55_Kodama.glb
+ M assets/cars/Tier_S/56_Rattler.glb
+ M assets/cars/Tier_S/57_Thunderhead.glb
+ M assets/cars/Tier_S/58_Desperado.glb
+ M assets/cars/Tier_S/59_Stampede.glb
+ M assets/cars/Tier_S/60_Hellhound.glb
+ M assets/cars/Tier_S/61_Carbonio.glb
+ M assets/cars/Tier_S/62_Colossus.glb
+ M assets/cars/Tier_S/63_Nocturne.glb
+ M assets/cars/Tier_S/64_Supremo.glb
+ M assets/cars/Tier_S/65_Sarthe.glb
+ M assets/cars/Tier_S/66_Fulcrum.glb
+ M assets/cars/Tier_S/67_Arachne.glb
+ M assets/cars/Tier_S/68_Nordlys.glb
+ M assets/cars/Tier_S/69_Fenghuang.glb
+ M assets/cars/Tier_S/74_Sentinel.glb
+ M assets/kits/10_minimal.res
+ M assets/kits/10_sport.res
+ M assets/kits/10_widebody.res
+ M assets/kits/11_minimal.res
+ M assets/kits/11_sport.res
+ M assets/kits/11_widebody.res
+ M assets/kits/12_minimal.res
+ M assets/kits/12_sport.res
+ M assets/kits/12_widebody.res
+ M assets/kits/13_minimal.res
+ M assets/kits/13_sport.res
+ M assets/kits/13_widebody.res
+ M assets/kits/14_minimal.res
+ M assets/kits/14_sport.res
+ M assets/kits/14_widebody.res
+ M assets/kits/15_minimal.res
+ M assets/kits/15_sport.res
+ M assets/kits/15_widebody.res
+ M assets/kits/16_minimal.res
+ M assets/kits/16_sport.res
+ M assets/kits/16_widebody.res
+ M assets/kits/17_minimal.res
+ M assets/kits/17_sport.res
+ M assets/kits/17_widebody.res
+ M assets/kits/18_minimal.res
+ M assets/kits/18_sport.res
+ M assets/kits/18_widebody.res
+ M assets/kits/19_minimal.res
+ M assets/kits/19_sport.res
+ M assets/kits/19_widebody.res
+ M assets/kits/1_minimal.res
+ M assets/kits/1_sport.res
+ M assets/kits/1_widebody.res
+ M assets/kits/20_minimal.res
+ M assets/kits/20_sport.res
+ M assets/kits/20_widebody.res
+ M assets/kits/21_minimal.res
+ M assets/kits/21_sport.res
+ M assets/kits/21_widebody.res
+ M assets/kits/22_minimal.res
+ M assets/kits/22_sport.res
+ M assets/kits/22_widebody.res
+ M assets/kits/23_minimal.res
+ M assets/kits/23_sport.res
+ M assets/kits/23_widebody.res
+ M assets/kits/24_minimal.res
+ M assets/kits/24_sport.res
+ M assets/kits/24_widebody.res
+ M assets/kits/25_minimal.res
+ M assets/kits/25_sport.res
+ M assets/kits/25_widebody.res
+ M assets/kits/26_minimal.res
+ M assets/kits/26_sport.res
+ M assets/kits/26_widebody.res
+ M assets/kits/27_minimal.res
+ M assets/kits/27_sport.res
+ M assets/kits/27_widebody.res
+ M assets/kits/28_minimal.res
+ M assets/kits/28_sport.res
+ M assets/kits/28_widebody.res
+ M assets/kits/29_minimal.res
+ M assets/kits/29_sport.res
+ M assets/kits/29_widebody.res
+ M assets/kits/2_minimal.res
+ M assets/kits/2_sport.res
+ M assets/kits/2_widebody.res
+ M assets/kits/30_minimal.res
+ M assets/kits/30_sport.res
+ M assets/kits/30_widebody.res
+ M assets/kits/31_minimal.res
+ M assets/kits/31_sport.res
+ M assets/kits/31_widebody.res
+ M assets/kits/32_minimal.res
+ M assets/kits/32_sport.res
+ M assets/kits/32_widebody.res
+ M assets/kits/33_minimal.res
+ M assets/kits/33_sport.res
+ M assets/kits/33_widebody.res
+ M assets/kits/34_minimal.res
+ M assets/kits/34_sport.res
+ M assets/kits/34_widebody.res
+ M assets/kits/35_minimal.res
+ M assets/kits/35_sport.res
+ M assets/kits/35_widebody.res
+ M assets/kits/36_minimal.res
+ M assets/kits/36_sport.res
+ M assets/kits/36_widebody.res
+ M assets/kits/37_minimal.res
+ M assets/kits/37_sport.res
+ M assets/kits/37_widebody.res
+ M assets/kits/38_minimal.res
+ M assets/kits/38_sport.res
+ M assets/kits/38_widebody.res
+ M assets/kits/39_minimal.res
+ M assets/kits/39_sport.res
+ M assets/kits/39_widebody.res
+ M assets/kits/3_minimal.res
+ M assets/kits/3_sport.res
+ M assets/kits/3_widebody.res
+ M assets/kits/40_minimal.res
+ M assets/kits/40_sport.res
+ M assets/kits/40_widebody.res
+ M assets/kits/41_minimal.res
+ M assets/kits/41_sport.res
+ M assets/kits/41_widebody.res
+ M assets/kits/42_gtr_widebody.res
+ M assets/kits/42_minimal.res
+ M assets/kits/42_sport.res
+ M assets/kits/42_widebody.res
+ M assets/kits/43_minimal.res
+ M assets/kits/43_sport.res
+ M assets/kits/43_widebody.res
+ M assets/kits/44_minimal.res
+ M assets/kits/44_sport.res
+ M assets/kits/44_widebody.res
+ M assets/kits/45_minimal.res
+ M assets/kits/45_sport.res
+ M assets/kits/45_widebody.res
+ M assets/kits/46_minimal.res
+ M assets/kits/46_sport.res
+ M assets/kits/46_widebody.res
+ M assets/kits/47_minimal.res
+ M assets/kits/47_sport.res
+ M assets/kits/47_widebody.res
+ M assets/kits/48_minimal.res
+ M assets/kits/48_sport.res
+ M assets/kits/48_widebody.res
+ M assets/kits/49_minimal.res
+ M assets/kits/49_sport.res
+ M assets/kits/49_widebody.res
+ M assets/kits/4_minimal.res
+ M assets/kits/4_sport.res
+ M assets/kits/4_widebody.res
+ M assets/kits/50_minimal.res
+ M assets/kits/50_sport.res
+ M assets/kits/50_widebody.res
+ M assets/kits/51_minimal.res
+ M assets/kits/51_sport.res
+ M assets/kits/51_widebody.res
+ M assets/kits/52_minimal.res
+ M assets/kits/52_sport.res
+ M assets/kits/52_widebody.res
+ M assets/kits/53_minimal.res
+ M assets/kits/53_sport.res
+ M assets/kits/53_widebody.res
+ M assets/kits/54_minimal.res
+ M assets/kits/54_sport.res
+ M assets/kits/54_widebody.res
+ M assets/kits/55_minimal.res
+ M assets/kits/55_sport.res
+ M assets/kits/55_widebody.res
+ M assets/kits/56_minimal.res
+ M assets/kits/56_sport.res
+ M assets/kits/56_widebody.res
+ M assets/kits/57_minimal.res
+ M assets/kits/57_sport.res
+ M assets/kits/57_widebody.res
+ M assets/kits/58_minimal.res
+ M assets/kits/58_sport.res
+ M assets/kits/58_widebody.res
+ M assets/kits/59_minimal.res
+ M assets/kits/59_sport.res
+ M assets/kits/59_widebody.res
+ M assets/kits/5_minimal.res
+ M assets/kits/5_sport.res
+ M assets/kits/5_widebody.res
+ M assets/kits/60_minimal.res
+ M assets/kits/60_sport.res
+ M assets/kits/60_widebody.res
+ M assets/kits/61_minimal.res
+ M assets/kits/61_sport.res
+ M assets/kits/61_widebody.res
+ M assets/kits/62_minimal.res
+ M assets/kits/62_sport.res
+ M assets/kits/62_widebody.res
+ M assets/kits/63_minimal.res
+ M assets/kits/63_sport.res
+ M assets/kits/63_widebody.res
+ M assets/kits/64_minimal.res
+ M assets/kits/64_sport.res
+ M assets/kits/64_widebody.res
+ M assets/kits/65_minimal.res
+ M assets/kits/65_sport.res
+ M assets/kits/65_widebody.res
+ M assets/kits/66_minimal.res
+ M assets/kits/66_sport.res
+ M assets/kits/66_widebody.res
+ M assets/kits/67_minimal.res
+ M assets/kits/67_sport.res
+ M assets/kits/67_widebody.res
+ M assets/kits/68_minimal.res
+ M assets/kits/68_sport.res
+ M assets/kits/68_widebody.res
+ M assets/kits/69_minimal.res
+ M assets/kits/69_sport.res
+ M assets/kits/69_widebody.res
+ M assets/kits/6_minimal.res
+ M assets/kits/6_sport.res
+ M assets/kits/6_widebody.res
+ M assets/kits/70_minimal.res
+ M assets/kits/70_sport.res
+ M assets/kits/70_widebody.res
+ M assets/kits/71_minimal.res
+ M assets/kits/71_sport.res
+ M assets/kits/71_widebody.res
+ M assets/kits/72_minimal.res
+ M assets/kits/72_sport.res
+ M assets/kits/72_widebody.res
+ M assets/kits/73_minimal.res
+ M assets/kits/73_sport.res
+ M assets/kits/73_widebody.res
+ M assets/kits/74_minimal.res
+ M assets/kits/74_sport.res
+ M assets/kits/74_widebody.res
+ M assets/kits/7_minimal.res
+ M assets/kits/7_sport.res
+ M assets/kits/7_widebody.res
+ M assets/kits/8_minimal.res
+ M assets/kits/8_sport.res
+ M assets/kits/8_widebody.res
+ M assets/kits/9_minimal.res
+ M assets/kits/9_sport.res
+ M assets/kits/9_widebody.res
+ M assets/shaders/car_paint.gdshader
+ M assets/shaders/car_trim.gdshader
+ M assets/shaders/decal.gdshader
+ M assets/shaders/headlamp.gdshader
+ M assets/ui/cars/1.webp
+ M assets/ui/cars/10.webp
+ M assets/ui/cars/11.webp
+ M assets/ui/cars/12.webp
+ M assets/ui/cars/13.webp
+ M assets/ui/cars/14.webp
+ M assets/ui/cars/15.webp
+ M assets/ui/cars/16.webp
+ M assets/ui/cars/17.webp
+ M assets/ui/cars/18.webp
+ M assets/ui/cars/19.webp
+ M assets/ui/cars/2.webp
+ M assets/ui/cars/20.webp
+ M assets/ui/cars/21.webp
+ M assets/ui/cars/22.webp
+ M assets/ui/cars/23.webp
+ M assets/ui/cars/24.webp
+ M assets/ui/cars/25.webp
+ M assets/ui/cars/26.webp
+ M assets/ui/cars/27.webp
+ M assets/ui/cars/28.webp
+ M assets/ui/cars/29.webp
+ M assets/ui/cars/3.webp
+ M assets/ui/cars/30.webp
+ M assets/ui/cars/31.webp
+ M assets/ui/cars/32.webp
+ M assets/ui/cars/33.webp
+ M assets/ui/cars/34.webp
+ M assets/ui/cars/35.webp
+ M assets/ui/cars/36.webp
+ M assets/ui/cars/37.webp
+ M assets/ui/cars/38.webp
+ M assets/ui/cars/39.webp
+ M assets/ui/cars/4.webp
+ M assets/ui/cars/40.webp
+ M assets/ui/cars/41.webp
+ M assets/ui/cars/42.webp
+ M assets/ui/cars/43.webp
+ M assets/ui/cars/44.webp
+ M assets/ui/cars/45.webp
+ M assets/ui/cars/46.webp
+ M assets/ui/cars/47.webp
+ M assets/ui/cars/48.webp
+ M assets/ui/cars/49.webp
+ M assets/ui/cars/5.webp
+ M assets/ui/cars/50.webp
+ M assets/ui/cars/51.webp
+ M assets/ui/cars/52.webp
+ M assets/ui/cars/53.webp
+ M assets/ui/cars/54.webp
+ M assets/ui/cars/55.webp
+ M assets/ui/cars/56.webp
+ M assets/ui/cars/57.webp
+ M assets/ui/cars/58.webp
+ M assets/ui/cars/59.webp
+ M assets/ui/cars/6.webp
+ M assets/ui/cars/60.webp
+ M assets/ui/cars/61.webp
+ M assets/ui/cars/62.webp
+ M assets/ui/cars/63.webp
+ M assets/ui/cars/64.webp
+ M assets/ui/cars/65.webp
+ M assets/ui/cars/66.webp
+ M assets/ui/cars/67.webp
+ M assets/ui/cars/68.webp
+ M assets/ui/cars/69.webp
+ M assets/ui/cars/7.webp
+ M assets/ui/cars/70.webp
+ M assets/ui/cars/71.webp
+ M assets/ui/cars/72.webp
+ M assets/ui/cars/73.webp
+ M assets/ui/cars/74.webp
+ M assets/ui/cars/8.webp
+ M assets/ui/cars/9.webp
+ M scripts/cars/car_decals.gd
+ M scripts/cars/car_glb.gd
+ M scripts/cars/car_kit.gd
+ M scripts/cars/car_models.gd
+ M scripts/cars/vehicle_models.gd
+ M tools/blender/cars/01_tsubame.py
+ M tools/blender/cars/02_kitsune.py
+ M tools/blender/cars/03_blackjack.py
+ M tools/blender/cars/04_precinct.py
+ M tools/blender/cars/05_komrad.py
+ M tools/blender/cars/06_pfennig.py
+ M tools/blender/cars/07_tenjin.py
+ M tools/blender/cars/08_hayate.py
+ M tools/blender/cars/09_kaiten.py
+ M tools/blender/cars/10_touge.py
+ M tools/blender/cars/11_outlaw.py
+ M tools/blender/cars/12_magnate.py
+ M tools/blender/cars/13_baronet.py
+ M tools/blender/cars/14_falke.py
+ M tools/blender/cars/15_shiden.py
+ M tools/blender/cars/16_hokuto.py
+ M tools/blender/cars/17_senko.py
+ M tools/blender/cars/18_umbra.py
+ M tools/blender/cars/19_hime.py
+ M tools/blender/cars/20_cuneo.py
+ M tools/blender/cars/21_plume.py
+ M tools/blender/cars/22_highball.py
+ M tools/blender/cars/23_wildhorse.py
+ M tools/blender/cars/24_condor.py
+ M tools/blender/cars/25_kanzler.py
+ M tools/blender/cars/26_fjord.py
+ M tools/blender/cars/27_orbis.py
+ M tools/blender/cars/28_vespera.py
+ M tools/blender/cars/29_lanze.py
+ M tools/blender/cars/30_ryujin.py
+ M tools/blender/cars/31_kensei.py
+ M tools/blender/cars/32_kaminari.py
+ M tools/blender/cars/33_tsurugi.py
+ M tools/blender/cars/34_shinku.py
+ M tools/blender/cars/35_hooligan.py
+ M tools/blender/cars/36_brawler.py
+ M tools/blender/cars/37_enforcer.py
+ M tools/blender/cars/38_sturm.py
+ M tools/blender/cars/39_regalia.py
+ M tools/blender/cars/40_gharial.py
+ M tools/blender/cars/41_lawine.py
+ M tools/blender/cars/42_rennwolf.py
+ M tools/blender/cars/43_seraph.py
+ M tools/blender/cars/44_oni.py
+ M tools/blender/cars/45_ronin.py
+ M tools/blender/cars/46_kabuto.py
+ M tools/blender/cars/47_ironclad.py
+ M tools/blender/cars/48_defiant.py
+ M tools/blender/cars/49_duelist.py
+ M tools/blender/cars/50_pfeil.py
+ M tools/blender/cars/51_picador.py
+ M tools/blender/cars/52_argent.py
+ M tools/blender/cars/53_kamui.py
+ M tools/blender/cars/54_shura.py
+ M tools/blender/cars/55_kodama.py
+ M tools/blender/cars/56_rattler.py
+ M tools/blender/cars/57_thunderhead.py
+ M tools/blender/cars/58_desperado.py
+ M tools/blender/cars/59_stampede.py
+ M tools/blender/cars/60_hellhound.py
+ M tools/blender/cars/61_carbonio.py
+ M tools/blender/cars/62_colossus.py
+ M tools/blender/cars/63_nocturne.py
+ M tools/blender/cars/64_supremo.py
+ M tools/blender/cars/65_sarthe.py
+ M tools/blender/cars/66_fulcrum.py
+ M tools/blender/cars/67_arachne.py
+ M tools/blender/cars/68_nordlys.py
+ M tools/blender/cars/69_fenghuang.py
+ M tools/blender/cars/70_warden.py
+ M tools/blender/cars/71_marshal.py
+ M tools/blender/cars/72_constable.py
+ M tools/blender/cars/73_vanguard.py
+ M tools/blender/cars/74_sentinel.py
+ M tools/blender/vehicles/police_swat.py
+ M tools/blender/vehicles/semi_truck.py
+ M tools/gen_car_models.gd
+ M tools/gen_kits.gd
+?? assets/cars/Tier_A/234_Daimyo.glb
+?? assets/cars/Tier_A/234_Daimyo.glb.import
+?? assets/cars/Tier_A/235_Orka.glb
+?? assets/cars/Tier_A/235_Orka.glb.import
+?? assets/cars/Tier_A/236_Komet.glb
+?? assets/cars/Tier_A/236_Komet.glb.import
+?? assets/cars/Tier_A/237_Vesuvio.glb
+?? assets/cars/Tier_A/237_Vesuvio.glb.import
+?? assets/cars/Tier_A/238_Branchia.glb
+?? assets/cars/Tier_A/238_Branchia.glb.import
+?? assets/cars/Tier_A/239_Spigolo.glb
+?? assets/cars/Tier_A/239_Spigolo.glb.import
+?? assets/cars/Tier_A/240_Tarpon.glb
+?? assets/cars/Tier_A/240_Tarpon.glb.import
+?? assets/cars/Tier_A/241_Caracal.glb
+?? assets/cars/Tier_A/241_Caracal.glb.import
+?? assets/cars/Tier_A/242_Cottonmouth.glb
+?? assets/cars/Tier_A/242_Cottonmouth.glb.import
+?? assets/cars/Tier_B/228_Kaiju.glb
+?? assets/cars/Tier_B/228_Kaiju.glb.import
+?? assets/cars/Tier_B/229_Grauwolf.glb
+?? assets/cars/Tier_B/229_Grauwolf.glb.import
+?? assets/cars/Tier_B/230_Hakobune.glb
+?? assets/cars/Tier_B/230_Hakobune.glb.import
+?? assets/cars/Tier_B/231_Stiletto.glb
+?? assets/cars/Tier_B/231_Stiletto.glb.import
+?? assets/cars/Tier_B/232_Gorgon.glb
+?? assets/cars/Tier_B/232_Gorgon.glb.import
+?? assets/cars/Tier_B/233_Mirae.glb
+?? assets/cars/Tier_B/233_Mirae.glb.import
+?? assets/cars/Tier_C/220_Mikazuki.glb
+?? assets/cars/Tier_C/220_Mikazuki.glb.import
+?? assets/cars/Tier_C/221_Hakuba.glb
+?? assets/cars/Tier_C/221_Hakuba.glb.import
+?? assets/cars/Tier_C/222_Yoake.glb
+?? assets/cars/Tier_C/222_Yoake.glb.import
+?? assets/cars/Tier_C/223_Arashi.glb
+?? assets/cars/Tier_C/223_Arashi.glb.import
+?? assets/cars/Tier_C/224_Torrente.glb
+?? assets/cars/Tier_C/224_Torrente.glb.import
+?? assets/cars/Tier_C/225_Farfadet.glb
+?? assets/cars/Tier_C/225_Farfadet.glb.import
+?? assets/cars/Tier_C/226_Ardente.glb
+?? assets/cars/Tier_C/226_Ardente.glb.import
+?? assets/cars/Tier_C/227_Seiran.glb
+?? assets/cars/Tier_C/227_Seiran.glb.import
+?? assets/cars/Tier_D/209_Ryusei.glb
+?? assets/cars/Tier_D/209_Ryusei.glb.import
+?? assets/cars/Tier_D/210_Karasu.glb
+?? assets/cars/Tier_D/210_Karasu.glb.import
+?? assets/cars/Tier_D/211_Sperber.glb
+?? assets/cars/Tier_D/211_Sperber.glb.import
+?? assets/cars/Tier_D/212_Epoch.glb
+?? assets/cars/Tier_D/212_Epoch.glb.import
+?? assets/cars/Tier_D/213_Tatsumaki.glb
+?? assets/cars/Tier_D/213_Tatsumaki.glb.import
+?? assets/cars/Tier_D/214_Uzumaki.glb
+?? assets/cars/Tier_D/214_Uzumaki.glb.import
+?? assets/cars/Tier_D/215_Bussard.glb
+?? assets/cars/Tier_D/215_Bussard.glb.import
+?? assets/cars/Tier_D/216_Habicht.glb
+?? assets/cars/Tier_D/216_Habicht.glb.import
+?? assets/cars/Tier_D/217_Bandolero.glb
+?? assets/cars/Tier_D/217_Bandolero.glb.import
+?? assets/cars/Tier_D/218_Bootlegger.glb
+?? assets/cars/Tier_D/218_Bootlegger.glb.import
+?? assets/cars/Tier_D/219_Whirlwind.glb
+?? assets/cars/Tier_D/219_Whirlwind.glb.import
+?? assets/cars/Tier_F/201_Kamome.glb
+?? assets/cars/Tier_F/201_Kamome.glb.import
+?? assets/cars/Tier_F/202_Hibiki.glb
+?? assets/cars/Tier_F/202_Hibiki.glb.import
+?? assets/cars/Tier_F/203_Anzu.glb
+?? assets/cars/Tier_F/203_Anzu.glb.import
+?? assets/cars/Tier_F/204_Tobi.glb
+?? assets/cars/Tier_F/204_Tobi.glb.import
+?? assets/cars/Tier_F/205_Tsubute.glb
+?? assets/cars/Tier_F/205_Tsubute.glb.import
+?? assets/cars/Tier_F/206_Kirara.glb
+?? assets/cars/Tier_F/206_Kirara.glb.import
+?? assets/cars/Tier_F/207_Zanzara.glb
+?? assets/cars/Tier_F/207_Zanzara.glb.import
+?? assets/cars/Tier_F/208_Granit.glb
+?? assets/cars/Tier_F/208_Granit.glb.import
+?? assets/cars/Tier_S/243_Paragon.glb
+?? assets/cars/Tier_S/243_Paragon.glb.import
+?? assets/cars/Tier_S/244_Libeccio.glb
+?? assets/cars/Tier_S/244_Libeccio.glb.import
+?? assets/cars/Tier_S/245_Donnerkeil.glb
+?? assets/cars/Tier_S/245_Donnerkeil.glb.import
+?? assets/cars/Tier_S/246_Richter.glb
+?? assets/cars/Tier_S/246_Richter.glb.import
+?? assets/cars/Tier_S/247_Morrigan.glb
+?? assets/cars/Tier_S/247_Morrigan.glb.import
+?? assets/cars/Tier_S/248_Bura.glb
+?? assets/cars/Tier_S/248_Bura.glb.import
+?? assets/cars/Tier_S/249_Valborg.glb
+?? assets/cars/Tier_S/249_Valborg.glb.import
+?? assets/cars/Tier_S/250_Maelstrom.glb
+?? assets/cars/Tier_S/250_Maelstrom.glb.import
+?? assets/kits/201_minimal.res
+?? assets/kits/201_sport.res
+?? assets/kits/201_widebody.res
+?? assets/kits/202_minimal.res
+?? assets/kits/202_sport.res
+?? assets/kits/202_widebody.res
+?? assets/kits/203_minimal.res
+?? assets/kits/203_sport.res
+?? assets/kits/203_widebody.res
+?? assets/kits/204_minimal.res
+?? assets/kits/204_sport.res
+?? assets/kits/204_widebody.res
+?? assets/kits/205_minimal.res
+?? assets/kits/205_sport.res
+?? assets/kits/205_widebody.res
+?? assets/kits/206_minimal.res
+?? assets/kits/206_sport.res
+?? assets/kits/206_widebody.res
+?? assets/kits/207_minimal.res
+?? assets/kits/207_sport.res
+?? assets/kits/207_widebody.res
+?? assets/kits/208_minimal.res
+?? assets/kits/208_sport.res
+?? assets/kits/208_widebody.res
+?? assets/kits/209_minimal.res
+?? assets/kits/209_sport.res
+?? assets/kits/209_widebody.res
+?? assets/kits/210_minimal.res
+?? assets/kits/210_sport.res
+?? assets/kits/210_widebody.res
+?? assets/kits/211_minimal.res
+?? assets/kits/211_sport.res
+?? assets/kits/211_widebody.res
+?? assets/kits/212_minimal.res
+?? assets/kits/212_sport.res
+?? assets/kits/212_widebody.res
+?? assets/kits/213_minimal.res
+?? assets/kits/213_sport.res
+?? assets/kits/213_widebody.res
+?? assets/kits/214_minimal.res
+?? assets/kits/214_sport.res
+?? assets/kits/214_widebody.res
+?? assets/kits/215_minimal.res
+?? assets/kits/215_sport.res
+?? assets/kits/215_widebody.res
+?? assets/kits/216_minimal.res
+?? assets/kits/216_sport.res
+?? assets/kits/216_widebody.res
+?? assets/kits/217_minimal.res
+?? assets/kits/217_sport.res
+?? assets/kits/217_widebody.res
+?? assets/kits/218_minimal.res
+?? assets/kits/218_sport.res
+?? assets/kits/218_widebody.res
+?? assets/kits/219_minimal.res
+?? assets/kits/219_sport.res
+?? assets/kits/219_widebody.res
+?? assets/kits/220_minimal.res
+?? assets/kits/220_sport.res
+?? assets/kits/220_widebody.res
+?? assets/kits/221_minimal.res
+?? assets/kits/221_sport.res
+?? assets/kits/221_widebody.res
+?? assets/kits/222_minimal.res
+?? assets/kits/222_sport.res
+?? assets/kits/222_widebody.res
+?? assets/kits/223_minimal.res
+?? assets/kits/223_sport.res
+?? assets/kits/223_widebody.res
+?? assets/kits/224_minimal.res
+?? assets/kits/224_sport.res
+?? assets/kits/224_widebody.res
+?? assets/kits/225_minimal.res
+?? assets/kits/225_sport.res
+?? assets/kits/225_widebody.res
+?? assets/kits/226_minimal.res
+?? assets/kits/226_sport.res
+?? assets/kits/226_widebody.res
+?? assets/kits/227_minimal.res
+?? assets/kits/227_sport.res
+?? assets/kits/227_widebody.res
+?? assets/kits/228_minimal.res
+?? assets/kits/228_sport.res
+?? assets/kits/228_widebody.res
+?? assets/kits/229_minimal.res
+?? assets/kits/229_sport.res
+?? assets/kits/229_widebody.res
+?? assets/kits/230_minimal.res
+?? assets/kits/230_sport.res
+?? assets/kits/230_widebody.res
+?? assets/kits/231_minimal.res
+?? assets/kits/231_sport.res
+?? assets/kits/231_widebody.res
+?? assets/kits/232_minimal.res
+?? assets/kits/232_sport.res
+?? assets/kits/232_widebody.res
+?? assets/kits/233_minimal.res
+?? assets/kits/233_sport.res
+?? assets/kits/233_widebody.res
+?? assets/kits/234_minimal.res
+?? assets/kits/234_sport.res
+?? assets/kits/234_widebody.res
+?? assets/kits/235_minimal.res
+?? assets/kits/235_sport.res
+?? assets/kits/235_widebody.res
+?? assets/kits/236_minimal.res
+?? assets/kits/236_sport.res
+?? assets/kits/236_widebody.res
+?? assets/kits/237_minimal.res
+?? assets/kits/237_sport.res
+?? assets/kits/237_widebody.res
+?? assets/kits/238_minimal.res
+?? assets/kits/238_sport.res
+?? assets/kits/238_widebody.res
+?? assets/kits/239_minimal.res
+?? assets/kits/239_sport.res
+?? assets/kits/239_widebody.res
+?? assets/kits/240_minimal.res
+?? assets/kits/240_sport.res
+?? assets/kits/240_widebody.res
+?? assets/kits/241_minimal.res
+?? assets/kits/241_sport.res
+?? assets/kits/241_widebody.res
+?? assets/kits/242_minimal.res
+?? assets/kits/242_sport.res
+?? assets/kits/242_widebody.res
+?? assets/kits/243_minimal.res
+?? assets/kits/243_sport.res
+?? assets/kits/243_widebody.res
+?? assets/kits/244_minimal.res
+?? assets/kits/244_sport.res
+?? assets/kits/244_widebody.res
+?? assets/kits/245_minimal.res
+?? assets/kits/245_sport.res
+?? assets/kits/245_widebody.res
+?? assets/kits/246_minimal.res
+?? assets/kits/246_sport.res
+?? assets/kits/246_widebody.res
+?? assets/kits/247_minimal.res
+?? assets/kits/247_sport.res
+?? assets/kits/247_widebody.res
+?? assets/kits/248_minimal.res
+?? assets/kits/248_sport.res
+?? assets/kits/248_widebody.res
+?? assets/kits/249_minimal.res
+?? assets/kits/249_sport.res
+?? assets/kits/249_widebody.res
+?? assets/kits/250_minimal.res
+?? assets/kits/250_sport.res
+?? assets/kits/250_widebody.res
+?? assets/shaders/car_dents.gdshaderinc
+?? assets/shaders/car_dents.gdshaderinc.uid
+?? assets/shaders/vehicle_dents.gdshader
+?? assets/shaders/vehicle_dents.gdshader.uid
+?? assets/textures/car_damage.png
+?? assets/textures/car_damage.png.import
+?? assets/ui/cars/201.webp
+?? assets/ui/cars/201.webp.import
+?? assets/ui/cars/202.webp
+?? assets/ui/cars/202.webp.import
+?? assets/ui/cars/203.webp
+?? assets/ui/cars/203.webp.import
+?? assets/ui/cars/204.webp
+?? assets/ui/cars/204.webp.import
+?? assets/ui/cars/205.webp
+?? assets/ui/cars/205.webp.import
+?? assets/ui/cars/206.webp
+?? assets/ui/cars/206.webp.import
+?? assets/ui/cars/207.webp
+?? assets/ui/cars/207.webp.import
+?? assets/ui/cars/208.webp
+?? assets/ui/cars/208.webp.import
+?? assets/ui/cars/209.webp
+?? assets/ui/cars/209.webp.import
+?? assets/ui/cars/210.webp
+?? assets/ui/cars/210.webp.import
+?? assets/ui/cars/211.webp
+?? assets/ui/cars/211.webp.import
+?? assets/ui/cars/212.webp
+?? assets/ui/cars/212.webp.import
+?? assets/ui/cars/213.webp
+?? assets/ui/cars/213.webp.import
+?? assets/ui/cars/214.webp
+?? assets/ui/cars/214.webp.import
+?? assets/ui/cars/215.webp
+?? assets/ui/cars/215.webp.import
+?? assets/ui/cars/216.webp
+?? assets/ui/cars/216.webp.import
+?? assets/ui/cars/217.webp
+?? assets/ui/cars/217.webp.import
+?? assets/ui/cars/218.webp
+?? assets/ui/cars/218.webp.import
+?? assets/ui/cars/219.webp
+?? assets/ui/cars/219.webp.import
+?? assets/ui/cars/220.webp
+?? assets/ui/cars/220.webp.import
+?? assets/ui/cars/221.webp
+?? assets/ui/cars/221.webp.import
+?? assets/ui/cars/222.webp
+?? assets/ui/cars/222.webp.import
+?? assets/ui/cars/223.webp
+?? assets/ui/cars/223.webp.import
+?? assets/ui/cars/224.webp
+?? assets/ui/cars/224.webp.import
+?? assets/ui/cars/225.webp
+?? assets/ui/cars/225.webp.import
+?? assets/ui/cars/226.webp
+?? assets/ui/cars/226.webp.import
+?? assets/ui/cars/227.webp
+?? assets/ui/cars/227.webp.import
+?? assets/ui/cars/228.webp
+?? assets/ui/cars/228.webp.import
+?? assets/ui/cars/229.webp
+?? assets/ui/cars/229.webp.import
+?? assets/ui/cars/230.webp
+?? assets/ui/cars/230.webp.import
+?? assets/ui/cars/231.webp
+?? assets/ui/cars/231.webp.import
+?? assets/ui/cars/232.webp
+?? assets/ui/cars/232.webp.import
+?? assets/ui/cars/233.webp
+?? assets/ui/cars/233.webp.import
+?? assets/ui/cars/234.webp
+?? assets/ui/cars/234.webp.import
+?? assets/ui/cars/235.webp
+?? assets/ui/cars/235.webp.import
+?? assets/ui/cars/236.webp
+?? assets/ui/cars/236.webp.import
+?? assets/ui/cars/237.webp
+?? assets/ui/cars/237.webp.import
+?? assets/ui/cars/238.webp
+?? assets/ui/cars/238.webp.import
+?? assets/ui/cars/239.webp
+?? assets/ui/cars/239.webp.import
+?? assets/ui/cars/240.webp
+?? assets/ui/cars/240.webp.import
+?? assets/ui/cars/241.webp
+?? assets/ui/cars/241.webp.import
+?? assets/ui/cars/242.webp
+?? assets/ui/cars/242.webp.import
+?? assets/ui/cars/243.webp
+?? assets/ui/cars/243.webp.import
+?? assets/ui/cars/244.webp
+?? assets/ui/cars/244.webp.import
+?? assets/ui/cars/245.webp
+?? assets/ui/cars/245.webp.import
+?? assets/ui/cars/246.webp
+?? assets/ui/cars/246.webp.import
+?? assets/ui/cars/247.webp
+?? assets/ui/cars/247.webp.import
+?? assets/ui/cars/248.webp
+?? assets/ui/cars/248.webp.import
+?? assets/ui/cars/249.webp
+?? assets/ui/cars/249.webp.import
+?? assets/ui/cars/250.webp
+?? assets/ui/cars/250.webp.import
+?? scripts/cars/car_damage.gd
+?? scripts/cars/car_damage.gd.uid
+?? tools/blender/cars/201_kamome.py
+?? tools/blender/cars/202_hibiki.py
+?? tools/blender/cars/203_anzu.py
+?? tools/blender/cars/204_tobi.py
+?? tools/blender/cars/205_tsubute.py
+?? tools/blender/cars/206_kirara.py
+?? tools/blender/cars/207_zanzara.py
+?? tools/blender/cars/208_granit.py
+?? tools/blender/cars/209_ryusei.py
+?? tools/blender/cars/210_karasu.py
+?? tools/blender/cars/211_sperber.py
+?? tools/blender/cars/212_epoch.py
+?? tools/blender/cars/213_tatsumaki.py
+?? tools/blender/cars/214_uzumaki.py
+?? tools/blender/cars/215_bussard.py
+?? tools/blender/cars/216_habicht.py
+?? tools/blender/cars/217_bandolero.py
+?? tools/blender/cars/218_bootlegger.py
+?? tools/blender/cars/219_whirlwind.py
+?? tools/blender/cars/220_mikazuki.py
+?? tools/blender/cars/221_hakuba.py
+?? tools/blender/cars/222_yoake.py
+?? tools/blender/cars/223_arashi.py
+?? tools/blender/cars/224_torrente.py
+?? tools/blender/cars/225_farfadet.py
+?? tools/blender/cars/226_ardente.py
+?? tools/blender/cars/227_seiran.py
+?? tools/blender/cars/228_kaiju.py
+?? tools/blender/cars/229_grauwolf.py
+?? tools/blender/cars/230_hakobune.py
+?? tools/blender/cars/231_stiletto.py
+?? tools/blender/cars/232_gorgon.py
+?? tools/blender/cars/233_mirae.py
+?? tools/blender/cars/234_daimyo.py
+?? tools/blender/cars/235_orka.py
+?? tools/blender/cars/236_komet.py
+?? tools/blender/cars/237_vesuvio.py
+?? tools/blender/cars/238_branchia.py
+?? tools/blender/cars/239_spigolo.py
+?? tools/blender/cars/240_tarpon.py
+?? tools/blender/cars/241_caracal.py
+?? tools/blender/cars/242_cottonmouth.py
+?? tools/blender/cars/243_paragon.py
+?? tools/blender/cars/244_libeccio.py
+?? tools/blender/cars/245_donnerkeil.py
+?? tools/blender/cars/246_richter.py
+?? tools/blender/cars/247_morrigan.py
+?? tools/blender/cars/248_bura.py
+?? tools/blender/cars/249_valborg.py
+?? tools/blender/cars/250_maelstrom.py
+?? tools/blender/cars/compare_views.py
+?? tools/blender/cars/extra_A.py
+?? tools/blender/cars/extra_B.py
+?? tools/blender/cars/extra_C.py
+?? tools/blender/cars/extra_D.py
+?? tools/blender/cars/extra_F.py
+?? tools/blender/cars/extra_S.py
+?? tools/blender/cars/skin_builder.py
+```
+
+### car data (8)
+
+```
+ M data/badge_fixes.json
+ M data/car_models.json
+ M data/cars.json
+ M data/cockpits.json
+ M data/kits.json
+ M data/liveries.json
+ M data/trophies.json
+ M tools/car_design_reference.json
+```
+
+### audio (1262)
+
+```
+ M assets/audio/engines/electric/budget/high.ogg
+ M assets/audio/engines/electric/budget/high.ogg.import
+ M assets/audio/engines/electric/budget/idle.ogg
+ M assets/audio/engines/electric/budget/idle.ogg.import
+ M assets/audio/engines/electric/budget/low.ogg
+ M assets/audio/engines/electric/budget/low.ogg.import
+ M assets/audio/engines/electric/budget/mid.ogg
+ M assets/audio/engines/electric/budget/mid.ogg.import
+ M assets/audio/engines/electric/drift_wizard/high.ogg
+ M assets/audio/engines/electric/drift_wizard/high.ogg.import
+ M assets/audio/engines/electric/drift_wizard/idle.ogg
+ M assets/audio/engines/electric/drift_wizard/idle.ogg.import
+ M assets/audio/engines/electric/drift_wizard/low.ogg
+ M assets/audio/engines/electric/drift_wizard/low.ogg.import
+ M assets/audio/engines/electric/drift_wizard/mid.ogg
+ M assets/audio/engines/electric/drift_wizard/mid.ogg.import
+ M assets/audio/engines/electric/pro/high.ogg
+ M assets/audio/engines/electric/pro/high.ogg.import
+ M assets/audio/engines/electric/pro/idle.ogg
+ M assets/audio/engines/electric/pro/idle.ogg.import
+ M assets/audio/engines/electric/pro/low.ogg
+ M assets/audio/engines/electric/pro/low.ogg.import
+ M assets/audio/engines/electric/pro/mid.ogg
+ M assets/audio/engines/electric/pro/mid.ogg.import
+ M assets/audio/engines/electric/sport/high.ogg
+ M assets/audio/engines/electric/sport/high.ogg.import
+ M assets/audio/engines/electric/sport/idle.ogg
+ M assets/audio/engines/electric/sport/idle.ogg.import
+ M assets/audio/engines/electric/sport/low.ogg
+ M assets/audio/engines/electric/sport/low.ogg.import
+ M assets/audio/engines/electric/sport/mid.ogg
+ M assets/audio/engines/electric/sport/mid.ogg.import
+ M assets/audio/engines/electric/stock/high.ogg
+ M assets/audio/engines/electric/stock/high.ogg.import
+ M assets/audio/engines/electric/stock/idle.ogg
+ M assets/audio/engines/electric/stock/idle.ogg.import
+ M assets/audio/engines/electric/stock/low.ogg
+ M assets/audio/engines/electric/stock/low.ogg.import
+ M assets/audio/engines/electric/stock/mid.ogg
+ M assets/audio/engines/electric/stock/mid.ogg.import
+ M assets/audio/engines/engine_layers.json
+ D assets/audio/engines/import/budget/high.ogg
+ D assets/audio/engines/import/budget/high.ogg.import
+ D assets/audio/engines/import/budget/idle.ogg
+ D assets/audio/engines/import/budget/idle.ogg.import
+ D assets/audio/engines/import/budget/low.ogg
+ D assets/audio/engines/import/budget/low.ogg.import
+ D assets/audio/engines/import/budget/mid.ogg
+ D assets/audio/engines/import/budget/mid.ogg.import
+ D assets/audio/engines/import/drift_wizard/high.ogg
+ D assets/audio/engines/import/drift_wizard/high.ogg.import
+ D assets/audio/engines/import/drift_wizard/idle.ogg
+ D assets/audio/engines/import/drift_wizard/idle.ogg.import
+ D assets/audio/engines/import/drift_wizard/low.ogg
+ D assets/audio/engines/import/drift_wizard/low.ogg.import
+ D assets/audio/engines/import/drift_wizard/mid.ogg
+ D assets/audio/engines/import/drift_wizard/mid.ogg.import
+ D assets/audio/engines/import/pro/high.ogg
+ D assets/audio/engines/import/pro/high.ogg.import
+ D assets/audio/engines/import/pro/idle.ogg
+ D assets/audio/engines/import/pro/idle.ogg.import
+ D assets/audio/engines/import/pro/low.ogg
+ D assets/audio/engines/import/pro/low.ogg.import
+ D assets/audio/engines/import/pro/mid.ogg
+ D assets/audio/engines/import/pro/mid.ogg.import
+ D assets/audio/engines/import/sport/high.ogg
+ D assets/audio/engines/import/sport/high.ogg.import
+ D assets/audio/engines/import/sport/idle.ogg
+ D assets/audio/engines/import/sport/idle.ogg.import
+ D assets/audio/engines/import/sport/low.ogg
+ D assets/audio/engines/import/sport/low.ogg.import
+ D assets/audio/engines/import/sport/mid.ogg
+ D assets/audio/engines/import/sport/mid.ogg.import
+ D assets/audio/engines/import/stock/high.ogg
+ D assets/audio/engines/import/stock/high.ogg.import
+ D assets/audio/engines/import/stock/idle.ogg
+ D assets/audio/engines/import/stock/idle.ogg.import
+ D assets/audio/engines/import/stock/low.ogg
+ D assets/audio/engines/import/stock/low.ogg.import
+ D assets/audio/engines/import/stock/mid.ogg
+ D assets/audio/engines/import/stock/mid.ogg.import
+ D assets/audio/engines/powerhouse/budget/high.ogg
+ D assets/audio/engines/powerhouse/budget/high.ogg.import
+ D assets/audio/engines/powerhouse/budget/idle.ogg
+ D assets/audio/engines/powerhouse/budget/idle.ogg.import
+ D assets/audio/engines/powerhouse/budget/low.ogg
+ D assets/audio/engines/powerhouse/budget/low.ogg.import
+ D assets/audio/engines/powerhouse/budget/mid.ogg
+ D assets/audio/engines/powerhouse/budget/mid.ogg.import
+ D assets/audio/engines/powerhouse/drift_wizard/high.ogg
+ D assets/audio/engines/powerhouse/drift_wizard/high.ogg.import
+ D assets/audio/engines/powerhouse/drift_wizard/idle.ogg
+ D assets/audio/engines/powerhouse/drift_wizard/idle.ogg.import
+ D assets/audio/engines/powerhouse/drift_wizard/low.ogg
+ D assets/audio/engines/powerhouse/drift_wizard/low.ogg.import
+ D assets/audio/engines/powerhouse/drift_wizard/mid.ogg
+ D assets/audio/engines/powerhouse/drift_wizard/mid.ogg.import
+ D assets/audio/engines/powerhouse/pro/high.ogg
+ D assets/audio/engines/powerhouse/pro/high.ogg.import
+ D assets/audio/engines/powerhouse/pro/idle.ogg
+ D assets/audio/engines/powerhouse/pro/idle.ogg.import
+ D assets/audio/engines/powerhouse/pro/low.ogg
+ D assets/audio/engines/powerhouse/pro/low.ogg.import
+ D assets/audio/engines/powerhouse/pro/mid.ogg
+ D assets/audio/engines/powerhouse/pro/mid.ogg.import
+ D assets/audio/engines/powerhouse/sport/high.ogg
+ D assets/audio/engines/powerhouse/sport/high.ogg.import
+ D assets/audio/engines/powerhouse/sport/idle.ogg
+ D assets/audio/engines/powerhouse/sport/idle.ogg.import
+ D assets/audio/engines/powerhouse/sport/low.ogg
+ D assets/audio/engines/powerhouse/sport/low.ogg.import
+ D assets/audio/engines/powerhouse/sport/mid.ogg
+ D assets/audio/engines/powerhouse/sport/mid.ogg.import
+ D assets/audio/engines/powerhouse/stock/high.ogg
+ D assets/audio/engines/powerhouse/stock/high.ogg.import
+ D assets/audio/engines/powerhouse/stock/idle.ogg
+ D assets/audio/engines/powerhouse/stock/idle.ogg.import
+ D assets/audio/engines/powerhouse/stock/low.ogg
+ D assets/audio/engines/powerhouse/stock/low.ogg.import
+ D assets/audio/engines/powerhouse/stock/mid.ogg
+ D assets/audio/engines/powerhouse/stock/mid.ogg.import
+ M assets/audio/engines/rival/rival_electric_loop.ogg
+ M assets/audio/engines/rival/rival_electric_loop.ogg.import
+ D assets/audio/engines/rival/rival_import_loop.ogg
+ D assets/audio/engines/rival/rival_import_loop.ogg.import
+ D assets/audio/engines/rival/rival_powerhouse_loop.ogg
+ D assets/audio/engines/rival/rival_powerhouse_loop.ogg.import
+ D assets/audio/engines/rival/rival_touring_loop.ogg
+ D assets/audio/engines/rival/rival_touring_loop.ogg.import
+ D assets/audio/engines/touring/budget/high.ogg
+ D assets/audio/engines/touring/budget/high.ogg.import
+ D assets/audio/engines/touring/budget/idle.ogg
+ D assets/audio/engines/touring/budget/idle.ogg.import
+ D assets/audio/engines/touring/budget/low.ogg
+ D assets/audio/engines/touring/budget/low.ogg.import
+ D assets/audio/engines/touring/budget/mid.ogg
+ D assets/audio/engines/touring/budget/mid.ogg.import
+ D assets/audio/engines/touring/drift_wizard/high.ogg
+ D assets/audio/engines/touring/drift_wizard/high.ogg.import
+ D assets/audio/engines/touring/drift_wizard/idle.ogg
+ D assets/audio/engines/touring/drift_wizard/idle.ogg.import
+ D assets/audio/engines/touring/drift_wizard/low.ogg
+ D assets/audio/engines/touring/drift_wizard/low.ogg.import
+ D assets/audio/engines/touring/drift_wizard/mid.ogg
+ D assets/audio/engines/touring/drift_wizard/mid.ogg.import
+ D assets/audio/engines/touring/pro/high.ogg
+ D assets/audio/engines/touring/pro/high.ogg.import
+ D assets/audio/engines/touring/pro/idle.ogg
+ D assets/audio/engines/touring/pro/idle.ogg.import
+ D assets/audio/engines/touring/pro/low.ogg
+ D assets/audio/engines/touring/pro/low.ogg.import
+ D assets/audio/engines/touring/pro/mid.ogg
+ D assets/audio/engines/touring/pro/mid.ogg.import
+ D assets/audio/engines/touring/sport/high.ogg
+ D assets/audio/engines/touring/sport/high.ogg.import
+ D assets/audio/engines/touring/sport/idle.ogg
+ D assets/audio/engines/touring/sport/idle.ogg.import
+ D assets/audio/engines/touring/sport/low.ogg
+ D assets/audio/engines/touring/sport/low.ogg.import
+ D assets/audio/engines/touring/sport/mid.ogg
+ D assets/audio/engines/touring/sport/mid.ogg.import
+ D assets/audio/engines/touring/stock/high.ogg
+ D assets/audio/engines/touring/stock/high.ogg.import
+ D assets/audio/engines/touring/stock/idle.ogg
+ D assets/audio/engines/touring/stock/idle.ogg.import
+ D assets/audio/engines/touring/stock/low.ogg
+ D assets/audio/engines/touring/stock/low.ogg.import
+ D assets/audio/engines/touring/stock/mid.ogg
+ D assets/audio/engines/touring/stock/mid.ogg.import
+ M data/commentary.json
+ M scripts/audio/engine_audio.gd
+ M scripts/audio_manager.gd
+?? Overseer - Supermoves.mp3
+?? Overseer - Supermoves.mp3.import
+?? assets/audio/commentary/car_201_1.ogg
+?? assets/audio/commentary/car_201_1.ogg.import
+?? assets/audio/commentary/car_202_1.ogg
+?? assets/audio/commentary/car_202_1.ogg.import
+?? assets/audio/commentary/car_203_1.ogg
+?? assets/audio/commentary/car_203_1.ogg.import
+?? assets/audio/commentary/car_204_1.ogg
+?? assets/audio/commentary/car_204_1.ogg.import
+?? assets/audio/commentary/car_205_1.ogg
+?? assets/audio/commentary/car_205_1.ogg.import
+?? assets/audio/commentary/car_206_1.ogg
+?? assets/audio/commentary/car_206_1.ogg.import
+?? assets/audio/commentary/car_207_1.ogg
+?? assets/audio/commentary/car_207_1.ogg.import
+?? assets/audio/commentary/car_208_1.ogg
+?? assets/audio/commentary/car_208_1.ogg.import
+?? assets/audio/commentary/car_209_1.ogg
+?? assets/audio/commentary/car_209_1.ogg.import
+?? assets/audio/commentary/car_210_1.ogg
+?? assets/audio/commentary/car_210_1.ogg.import
+?? assets/audio/commentary/car_211_1.ogg
+?? assets/audio/commentary/car_211_1.ogg.import
+?? assets/audio/commentary/car_212_1.ogg
+?? assets/audio/commentary/car_212_1.ogg.import
+?? assets/audio/commentary/car_213_1.ogg
+?? assets/audio/commentary/car_213_1.ogg.import
+?? assets/audio/commentary/car_214_1.ogg
+?? assets/audio/commentary/car_214_1.ogg.import
+?? assets/audio/commentary/car_215_1.ogg
+?? assets/audio/commentary/car_215_1.ogg.import
+?? assets/audio/commentary/car_216_1.ogg
+?? assets/audio/commentary/car_216_1.ogg.import
+?? assets/audio/commentary/car_217_1.ogg
+?? assets/audio/commentary/car_217_1.ogg.import
+?? assets/audio/commentary/car_218_1.ogg
+?? assets/audio/commentary/car_218_1.ogg.import
+?? assets/audio/commentary/car_219_1.ogg
+?? assets/audio/commentary/car_219_1.ogg.import
+?? assets/audio/commentary/car_220_1.ogg
+?? assets/audio/commentary/car_220_1.ogg.import
+?? assets/audio/commentary/car_221_1.ogg
+?? assets/audio/commentary/car_221_1.ogg.import
+?? assets/audio/commentary/car_222_1.ogg
+?? assets/audio/commentary/car_222_1.ogg.import
+?? assets/audio/commentary/car_223_1.ogg
+?? assets/audio/commentary/car_223_1.ogg.import
+?? assets/audio/commentary/car_224_1.ogg
+?? assets/audio/commentary/car_224_1.ogg.import
+?? assets/audio/commentary/car_225_1.ogg
+?? assets/audio/commentary/car_225_1.ogg.import
+?? assets/audio/commentary/car_226_1.ogg
+?? assets/audio/commentary/car_226_1.ogg.import
+?? assets/audio/commentary/car_227_1.ogg
+?? assets/audio/commentary/car_227_1.ogg.import
+?? assets/audio/commentary/car_228_1.ogg
+?? assets/audio/commentary/car_228_1.ogg.import
+?? assets/audio/commentary/car_229_1.ogg
+?? assets/audio/commentary/car_229_1.ogg.import
+?? assets/audio/commentary/car_230_1.ogg
+?? assets/audio/commentary/car_230_1.ogg.import
+?? assets/audio/commentary/car_231_1.ogg
+?? assets/audio/commentary/car_231_1.ogg.import
+?? assets/audio/commentary/car_232_1.ogg
+?? assets/audio/commentary/car_232_1.ogg.import
+?? assets/audio/commentary/car_233_1.ogg
+?? assets/audio/commentary/car_233_1.ogg.import
+?? assets/audio/commentary/car_234_1.ogg
+?? assets/audio/commentary/car_234_1.ogg.import
+?? assets/audio/commentary/car_235_1.ogg
+?? assets/audio/commentary/car_235_1.ogg.import
+?? assets/audio/commentary/car_236_1.ogg
+?? assets/audio/commentary/car_236_1.ogg.import
+?? assets/audio/commentary/car_237_1.ogg
+?? assets/audio/commentary/car_237_1.ogg.import
+?? assets/audio/commentary/car_238_1.ogg
+?? assets/audio/commentary/car_238_1.ogg.import
+?? assets/audio/commentary/car_239_1.ogg
+?? assets/audio/commentary/car_239_1.ogg.import
+?? assets/audio/commentary/car_240_1.ogg
+?? assets/audio/commentary/car_240_1.ogg.import
+?? assets/audio/commentary/car_241_1.ogg
+?? assets/audio/commentary/car_241_1.ogg.import
+?? assets/audio/commentary/car_242_1.ogg
+?? assets/audio/commentary/car_242_1.ogg.import
+?? assets/audio/commentary/car_243_1.ogg
+?? assets/audio/commentary/car_243_1.ogg.import
+?? assets/audio/commentary/car_244_1.ogg
+?? assets/audio/commentary/car_244_1.ogg.import
+?? assets/audio/commentary/car_245_1.ogg
+?? assets/audio/commentary/car_245_1.ogg.import
+?? assets/audio/commentary/car_246_1.ogg
+?? assets/audio/commentary/car_246_1.ogg.import
+?? assets/audio/commentary/car_247_1.ogg
+?? assets/audio/commentary/car_247_1.ogg.import
+?? assets/audio/commentary/car_248_1.ogg
+?? assets/audio/commentary/car_248_1.ogg.import
+?? assets/audio/commentary/car_249_1.ogg
+?? assets/audio/commentary/car_249_1.ogg.import
+?? assets/audio/commentary/car_250_1.ogg
+?? assets/audio/commentary/car_250_1.ogg.import
+?? assets/audio/engines/diesel_truck/stock/high.ogg
+?? assets/audio/engines/diesel_truck/stock/high.ogg.import
+?? assets/audio/engines/diesel_truck/stock/idle.ogg
+?? assets/audio/engines/diesel_truck/stock/idle.ogg.import
+?? assets/audio/engines/diesel_truck/stock/low.ogg
+?? assets/audio/engines/diesel_truck/stock/low.ogg.import
+?? assets/audio/engines/diesel_truck/stock/mid.ogg
+?? assets/audio/engines/diesel_truck/stock/mid.ogg.import
+?? assets/audio/engines/electric_hyper/budget/high.ogg
+?? assets/audio/engines/electric_hyper/budget/high.ogg.import
+?? assets/audio/engines/electric_hyper/budget/idle.ogg
+?? assets/audio/engines/electric_hyper/budget/idle.ogg.import
+?? assets/audio/engines/electric_hyper/budget/low.ogg
+?? assets/audio/engines/electric_hyper/budget/low.ogg.import
+?? assets/audio/engines/electric_hyper/budget/mid.ogg
+?? assets/audio/engines/electric_hyper/budget/mid.ogg.import
+?? assets/audio/engines/electric_hyper/drift_wizard/high.ogg
+?? assets/audio/engines/electric_hyper/drift_wizard/high.ogg.import
+?? assets/audio/engines/electric_hyper/drift_wizard/idle.ogg
+?? assets/audio/engines/electric_hyper/drift_wizard/idle.ogg.import
+?? assets/audio/engines/electric_hyper/drift_wizard/low.ogg
+?? assets/audio/engines/electric_hyper/drift_wizard/low.ogg.import
+?? assets/audio/engines/electric_hyper/drift_wizard/mid.ogg
+?? assets/audio/engines/electric_hyper/drift_wizard/mid.ogg.import
+?? assets/audio/engines/electric_hyper/pro/high.ogg
+?? assets/audio/engines/electric_hyper/pro/high.ogg.import
+?? assets/audio/engines/electric_hyper/pro/idle.ogg
+?? assets/audio/engines/electric_hyper/pro/idle.ogg.import
+?? assets/audio/engines/electric_hyper/pro/low.ogg
+?? assets/audio/engines/electric_hyper/pro/low.ogg.import
+?? assets/audio/engines/electric_hyper/pro/mid.ogg
+?? assets/audio/engines/electric_hyper/pro/mid.ogg.import
+?? assets/audio/engines/electric_hyper/sport/high.ogg
+?? assets/audio/engines/electric_hyper/sport/high.ogg.import
+?? assets/audio/engines/electric_hyper/sport/idle.ogg
+?? assets/audio/engines/electric_hyper/sport/idle.ogg.import
+?? assets/audio/engines/electric_hyper/sport/low.ogg
+?? assets/audio/engines/electric_hyper/sport/low.ogg.import
+?? assets/audio/engines/electric_hyper/sport/mid.ogg
+?? assets/audio/engines/electric_hyper/sport/mid.ogg.import
+?? assets/audio/engines/electric_hyper/stock/high.ogg
+?? assets/audio/engines/electric_hyper/stock/high.ogg.import
+?? assets/audio/engines/electric_hyper/stock/idle.ogg
+?? assets/audio/engines/electric_hyper/stock/idle.ogg.import
+?? assets/audio/engines/electric_hyper/stock/low.ogg
+?? assets/audio/engines/electric_hyper/stock/low.ogg.import
+?? assets/audio/engines/electric_hyper/stock/mid.ogg
+?? assets/audio/engines/electric_hyper/stock/mid.ogg.import
+?? assets/audio/engines/flat4/budget/high.ogg
+?? assets/audio/engines/flat4/budget/high.ogg.import
+?? assets/audio/engines/flat4/budget/idle.ogg
+?? assets/audio/engines/flat4/budget/idle.ogg.import
+?? assets/audio/engines/flat4/budget/low.ogg
+?? assets/audio/engines/flat4/budget/low.ogg.import
+?? assets/audio/engines/flat4/budget/mid.ogg
+?? assets/audio/engines/flat4/budget/mid.ogg.import
+?? assets/audio/engines/flat4/drift_wizard/high.ogg
+?? assets/audio/engines/flat4/drift_wizard/high.ogg.import
+?? assets/audio/engines/flat4/drift_wizard/idle.ogg
+?? assets/audio/engines/flat4/drift_wizard/idle.ogg.import
+?? assets/audio/engines/flat4/drift_wizard/low.ogg
+?? assets/audio/engines/flat4/drift_wizard/low.ogg.import
+?? assets/audio/engines/flat4/drift_wizard/mid.ogg
+?? assets/audio/engines/flat4/drift_wizard/mid.ogg.import
+?? assets/audio/engines/flat4/pro/high.ogg
+?? assets/audio/engines/flat4/pro/high.ogg.import
+?? assets/audio/engines/flat4/pro/idle.ogg
+?? assets/audio/engines/flat4/pro/idle.ogg.import
+?? assets/audio/engines/flat4/pro/low.ogg
+?? assets/audio/engines/flat4/pro/low.ogg.import
+?? assets/audio/engines/flat4/pro/mid.ogg
+?? assets/audio/engines/flat4/pro/mid.ogg.import
+?? assets/audio/engines/flat4/sport/high.ogg
+?? assets/audio/engines/flat4/sport/high.ogg.import
+?? assets/audio/engines/flat4/sport/idle.ogg
+?? assets/audio/engines/flat4/sport/idle.ogg.import
+?? assets/audio/engines/flat4/sport/low.ogg
+?? assets/audio/engines/flat4/sport/low.ogg.import
+?? assets/audio/engines/flat4/sport/mid.ogg
+?? assets/audio/engines/flat4/sport/mid.ogg.import
+?? assets/audio/engines/flat4/stock/high.ogg
+?? assets/audio/engines/flat4/stock/high.ogg.import
+?? assets/audio/engines/flat4/stock/idle.ogg
+?? assets/audio/engines/flat4/stock/idle.ogg.import
+?? assets/audio/engines/flat4/stock/low.ogg
+?? assets/audio/engines/flat4/stock/low.ogg.import
+?? assets/audio/engines/flat4/stock/mid.ogg
+?? assets/audio/engines/flat4/stock/mid.ogg.import
+?? assets/audio/engines/flat6/budget/high.ogg
+?? assets/audio/engines/flat6/budget/high.ogg.import
+?? assets/audio/engines/flat6/budget/idle.ogg
+?? assets/audio/engines/flat6/budget/idle.ogg.import
+?? assets/audio/engines/flat6/budget/low.ogg
+?? assets/audio/engines/flat6/budget/low.ogg.import
+?? assets/audio/engines/flat6/budget/mid.ogg
+?? assets/audio/engines/flat6/budget/mid.ogg.import
+?? assets/audio/engines/flat6/drift_wizard/high.ogg
+?? assets/audio/engines/flat6/drift_wizard/high.ogg.import
+?? assets/audio/engines/flat6/drift_wizard/idle.ogg
+?? assets/audio/engines/flat6/drift_wizard/idle.ogg.import
+?? assets/audio/engines/flat6/drift_wizard/low.ogg
+?? assets/audio/engines/flat6/drift_wizard/low.ogg.import
+?? assets/audio/engines/flat6/drift_wizard/mid.ogg
+?? assets/audio/engines/flat6/drift_wizard/mid.ogg.import
+?? assets/audio/engines/flat6/pro/high.ogg
+?? assets/audio/engines/flat6/pro/high.ogg.import
+?? assets/audio/engines/flat6/pro/idle.ogg
+?? assets/audio/engines/flat6/pro/idle.ogg.import
+?? assets/audio/engines/flat6/pro/low.ogg
+?? assets/audio/engines/flat6/pro/low.ogg.import
+?? assets/audio/engines/flat6/pro/mid.ogg
+?? assets/audio/engines/flat6/pro/mid.ogg.import
+?? assets/audio/engines/flat6/sport/high.ogg
+?? assets/audio/engines/flat6/sport/high.ogg.import
+?? assets/audio/engines/flat6/sport/idle.ogg
+?? assets/audio/engines/flat6/sport/idle.ogg.import
+?? assets/audio/engines/flat6/sport/low.ogg
+?? assets/audio/engines/flat6/sport/low.ogg.import
+?? assets/audio/engines/flat6/sport/mid.ogg
+?? assets/audio/engines/flat6/sport/mid.ogg.import
+?? assets/audio/engines/flat6/stock/high.ogg
+?? assets/audio/engines/flat6/stock/high.ogg.import
+?? assets/audio/engines/flat6/stock/idle.ogg
+?? assets/audio/engines/flat6/stock/idle.ogg.import
+?? assets/audio/engines/flat6/stock/low.ogg
+?? assets/audio/engines/flat6/stock/low.ogg.import
+?? assets/audio/engines/flat6/stock/mid.ogg
+?? assets/audio/engines/flat6/stock/mid.ogg.import
+?? assets/audio/engines/i3_kei/budget/high.ogg
+?? assets/audio/engines/i3_kei/budget/high.ogg.import
+?? assets/audio/engines/i3_kei/budget/idle.ogg
+?? assets/audio/engines/i3_kei/budget/idle.ogg.import
+?? assets/audio/engines/i3_kei/budget/low.ogg
+?? assets/audio/engines/i3_kei/budget/low.ogg.import
+?? assets/audio/engines/i3_kei/budget/mid.ogg
+?? assets/audio/engines/i3_kei/budget/mid.ogg.import
+?? assets/audio/engines/i3_kei/drift_wizard/high.ogg
+?? assets/audio/engines/i3_kei/drift_wizard/high.ogg.import
+?? assets/audio/engines/i3_kei/drift_wizard/idle.ogg
+?? assets/audio/engines/i3_kei/drift_wizard/idle.ogg.import
+?? assets/audio/engines/i3_kei/drift_wizard/low.ogg
+?? assets/audio/engines/i3_kei/drift_wizard/low.ogg.import
+?? assets/audio/engines/i3_kei/drift_wizard/mid.ogg
+?? assets/audio/engines/i3_kei/drift_wizard/mid.ogg.import
+?? assets/audio/engines/i3_kei/pro/high.ogg
+?? assets/audio/engines/i3_kei/pro/high.ogg.import
+?? assets/audio/engines/i3_kei/pro/idle.ogg
+?? assets/audio/engines/i3_kei/pro/idle.ogg.import
+?? assets/audio/engines/i3_kei/pro/low.ogg
+?? assets/audio/engines/i3_kei/pro/low.ogg.import
+?? assets/audio/engines/i3_kei/pro/mid.ogg
+?? assets/audio/engines/i3_kei/pro/mid.ogg.import
+?? assets/audio/engines/i3_kei/sport/high.ogg
+?? assets/audio/engines/i3_kei/sport/high.ogg.import
+?? assets/audio/engines/i3_kei/sport/idle.ogg
+?? assets/audio/engines/i3_kei/sport/idle.ogg.import
+?? assets/audio/engines/i3_kei/sport/low.ogg
+?? assets/audio/engines/i3_kei/sport/low.ogg.import
+?? assets/audio/engines/i3_kei/sport/mid.ogg
+?? assets/audio/engines/i3_kei/sport/mid.ogg.import
+?? assets/audio/engines/i3_kei/stock/high.ogg
+?? assets/audio/engines/i3_kei/stock/high.ogg.import
+?? assets/audio/engines/i3_kei/stock/idle.ogg
+?? assets/audio/engines/i3_kei/stock/idle.ogg.import
+?? assets/audio/engines/i3_kei/stock/low.ogg
+?? assets/audio/engines/i3_kei/stock/low.ogg.import
+?? assets/audio/engines/i3_kei/stock/mid.ogg
+?? assets/audio/engines/i3_kei/stock/mid.ogg.import
+?? assets/audio/engines/i4_economy/budget/high.ogg
+?? assets/audio/engines/i4_economy/budget/high.ogg.import
+?? assets/audio/engines/i4_economy/budget/idle.ogg
+?? assets/audio/engines/i4_economy/budget/idle.ogg.import
+?? assets/audio/engines/i4_economy/budget/low.ogg
+?? assets/audio/engines/i4_economy/budget/low.ogg.import
+?? assets/audio/engines/i4_economy/budget/mid.ogg
+?? assets/audio/engines/i4_economy/budget/mid.ogg.import
+?? assets/audio/engines/i4_economy/drift_wizard/high.ogg
+?? assets/audio/engines/i4_economy/drift_wizard/high.ogg.import
+?? assets/audio/engines/i4_economy/drift_wizard/idle.ogg
+?? assets/audio/engines/i4_economy/drift_wizard/idle.ogg.import
+?? assets/audio/engines/i4_economy/drift_wizard/low.ogg
+?? assets/audio/engines/i4_economy/drift_wizard/low.ogg.import
+?? assets/audio/engines/i4_economy/drift_wizard/mid.ogg
+?? assets/audio/engines/i4_economy/drift_wizard/mid.ogg.import
+?? assets/audio/engines/i4_economy/pro/high.ogg
+?? assets/audio/engines/i4_economy/pro/high.ogg.import
+?? assets/audio/engines/i4_economy/pro/idle.ogg
+?? assets/audio/engines/i4_economy/pro/idle.ogg.import
+?? assets/audio/engines/i4_economy/pro/low.ogg
+?? assets/audio/engines/i4_economy/pro/low.ogg.import
+?? assets/audio/engines/i4_economy/pro/mid.ogg
+?? assets/audio/engines/i4_economy/pro/mid.ogg.import
+?? assets/audio/engines/i4_economy/sport/high.ogg
+?? assets/audio/engines/i4_economy/sport/high.ogg.import
+?? assets/audio/engines/i4_economy/sport/idle.ogg
+?? assets/audio/engines/i4_economy/sport/idle.ogg.import
+?? assets/audio/engines/i4_economy/sport/low.ogg
+?? assets/audio/engines/i4_economy/sport/low.ogg.import
+?? assets/audio/engines/i4_economy/sport/mid.ogg
+?? assets/audio/engines/i4_economy/sport/mid.ogg.import
+?? assets/audio/engines/i4_economy/stock/high.ogg
+?? assets/audio/engines/i4_economy/stock/high.ogg.import
+?? assets/audio/engines/i4_economy/stock/idle.ogg
+?? assets/audio/engines/i4_economy/stock/idle.ogg.import
+?? assets/audio/engines/i4_economy/stock/low.ogg
+?? assets/audio/engines/i4_economy/stock/low.ogg.import
+?? assets/audio/engines/i4_economy/stock/mid.ogg
+?? assets/audio/engines/i4_economy/stock/mid.ogg.import
+?? assets/audio/engines/i4_highrev/budget/high.ogg
+?? assets/audio/engines/i4_highrev/budget/high.ogg.import
+?? assets/audio/engines/i4_highrev/budget/idle.ogg
+?? assets/audio/engines/i4_highrev/budget/idle.ogg.import
+?? assets/audio/engines/i4_highrev/budget/low.ogg
+?? assets/audio/engines/i4_highrev/budget/low.ogg.import
+?? assets/audio/engines/i4_highrev/budget/mid.ogg
+?? assets/audio/engines/i4_highrev/budget/mid.ogg.import
+?? assets/audio/engines/i4_highrev/drift_wizard/high.ogg
+?? assets/audio/engines/i4_highrev/drift_wizard/high.ogg.import
+?? assets/audio/engines/i4_highrev/drift_wizard/idle.ogg
+?? assets/audio/engines/i4_highrev/drift_wizard/idle.ogg.import
+?? assets/audio/engines/i4_highrev/drift_wizard/low.ogg
+?? assets/audio/engines/i4_highrev/drift_wizard/low.ogg.import
+?? assets/audio/engines/i4_highrev/drift_wizard/mid.ogg
+?? assets/audio/engines/i4_highrev/drift_wizard/mid.ogg.import
+?? assets/audio/engines/i4_highrev/pro/high.ogg
+?? assets/audio/engines/i4_highrev/pro/high.ogg.import
+?? assets/audio/engines/i4_highrev/pro/idle.ogg
+?? assets/audio/engines/i4_highrev/pro/idle.ogg.import
+?? assets/audio/engines/i4_highrev/pro/low.ogg
+?? assets/audio/engines/i4_highrev/pro/low.ogg.import
+?? assets/audio/engines/i4_highrev/pro/mid.ogg
+?? assets/audio/engines/i4_highrev/pro/mid.ogg.import
+?? assets/audio/engines/i4_highrev/sport/high.ogg
+?? assets/audio/engines/i4_highrev/sport/high.ogg.import
+?? assets/audio/engines/i4_highrev/sport/idle.ogg
+?? assets/audio/engines/i4_highrev/sport/idle.ogg.import
+?? assets/audio/engines/i4_highrev/sport/low.ogg
+?? assets/audio/engines/i4_highrev/sport/low.ogg.import
+?? assets/audio/engines/i4_highrev/sport/mid.ogg
+?? assets/audio/engines/i4_highrev/sport/mid.ogg.import
+?? assets/audio/engines/i4_highrev/stock/high.ogg
+?? assets/audio/engines/i4_highrev/stock/high.ogg.import
+?? assets/audio/engines/i4_highrev/stock/idle.ogg
+?? assets/audio/engines/i4_highrev/stock/idle.ogg.import
+?? assets/audio/engines/i4_highrev/stock/low.ogg
+?? assets/audio/engines/i4_highrev/stock/low.ogg.import
+?? assets/audio/engines/i4_highrev/stock/mid.ogg
+?? assets/audio/engines/i4_highrev/stock/mid.ogg.import
+?? assets/audio/engines/i4_turbo/budget/high.ogg
+?? assets/audio/engines/i4_turbo/budget/high.ogg.import
+?? assets/audio/engines/i4_turbo/budget/idle.ogg
+?? assets/audio/engines/i4_turbo/budget/idle.ogg.import
+?? assets/audio/engines/i4_turbo/budget/low.ogg
+?? assets/audio/engines/i4_turbo/budget/low.ogg.import
+?? assets/audio/engines/i4_turbo/budget/mid.ogg
+?? assets/audio/engines/i4_turbo/budget/mid.ogg.import
+?? assets/audio/engines/i4_turbo/drift_wizard/high.ogg
+?? assets/audio/engines/i4_turbo/drift_wizard/high.ogg.import
+?? assets/audio/engines/i4_turbo/drift_wizard/idle.ogg
+?? assets/audio/engines/i4_turbo/drift_wizard/idle.ogg.import
+?? assets/audio/engines/i4_turbo/drift_wizard/low.ogg
+?? assets/audio/engines/i4_turbo/drift_wizard/low.ogg.import
+?? assets/audio/engines/i4_turbo/drift_wizard/mid.ogg
+?? assets/audio/engines/i4_turbo/drift_wizard/mid.ogg.import
+?? assets/audio/engines/i4_turbo/pro/high.ogg
+?? assets/audio/engines/i4_turbo/pro/high.ogg.import
+?? assets/audio/engines/i4_turbo/pro/idle.ogg
+?? assets/audio/engines/i4_turbo/pro/idle.ogg.import
+?? assets/audio/engines/i4_turbo/pro/low.ogg
+?? assets/audio/engines/i4_turbo/pro/low.ogg.import
+?? assets/audio/engines/i4_turbo/pro/mid.ogg
+?? assets/audio/engines/i4_turbo/pro/mid.ogg.import
+?? assets/audio/engines/i4_turbo/sport/high.ogg
+?? assets/audio/engines/i4_turbo/sport/high.ogg.import
+?? assets/audio/engines/i4_turbo/sport/idle.ogg
+?? assets/audio/engines/i4_turbo/sport/idle.ogg.import
+?? assets/audio/engines/i4_turbo/sport/low.ogg
+?? assets/audio/engines/i4_turbo/sport/low.ogg.import
+?? assets/audio/engines/i4_turbo/sport/mid.ogg
+?? assets/audio/engines/i4_turbo/sport/mid.ogg.import
+?? assets/audio/engines/i4_turbo/stock/high.ogg
+?? assets/audio/engines/i4_turbo/stock/high.ogg.import
+?? assets/audio/engines/i4_turbo/stock/idle.ogg
+?? assets/audio/engines/i4_turbo/stock/idle.ogg.import
+?? assets/audio/engines/i4_turbo/stock/low.ogg
+?? assets/audio/engines/i4_turbo/stock/low.ogg.import
+?? assets/audio/engines/i4_turbo/stock/mid.ogg
+?? assets/audio/engines/i4_turbo/stock/mid.ogg.import
+?? assets/audio/engines/i5_turbo/budget/high.ogg
+?? assets/audio/engines/i5_turbo/budget/high.ogg.import
+?? assets/audio/engines/i5_turbo/budget/idle.ogg
+?? assets/audio/engines/i5_turbo/budget/idle.ogg.import
+?? assets/audio/engines/i5_turbo/budget/low.ogg
+?? assets/audio/engines/i5_turbo/budget/low.ogg.import
+?? assets/audio/engines/i5_turbo/budget/mid.ogg
+?? assets/audio/engines/i5_turbo/budget/mid.ogg.import
+?? assets/audio/engines/i5_turbo/drift_wizard/high.ogg
+?? assets/audio/engines/i5_turbo/drift_wizard/high.ogg.import
+?? assets/audio/engines/i5_turbo/drift_wizard/idle.ogg
+?? assets/audio/engines/i5_turbo/drift_wizard/idle.ogg.import
+?? assets/audio/engines/i5_turbo/drift_wizard/low.ogg
+?? assets/audio/engines/i5_turbo/drift_wizard/low.ogg.import
+?? assets/audio/engines/i5_turbo/drift_wizard/mid.ogg
+?? assets/audio/engines/i5_turbo/drift_wizard/mid.ogg.import
+?? assets/audio/engines/i5_turbo/pro/high.ogg
+?? assets/audio/engines/i5_turbo/pro/high.ogg.import
+?? assets/audio/engines/i5_turbo/pro/idle.ogg
+?? assets/audio/engines/i5_turbo/pro/idle.ogg.import
+?? assets/audio/engines/i5_turbo/pro/low.ogg
+?? assets/audio/engines/i5_turbo/pro/low.ogg.import
+?? assets/audio/engines/i5_turbo/pro/mid.ogg
+?? assets/audio/engines/i5_turbo/pro/mid.ogg.import
+?? assets/audio/engines/i5_turbo/sport/high.ogg
+?? assets/audio/engines/i5_turbo/sport/high.ogg.import
+?? assets/audio/engines/i5_turbo/sport/idle.ogg
+?? assets/audio/engines/i5_turbo/sport/idle.ogg.import
+?? assets/audio/engines/i5_turbo/sport/low.ogg
+?? assets/audio/engines/i5_turbo/sport/low.ogg.import
+?? assets/audio/engines/i5_turbo/sport/mid.ogg
+?? assets/audio/engines/i5_turbo/sport/mid.ogg.import
+?? assets/audio/engines/i5_turbo/stock/high.ogg
+?? assets/audio/engines/i5_turbo/stock/high.ogg.import
+?? assets/audio/engines/i5_turbo/stock/idle.ogg
+?? assets/audio/engines/i5_turbo/stock/idle.ogg.import
+?? assets/audio/engines/i5_turbo/stock/low.ogg
+?? assets/audio/engines/i5_turbo/stock/low.ogg.import
+?? assets/audio/engines/i5_turbo/stock/mid.ogg
+?? assets/audio/engines/i5_turbo/stock/mid.ogg.import
+?? assets/audio/engines/i6_na/budget/high.ogg
+?? assets/audio/engines/i6_na/budget/high.ogg.import
+?? assets/audio/engines/i6_na/budget/idle.ogg
+?? assets/audio/engines/i6_na/budget/idle.ogg.import
+?? assets/audio/engines/i6_na/budget/low.ogg
+?? assets/audio/engines/i6_na/budget/low.ogg.import
+?? assets/audio/engines/i6_na/budget/mid.ogg
+?? assets/audio/engines/i6_na/budget/mid.ogg.import
+?? assets/audio/engines/i6_na/drift_wizard/high.ogg
+?? assets/audio/engines/i6_na/drift_wizard/high.ogg.import
+?? assets/audio/engines/i6_na/drift_wizard/idle.ogg
+?? assets/audio/engines/i6_na/drift_wizard/idle.ogg.import
+?? assets/audio/engines/i6_na/drift_wizard/low.ogg
+?? assets/audio/engines/i6_na/drift_wizard/low.ogg.import
+?? assets/audio/engines/i6_na/drift_wizard/mid.ogg
+?? assets/audio/engines/i6_na/drift_wizard/mid.ogg.import
+?? assets/audio/engines/i6_na/pro/high.ogg
+?? assets/audio/engines/i6_na/pro/high.ogg.import
+?? assets/audio/engines/i6_na/pro/idle.ogg
+?? assets/audio/engines/i6_na/pro/idle.ogg.import
+?? assets/audio/engines/i6_na/pro/low.ogg
+?? assets/audio/engines/i6_na/pro/low.ogg.import
+?? assets/audio/engines/i6_na/pro/mid.ogg
+?? assets/audio/engines/i6_na/pro/mid.ogg.import
+?? assets/audio/engines/i6_na/sport/high.ogg
+?? assets/audio/engines/i6_na/sport/high.ogg.import
+?? assets/audio/engines/i6_na/sport/idle.ogg
+?? assets/audio/engines/i6_na/sport/idle.ogg.import
+?? assets/audio/engines/i6_na/sport/low.ogg
+?? assets/audio/engines/i6_na/sport/low.ogg.import
+?? assets/audio/engines/i6_na/sport/mid.ogg
+?? assets/audio/engines/i6_na/sport/mid.ogg.import
+?? assets/audio/engines/i6_na/stock/high.ogg
+?? assets/audio/engines/i6_na/stock/high.ogg.import
+?? assets/audio/engines/i6_na/stock/idle.ogg
+?? assets/audio/engines/i6_na/stock/idle.ogg.import
+?? assets/audio/engines/i6_na/stock/low.ogg
+?? assets/audio/engines/i6_na/stock/low.ogg.import
+?? assets/audio/engines/i6_na/stock/mid.ogg
+?? assets/audio/engines/i6_na/stock/mid.ogg.import
+?? assets/audio/engines/i6_turbo/budget/high.ogg
+?? assets/audio/engines/i6_turbo/budget/high.ogg.import
+?? assets/audio/engines/i6_turbo/budget/idle.ogg
+?? assets/audio/engines/i6_turbo/budget/idle.ogg.import
+?? assets/audio/engines/i6_turbo/budget/low.ogg
+?? assets/audio/engines/i6_turbo/budget/low.ogg.import
+?? assets/audio/engines/i6_turbo/budget/mid.ogg
+?? assets/audio/engines/i6_turbo/budget/mid.ogg.import
+?? assets/audio/engines/i6_turbo/drift_wizard/high.ogg
+?? assets/audio/engines/i6_turbo/drift_wizard/high.ogg.import
+?? assets/audio/engines/i6_turbo/drift_wizard/idle.ogg
+?? assets/audio/engines/i6_turbo/drift_wizard/idle.ogg.import
+?? assets/audio/engines/i6_turbo/drift_wizard/low.ogg
+?? assets/audio/engines/i6_turbo/drift_wizard/low.ogg.import
+?? assets/audio/engines/i6_turbo/drift_wizard/mid.ogg
+?? assets/audio/engines/i6_turbo/drift_wizard/mid.ogg.import
+?? assets/audio/engines/i6_turbo/pro/high.ogg
+?? assets/audio/engines/i6_turbo/pro/high.ogg.import
+?? assets/audio/engines/i6_turbo/pro/idle.ogg
+?? assets/audio/engines/i6_turbo/pro/idle.ogg.import
+?? assets/audio/engines/i6_turbo/pro/low.ogg
+?? assets/audio/engines/i6_turbo/pro/low.ogg.import
+?? assets/audio/engines/i6_turbo/pro/mid.ogg
+?? assets/audio/engines/i6_turbo/pro/mid.ogg.import
+?? assets/audio/engines/i6_turbo/sport/high.ogg
+?? assets/audio/engines/i6_turbo/sport/high.ogg.import
+?? assets/audio/engines/i6_turbo/sport/idle.ogg
+?? assets/audio/engines/i6_turbo/sport/idle.ogg.import
+?? assets/audio/engines/i6_turbo/sport/low.ogg
+?? assets/audio/engines/i6_turbo/sport/low.ogg.import
+?? assets/audio/engines/i6_turbo/sport/mid.ogg
+?? assets/audio/engines/i6_turbo/sport/mid.ogg.import
+?? assets/audio/engines/i6_turbo/stock/high.ogg
+?? assets/audio/engines/i6_turbo/stock/high.ogg.import
+?? assets/audio/engines/i6_turbo/stock/idle.ogg
+?? assets/audio/engines/i6_turbo/stock/idle.ogg.import
+?? assets/audio/engines/i6_turbo/stock/low.ogg
+?? assets/audio/engines/i6_turbo/stock/low.ogg.import
+?? assets/audio/engines/i6_turbo/stock/mid.ogg
+?? assets/audio/engines/i6_turbo/stock/mid.ogg.import
+?? assets/audio/engines/kart_single/stock/high.ogg
+?? assets/audio/engines/kart_single/stock/high.ogg.import
+?? assets/audio/engines/kart_single/stock/idle.ogg
+?? assets/audio/engines/kart_single/stock/idle.ogg.import
+?? assets/audio/engines/kart_single/stock/low.ogg
+?? assets/audio/engines/kart_single/stock/low.ogg.import
+?? assets/audio/engines/kart_single/stock/mid.ogg
+?? assets/audio/engines/kart_single/stock/mid.ogg.import
+?? assets/audio/engines/rival/rival_diesel_truck_loop.ogg
+?? assets/audio/engines/rival/rival_diesel_truck_loop.ogg.import
+?? assets/audio/engines/rival/rival_electric_hyper_loop.ogg
+?? assets/audio/engines/rival/rival_electric_hyper_loop.ogg.import
+?? assets/audio/engines/rival/rival_flat4_loop.ogg
+?? assets/audio/engines/rival/rival_flat4_loop.ogg.import
+?? assets/audio/engines/rival/rival_flat6_loop.ogg
+?? assets/audio/engines/rival/rival_flat6_loop.ogg.import
+?? assets/audio/engines/rival/rival_i3_kei_loop.ogg
+?? assets/audio/engines/rival/rival_i3_kei_loop.ogg.import
+?? assets/audio/engines/rival/rival_i4_economy_loop.ogg
+?? assets/audio/engines/rival/rival_i4_economy_loop.ogg.import
+?? assets/audio/engines/rival/rival_i4_highrev_loop.ogg
+?? assets/audio/engines/rival/rival_i4_highrev_loop.ogg.import
+?? assets/audio/engines/rival/rival_i4_turbo_loop.ogg
+?? assets/audio/engines/rival/rival_i4_turbo_loop.ogg.import
+?? assets/audio/engines/rival/rival_i5_turbo_loop.ogg
+?? assets/audio/engines/rival/rival_i5_turbo_loop.ogg.import
+?? assets/audio/engines/rival/rival_i6_na_loop.ogg
+?? assets/audio/engines/rival/rival_i6_na_loop.ogg.import
+?? assets/audio/engines/rival/rival_i6_turbo_loop.ogg
+?? assets/audio/engines/rival/rival_i6_turbo_loop.ogg.import
+?? assets/audio/engines/rival/rival_kart_single_loop.ogg
+?? assets/audio/engines/rival/rival_kart_single_loop.ogg.import
+?? assets/audio/engines/rival/rival_rotary_loop.ogg
+?? assets/audio/engines/rival/rival_rotary_loop.ogg.import
+?? assets/audio/engines/rival/rival_v10_exotic_loop.ogg
+?? assets/audio/engines/rival/rival_v10_exotic_loop.ogg.import
+?? assets/audio/engines/rival/rival_v10_muscle_loop.ogg
+?? assets/audio/engines/rival/rival_v10_muscle_loop.ogg.import
+?? assets/audio/engines/rival/rival_v12_exotic_loop.ogg
+?? assets/audio/engines/rival/rival_v12_exotic_loop.ogg.import
+?? assets/audio/engines/rival/rival_v12_gt_loop.ogg
+?? assets/audio/engines/rival/rival_v12_gt_loop.ogg.import
+?? assets/audio/engines/rival/rival_v6_na_loop.ogg
+?? assets/audio/engines/rival/rival_v6_na_loop.ogg.import
+?? assets/audio/engines/rival/rival_v6_turbo_loop.ogg
+?? assets/audio/engines/rival/rival_v6_turbo_loop.ogg.import
+?? assets/audio/engines/rival/rival_v8_classic_loop.ogg
+?? assets/audio/engines/rival/rival_v8_classic_loop.ogg.import
+?? assets/audio/engines/rival/rival_v8_flatplane_loop.ogg
+?? assets/audio/engines/rival/rival_v8_flatplane_loop.ogg.import
+?? assets/audio/engines/rival/rival_v8_highrev_loop.ogg
+?? assets/audio/engines/rival/rival_v8_highrev_loop.ogg.import
+?? assets/audio/engines/rival/rival_v8_modern_loop.ogg
+?? assets/audio/engines/rival/rival_v8_modern_loop.ogg.import
+?? assets/audio/engines/rival/rival_v8_supercharged_loop.ogg
+?? assets/audio/engines/rival/rival_v8_supercharged_loop.ogg.import
+?? assets/audio/engines/rival/rival_w16_loop.ogg
+?? assets/audio/engines/rival/rival_w16_loop.ogg.import
+?? assets/audio/engines/rotary/budget/high.ogg
+?? assets/audio/engines/rotary/budget/high.ogg.import
+?? assets/audio/engines/rotary/budget/idle.ogg
+?? assets/audio/engines/rotary/budget/idle.ogg.import
+?? assets/audio/engines/rotary/budget/low.ogg
+?? assets/audio/engines/rotary/budget/low.ogg.import
+?? assets/audio/engines/rotary/budget/mid.ogg
+?? assets/audio/engines/rotary/budget/mid.ogg.import
+?? assets/audio/engines/rotary/drift_wizard/high.ogg
+?? assets/audio/engines/rotary/drift_wizard/high.ogg.import
+?? assets/audio/engines/rotary/drift_wizard/idle.ogg
+?? assets/audio/engines/rotary/drift_wizard/idle.ogg.import
+?? assets/audio/engines/rotary/drift_wizard/low.ogg
+?? assets/audio/engines/rotary/drift_wizard/low.ogg.import
+?? assets/audio/engines/rotary/drift_wizard/mid.ogg
+?? assets/audio/engines/rotary/drift_wizard/mid.ogg.import
+?? assets/audio/engines/rotary/pro/high.ogg
+?? assets/audio/engines/rotary/pro/high.ogg.import
+?? assets/audio/engines/rotary/pro/idle.ogg
+?? assets/audio/engines/rotary/pro/idle.ogg.import
+?? assets/audio/engines/rotary/pro/low.ogg
+?? assets/audio/engines/rotary/pro/low.ogg.import
+?? assets/audio/engines/rotary/pro/mid.ogg
+?? assets/audio/engines/rotary/pro/mid.ogg.import
+?? assets/audio/engines/rotary/sport/high.ogg
+?? assets/audio/engines/rotary/sport/high.ogg.import
+?? assets/audio/engines/rotary/sport/idle.ogg
+?? assets/audio/engines/rotary/sport/idle.ogg.import
+?? assets/audio/engines/rotary/sport/low.ogg
+?? assets/audio/engines/rotary/sport/low.ogg.import
+?? assets/audio/engines/rotary/sport/mid.ogg
+?? assets/audio/engines/rotary/sport/mid.ogg.import
+?? assets/audio/engines/rotary/stock/high.ogg
+?? assets/audio/engines/rotary/stock/high.ogg.import
+?? assets/audio/engines/rotary/stock/idle.ogg
+?? assets/audio/engines/rotary/stock/idle.ogg.import
+?? assets/audio/engines/rotary/stock/low.ogg
+?? assets/audio/engines/rotary/stock/low.ogg.import
+?? assets/audio/engines/rotary/stock/mid.ogg
+?? assets/audio/engines/rotary/stock/mid.ogg.import
+?? assets/audio/engines/v10_exotic/budget/high.ogg
+?? assets/audio/engines/v10_exotic/budget/high.ogg.import
+?? assets/audio/engines/v10_exotic/budget/idle.ogg
+?? assets/audio/engines/v10_exotic/budget/idle.ogg.import
+?? assets/audio/engines/v10_exotic/budget/low.ogg
+?? assets/audio/engines/v10_exotic/budget/low.ogg.import
+?? assets/audio/engines/v10_exotic/budget/mid.ogg
+?? assets/audio/engines/v10_exotic/budget/mid.ogg.import
+?? assets/audio/engines/v10_exotic/drift_wizard/high.ogg
+?? assets/audio/engines/v10_exotic/drift_wizard/high.ogg.import
+?? assets/audio/engines/v10_exotic/drift_wizard/idle.ogg
+?? assets/audio/engines/v10_exotic/drift_wizard/idle.ogg.import
+?? assets/audio/engines/v10_exotic/drift_wizard/low.ogg
+?? assets/audio/engines/v10_exotic/drift_wizard/low.ogg.import
+?? assets/audio/engines/v10_exotic/drift_wizard/mid.ogg
+?? assets/audio/engines/v10_exotic/drift_wizard/mid.ogg.import
+?? assets/audio/engines/v10_exotic/pro/high.ogg
+?? assets/audio/engines/v10_exotic/pro/high.ogg.import
+?? assets/audio/engines/v10_exotic/pro/idle.ogg
+?? assets/audio/engines/v10_exotic/pro/idle.ogg.import
+?? assets/audio/engines/v10_exotic/pro/low.ogg
+?? assets/audio/engines/v10_exotic/pro/low.ogg.import
+?? assets/audio/engines/v10_exotic/pro/mid.ogg
+?? assets/audio/engines/v10_exotic/pro/mid.ogg.import
+?? assets/audio/engines/v10_exotic/sport/high.ogg
+?? assets/audio/engines/v10_exotic/sport/high.ogg.import
+?? assets/audio/engines/v10_exotic/sport/idle.ogg
+?? assets/audio/engines/v10_exotic/sport/idle.ogg.import
+?? assets/audio/engines/v10_exotic/sport/low.ogg
+?? assets/audio/engines/v10_exotic/sport/low.ogg.import
+?? assets/audio/engines/v10_exotic/sport/mid.ogg
+?? assets/audio/engines/v10_exotic/sport/mid.ogg.import
+?? assets/audio/engines/v10_exotic/stock/high.ogg
+?? assets/audio/engines/v10_exotic/stock/high.ogg.import
+?? assets/audio/engines/v10_exotic/stock/idle.ogg
+?? assets/audio/engines/v10_exotic/stock/idle.ogg.import
+?? assets/audio/engines/v10_exotic/stock/low.ogg
+?? assets/audio/engines/v10_exotic/stock/low.ogg.import
+?? assets/audio/engines/v10_exotic/stock/mid.ogg
+?? assets/audio/engines/v10_exotic/stock/mid.ogg.import
+?? assets/audio/engines/v10_muscle/budget/high.ogg
+?? assets/audio/engines/v10_muscle/budget/high.ogg.import
+?? assets/audio/engines/v10_muscle/budget/idle.ogg
+?? assets/audio/engines/v10_muscle/budget/idle.ogg.import
+?? assets/audio/engines/v10_muscle/budget/low.ogg
+?? assets/audio/engines/v10_muscle/budget/low.ogg.import
+?? assets/audio/engines/v10_muscle/budget/mid.ogg
+?? assets/audio/engines/v10_muscle/budget/mid.ogg.import
+?? assets/audio/engines/v10_muscle/drift_wizard/high.ogg
+?? assets/audio/engines/v10_muscle/drift_wizard/high.ogg.import
+?? assets/audio/engines/v10_muscle/drift_wizard/idle.ogg
+?? assets/audio/engines/v10_muscle/drift_wizard/idle.ogg.import
+?? assets/audio/engines/v10_muscle/drift_wizard/low.ogg
+?? assets/audio/engines/v10_muscle/drift_wizard/low.ogg.import
+?? assets/audio/engines/v10_muscle/drift_wizard/mid.ogg
+?? assets/audio/engines/v10_muscle/drift_wizard/mid.ogg.import
+?? assets/audio/engines/v10_muscle/pro/high.ogg
+?? assets/audio/engines/v10_muscle/pro/high.ogg.import
+?? assets/audio/engines/v10_muscle/pro/idle.ogg
+?? assets/audio/engines/v10_muscle/pro/idle.ogg.import
+?? assets/audio/engines/v10_muscle/pro/low.ogg
+?? assets/audio/engines/v10_muscle/pro/low.ogg.import
+?? assets/audio/engines/v10_muscle/pro/mid.ogg
+?? assets/audio/engines/v10_muscle/pro/mid.ogg.import
+?? assets/audio/engines/v10_muscle/sport/high.ogg
+?? assets/audio/engines/v10_muscle/sport/high.ogg.import
+?? assets/audio/engines/v10_muscle/sport/idle.ogg
+?? assets/audio/engines/v10_muscle/sport/idle.ogg.import
+?? assets/audio/engines/v10_muscle/sport/low.ogg
+?? assets/audio/engines/v10_muscle/sport/low.ogg.import
+?? assets/audio/engines/v10_muscle/sport/mid.ogg
+?? assets/audio/engines/v10_muscle/sport/mid.ogg.import
+?? assets/audio/engines/v10_muscle/stock/high.ogg
+?? assets/audio/engines/v10_muscle/stock/high.ogg.import
+?? assets/audio/engines/v10_muscle/stock/idle.ogg
+?? assets/audio/engines/v10_muscle/stock/idle.ogg.import
+?? assets/audio/engines/v10_muscle/stock/low.ogg
+?? assets/audio/engines/v10_muscle/stock/low.ogg.import
+?? assets/audio/engines/v10_muscle/stock/mid.ogg
+?? assets/audio/engines/v10_muscle/stock/mid.ogg.import
+?? assets/audio/engines/v12_exotic/budget/high.ogg
+?? assets/audio/engines/v12_exotic/budget/high.ogg.import
+?? assets/audio/engines/v12_exotic/budget/idle.ogg
+?? assets/audio/engines/v12_exotic/budget/idle.ogg.import
+?? assets/audio/engines/v12_exotic/budget/low.ogg
+?? assets/audio/engines/v12_exotic/budget/low.ogg.import
+?? assets/audio/engines/v12_exotic/budget/mid.ogg
+?? assets/audio/engines/v12_exotic/budget/mid.ogg.import
+?? assets/audio/engines/v12_exotic/drift_wizard/high.ogg
+?? assets/audio/engines/v12_exotic/drift_wizard/high.ogg.import
+?? assets/audio/engines/v12_exotic/drift_wizard/idle.ogg
+?? assets/audio/engines/v12_exotic/drift_wizard/idle.ogg.import
+?? assets/audio/engines/v12_exotic/drift_wizard/low.ogg
+?? assets/audio/engines/v12_exotic/drift_wizard/low.ogg.import
+?? assets/audio/engines/v12_exotic/drift_wizard/mid.ogg
+?? assets/audio/engines/v12_exotic/drift_wizard/mid.ogg.import
+?? assets/audio/engines/v12_exotic/pro/high.ogg
+?? assets/audio/engines/v12_exotic/pro/high.ogg.import
+?? assets/audio/engines/v12_exotic/pro/idle.ogg
+?? assets/audio/engines/v12_exotic/pro/idle.ogg.import
+?? assets/audio/engines/v12_exotic/pro/low.ogg
+?? assets/audio/engines/v12_exotic/pro/low.ogg.import
+?? assets/audio/engines/v12_exotic/pro/mid.ogg
+?? assets/audio/engines/v12_exotic/pro/mid.ogg.import
+?? assets/audio/engines/v12_exotic/sport/high.ogg
+?? assets/audio/engines/v12_exotic/sport/high.ogg.import
+?? assets/audio/engines/v12_exotic/sport/idle.ogg
+?? assets/audio/engines/v12_exotic/sport/idle.ogg.import
+?? assets/audio/engines/v12_exotic/sport/low.ogg
+?? assets/audio/engines/v12_exotic/sport/low.ogg.import
+?? assets/audio/engines/v12_exotic/sport/mid.ogg
+?? assets/audio/engines/v12_exotic/sport/mid.ogg.import
+?? assets/audio/engines/v12_exotic/stock/high.ogg
+?? assets/audio/engines/v12_exotic/stock/high.ogg.import
+?? assets/audio/engines/v12_exotic/stock/idle.ogg
+?? assets/audio/engines/v12_exotic/stock/idle.ogg.import
+?? assets/audio/engines/v12_exotic/stock/low.ogg
+?? assets/audio/engines/v12_exotic/stock/low.ogg.import
+?? assets/audio/engines/v12_exotic/stock/mid.ogg
+?? assets/audio/engines/v12_exotic/stock/mid.ogg.import
+?? assets/audio/engines/v12_gt/budget/high.ogg
+?? assets/audio/engines/v12_gt/budget/high.ogg.import
+?? assets/audio/engines/v12_gt/budget/idle.ogg
+?? assets/audio/engines/v12_gt/budget/idle.ogg.import
+?? assets/audio/engines/v12_gt/budget/low.ogg
+?? assets/audio/engines/v12_gt/budget/low.ogg.import
+?? assets/audio/engines/v12_gt/budget/mid.ogg
+?? assets/audio/engines/v12_gt/budget/mid.ogg.import
+?? assets/audio/engines/v12_gt/drift_wizard/high.ogg
+?? assets/audio/engines/v12_gt/drift_wizard/high.ogg.import
+?? assets/audio/engines/v12_gt/drift_wizard/idle.ogg
+?? assets/audio/engines/v12_gt/drift_wizard/idle.ogg.import
+?? assets/audio/engines/v12_gt/drift_wizard/low.ogg
+?? assets/audio/engines/v12_gt/drift_wizard/low.ogg.import
+?? assets/audio/engines/v12_gt/drift_wizard/mid.ogg
+?? assets/audio/engines/v12_gt/drift_wizard/mid.ogg.import
+?? assets/audio/engines/v12_gt/pro/high.ogg
+?? assets/audio/engines/v12_gt/pro/high.ogg.import
+?? assets/audio/engines/v12_gt/pro/idle.ogg
+?? assets/audio/engines/v12_gt/pro/idle.ogg.import
+?? assets/audio/engines/v12_gt/pro/low.ogg
+?? assets/audio/engines/v12_gt/pro/low.ogg.import
+?? assets/audio/engines/v12_gt/pro/mid.ogg
+?? assets/audio/engines/v12_gt/pro/mid.ogg.import
+?? assets/audio/engines/v12_gt/sport/high.ogg
+?? assets/audio/engines/v12_gt/sport/high.ogg.import
+?? assets/audio/engines/v12_gt/sport/idle.ogg
+?? assets/audio/engines/v12_gt/sport/idle.ogg.import
+?? assets/audio/engines/v12_gt/sport/low.ogg
+?? assets/audio/engines/v12_gt/sport/low.ogg.import
+?? assets/audio/engines/v12_gt/sport/mid.ogg
+?? assets/audio/engines/v12_gt/sport/mid.ogg.import
+?? assets/audio/engines/v12_gt/stock/high.ogg
+?? assets/audio/engines/v12_gt/stock/high.ogg.import
+?? assets/audio/engines/v12_gt/stock/idle.ogg
+?? assets/audio/engines/v12_gt/stock/idle.ogg.import
+?? assets/audio/engines/v12_gt/stock/low.ogg
+?? assets/audio/engines/v12_gt/stock/low.ogg.import
+?? assets/audio/engines/v12_gt/stock/mid.ogg
+?? assets/audio/engines/v12_gt/stock/mid.ogg.import
+?? assets/audio/engines/v6_na/budget/high.ogg
+?? assets/audio/engines/v6_na/budget/high.ogg.import
+?? assets/audio/engines/v6_na/budget/idle.ogg
+?? assets/audio/engines/v6_na/budget/idle.ogg.import
+?? assets/audio/engines/v6_na/budget/low.ogg
+?? assets/audio/engines/v6_na/budget/low.ogg.import
+?? assets/audio/engines/v6_na/budget/mid.ogg
+?? assets/audio/engines/v6_na/budget/mid.ogg.import
+?? assets/audio/engines/v6_na/drift_wizard/high.ogg
+?? assets/audio/engines/v6_na/drift_wizard/high.ogg.import
+?? assets/audio/engines/v6_na/drift_wizard/idle.ogg
+?? assets/audio/engines/v6_na/drift_wizard/idle.ogg.import
+?? assets/audio/engines/v6_na/drift_wizard/low.ogg
+?? assets/audio/engines/v6_na/drift_wizard/low.ogg.import
+?? assets/audio/engines/v6_na/drift_wizard/mid.ogg
+?? assets/audio/engines/v6_na/drift_wizard/mid.ogg.import
+?? assets/audio/engines/v6_na/pro/high.ogg
+?? assets/audio/engines/v6_na/pro/high.ogg.import
+?? assets/audio/engines/v6_na/pro/idle.ogg
+?? assets/audio/engines/v6_na/pro/idle.ogg.import
+?? assets/audio/engines/v6_na/pro/low.ogg
+?? assets/audio/engines/v6_na/pro/low.ogg.import
+?? assets/audio/engines/v6_na/pro/mid.ogg
+?? assets/audio/engines/v6_na/pro/mid.ogg.import
+?? assets/audio/engines/v6_na/sport/high.ogg
+?? assets/audio/engines/v6_na/sport/high.ogg.import
+?? assets/audio/engines/v6_na/sport/idle.ogg
+?? assets/audio/engines/v6_na/sport/idle.ogg.import
+?? assets/audio/engines/v6_na/sport/low.ogg
+?? assets/audio/engines/v6_na/sport/low.ogg.import
+?? assets/audio/engines/v6_na/sport/mid.ogg
+?? assets/audio/engines/v6_na/sport/mid.ogg.import
+?? assets/audio/engines/v6_na/stock/high.ogg
+?? assets/audio/engines/v6_na/stock/high.ogg.import
+?? assets/audio/engines/v6_na/stock/idle.ogg
+?? assets/audio/engines/v6_na/stock/idle.ogg.import
+?? assets/audio/engines/v6_na/stock/low.ogg
+?? assets/audio/engines/v6_na/stock/low.ogg.import
+?? assets/audio/engines/v6_na/stock/mid.ogg
+?? assets/audio/engines/v6_na/stock/mid.ogg.import
+?? assets/audio/engines/v6_turbo/budget/high.ogg
+?? assets/audio/engines/v6_turbo/budget/high.ogg.import
+?? assets/audio/engines/v6_turbo/budget/idle.ogg
+?? assets/audio/engines/v6_turbo/budget/idle.ogg.import
+?? assets/audio/engines/v6_turbo/budget/low.ogg
+?? assets/audio/engines/v6_turbo/budget/low.ogg.import
+?? assets/audio/engines/v6_turbo/budget/mid.ogg
+?? assets/audio/engines/v6_turbo/budget/mid.ogg.import
+?? assets/audio/engines/v6_turbo/drift_wizard/high.ogg
+?? assets/audio/engines/v6_turbo/drift_wizard/high.ogg.import
+?? assets/audio/engines/v6_turbo/drift_wizard/idle.ogg
+?? assets/audio/engines/v6_turbo/drift_wizard/idle.ogg.import
+?? assets/audio/engines/v6_turbo/drift_wizard/low.ogg
+?? assets/audio/engines/v6_turbo/drift_wizard/low.ogg.import
+?? assets/audio/engines/v6_turbo/drift_wizard/mid.ogg
+?? assets/audio/engines/v6_turbo/drift_wizard/mid.ogg.import
+?? assets/audio/engines/v6_turbo/pro/high.ogg
+?? assets/audio/engines/v6_turbo/pro/high.ogg.import
+?? assets/audio/engines/v6_turbo/pro/idle.ogg
+?? assets/audio/engines/v6_turbo/pro/idle.ogg.import
+?? assets/audio/engines/v6_turbo/pro/low.ogg
+?? assets/audio/engines/v6_turbo/pro/low.ogg.import
+?? assets/audio/engines/v6_turbo/pro/mid.ogg
+?? assets/audio/engines/v6_turbo/pro/mid.ogg.import
+?? assets/audio/engines/v6_turbo/sport/high.ogg
+?? assets/audio/engines/v6_turbo/sport/high.ogg.import
+?? assets/audio/engines/v6_turbo/sport/idle.ogg
+?? assets/audio/engines/v6_turbo/sport/idle.ogg.import
+?? assets/audio/engines/v6_turbo/sport/low.ogg
+?? assets/audio/engines/v6_turbo/sport/low.ogg.import
+?? assets/audio/engines/v6_turbo/sport/mid.ogg
+?? assets/audio/engines/v6_turbo/sport/mid.ogg.import
+?? assets/audio/engines/v6_turbo/stock/high.ogg
+?? assets/audio/engines/v6_turbo/stock/high.ogg.import
+?? assets/audio/engines/v6_turbo/stock/idle.ogg
+?? assets/audio/engines/v6_turbo/stock/idle.ogg.import
+?? assets/audio/engines/v6_turbo/stock/low.ogg
+?? assets/audio/engines/v6_turbo/stock/low.ogg.import
+?? assets/audio/engines/v6_turbo/stock/mid.ogg
+?? assets/audio/engines/v6_turbo/stock/mid.ogg.import
+?? assets/audio/engines/v8_classic/budget/high.ogg
+?? assets/audio/engines/v8_classic/budget/high.ogg.import
+?? assets/audio/engines/v8_classic/budget/idle.ogg
+?? assets/audio/engines/v8_classic/budget/idle.ogg.import
+?? assets/audio/engines/v8_classic/budget/low.ogg
+?? assets/audio/engines/v8_classic/budget/low.ogg.import
+?? assets/audio/engines/v8_classic/budget/mid.ogg
+?? assets/audio/engines/v8_classic/budget/mid.ogg.import
+?? assets/audio/engines/v8_classic/drift_wizard/high.ogg
+?? assets/audio/engines/v8_classic/drift_wizard/high.ogg.import
+?? assets/audio/engines/v8_classic/drift_wizard/idle.ogg
+?? assets/audio/engines/v8_classic/drift_wizard/idle.ogg.import
+?? assets/audio/engines/v8_classic/drift_wizard/low.ogg
+?? assets/audio/engines/v8_classic/drift_wizard/low.ogg.import
+?? assets/audio/engines/v8_classic/drift_wizard/mid.ogg
+?? assets/audio/engines/v8_classic/drift_wizard/mid.ogg.import
+?? assets/audio/engines/v8_classic/pro/high.ogg
+?? assets/audio/engines/v8_classic/pro/high.ogg.import
+?? assets/audio/engines/v8_classic/pro/idle.ogg
+?? assets/audio/engines/v8_classic/pro/idle.ogg.import
+?? assets/audio/engines/v8_classic/pro/low.ogg
+?? assets/audio/engines/v8_classic/pro/low.ogg.import
+?? assets/audio/engines/v8_classic/pro/mid.ogg
+?? assets/audio/engines/v8_classic/pro/mid.ogg.import
+?? assets/audio/engines/v8_classic/sport/high.ogg
+?? assets/audio/engines/v8_classic/sport/high.ogg.import
+?? assets/audio/engines/v8_classic/sport/idle.ogg
+?? assets/audio/engines/v8_classic/sport/idle.ogg.import
+?? assets/audio/engines/v8_classic/sport/low.ogg
+?? assets/audio/engines/v8_classic/sport/low.ogg.import
+?? assets/audio/engines/v8_classic/sport/mid.ogg
+?? assets/audio/engines/v8_classic/sport/mid.ogg.import
+?? assets/audio/engines/v8_classic/stock/high.ogg
+?? assets/audio/engines/v8_classic/stock/high.ogg.import
+?? assets/audio/engines/v8_classic/stock/idle.ogg
+?? assets/audio/engines/v8_classic/stock/idle.ogg.import
+?? assets/audio/engines/v8_classic/stock/low.ogg
+?? assets/audio/engines/v8_classic/stock/low.ogg.import
+?? assets/audio/engines/v8_classic/stock/mid.ogg
+?? assets/audio/engines/v8_classic/stock/mid.ogg.import
+?? assets/audio/engines/v8_flatplane/budget/high.ogg
+?? assets/audio/engines/v8_flatplane/budget/high.ogg.import
+?? assets/audio/engines/v8_flatplane/budget/idle.ogg
+?? assets/audio/engines/v8_flatplane/budget/idle.ogg.import
+?? assets/audio/engines/v8_flatplane/budget/low.ogg
+?? assets/audio/engines/v8_flatplane/budget/low.ogg.import
+?? assets/audio/engines/v8_flatplane/budget/mid.ogg
+?? assets/audio/engines/v8_flatplane/budget/mid.ogg.import
+?? assets/audio/engines/v8_flatplane/drift_wizard/high.ogg
+?? assets/audio/engines/v8_flatplane/drift_wizard/high.ogg.import
+?? assets/audio/engines/v8_flatplane/drift_wizard/idle.ogg
+?? assets/audio/engines/v8_flatplane/drift_wizard/idle.ogg.import
+?? assets/audio/engines/v8_flatplane/drift_wizard/low.ogg
+?? assets/audio/engines/v8_flatplane/drift_wizard/low.ogg.import
+?? assets/audio/engines/v8_flatplane/drift_wizard/mid.ogg
+?? assets/audio/engines/v8_flatplane/drift_wizard/mid.ogg.import
+?? assets/audio/engines/v8_flatplane/pro/high.ogg
+?? assets/audio/engines/v8_flatplane/pro/high.ogg.import
+?? assets/audio/engines/v8_flatplane/pro/idle.ogg
+?? assets/audio/engines/v8_flatplane/pro/idle.ogg.import
+?? assets/audio/engines/v8_flatplane/pro/low.ogg
+?? assets/audio/engines/v8_flatplane/pro/low.ogg.import
+?? assets/audio/engines/v8_flatplane/pro/mid.ogg
+?? assets/audio/engines/v8_flatplane/pro/mid.ogg.import
+?? assets/audio/engines/v8_flatplane/sport/high.ogg
+?? assets/audio/engines/v8_flatplane/sport/high.ogg.import
+?? assets/audio/engines/v8_flatplane/sport/idle.ogg
+?? assets/audio/engines/v8_flatplane/sport/idle.ogg.import
+?? assets/audio/engines/v8_flatplane/sport/low.ogg
+?? assets/audio/engines/v8_flatplane/sport/low.ogg.import
+?? assets/audio/engines/v8_flatplane/sport/mid.ogg
+?? assets/audio/engines/v8_flatplane/sport/mid.ogg.import
+?? assets/audio/engines/v8_flatplane/stock/high.ogg
+?? assets/audio/engines/v8_flatplane/stock/high.ogg.import
+?? assets/audio/engines/v8_flatplane/stock/idle.ogg
+?? assets/audio/engines/v8_flatplane/stock/idle.ogg.import
+?? assets/audio/engines/v8_flatplane/stock/low.ogg
+?? assets/audio/engines/v8_flatplane/stock/low.ogg.import
+?? assets/audio/engines/v8_flatplane/stock/mid.ogg
+?? assets/audio/engines/v8_flatplane/stock/mid.ogg.import
+?? assets/audio/engines/v8_highrev/budget/high.ogg
+?? assets/audio/engines/v8_highrev/budget/high.ogg.import
+?? assets/audio/engines/v8_highrev/budget/idle.ogg
+?? assets/audio/engines/v8_highrev/budget/idle.ogg.import
+?? assets/audio/engines/v8_highrev/budget/low.ogg
+?? assets/audio/engines/v8_highrev/budget/low.ogg.import
+?? assets/audio/engines/v8_highrev/budget/mid.ogg
+?? assets/audio/engines/v8_highrev/budget/mid.ogg.import
+?? assets/audio/engines/v8_highrev/drift_wizard/high.ogg
+?? assets/audio/engines/v8_highrev/drift_wizard/high.ogg.import
+?? assets/audio/engines/v8_highrev/drift_wizard/idle.ogg
+?? assets/audio/engines/v8_highrev/drift_wizard/idle.ogg.import
+?? assets/audio/engines/v8_highrev/drift_wizard/low.ogg
+?? assets/audio/engines/v8_highrev/drift_wizard/low.ogg.import
+?? assets/audio/engines/v8_highrev/drift_wizard/mid.ogg
+?? assets/audio/engines/v8_highrev/drift_wizard/mid.ogg.import
+?? assets/audio/engines/v8_highrev/pro/high.ogg
+?? assets/audio/engines/v8_highrev/pro/high.ogg.import
+?? assets/audio/engines/v8_highrev/pro/idle.ogg
+?? assets/audio/engines/v8_highrev/pro/idle.ogg.import
+?? assets/audio/engines/v8_highrev/pro/low.ogg
+?? assets/audio/engines/v8_highrev/pro/low.ogg.import
+?? assets/audio/engines/v8_highrev/pro/mid.ogg
+?? assets/audio/engines/v8_highrev/pro/mid.ogg.import
+?? assets/audio/engines/v8_highrev/sport/high.ogg
+?? assets/audio/engines/v8_highrev/sport/high.ogg.import
+?? assets/audio/engines/v8_highrev/sport/idle.ogg
+?? assets/audio/engines/v8_highrev/sport/idle.ogg.import
+?? assets/audio/engines/v8_highrev/sport/low.ogg
+?? assets/audio/engines/v8_highrev/sport/low.ogg.import
+?? assets/audio/engines/v8_highrev/sport/mid.ogg
+?? assets/audio/engines/v8_highrev/sport/mid.ogg.import
+?? assets/audio/engines/v8_highrev/stock/high.ogg
+?? assets/audio/engines/v8_highrev/stock/high.ogg.import
+?? assets/audio/engines/v8_highrev/stock/idle.ogg
+?? assets/audio/engines/v8_highrev/stock/idle.ogg.import
+?? assets/audio/engines/v8_highrev/stock/low.ogg
+?? assets/audio/engines/v8_highrev/stock/low.ogg.import
+?? assets/audio/engines/v8_highrev/stock/mid.ogg
+?? assets/audio/engines/v8_highrev/stock/mid.ogg.import
+?? assets/audio/engines/v8_modern/budget/high.ogg
+?? assets/audio/engines/v8_modern/budget/high.ogg.import
+?? assets/audio/engines/v8_modern/budget/idle.ogg
+?? assets/audio/engines/v8_modern/budget/idle.ogg.import
+?? assets/audio/engines/v8_modern/budget/low.ogg
+?? assets/audio/engines/v8_modern/budget/low.ogg.import
+?? assets/audio/engines/v8_modern/budget/mid.ogg
+?? assets/audio/engines/v8_modern/budget/mid.ogg.import
+?? assets/audio/engines/v8_modern/drift_wizard/high.ogg
+?? assets/audio/engines/v8_modern/drift_wizard/high.ogg.import
+?? assets/audio/engines/v8_modern/drift_wizard/idle.ogg
+?? assets/audio/engines/v8_modern/drift_wizard/idle.ogg.import
+?? assets/audio/engines/v8_modern/drift_wizard/low.ogg
+?? assets/audio/engines/v8_modern/drift_wizard/low.ogg.import
+?? assets/audio/engines/v8_modern/drift_wizard/mid.ogg
+?? assets/audio/engines/v8_modern/drift_wizard/mid.ogg.import
+?? assets/audio/engines/v8_modern/pro/high.ogg
+?? assets/audio/engines/v8_modern/pro/high.ogg.import
+?? assets/audio/engines/v8_modern/pro/idle.ogg
+?? assets/audio/engines/v8_modern/pro/idle.ogg.import
+?? assets/audio/engines/v8_modern/pro/low.ogg
+?? assets/audio/engines/v8_modern/pro/low.ogg.import
+?? assets/audio/engines/v8_modern/pro/mid.ogg
+?? assets/audio/engines/v8_modern/pro/mid.ogg.import
+?? assets/audio/engines/v8_modern/sport/high.ogg
+?? assets/audio/engines/v8_modern/sport/high.ogg.import
+?? assets/audio/engines/v8_modern/sport/idle.ogg
+?? assets/audio/engines/v8_modern/sport/idle.ogg.import
+?? assets/audio/engines/v8_modern/sport/low.ogg
+?? assets/audio/engines/v8_modern/sport/low.ogg.import
+?? assets/audio/engines/v8_modern/sport/mid.ogg
+?? assets/audio/engines/v8_modern/sport/mid.ogg.import
+?? assets/audio/engines/v8_modern/stock/high.ogg
+?? assets/audio/engines/v8_modern/stock/high.ogg.import
+?? assets/audio/engines/v8_modern/stock/idle.ogg
+?? assets/audio/engines/v8_modern/stock/idle.ogg.import
+?? assets/audio/engines/v8_modern/stock/low.ogg
+?? assets/audio/engines/v8_modern/stock/low.ogg.import
+?? assets/audio/engines/v8_modern/stock/mid.ogg
+?? assets/audio/engines/v8_modern/stock/mid.ogg.import
+?? assets/audio/engines/v8_supercharged/budget/high.ogg
+?? assets/audio/engines/v8_supercharged/budget/high.ogg.import
+?? assets/audio/engines/v8_supercharged/budget/idle.ogg
+?? assets/audio/engines/v8_supercharged/budget/idle.ogg.import
+?? assets/audio/engines/v8_supercharged/budget/low.ogg
+?? assets/audio/engines/v8_supercharged/budget/low.ogg.import
+?? assets/audio/engines/v8_supercharged/budget/mid.ogg
+?? assets/audio/engines/v8_supercharged/budget/mid.ogg.import
+?? assets/audio/engines/v8_supercharged/drift_wizard/high.ogg
+?? assets/audio/engines/v8_supercharged/drift_wizard/high.ogg.import
+?? assets/audio/engines/v8_supercharged/drift_wizard/idle.ogg
+?? assets/audio/engines/v8_supercharged/drift_wizard/idle.ogg.import
+?? assets/audio/engines/v8_supercharged/drift_wizard/low.ogg
+?? assets/audio/engines/v8_supercharged/drift_wizard/low.ogg.import
+?? assets/audio/engines/v8_supercharged/drift_wizard/mid.ogg
+?? assets/audio/engines/v8_supercharged/drift_wizard/mid.ogg.import
+?? assets/audio/engines/v8_supercharged/pro/high.ogg
+?? assets/audio/engines/v8_supercharged/pro/high.ogg.import
+?? assets/audio/engines/v8_supercharged/pro/idle.ogg
+?? assets/audio/engines/v8_supercharged/pro/idle.ogg.import
+?? assets/audio/engines/v8_supercharged/pro/low.ogg
+?? assets/audio/engines/v8_supercharged/pro/low.ogg.import
+?? assets/audio/engines/v8_supercharged/pro/mid.ogg
+?? assets/audio/engines/v8_supercharged/pro/mid.ogg.import
+?? assets/audio/engines/v8_supercharged/sport/high.ogg
+?? assets/audio/engines/v8_supercharged/sport/high.ogg.import
+?? assets/audio/engines/v8_supercharged/sport/idle.ogg
+?? assets/audio/engines/v8_supercharged/sport/idle.ogg.import
+?? assets/audio/engines/v8_supercharged/sport/low.ogg
+?? assets/audio/engines/v8_supercharged/sport/low.ogg.import
+?? assets/audio/engines/v8_supercharged/sport/mid.ogg
+?? assets/audio/engines/v8_supercharged/sport/mid.ogg.import
+?? assets/audio/engines/v8_supercharged/stock/high.ogg
+?? assets/audio/engines/v8_supercharged/stock/high.ogg.import
+?? assets/audio/engines/v8_supercharged/stock/idle.ogg
+?? assets/audio/engines/v8_supercharged/stock/idle.ogg.import
+?? assets/audio/engines/v8_supercharged/stock/low.ogg
+?? assets/audio/engines/v8_supercharged/stock/low.ogg.import
+?? assets/audio/engines/v8_supercharged/stock/mid.ogg
+?? assets/audio/engines/v8_supercharged/stock/mid.ogg.import
+?? assets/audio/engines/w16/budget/high.ogg
+?? assets/audio/engines/w16/budget/high.ogg.import
+?? assets/audio/engines/w16/budget/idle.ogg
+?? assets/audio/engines/w16/budget/idle.ogg.import
+?? assets/audio/engines/w16/budget/low.ogg
+?? assets/audio/engines/w16/budget/low.ogg.import
+?? assets/audio/engines/w16/budget/mid.ogg
+?? assets/audio/engines/w16/budget/mid.ogg.import
+?? assets/audio/engines/w16/drift_wizard/high.ogg
+?? assets/audio/engines/w16/drift_wizard/high.ogg.import
+?? assets/audio/engines/w16/drift_wizard/idle.ogg
+?? assets/audio/engines/w16/drift_wizard/idle.ogg.import
+?? assets/audio/engines/w16/drift_wizard/low.ogg
+?? assets/audio/engines/w16/drift_wizard/low.ogg.import
+?? assets/audio/engines/w16/drift_wizard/mid.ogg
+?? assets/audio/engines/w16/drift_wizard/mid.ogg.import
+?? assets/audio/engines/w16/pro/high.ogg
+?? assets/audio/engines/w16/pro/high.ogg.import
+?? assets/audio/engines/w16/pro/idle.ogg
+?? assets/audio/engines/w16/pro/idle.ogg.import
+?? assets/audio/engines/w16/pro/low.ogg
+?? assets/audio/engines/w16/pro/low.ogg.import
+?? assets/audio/engines/w16/pro/mid.ogg
+?? assets/audio/engines/w16/pro/mid.ogg.import
+?? assets/audio/engines/w16/sport/high.ogg
+?? assets/audio/engines/w16/sport/high.ogg.import
+?? assets/audio/engines/w16/sport/idle.ogg
+?? assets/audio/engines/w16/sport/idle.ogg.import
+?? assets/audio/engines/w16/sport/low.ogg
+?? assets/audio/engines/w16/sport/low.ogg.import
+?? assets/audio/engines/w16/sport/mid.ogg
+?? assets/audio/engines/w16/sport/mid.ogg.import
+?? assets/audio/engines/w16/stock/high.ogg
+?? assets/audio/engines/w16/stock/high.ogg.import
+?? assets/audio/engines/w16/stock/idle.ogg
+?? assets/audio/engines/w16/stock/idle.ogg.import
+?? assets/audio/engines/w16/stock/low.ogg
+?? assets/audio/engines/w16/stock/low.ogg.import
+?? assets/audio/engines/w16/stock/mid.ogg
+?? assets/audio/engines/w16/stock/mid.ogg.import
+?? data/engine_sounds.json
+?? tools/gen_engine_profiles.py
+```
+
+### UI (13)
+
+```
+ M scripts/ui/album_screen.gd
+ M scripts/ui/art_card.gd
+ M scripts/ui/car_turntable.gd
+ M scripts/ui/event_select.gd
+ M scripts/ui/game_dialog.gd
+ M scripts/ui/location_map.gd
+ M scripts/ui/online_screen.gd
+ M scripts/ui/race_hud.gd
+ M scripts/ui/room_events.gd
+ M scripts/ui/room_garage.gd
+ M scripts/ui/settings_screen.gd
+ M scripts/ui/touch_controls.gd
+ M scripts/ui/ui_theme.gd
+```
+
+### gameplay (77)
+
+```
+ M data/credits.json
+ M data/feedback.json
+ M data/police.json
+ M data/settings.json
+ M data/shop_tour.json
+ M scripts/camera_rig.gd
+ M scripts/car_controller.gd
+ M scripts/config.gd
+ M scripts/cutscenes/chase_film.gd
+ M scripts/cutscenes/cutscene_garage.gd
+ M scripts/cutscenes/cutscene_player.gd
+ M scripts/game_state.gd
+ M scripts/logic/air_motion.gd
+ M scripts/logic/audio_map.gd
+ M scripts/logic/car_collision.gd
+ M scripts/logic/env_preset.gd
+ M scripts/logic/photo_store.gd
+ M scripts/logic/profile.gd
+ M scripts/logic/race_progress.gd
+ M scripts/logic/race_recording.gd
+ M scripts/logic/roulette.gd
+ M scripts/logic/save_system.gd
+ M scripts/logic/traffic_flow.gd
+ M scripts/logic/unlocks.gd
+ M scripts/logic/vehicle_sim.gd
+ M scripts/main.gd
+ M scripts/maps/horizon_builder.gd
+ M scripts/prefs.gd
+ M scripts/race/race_director.gd
+ M scripts/race/race_feedback.gd
+ M scripts/race/race_traffic.gd
+ M scripts/race/replay_player.gd
+ M scripts/race/road_hazard.gd
+ M scripts/race/road_traffic.gd
+ M scripts/race/world_env.gd
+?? data/damage.json
+?? data/net.json
+?? scripts/net/net_beacon.gd
+?? scripts/net/net_beacon.gd.uid
+?? scripts/net/net_blend.gd
+?? scripts/net/net_blend.gd.uid
+?? scripts/net/net_cars.gd
+?? scripts/net/net_cars.gd.uid
+?? scripts/net/net_client.gd
+?? scripts/net/net_client.gd.uid
+?? scripts/net/net_client_link.gd
+?? scripts/net/net_client_link.gd.uid
+?? scripts/net/net_codec.gd
+?? scripts/net/net_codec.gd.uid
+?? scripts/net/net_enet_client.gd
+?? scripts/net/net_enet_client.gd.uid
+?? scripts/net/net_enet_server.gd
+?? scripts/net/net_enet_server.gd.uid
+?? scripts/net/net_hash.gd
+?? scripts/net/net_hash.gd.uid
+?? scripts/net/net_host.gd
+?? scripts/net/net_host.gd.uid
+?? scripts/net/net_loop_hub.gd
+?? scripts/net/net_loop_hub.gd.uid
+?? scripts/net/net_names.gd
+?? scripts/net/net_names.gd.uid
+?? scripts/net/net_race.gd
+?? scripts/net/net_race.gd.uid
+?? scripts/net/net_referee.gd
+?? scripts/net/net_referee.gd.uid
+?? scripts/net/net_results.gd
+?? scripts/net/net_results.gd.uid
+?? scripts/net/net_roads.gd
+?? scripts/net/net_roads.gd.uid
+?? scripts/net/net_server_link.gd
+?? scripts/net/net_server_link.gd.uid
+?? scripts/net/net_session.gd
+?? scripts/net/net_session.gd.uid
+?? scripts/net/net_ws_client.gd
+?? scripts/net/net_ws_client.gd.uid
+?? scripts/vfx/visual_fx.gd
+?? scripts/vfx/visual_fx.gd.uid
+```
+
+### tests (34)
+
+```
+ M tests/test_car_glb.gd
+ M tests/test_car_meshes.gd
+ M tests/test_cargo_and_breakers.gd
+ M tests/test_chase_camera.gd
+ M tests/test_chase_scenes.gd
+ M tests/test_cockpits.gd
+ M tests/test_day_night.gd
+ M tests/test_engine_audio.gd
+ M tests/test_game_dialog.gd
+ M tests/test_headlights.gd
+ M tests/test_kits.gd
+ M tests/test_liveries.gd
+ M tests/test_makers.gd
+ M tests/test_online_screen.gd
+ M tests/test_parts.gd
+ M tests/test_photo_album.gd
+ M tests/test_police.gd
+ M tests/test_police_lag.gd
+ M tests/test_replay_play.gd
+ M tests/test_save_roster.gd
+ M tests/test_splash.gd
+ M tests/test_style.gd
+ M tests/test_traffic.gd
+ M tests/test_visual_fx.gd
+?? tests/net/net_rig.gd
+?? tests/net/net_rig.gd.uid
+?? tests/net/test_net_core.gd
+?? tests/net/test_net_core.gd.uid
+?? tests/net/test_net_pay.gd
+?? tests/net/test_net_pay.gd.uid
+?? tests/test_car_damage.gd
+?? tests/test_car_damage.gd.uid
+?? tests/test_mw_physics.gd
+?? tests/test_mw_physics.gd.uid
+```
+
+### docs (378)
+
+```
+ D docs/beta-readiness/_audit_tmp/a.tgz
+ D docs/beta-readiness/_audit_tmp/b.tgz
+ D docs/beta-readiness/_audit_tmp/wip.tgz
+?? docs/beta-readiness/DRIFTLINE_Beta_Fix_Plan.pdf
+?? docs/beta-readiness/claude-report.md
+?? docs/beta-readiness/claude-report.pdf
+?? docs/beta-readiness/combined-fix-list.md
+?? docs/beta-readiness/report.md
+?? docs/car_references/.gdignore
+?? docs/car_references/19758-mid.jpg
+?? docs/car_references/20843-mid.jpg
+?? docs/car_references/22649-mid.jpg
+?? docs/car_references/22778-mid.jpg
+?? docs/car_references/CAR_LIST.md
+?? docs/car_references/Screenshot 2027-01-01 232233.png
+?? docs/car_references/Screenshot 2027-01-01 232237.png
+?? docs/car_references/Screenshot 2027-01-01 232246.png
+?? docs/car_references/Screenshot 2027-01-01 232250.png
+?? docs/car_references/Tier_D/01_1991_Nissan_180SX_S13_5view.jpg
+?? docs/car_references/Tier_D/02_1998_Toyota_Chaser_JZX100_5view.jpg
+?? docs/car_references/Tier_D/03_1988_BMW_M3_E30_5view.jpg
+?? docs/car_references/Tier_D/05_1994_Nissan_300ZX_Z32_5view.jpg
+?? docs/car_references/Tier_D/06_2004_Mazda_RX8_5view.jpg
+?? docs/car_references/Tier_D/07_1986_Porsche_944_Turbo_5view.jpg
+?? docs/car_references/Tier_D/09_1977_Pontiac_Firebird_Trans_Am_5view.jpg
+?? docs/car_references/Tier_D/10_1970_Dodge_Charger_RT_5view.jpg
+?? docs/car_references/Tier_D/11_1991_GMC_Syclone_5view.jpg
+?? docs/car_references/Tier_F/01_1992_Autozam_AZ1_5view.jpg
+?? docs/car_references/Tier_F/02_1991_Honda_Beat_5view.jpg
+?? docs/car_references/Tier_F/03_1991_Nissan_Figaro_5view.jpg
+?? docs/car_references/Tier_F/05_1990_Honda_CRX_SiR_5view.jpg
+?? docs/car_references/Tier_F/06_1996_Toyota_Starlet_Glanza_5view.jpg
+?? docs/car_references/Tier_F/07_2018_Fiat_Abarth_595_5view.jpg
+?? docs/car_references/aiden-baghi-poster-copy.jpg
+?? docs/car_references/blueprints/01_1.png
+?? docs/car_references/blueprints/02_1.gif
+?? docs/car_references/blueprints/02_2.png
+?? docs/car_references/blueprints/03_1.png
+?? docs/car_references/blueprints/03_2.png
+?? docs/car_references/blueprints/04_1.gif
+?? docs/car_references/blueprints/04_2.gif
+?? docs/car_references/blueprints/05_1.gif
+?? docs/car_references/blueprints/05_2.jpg
+?? docs/car_references/blueprints/06_1.gif
+?? docs/car_references/blueprints/06_2.png
+?? docs/car_references/blueprints/07_1.gif
+?? docs/car_references/blueprints/08_1.gif
+?? docs/car_references/blueprints/08_2.png
+?? docs/car_references/blueprints/09_1.gif
+?? docs/car_references/blueprints/09_2.gif
+?? docs/car_references/blueprints/10_1.gif
+?? docs/car_references/blueprints/10_2.gif
+?? docs/car_references/blueprints/11_1.gif
+?? docs/car_references/blueprints/11_2.gif
+?? docs/car_references/blueprints/12_1.gif
+?? docs/car_references/blueprints/13_1.png
+?? docs/car_references/blueprints/13_2.gif
+?? docs/car_references/blueprints/14_1.gif
+?? docs/car_references/blueprints/15_1.gif
+?? docs/car_references/blueprints/16_1.gif
+?? docs/car_references/blueprints/17_1.gif
+?? docs/car_references/blueprints/17_2.gif
+?? docs/car_references/blueprints/18_1.png
+?? docs/car_references/blueprints/19_1.png
+?? docs/car_references/blueprints/19_2.gif
+?? docs/car_references/blueprints/201_1.jpg
+?? docs/car_references/blueprints/202_1.gif
+?? docs/car_references/blueprints/204_1.gif
+?? docs/car_references/blueprints/205_1.png
+?? docs/car_references/blueprints/205_2.gif
+?? docs/car_references/blueprints/206_1.png
+?? docs/car_references/blueprints/207_1.png
+?? docs/car_references/blueprints/207_2.png
+?? docs/car_references/blueprints/208_1.png
+?? docs/car_references/blueprints/208_2.png
+?? docs/car_references/blueprints/208_3.gif
+?? docs/car_references/blueprints/209_1.png
+?? docs/car_references/blueprints/209_2.gif
+?? docs/car_references/blueprints/20_1.gif
+?? docs/car_references/blueprints/20_2.gif
+?? docs/car_references/blueprints/210_1.png
+?? docs/car_references/blueprints/211_1.gif
+?? docs/car_references/blueprints/211_2.gif
+?? docs/car_references/blueprints/212_1.gif
+?? docs/car_references/blueprints/212_2.gif
+?? docs/car_references/blueprints/213_1.gif
+?? docs/car_references/blueprints/214_1.png
+?? docs/car_references/blueprints/214_2.gif
+?? docs/car_references/blueprints/215_1.gif
+?? docs/car_references/blueprints/216_1.gif
+?? docs/car_references/blueprints/217_1.gif
+?? docs/car_references/blueprints/217_2.png
+?? docs/car_references/blueprints/218_1.png
+?? docs/car_references/blueprints/218_2.gif
+?? docs/car_references/blueprints/219_1.png
+?? docs/car_references/blueprints/219_2.png
+?? docs/car_references/blueprints/21_1.gif
+?? docs/car_references/blueprints/21_2.png
+?? docs/car_references/blueprints/220_1.gif
+?? docs/car_references/blueprints/220_2.png
+?? docs/car_references/blueprints/221_1.png
+?? docs/car_references/blueprints/222_1.png
+?? docs/car_references/blueprints/222_2.gif
+?? docs/car_references/blueprints/223_1.gif
+?? docs/car_references/blueprints/223_2.gif
+?? docs/car_references/blueprints/224_1.png
+?? docs/car_references/blueprints/224_2.gif
+?? docs/car_references/blueprints/225_1.gif
+?? docs/car_references/blueprints/226_1.png
+?? docs/car_references/blueprints/227_1.gif
+?? docs/car_references/blueprints/228_1.png
+?? docs/car_references/blueprints/228_2.png
+?? docs/car_references/blueprints/229_1.gif
+?? docs/car_references/blueprints/22_1.gif
+?? docs/car_references/blueprints/230_1.gif
+?? docs/car_references/blueprints/231_1.gif
+?? docs/car_references/blueprints/231_2.gif
+?? docs/car_references/blueprints/232_1.png
+?? docs/car_references/blueprints/234_1.gif
+?? docs/car_references/blueprints/235_1.gif
+?? docs/car_references/blueprints/236_1.gif
+?? docs/car_references/blueprints/237_1.png
+?? docs/car_references/blueprints/237_2.gif
+?? docs/car_references/blueprints/238_1.gif
+?? docs/car_references/blueprints/239_1.png
+?? docs/car_references/blueprints/239_2.png
+?? docs/car_references/blueprints/23_1.gif
+?? docs/car_references/blueprints/23_2.png
+?? docs/car_references/blueprints/241_1.png
+?? docs/car_references/blueprints/241_2.png
+?? docs/car_references/blueprints/242_1.gif
+?? docs/car_references/blueprints/242_2.gif
+?? docs/car_references/blueprints/243_1.png
+?? docs/car_references/blueprints/243_2.png
+?? docs/car_references/blueprints/244_1.gif
+?? docs/car_references/blueprints/245_1.gif
+?? docs/car_references/blueprints/246_1.png
+?? docs/car_references/blueprints/24_1.png
+?? docs/car_references/blueprints/25_1.png
+?? docs/car_references/blueprints/25_2.gif
+?? docs/car_references/blueprints/26_1.png
+?? docs/car_references/blueprints/27_1.gif
+?? docs/car_references/blueprints/28_1.png
+?? docs/car_references/blueprints/29_1.png
+?? docs/car_references/blueprints/30_1.gif
+?? docs/car_references/blueprints/31_1.gif
+?? docs/car_references/blueprints/31_2.gif
+?? docs/car_references/blueprints/32_1.gif
+?? docs/car_references/blueprints/32_2.png
+?? docs/car_references/blueprints/33_1.gif
+?? docs/car_references/blueprints/33_2.gif
+?? docs/car_references/blueprints/34_1.gif
+?? docs/car_references/blueprints/35_1.gif
+?? docs/car_references/blueprints/36_1.png
+?? docs/car_references/blueprints/37_1.gif
+?? docs/car_references/blueprints/38_1.gif
+?? docs/car_references/blueprints/39_1.gif
+?? docs/car_references/blueprints/39_2.png
+?? docs/car_references/blueprints/40_1.gif
+?? docs/car_references/blueprints/41_1.gif
+?? docs/car_references/blueprints/42_1.png
+?? docs/car_references/blueprints/43_1.png
+?? docs/car_references/blueprints/44_1.png
+?? docs/car_references/blueprints/45_1.png
+?? docs/car_references/blueprints/46_1.gif
+?? docs/car_references/blueprints/47_1.png
+?? docs/car_references/blueprints/48_1.png
+?? docs/car_references/blueprints/49_1.gif
+?? docs/car_references/blueprints/49_2.gif
+?? docs/car_references/blueprints/50_1.jpg
+?? docs/car_references/blueprints/50_2.gif
+?? docs/car_references/blueprints/51_1.gif
+?? docs/car_references/blueprints/51_2.gif
+?? docs/car_references/blueprints/52_1.gif
+?? docs/car_references/blueprints/53_1.png
+?? docs/car_references/blueprints/54_1.png
+?? docs/car_references/blueprints/55_1.png
+?? docs/car_references/blueprints/55_2.png
+?? docs/car_references/blueprints/55_3.png
+?? docs/car_references/blueprints/56_1.gif
+?? docs/car_references/blueprints/57_1.png
+?? docs/car_references/blueprints/58_1.jpg
+?? docs/car_references/blueprints/59_1.png
+?? docs/car_references/blueprints/60_1.png
+?? docs/car_references/blueprints/62_1.gif
+?? docs/car_references/blueprints/63_1.png
+?? docs/car_references/blueprints/63_2.gif
+?? docs/car_references/blueprints/64_1.png
+?? docs/car_references/blueprints/65_1.gif
+?? docs/car_references/blueprints/65_2.gif
+?? docs/car_references/blueprints/66_1.png
+?? docs/car_references/blueprints/67_1.png
+?? docs/car_references/blueprints/68_1.png
+?? docs/car_references/compare/01_Tsubame.png
+?? docs/car_references/compare/02_Kitsune.png
+?? docs/car_references/compare/03_Blackjack.png
+?? docs/car_references/compare/04_Precinct.png
+?? docs/car_references/compare/05_Komrad.png
+?? docs/car_references/compare/06_Pfennig.png
+?? docs/car_references/compare/07_Tenjin.png
+?? docs/car_references/compare/08_Hayate.png
+?? docs/car_references/compare/09_Kaiten.png
+?? docs/car_references/compare/10_Touge.png
+?? docs/car_references/compare/11_Outlaw.png
+?? docs/car_references/compare/12_Magnate.png
+?? docs/car_references/compare/13_Baronet.png
+?? docs/car_references/compare/14_Falke.png
+?? docs/car_references/compare/15_Shiden.png
+?? docs/car_references/compare/16_Hokuto.png
+?? docs/car_references/compare/17_Senko.png
+?? docs/car_references/compare/18_Umbra.png
+?? docs/car_references/compare/19_Hime.png
+?? docs/car_references/compare/201_Kamome.png
+?? docs/car_references/compare/202_Hibiki.png
+?? docs/car_references/compare/203_Anzu.png
+?? docs/car_references/compare/204_Tobi.png
+?? docs/car_references/compare/205_Tsubute.png
+?? docs/car_references/compare/206_Kirara.png
+?? docs/car_references/compare/207_Zanzara.png
+?? docs/car_references/compare/208_Granit.png
+?? docs/car_references/compare/209_Ryusei.png
+?? docs/car_references/compare/20_Cuneo.png
+?? docs/car_references/compare/210_Karasu.png
+?? docs/car_references/compare/211_Sperber.png
+?? docs/car_references/compare/212_Epoch.png
+?? docs/car_references/compare/213_Tatsumaki.png
+?? docs/car_references/compare/214_Uzumaki.png
+?? docs/car_references/compare/215_Bussard.png
+?? docs/car_references/compare/216_Habicht.png
+?? docs/car_references/compare/217_Bandolero.png
+?? docs/car_references/compare/218_Bootlegger.png
+?? docs/car_references/compare/219_Whirlwind.png
+?? docs/car_references/compare/21_Plume.png
+?? docs/car_references/compare/220_Mikazuki.png
+?? docs/car_references/compare/221_Hakuba.png
+?? docs/car_references/compare/222_Yoake.png
+?? docs/car_references/compare/223_Arashi.png
+?? docs/car_references/compare/224_Torrente.png
+?? docs/car_references/compare/225_Farfadet.png
+?? docs/car_references/compare/225_ref_small.png
+?? docs/car_references/compare/226_Ardente.png
+?? docs/car_references/compare/227_Seiran.png
+?? docs/car_references/compare/228_Kaiju.png
+?? docs/car_references/compare/229_Grauwolf.png
+?? docs/car_references/compare/22_Highball.png
+?? docs/car_references/compare/230_Hakobune.png
+?? docs/car_references/compare/231_Stiletto.png
+?? docs/car_references/compare/232_Gorgon.png
+?? docs/car_references/compare/233_Mirae.png
+?? docs/car_references/compare/234_Daimyo.png
+?? docs/car_references/compare/234_close.png
+?? docs/car_references/compare/235_Orka.png
+?? docs/car_references/compare/235_close.png
+?? docs/car_references/compare/236_Komet.png
+?? docs/car_references/compare/236_close.png
+?? docs/car_references/compare/237_Vesuvio.png
+?? docs/car_references/compare/237_close.png
+?? docs/car_references/compare/238_Branchia.png
+?? docs/car_references/compare/238_close.png
+?? docs/car_references/compare/239_Spigolo.png
+?? docs/car_references/compare/239_close.png
+?? docs/car_references/compare/23_Wildhorse.png
+?? docs/car_references/compare/240_Tarpon.png
+?? docs/car_references/compare/241_Caracal.png
+?? docs/car_references/compare/241_close.png
+?? docs/car_references/compare/242_Cottonmouth.png
+?? docs/car_references/compare/242_close.png
+?? docs/car_references/compare/243_Paragon.png
+?? docs/car_references/compare/244_Libeccio.png
+?? docs/car_references/compare/244_views.png
+?? docs/car_references/compare/245_Donnerkeil.png
+?? docs/car_references/compare/246_Richter.png
+?? docs/car_references/compare/246_views.png
+?? docs/car_references/compare/247_Morrigan.png
+?? docs/car_references/compare/248_Bura.png
+?? docs/car_references/compare/249_Valborg.png
+?? docs/car_references/compare/24_Condor.png
+?? docs/car_references/compare/250_Maelstrom.png
+?? docs/car_references/compare/25_Kanzler.png
+?? docs/car_references/compare/26_Fjord.png
+?? docs/car_references/compare/27_Orbis.png
+?? docs/car_references/compare/28_Vespera.png
+?? docs/car_references/compare/29_Lanze.png
+?? docs/car_references/compare/30_Ryujin.png
+?? docs/car_references/compare/31_Kensei.png
+?? docs/car_references/compare/32_Kaminari.png
+?? docs/car_references/compare/33_Tsurugi.png
+?? docs/car_references/compare/34_Shinku.png
+?? docs/car_references/compare/35_Hooligan.png
+?? docs/car_references/compare/36_Brawler.png
+?? docs/car_references/compare/36_top.png
+?? docs/car_references/compare/37_Enforcer.png
+?? docs/car_references/compare/37_top.png
+?? docs/car_references/compare/38_Sturm.png
+?? docs/car_references/compare/39_Regalia.png
+?? docs/car_references/compare/40_Gharial.png
+?? docs/car_references/compare/41_Lawine.png
+?? docs/car_references/compare/42_Rennwolf.png
+?? docs/car_references/compare/43_Seraph.png
+?? docs/car_references/compare/44_Oni.png
+?? docs/car_references/compare/44_close.png
+?? docs/car_references/compare/45_Ronin.png
+?? docs/car_references/compare/45_close.png
+?? docs/car_references/compare/46_Kabuto.png
+?? docs/car_references/compare/46_close.png
+?? docs/car_references/compare/47_Ironclad.png
+?? docs/car_references/compare/47_close.png
+?? docs/car_references/compare/48_Defiant.png
+?? docs/car_references/compare/48_close.png
+?? docs/car_references/compare/49_Duelist.png
+?? docs/car_references/compare/49_close.png
+?? docs/car_references/compare/50_Pfeil.png
+?? docs/car_references/compare/50_close.png
+?? docs/car_references/compare/51_Picador.png
+?? docs/car_references/compare/51_close.png
+?? docs/car_references/compare/52_Argent.png
+?? docs/car_references/compare/52_close.png
+?? docs/car_references/compare/53_Kamui.png
+?? docs/car_references/compare/54_Shura.png
+?? docs/car_references/compare/55_Kodama.png
+?? docs/car_references/compare/56_Rattler.png
+?? docs/car_references/compare/57_Thunderhead.png
+?? docs/car_references/compare/58_Desperado.png
+?? docs/car_references/compare/59_Stampede.png
+?? docs/car_references/compare/59_views.png
+?? docs/car_references/compare/60_Hellhound.png
+?? docs/car_references/compare/61_Carbonio.png
+?? docs/car_references/compare/62_Colossus.png
+?? docs/car_references/compare/63_Nocturne.png
+?? docs/car_references/compare/64_Supremo.png
+?? docs/car_references/compare/64_views.png
+?? docs/car_references/compare/65_Sarthe.png
+?? docs/car_references/compare/66_Fulcrum.png
+?? docs/car_references/compare/66_views.png
+?? docs/car_references/compare/67_Arachne.png
+?? docs/car_references/compare/68_Nordlys.png
+?? docs/car_references/compare/68_views.png
+?? docs/car_references/compare/69_Fenghuang.png
+?? docs/car_references/compare/73_Vanguard.png
+?? docs/car_references/compare/73_close.png
+?? docs/car_references/compare/74_Sentinel.png
+?? docs/car_references/compare/_sheet_new_cars_1.png
+?? docs/car_references/compare/_sheet_tier_D.png
+?? docs/car_references/compare/_sheet_tier_S_part1.png
+?? docs/car_references/compare/tier_A_contact_sheet.png
+?? docs/car_references/compare/tier_B_contact_sheet.png
+?? docs/car_references/compare/tier_C_contact_sheet.png
+?? docs/car_references/compare/tier_F_contact_sheet.png
+?? docs/car_references/compare/tier_S_contact_sheet.png
+?? docs/car_references/download_blueprints.py
+?? docs/car_references/index.html
+?? docs/car_references/views.json
+?? docs/car_references/views_A.json
+?? docs/car_references/views_B.json
+?? docs/car_references/views_C.json
+?? docs/car_references/views_D.json
+?? docs/car_references/views_F.json
+?? docs/car_references/views_S.json
+?? docs/car_remodel_brief.md
+?? docs/car_remodel_progress.md
+?? docs/car_remodel_progress_A.md
+?? docs/car_remodel_progress_B.md
+?? docs/car_remodel_progress_C.md
+?? docs/car_remodel_progress_D.md
+?? docs/car_remodel_progress_F.md
+?? docs/car_remodel_progress_S.md
+?? docs/crash-visuals-online-progress.md
+?? docs/engine_sounds_report.md
+?? docs/new_cars_A.json
+?? docs/new_cars_B.json
+?? docs/new_cars_C.json
+?? docs/new_cars_D.json
+?? docs/new_cars_F.json
+?? docs/new_cars_S.json
+?? docs/online-progress.md
+?? docs/online-setup.md
+?? docs/release_0.9.6_changes.md
+?? docs/release_0.9.6_checklist.md
+```
+
+### other (35)
+
+```
+ M assets/LICENSES.md
+ M assets/models/vehicles/Car_Police_SWAT.glb
+ M assets/models/vehicles/Semi_Truck.glb
+?? Claude outputs/_sheet_new_cars_1.png
+?? Claude outputs/_sheet_new_cars_1.png.import
+?? Claude outputs/cargo_hauler_in_game.png
+?? Claude outputs/cargo_hauler_in_game.png.import
+?? Claude outputs/tier_S_58_to_62_overview.png
+?? Claude outputs/tier_S_58_to_62_overview.png.import
+?? assets/shaders/anime_outline.gdshader
+?? assets/shaders/anime_outline.gdshader.uid
+?? assets/shaders/volumetric_beam.gdshader
+?? assets/shaders/volumetric_beam.gdshader.uid
+?? backend/relay/.gitignore
+?? backend/relay/dev-server.js
+?? backend/relay/package-lock.json
+?? backend/relay/package.json
+?? backend/relay/src/codec.js
+?? backend/relay/src/data/net_cars.json
+?? backend/relay/src/data/net_roads.json
+?? backend/relay/src/index.js
+?? backend/relay/src/names.js
+?? backend/relay/src/referee.js
+?? backend/relay/test/referee.test.js
+?? backend/relay/wrangler.toml
+?? tools/export_net_data.gd
+?? tools/export_net_data.gd.uid
+?? tools/export_net_data.tscn
+?? tools/gen_damage_texture.py
+?? tools/net_probe.gd
+?? tools/net_probe.gd.uid
+?? tools/trailer_shots.gd
+?? tools/trailer_shots.gd.uid
+?? tools/trailer_shots.json
+?? tools/trailer_shots.tscn
+```

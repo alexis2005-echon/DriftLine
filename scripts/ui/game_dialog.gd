@@ -24,7 +24,7 @@ var _done := false
 
 
 ## spec: kind, title, sub, car (id), bars [[label, before, after]] on a 0..100 scale, rows [[name, value]], lines [String], cards [[value, caption]],
-## yes, no, on_yes, on_no, done (title once on_yes returned true). build(column): the caller fills the window itself.
+## yes, no, on_yes, on_no, done (title once on_yes returned true), back_cancels (Android Back runs neither). build(column): the caller fills the window itself.
 static func open(new_spec: Dictionary) -> void:
 	_queue.append(new_spec)
 	_next()
@@ -69,7 +69,7 @@ static func funds(cur: String, need: int) -> void:
 ## A damaged car or a worn tyre set before a race. Every answer goes on: on_repair fixes first, on_race drives as it is.
 static func repair(car_id: int, title: String, text: String, cost_dd: int, on_repair: Callable, on_race: Callable) -> void:
 	open({"kind": "repair", "title": title, "car": car_id, "lines": [text], "yes": "Repair %s" % money("dd", cost_dd), "no": "Race anyway",
-		"on_yes": on_repair, "on_no": on_race})
+		"on_yes": on_repair, "on_no": on_race, "back_cancels": true})
 
 
 static func money(cur: String, amount: int) -> String:
@@ -114,7 +114,10 @@ static func level_up(level: int) -> void:
 static func close_top() -> bool:
 	if current == null:
 		return false
-	current.close(false)
+	if current.spec.get("back_cancels", false):   # "Race anyway" must be tapped: Back leaves the race unstarted
+		current.cancel()
+	else:
+		current.close(false)
 	return true
 
 
@@ -305,6 +308,16 @@ func _show_done() -> void:
 			(b[0] as ProgressBar).create_tween().tween_property(b[0], "value", float(b[1]), FILL_S)
 	AudioManager.sfx("coin")
 	Haptics.pulse("reward")
+
+
+## Closes without answering: neither yes nor no runs.
+func cancel() -> void:
+	if current != self:
+		return
+	current = null
+	queue_free()
+	closed.emit(false)
+	_next()
 
 
 func close(accepted: bool) -> void:

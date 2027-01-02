@@ -1,9 +1,9 @@
 extends GutTest
 ## Verifies every exported car GLB under res://assets/cars/ has the 5 required
-## nodes (Body, Wheel_FL, Wheel_FR, Wheel_RL, Wheel_RR) and <= 1800 total tris.
+## nodes (Body, Wheel_FL, Wheel_FR, Wheel_RL, Wheel_RR) and <= 2400 total tris.
 
 const REQUIRED_NODES: Array[String] = ["Body", "Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]
-const MAX_TOTAL_TRIS := 1800
+const MAX_TOTAL_TRIS := 2400
 
 
 func _collect_glbs(dir_path: String, out: Array[String]) -> void:

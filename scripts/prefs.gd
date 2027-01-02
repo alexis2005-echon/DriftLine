@@ -108,6 +108,11 @@ func apply_config() -> void:
 	perf["fx_motion_blur"] = high and bool(s.get("fx_motion_blur", false)) and not bool(s.reduced_motion)
 	perf["fx_color_grade"] = str(s.get("fx_color_grade", "off")) if high else "off"
 	perf["fx_exp_fog"] = high and bool(s.get("fx_exp_fog", false))
+	perf["fx_instancing"] = bool(s.get("fx_instancing", false))
+	perf["fx_pbr"] = bool(s.get("fx_pbr", false))
+	perf["fx_bloom"] = bool(s.get("fx_bloom", false))
+	perf["fx_volumetric"] = high and bool(s.get("fx_volumetric", false))
+	perf["fx_anime"] = high and bool(s.get("fx_anime", false))
 	p.get_or_add("camera", {})["far"] = float(q.camera_far)
 
 

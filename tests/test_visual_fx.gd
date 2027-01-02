@@ -139,3 +139,50 @@ func test_flare_fx_shader_compiles_and_puff_budget_is_lean() -> void:
 	var dressing := JsonData.load_file("res://data/dressing.json")
 	var fg: Dictionary = dressing.default.flare_gates
 	assert_lte(int(fg.puffs_max), 5, "capped flare smoke puffs prevent start-line overdraw")
+
+
+func test_part2_fx_defaults_gating_harmony_and_ui_tags() -> void:
+	var d := Settings.defaults(Prefs.cfg())
+	for k in ["fx_instancing", "fx_pbr", "fx_bloom", "fx_volumetric", "fx_anime"]:
+		assert_false(bool(d[k]), k + " defaults off")
+	assert_not_null(load("res://assets/shaders/volumetric_beam.gdshader"))
+	assert_not_null(load("res://assets/shaders/anime_outline.gdshader"))
+	# High-only gating for volumetric & anime; bloom/instancing/pbr work on medium
+	Prefs.set_s("quality", "medium")
+	Prefs.set_s("fx_bloom", true)
+	Prefs.set_s("fx_instancing", true)
+	Prefs.set_s("fx_pbr", true)
+	Prefs.set_s("fx_volumetric", true)
+	Prefs.set_s("fx_anime", true)
+	var perf: Dictionary = Config.physics.perf
+	assert_true(bool(perf.fx_bloom))
+	assert_true(bool(perf.fx_instancing))
+	assert_true(bool(perf.fx_pbr))
+	assert_false(bool(perf.fx_volumetric), "volumetric gated to High")
+	assert_false(bool(perf.fx_anime), "anime gated to High")
+	# Anime + Bloom / PBR harmony tightens glow & highlights
+	var b_plain := VisualFxManager.bloom_params(true, false)
+	var b_anime := VisualFxManager.bloom_params(true, true)
+	assert_lt(float(b_anime.intensity), float(b_plain.intensity))
+	assert_gt(float(b_anime.threshold), float(b_plain.threshold))
+	var p_plain := VisualFxManager.pbr_params(true, false)
+	var p_anime := VisualFxManager.pbr_params(true, true)
+	assert_lt(float(p_anime.clearcoat), float(p_plain.clearcoat))
+	# Display settings UI shows tags and only ONE Color grading block
+	var s := SettingsScreen.new()
+	add_child_autofree(s)
+	s.show_tab("display")
+	var cg_count := 0
+	var tags_found := {}
+	for l in s.find_children("*", "Label", true, false):
+		var txt := (l as Label).text
+		if txt == "Color grading":
+			cg_count += 1
+		if txt in ["Light", "Medium", "High only"]:
+			tags_found[txt] = true
+	assert_eq(cg_count, 1, "reuses existing Color grading without duplicating")
+	assert_true(tags_found.has("Light") and tags_found.has("Medium") and tags_found.has("High only"), "performance tags shown")
+	var tv := s.find_child("Toggle_fx_volumetric", true, false) as BaseButton
+	var ta := s.find_child("Toggle_fx_anime", true, false) as BaseButton
+	assert_true(tv != null and tv.disabled, "volumetric disabled below High")
+	assert_true(ta != null and ta.disabled, "anime disabled below High")

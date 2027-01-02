@@ -1,90 +1,47 @@
-"""04 Precinct — Ford Crown Victoria (2005) Police Interceptor."""
-import os
-import sys
-
+"""04 Precinct: full-size body-on-frame patrol sedan (proportions: 2005 big American sedan)."""
+import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build, offset_y
+from extra_F import fix_side_window_spike
+from skin_builder import oval, run_skin_car, shape
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Heavy-duty police PUSH BAR mounted on front bumper!
-    bar_y = -spec["length"] * 0.5 - 0.105
-    # Two vertical steel uprights
-    mb.add_box((0.365, bar_y, 0.440), (0.068, 0.125, 0.490), "Trim", rot_euler=(-0.10, 0.0, 0.0))
-    # Two horizontal crossbars connecting uprights (mirror_x=False spans across X=0)
-    mb.add_box((0.0, bar_y - 0.025, 0.615), (0.760, 0.052, 0.048), "Trim", mirror_x=False)
-    mb.add_box((0.0, bar_y - 0.015, 0.425), (0.760, 0.052, 0.048), "Trim", mirror_x=False)
-    # Mounting braces back to bumper
-    mb.add_box((0.365, bar_y + 0.10, 0.540), (0.048, 0.160, 0.042), "Trim")
-    mb.add_box((0.365, bar_y + 0.10, 0.340), (0.048, 0.160, 0.042), "Trim")
+def dress(k):
+    fix_side_window_spike(k)
+    # nose: wide mesh grille between flat lamps with amber ends, long lower slot
+    k.eye([(0.47, 0.645), (0.82, 0.645), (0.935, 0.690), (0.905, 0.795), (0.48, 0.775)], (0.70,))
+    # A-pillar spotlights
+    p = k.at("side", k.yf + 0.86, 1.06)[0]
+    k.box((p.x + 0.060, k.yf + 0.86, 1.075), (0.09, 0.09, 0.11), "Trim")
+    k.box((p.x + 0.060, k.yf + 0.810, 1.075), (0.07, 0.015, 0.085), "Head_Lamp")
+    k.grille([(0.0, 0.612), (0.36, 0.612), (0.425, 0.690), (0.415, 0.775), (0.33, 0.800), (0, 0.805)], "Trim", bars=(0.660, 0.705, 0.750), bar_mat="Trim")
+    k.patch([(0, 0.265), (0.62, 0.270), (0.66, 0.300), (0.64, 0.335), (0, 0.325)], "front", "Grille_Dark")
+    for a, b in ((0.470, 0.488),):      # bumper crease
+        k.patch([(0, a), (0.95, a), (0.95, b), (0, b)], "front", "Trim", off=0.004, cone=-0.1, cover=False)
+    for z in (0.380, 0.580, 0.750):      # push bar
+        k.box((0, k.y0 - 0.075, z), (0.72, 0.035, 0.035), "Trim", mirror=False)
+    k.box((0.34, k.y0 - 0.060, 0.560), (0.040, 0.050, 0.42), "Trim")
+    k.box((0.34, k.y0 + 0.010, 0.420), (0.036, 0.140, 0.05), "Trim")
+    # tail: tall curved lamps, black panel and plate between them
+    k.patch([(0, 0.715), (0.62, 0.715), (0.60, 0.895), (0, 0.895)], "rear", "Trim")
+    k.tail([(0.59, 0.712), (0.895, 0.712), (0.890, 0.810), (0.850, 0.925), (0.780, 0.985), (0.700, 0.970)], [(0.622, 0.730), (0.895, 0.730), (0.890, 0.808), (0.850, 0.914), (0.775, 0.966), (0.712, 0.953)])
+    k.patch([(k.yf + y, z) for y, z in ((3.93, 0.725), (4.24, 0.725), (4.24, 0.850), (4.12, 0.950), (3.97, 0.962))], "side", "Tail_Lamp", off=0.016, cone=0.75)
+    k.patch([(0, 0.535), (0.94, 0.535), (0.94, 0.555), (0, 0.555)], "rear", "Trim", off=0.004, cone=-0.1, cover=False)
+    k.valance(0.310, 0.55)
+    k.side(4, strip=(0.570, 0.055, "Trim"), mirror="Trim")
 
-    # Twin A-pillar police SPOTLIGHTS (both sides, matching photo!)
-    mb.add_box((0.835, -0.785, 0.995), (0.032, 0.140, 0.032), "Trim", rot_euler=(0.42, 0.0, 0.0))
-    mb.add_box((0.895, -0.855, 1.075), (0.125, 0.115, 0.125), "Trim", rot_euler=(0.0, 0.0, -0.10))
-    mb.add_disc((0.895, -0.916, 1.075), -1.0, 0.054, 8, "Head_Lamp", thickness=0.014)
 
-
-SPEC = {
-    "length": 5.385,
-    "width": 1.960,
-    "height": 1.443,
-    "wheelbase": 2.913,
-    "front_overhang": 1.050,
-    "wheel_r": 0.338,       # 225/60 R16 -> 676 mm OD
-    "rim_r": 0.206,
-    "tire_w": 0.225,
-    "track_f": 1.630,
-    "track_r": 1.655,
-    "arch_r": 0.376,
-    "arch_z": 0.346,
-    "sill_z": 0.175,
-    "wheel_sides": 12,
-    "wheel_style": "steel_hubcap",
-    "paint_hex": "14171D",
-    "paint_metallic": 0.32,
-    "paint_roughness": 0.30,
-    "rim_hex": "C6CACD",      # bright silver dog-dish center cap
-    "rim_metallic": 0.78,
-    "rim_roughness": 0.26,
-    "fb_hw": 0.915, "fb_sweep": 0.20, "fb_pow": 1.75, "fb_belly": 0.030,
-    "fb_z_bot": 0.205, "fb_z_mid": 0.455, "fb_z_top": 0.700, "fb_upper_cut": 0.56, "fb_upper_pull": 0.09,
-    "rb_hw": 0.905, "rb_sweep": 0.18, "rb_pow": 1.80, "rb_belly": 0.030,
-    "rb_z_bot": 0.245, "rb_z_mid": 0.525, "rb_z_top": 0.875, "rb_upper_cut": 0.72, "rb_upper_pull": 0.07,
-    "a_foot_y": -0.840,
-    "b_pillar_y": 0.260,
-    "c_foot_y": 1.560,
-    "c_pillar_w": 0.190,
-    "hood_crown": 0.022,
-    "deck_crown": 0.016,
-    "door_handle_ys": [0.100, 1.060],
-    "shut_line_ys": [-0.760, 0.250, 1.180],
-    "side_profile": [
-        (-2.480, 0.205, 0.455, 0.700, 0.905, 0.955, 0.925),
-        (-1.640, 0.175, 0.530, 0.830, 0.920, 0.980, 0.945),
-        (-0.840, 0.175, 0.545, 0.890, 0.915, 0.980, 0.945),
-        ( 0.260, 0.178, 0.558, 0.912, 0.915, 0.980, 0.945),
-        ( 1.480, 0.190, 0.568, 0.935, 0.915, 0.975, 0.935),
-        ( 2.495, 0.245, 0.525, 0.875, 0.880, 0.935, 0.895),
-    ],
-    "roof_pts": [
-        (-0.080, 1.388, 0.705, -0.105, 1.418),
-        ( 0.360, 1.418, 0.715,  0.360, 1.443),
-        ( 0.820, 1.404, 0.705,  0.820, 1.430),
-        ( 1.140, 1.368, 0.680,  1.165, 1.396),
-    ],
-    "grille": {"u_max": 0.42, "z_bot": 0.500, "z_top": 0.665, "mat": "Grille_Dark", "slat_mat": "Trim", "slats": [0.33, 0.67]},
-    "lower_intake": {"u_max": 0.46, "z_bot": 0.255, "z_top": 0.375},
-    "headlights": {"kind": "twin_round", "u0": 0.48, "u1": 0.89, "z_bot": 0.525, "z_top": 0.685},
-    "taillights": {"kind": "full_width_bar", "u0": 0.0, "u1": 0.92, "z_bot": 0.625, "z_top": 0.785},
-    "diffuser_fins": 4,
-    "exhaust_tips": [0.46],
-    "coat_weight": 0.88,
-    "coat_roughness": 0.07,
-    "cam_loc": (-4.85, -5.25, 1.38),
-    "cam_tgt": (0.0, -0.10, 0.66),
-    "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=5.330, W=1.960, WB=2.913, FO=1.050, R=0.345, rim=0.214, T=0.225, sill=0.195, nose=0.800, cowl=(0.68, 1.010), header=(1.27, 1.350), peak=1.422, rhead=(-0.16, 1.345), gend=(0.34, 1.050), tail=1.000,
+    belt=(0.890, 0.935, 0.965, 0.990, 0.930), kind="sedan", sweep=(0.24, 0.14), front_pow=3.0, rear_pow=3.4, shoulder=0.014, flare=0.014, belt_in=0.075, roof_crown=0.050, bow_front=0.16, bow_rear=0.10,
+    profile=[(-1.05, 0.800), (-0.90, 0.862), (-0.60, 0.915), (-0.10, 0.967), (0.40, 0.995), (0.68, 1.010), (0.92, 1.168), (1.27, 1.350), (1.56, 1.418), (1.90, 1.422), (2.40, 1.408), (2.753, 1.345), (3.02, 1.222), (3.253, 1.050), (3.60, 1.040), (4.05, 1.025), (4.28, 0.985)],
+    plan=[(-1.05, 0.900), (-0.60, 0.925), (0.0, 0.955), (0.90, 0.966), (2.90, 0.966), (3.60, 0.945), (4.28, 0.895)],
+    belts=[(-1.05, 0.740), (-0.70, 0.860), (0.0, 0.925), (0.75, 0.945), (1.80, 0.955), (2.913, 0.985), (3.60, 0.975), (4.28, 0.925)],
+    crowns=[(-1.05, 0.010), (0.0, 0.018), (0.90, 0.004), (1.80, 0.0), (2.913, 0.012), (4.28, 0.012)],
+    rails=[(-1.05, 0.62), (-0.20, 0.68), (0.68, 0.765), (1.27, 0.630), (1.90, 0.610), (2.753, 0.600), (3.253, 0.700), (4.28, 0.68)],
+    glass_side=[(0.80, 1.72, 0.46, 0.09), (1.88, 2.31, 0.04, 0.0), (2.35, 2.68, 0.0, -0.16)],
+    front_lean=[(0.195, 0.10), (0.34, 0.01), (0.56, 0.0), (0.63, 0.06), (0.80, 0.18)], rear_lean=[(0.26, 0.14), (0.42, 0.01), (0.68, 0.0), (0.73, 0.06), (0.985, 0.13)],
+    wheel_style="steel_hubcap", paint_hex="14171D", paint_metallic=0.32, paint_roughness=0.30, rim_hex="C6CACD",
+)
 
 if __name__ == "__main__":
-    run_car_build("04", "Precinct", "Tier_F", SPEC, __file__)
+    run_skin_car("04", "Precinct", "Tier_F", SPEC, dress, __file__)

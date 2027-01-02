@@ -13,26 +13,35 @@ func _mat(node: Node3D, surface: int) -> StandardMaterial3D:
 
 
 func test_all_roster_ids_use_a_glb_facing_minus_z() -> void:
-	for id in range(1, 75):
+	for id: int in Config.roster.map(func(c: CarStats) -> int: return c.id):
 		assert_ne(CarGlb.path_for(id), "", "car %d has no GLB" % id)
 		var node := _car(id)
 		var mesh := (node.get_child(0) as MeshInstance3D).mesh
-		assert_eq(mesh.get_surface_count(), 3, "car %d surfaces" % id)
+		assert_eq(mesh.get_surface_count(), 4, "car %d surfaces" % id)
 		var tail: PackedVector3Array = mesh.surface_get_arrays(CarGlb.TAIL)[Mesh.ARRAY_VERTEX]
 		var z_sum := 0.0
 		for v in tail:
 			z_sum += v.z
 		assert_gt(z_sum / tail.size(), 0.0, "car %d faces -Z (tail lamps behind)" % id)
-		assert_lt(float(CarGlb.fit_for(id).axle_front), 0.0, "car %d front axle" % id)
-		for meta: String in ["tail_mat", "length", "width", "roof_y", "tris"]:
+		var axle_f := float(CarGlb.fit_for(id).axle_front)
+		assert_lt(axle_f, 0.0, "car %d front axle" % id)
+		for meta: String in ["tail_mat", "head_mat", "head_lamps", "length", "width", "roof_y", "tris"]:
 			assert_true(node.has_meta(meta), "car %d meta %s" % [id, meta])
+		var hl: Array = node.get_meta("head_lamps")
+		assert_eq(hl.size(), 2, "car %d has left & right headlight bulbs" % id)
+		assert_lt((hl[0] as Vector3).x, 0.0, "car %d left bulb x < 0" % id)
+		assert_gt((hl[1] as Vector3).x, 0.0, "car %d right bulb x > 0" % id)
+		for side_i in 2:
+			var p := hl[side_i] as Vector3
+			assert_lt(p.z, axle_f * node.scale.x, "car %d bulb %d ahead of front axle" % [id, side_i])
+			assert_gt(p.y, 0.2, "car %d bulb %d above ground" % [id, side_i])
 		var extra := 0   # badges and chrome name have their own cap (CAR-03)
 		var body: Node = node.get_child(0)
 		for part: String in ["Badges", "TrunkName"]:
 			var mi := body.get_node_or_null(part) as MeshInstance3D
 			if mi != null:
 				extra += mi.mesh.get_faces().size() / 3
-		assert_between(int(node.get_meta("tris")) - extra, 50, 2000, "car %d triangles" % id)
+		assert_between(int(node.get_meta("tris")) - extra, 50, 2400, "car %d triangles" % id)
 		assert_between(extra, 0 if TrunkName.name_of(id) == "" else 1, 1400, "car %d badge and name triangles" % id)
 
 

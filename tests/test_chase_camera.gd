@@ -106,11 +106,20 @@ func test_rival_cars_fade_near_the_camera_and_the_player_does_not() -> void:
 			if mat != null:
 				return mat.distance_fade_mode
 		return -1
-	assert_eq(mode.call(cars[0]), BaseMaterial3D.DISTANCE_FADE_DISABLED)
-	assert_eq(mode.call(cars[1]), BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER)
+	var shader_fade := func(c: CarController) -> Vector2:   # the paint and trim shaders dither with an instance uniform
+		for m: MeshInstance3D in c._body_meshes:
+			for s in m.mesh.get_surface_count():
+				var raw := m.get_active_material(s)
+				if raw is ShaderMaterial and (raw as ShaderMaterial).shader.code.contains("instance uniform vec2 cam_fade"):
+					var v: Variant = m.get_instance_shader_parameter("cam_fade")
+					return v if v is Vector2 else Vector2.ZERO   # never set = off
+		return Vector2(-1.0, -1.0)   # no painted body found
+	assert_eq(shader_fade.call(cars[0]), Vector2.ZERO, "the player never fades")
+	assert_eq(mode.call(cars[1]), BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER, "the far mesh of a rival dithers")
+	assert_gt((shader_fade.call(cars[1]) as Vector2).y, 0.0, "a rival's painted body dithers too")
 	cars[1].set_camera_fade(false)
 	assert_eq(mode.call(cars[1]), BaseMaterial3D.DISTANCE_FADE_DISABLED, "replay cameras show every car")
-	_ignore_headlight_pool_errors()
+	assert_eq(shader_fade.call(cars[1]), Vector2.ZERO)
 
 
 func test_tyre_smoke_is_small_faint_and_fades_near_the_camera() -> void:
@@ -124,10 +133,9 @@ func test_tyre_smoke_is_small_faint_and_fades_near_the_camera() -> void:
 	assert_lte(mat.albedo_color.a, 0.35)
 	assert_eq(mat.distance_fade_mode, BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA)
 	assert_lte(c._smoke.scale_amount_max, 0.8)
-	_ignore_headlight_pool_errors()
 
 
-func test_front_headlamps_are_drawn_only_from_in_front_of_the_car() -> void:
+func test_headlights_originate_from_bulbs_and_toggle_cleanly() -> void:
 	var track := Track.new()
 	add_child_autofree(track)
 	track.load_from(Config.track_data("city:downtown_loop"), false, false)
@@ -136,25 +144,21 @@ func test_front_headlamps_are_drawn_only_from_in_front_of_the_car() -> void:
 	c.setup(track, 1, false)
 	c.set_lights(true)
 	c.tick_lights(1.0)
-	c.model.pos = Vector2.ZERO
-	c.model.heading = 0.0   # facing -z
-	var lamps: MeshInstance3D = c.light_nodes[0]
-	var beams: MeshInstance3D = c.light_nodes[1]
-	c.face_lamps(Vector3(0, 6.5, 11))
-	assert_false(lamps.visible, "the chase camera sees the back of the car")
-	assert_true(beams.visible, "the beams on the road stay")
-	c.set_lights(true)
-	assert_false(lamps.visible, "switching the lights on does not bring back hidden lamps")
-	c.face_lamps(Vector3(0, 4.0, -20))
-	assert_true(lamps.visible, "a camera ahead sees them")
+	var bulbs := c.head_lamps()
+	assert_eq(bulbs.size(), 2, "left and right bulb origins")
+	assert_eq(c.light_nodes.size(), 1, "single beam mesh (no floating cube lamps)")
+	var beams: MeshInstance3D = c.light_nodes[0]
+	assert_true(beams.visible, "beams are visible when lights are on")
+	assert_almost_eq(float(c._head_mat.get_shader_parameter("amount")), 1.0, 0.001, "actual bulb surface glows when on")
 	c.set_lights(false)
 	c.tick_lights(1.0)
-	c.face_lamps(Vector3(0, 4.0, -20))
-	assert_false(lamps.visible, "lights off stays off")
-	_ignore_headlight_pool_errors()
+	assert_false(beams.visible, "beams hide when lights are off")
+	assert_almost_eq(float(c._head_mat.get_shader_parameter("amount")), 0.0, 0.001, "actual bulb surface dims when off")
 
 
 func test_blob_shadows_are_drawn_by_day_only() -> void:
+	var keep := str(Prefs.get_s("quality"))
+	Prefs.set_s("quality", "medium", false)   # High draws real shadows instead, so the player's own setting must not decide this
 	var track := Track.new()
 	add_child_autofree(track)
 	track.load_from(Config.track_data("city:downtown_loop"), false, false)
@@ -164,4 +168,4 @@ func test_blob_shadows_are_drawn_by_day_only() -> void:
 		add_child_autofree(c)
 		c.setup(track, 1, true)
 		assert_eq(c._blob.visible, not night, "night %s" % night)
-	_ignore_headlight_pool_errors()
+	Prefs.set_s("quality", keep, false)

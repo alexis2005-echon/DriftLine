@@ -37,7 +37,7 @@ func setup(owner_hub: HubScreen) -> void:
 	row.add_child(_small("Kings", _king_line(p), "star", "quests", {"filter": QuestBoard.kind_of({"mode": KING_MODE})}))
 	row.add_child(_small("Testdrive", "Test drive", "car", "testdrive", {}))
 	row.add_child(_small("Tutorial", "Lessons", "redo", "tutorial", {}))
-	row.add_child(_small("Online", "Online, coming soon", "net", "online", {}))
+	row.add_child(_small("Online", "Online", "net", "online", {}))
 	restore_scroll()
 
 

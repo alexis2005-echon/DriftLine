@@ -243,12 +243,63 @@ func test_lights_off_hides_beams_and_idle_tail_lights_but_not_the_brake_lights()
 	c.tick_lights(0.1)
 	assert_between(c.light_amount, 0.5, 0.95, "the light fades, it does not snap")
 	c.tick_lights(1.0)
-	assert_false(c.light_nodes[1].visible)
+	assert_false(c.light_nodes[0].visible)
+	assert_almost_eq(float(c._head_mat.get_shader_parameter("amount")), 0.0, 0.001, "headlight bulbs off in blind attack")
 	assert_false(c._spots[0].visible, "nothing lights the road")
 	assert_eq(c.tail_energy(), 0.0, "idle tail lights off")
 	c.sim.braking = true
 	assert_gt(c.tail_energy(), 1.0, "brake lights still work")
 	c.set_dark(false)
 	c.tick_lights(1.0)
-	assert_true(c.light_nodes[1].visible)
+	assert_true(c.light_nodes[0].visible)
+	assert_almost_eq(float(c._head_mat.get_shader_parameter("amount")), 1.0, 0.001, "headlight bulbs back on")
 	assert_true(c._spots[0].visible)
+
+
+func test_all_vehicle_types_expose_bulb_origins_and_anchor_spots_to_bulbs() -> void:
+	# Check all traffic & special GLB vehicles
+	var kinds: Array[String] = [
+		"hatch", "sedan", "suv", "pickup", "hauler", "van", "jeepney",
+		"truck", "forklift", "container_truck", "bus",
+		"police", "police_suv", "police_tier_a", "police_swat", "semi_truck",
+	]
+	for kind: String in kinds:
+		var node: Node3D = autofree(VehicleModels.instance(kind))
+		assert_true(node.has_meta("head_mat"), "%s has head_mat" % kind)
+		assert_true(node.has_meta("head_lamps"), "%s has head_lamps" % kind)
+		var hl: Array = node.get_meta("head_lamps")
+		assert_eq(hl.size(), 2, "%s has 2 bulbs" % kind)
+		var l := hl[0] as Vector3
+		var r := hl[1] as Vector3
+		assert_lt(l.x, 0.0, "%s left bulb x < 0" % kind)
+		assert_gt(r.x, 0.0, "%s right bulb x > 0" % kind)
+		assert_lt(l.z, 0.0, "%s left bulb in front" % kind)
+		assert_lt(r.z, 0.0, "%s right bulb in front" % kind)
+		assert_gt(l.y, 0.2, "%s left bulb above ground" % kind)
+		assert_gt(r.y, 0.2, "%s right bulb above ground" % kind)
+	# Check CarKit special vehicles (101..106)
+	var models: Dictionary = Config.car_models
+	for id: int in [101, 102, 103, 104, 105, 106]:
+		var node: Node3D = autofree(CarModels.instance_for(id, models))
+		assert_true(node.has_meta("head_mat"), "special %d has head_mat" % id)
+		assert_true(node.has_meta("head_lamps"), "special %d has head_lamps" % id)
+		var hl: Array = node.get_meta("head_lamps")
+		assert_eq(hl.size(), 2, "special %d has 2 bulbs" % id)
+		assert_lt((hl[0] as Vector3).x, 0.0, "special %d left bulb" % id)
+		assert_gt((hl[1] as Vector3).x, 0.0, "special %d right bulb" % id)
+	# Check SpotLight3D anchors directly to bulbs on CarController (medium/high quality)
+	var keep := str(Prefs.get_s("quality"))
+	Prefs.set_s("quality", "high", false)
+	var t := Track.new()
+	add_child_autofree(t)
+	t.load_from(Config.track_data("city:downtown_loop"), false, false)
+	var c := CarController.new()
+	add_child_autofree(c)
+	c.setup(t, 4, true)   # 04_Precinct (has A-pillar spotlights that must be ignored)
+	var bulbs := c.head_lamps()
+	assert_eq(c._spots.size(), 2, "two headlights on High")
+	for i in 2:
+		assert_almost_eq(c._spots[i].position.x, bulbs[i].x, 0.01, "spot %d x matches bulb" % i)
+		assert_almost_eq(c._spots[i].position.y, bulbs[i].y, 0.01, "spot %d y matches bulb" % i)
+		assert_almost_eq(c._spots[i].position.z, bulbs[i].z - 0.05, 0.01, "spot %d z just ahead of bulb" % i)
+	Prefs.set_s("quality", keep, false)

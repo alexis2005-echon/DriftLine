@@ -48,6 +48,12 @@ static func resolve_all(sims: Array[VehicleSim], cfg: Dictionary, bumped: Array[
 			var c := contact(a.model.pos, a.model.heading, b.model.pos, b.model.heading, cfg)
 			if not c.hit:
 				continue
+			if a.ghost_t > 0.0 or b.ghost_t > 0.0:
+				if a.ghost_t > 0.0:
+					a.ghost_overlap = true
+				if b.ghost_t > 0.0:
+					b.ghost_overlap = true
+				continue
 			if h.is_empty():
 				_resolve_light(a, b, i, j, c, cfg, bumped, player_floor)
 			else:
@@ -76,8 +82,30 @@ static func _resolve_light(a: VehicleSim, b: VehicleSim, i: int, j: int, c: Dict
 ## Hard rival contact: closing-speed exchange, shove instead of boosting the victim, per-pair cooldown.
 static func _resolve_hard(a: VehicleSim, b: VehicleSim, i: int, j: int, c: Dictionary, cfg: Dictionary, h: Dictionary, bumped: Array[int], player_floor: float) -> void:
 	var normal: Vector2 = c.normal
-	a.model.pos += normal * c.depth * 0.5   # always pull the cars apart
-	b.model.pos -= normal * c.depth * 0.5
+	var total_m := maxf(a.mass + b.mass, 0.01)
+	var wa := b.mass / total_m   # share of impulse/push taken by a (heavier b pushes a more)
+	var wb := a.mass / total_m   # share taken by b
+	a.model.pos += normal * c.depth * wa   # mass-weighted separation
+	b.model.pos -= normal * c.depth * wb
+	var fa := Vector2(sin(a.model.heading), -cos(a.model.heading))
+	var fb := Vector2(sin(b.model.heading), -cos(b.model.heading))
+	var same_way := a.model.vel.dot(b.model.vel) >= 0.0 and fa.dot(fb) >= 0.0
+	var nose_dot := float(h.get("nose_dot", 0.7))
+	var nose_to_tail := absf(normal.dot(fa)) > nose_dot or absf(normal.dot(fb)) > nose_dot
+	var is_sideswipe := same_way and not nose_to_tail
+	if is_sideswipe:
+		var rel_spd := (a.model.vel - b.model.vel).length()
+		var avg_spd := (a.model.speed() + b.model.speed()) * 0.5
+		if avg_spd > 4.0:
+			var intensity := clampf((rel_spd + avg_spd * 0.15) / 22.0, 0.25, 1.0)
+			var ra := Vector2(-fa.y, fa.x)
+			var rb := Vector2(-fb.y, fb.x)
+			a.sideswipe_t = maxf(a.sideswipe_t, 0.20)
+			a.sideswipe_side = -1.0 if normal.dot(ra) > 0.0 else 1.0
+			a.sideswipe_intensity = maxf(a.sideswipe_intensity, intensity)
+			b.sideswipe_t = maxf(b.sideswipe_t, 0.20)
+			b.sideswipe_side = 1.0 if normal.dot(rb) > 0.0 else -1.0
+			b.sideswipe_intensity = maxf(b.sideswipe_intensity, intensity)
 	var closing := -(a.model.vel - b.model.vel).dot(normal)
 	if closing < float(cfg.min_closing_mps):
 		return
@@ -85,7 +113,7 @@ static func _resolve_hard(a: VehicleSim, b: VehicleSim, i: int, j: int, c: Dicti
 	if a.same_contact_active(b) or b.same_contact_active(a):
 		var vn_a := a.model.vel.dot(normal)
 		var vn_b := b.model.vel.dot(normal)
-		var avg_n := (vn_a + vn_b) * 0.5
+		var avg_n := vn_a * wb + vn_b * wa
 		var va_new := a.model.vel + (avg_n - vn_a) * normal
 		var vb_new := b.model.vel + (avg_n - vn_b) * normal
 		var a_ok := va_new.length_squared() <= a.model.vel.length_squared() + 0.0001
@@ -108,11 +136,6 @@ static func _resolve_hard(a: VehicleSim, b: VehicleSim, i: int, j: int, c: Dicti
 	var shove_s := float(h.get("shove_s", 0.6))
 	var shove_side_max := float(h.get("shove_side_max_mps", 3.0))
 	var power := clampf((closing - float(h.rub_mps)) / maxf(float(h.hard_mps) - float(h.rub_mps), 0.1), 0.0, 1.0)
-	var fa := Vector2(sin(a.model.heading), -cos(a.model.heading))
-	var fb := Vector2(sin(b.model.heading), -cos(b.model.heading))
-	var same_way := a.model.vel.dot(b.model.vel) >= 0.0 and fa.dot(fb) >= 0.0
-	var nose_dot := float(h.get("nose_dot", 0.7))
-	var nose_to_tail := absf(normal.dot(fa)) > nose_dot or absf(normal.dot(fb)) > nose_dot
 	var share_a := 0.5
 	if same_way:
 		if nose_to_tail:
@@ -132,14 +155,30 @@ static func _resolve_hard(a: VehicleSim, b: VehicleSim, i: int, j: int, c: Dicti
 	var shove_a := Vector2.ZERO
 	var shove_b := Vector2.ZERO
 	if not same_way:
-		# True head-on splits the exchange equally with no max_loss cap.
-		imp_a = normal * (exchange * 0.5)
-		imp_b = -normal * (exchange * 0.5)
+		# True head-on splits the exchange by mass ratio with no max_loss cap.
+		imp_a = normal * (exchange * wa)
+		imp_b = -normal * (exchange * wb)
+	elif is_sideswipe:
+		# MW sideswipe: push and scrape both cars laterally without stopping the player or launching the other car.
+		var push_a := clampf(exchange * wa, 0.0, shove_side_max)
+		var push_b := clampf(exchange * wb, 0.0, shove_side_max)
+		shove_a = _clamp_shove_side(normal * push_a, a.model.heading, shove_side_max)
+		shove_b = _clamp_shove_side(-normal * push_b, b.model.heading, shove_side_max)
+		# Small lateral velocity correction only (never kills forward speed).
+		var vn_a := a.model.vel.dot(normal)
+		var vn_b := b.model.vel.dot(normal)
+		var avg_n := vn_a * wb + vn_b * wa
+		if (a.model.vel + (avg_n - vn_a) * normal).length_squared() <= a.model.vel.length_squared() + 0.01:
+			imp_a = normal * (avg_n - vn_a)
+		if (b.model.vel + (avg_n - vn_b) * normal).length_squared() <= b.model.vel.length_squared() + 0.01:
+			imp_b = normal * (avg_n - vn_b)
+		power *= 0.35   # sideswipes shouldn't spin out or stun heavily
 	elif share_a == 1.0 or share_a == 0.0:
 		var hi := a if share_a == 1.0 else b
 		var lo := b if share_a == 1.0 else a
+		var w_hi := wa if share_a == 1.0 else wb
 		var n_hi := normal if share_a == 1.0 else -normal
-		var loss_hi := minf(exchange * 0.5, max_loss * hi.model.speed())
+		var loss_hi := minf(exchange * w_hi, max_loss * hi.model.speed())
 		var imp_hi := n_hi * loss_hi
 		var sh_lo := _clamp_shove_side(-n_hi * (exchange - loss_hi), lo.model.heading, shove_side_max)
 		var sh_hi := Vector2.ZERO
@@ -159,12 +198,12 @@ static func _resolve_hard(a: VehicleSim, b: VehicleSim, i: int, j: int, c: Dicti
 			shove_b = sh_hi
 			shove_a = sh_lo
 	else:
-		# Equal share same-way: slow each car if the normal impulse reduces speed, otherwise shove it.
-		var half_ex := exchange * 0.5
+		# Equal share same-way: slow each car by mass share if the normal impulse reduces speed, otherwise shove it.
 		for side in 2:
 			var me := a if side == 0 else b
 			var away := normal if side == 0 else -normal
-			var amt := minf(half_ex, max_loss * me.model.speed())
+			var w_me := wa if side == 0 else wb
+			var amt := minf(exchange * w_me, max_loss * me.model.speed())
 			var cand := me.model.vel + away * amt
 			if cand.length_squared() <= me.model.vel.length_squared() + 0.0001:
 				if side == 0:
@@ -172,11 +211,12 @@ static func _resolve_hard(a: VehicleSim, b: VehicleSim, i: int, j: int, c: Dicti
 				else:
 					imp_b = cand - me.model.vel
 			else:
-				var sh := _clamp_shove_side(away * half_ex, me.model.heading, shove_side_max)
+				var sh := _clamp_shove_side(away * (exchange * w_me), me.model.heading, shove_side_max)
 				if side == 0:
 					shove_a = sh
 				else:
 					shove_b = sh
+	var eff_scrub := scrub * (0.5 if is_sideswipe else 1.0)
 	for side in 2:
 		var me := a if side == 0 else b
 		var other := b if side == 0 else a
@@ -185,11 +225,12 @@ static func _resolve_hard(a: VehicleSim, b: VehicleSim, i: int, j: int, c: Dicti
 		var imp := imp_a if side == 0 else imp_b
 		var sh := shove_a if side == 0 else shove_b
 		var floor_hp := player_floor if side == 1 and i == 0 else 0.0
-		me.last_impact_kind = "rival"
-		me.apply_bump(imp, scrub, 0.0, share >= 0.5, closing, floor_hp)
+		me.last_impact_kind = "sideswipe" if is_sideswipe else "rival"
+		me.last_hit_dir = -away
+		me.apply_bump(imp, eff_scrub, 0.0, share >= 0.5, closing, floor_hp)
 		if sh.length_squared() > 0.0001:
 			me.add_shove(sh, shove_s)
-		if power > 0.0 and (1.0 - share) > 0.0:
+		if power > 0.0 and (1.0 - share) > 0.0 and not is_sideswipe:
 			me.lose_control(power * (1.0 - share), other.model.pos, away, h)
 	bumped.append(i)
 	bumped.append(j)

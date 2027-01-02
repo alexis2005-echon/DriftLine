@@ -3,6 +3,7 @@ extends Node
 
 signal changed
 signal loaded
+signal save_failed   # the phone could not store the save (full storage)
 signal trophies_earned(result: Dictionary)   # GDM-17: what Trophies.grant() returned
 
 const SAVE_PATH := "user://save.json"
@@ -58,7 +59,8 @@ func _unlock_all() -> void:
 
 
 func save() -> void:
-	SaveSystem.save(profile, save_path)
+	if not SaveSystem.save(profile, save_path):
+		save_failed.emit()
 	changed.emit()
 
 
@@ -250,7 +252,7 @@ func uninstall(car_id: int, slot: String) -> bool:
 
 func _rng() -> RandomNumberGenerator:
 	var r := RandomNumberGenerator.new()
-	r.seed = profile.roulette_seed + profile.spins * 7919   # seeded per spin: the audit log is reproducible
+	r.seed = profile.roulette_seed + profile.spins * 7919 + profile.packages_opened * 104729   # seeded per spin and package: the audit log is reproducible
 	return r
 
 

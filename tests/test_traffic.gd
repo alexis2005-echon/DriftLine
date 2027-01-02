@@ -203,15 +203,18 @@ func test_loose_traffic_slides_spins_hops_and_recovers() -> void:
 	assert_lte(max_hop, 0.301, "hop capped at 0.3 m")
 	assert_true(c.hazard, "hazard lights on after stopping")
 	assert_eq(c.speed, 0.0)
-	# Touching a loose car again pushes it aside without a second penalty.
+	# Touching a loose car again MUST still preserve its weight (slows player, counts bump, deals damage).
 	var hp_before := sim.health.health
 	var bumps_before := sim.car_bumps
 	sim.traffic_cd = 0.0
+	c.hit_cd = 0.0
 	sim.model.pos = c.pos - c.fwd * 3.8
 	sim.model.vel = c.fwd * 20.0
-	assert_false(t.touch(sim))
-	assert_eq(sim.health.health, hp_before, "no second damage")
-	assert_eq(sim.car_bumps, bumps_before, "no second bump")
+	var spd_before := sim.model.speed()
+	assert_true(t.touch(sim), "repeated hit on loose traffic still registers")
+	assert_lt(sim.model.speed(), spd_before * 0.85, "loose traffic keeps its weight on second hit")
+	assert_lt(sim.health.health, hp_before, "repeated hit deals damage")
+	assert_eq(sim.car_bumps, bumps_before + 1, "repeated hit counts bump")
 	# Recover after 8 s resting and >= 40 m from player.
 	t.flow.player_pos = c.pos + Vector2(0, 80.0)
 	for tick in 60 * 10:

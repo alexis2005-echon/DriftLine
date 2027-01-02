@@ -24,6 +24,7 @@ var tiers: Dictionary = {}            # cars.json "tiers" (order, unlock_level, 
 var roster: Array[CarStats] = []      # 69 cars, sorted by id
 var car_models: Dictionary = {}       # data/car_models.json (body base + colour per car id)
 var cockpits: Dictionary = {}         # data/cockpits.json (GDM-34: interior, driver side, dial_max, kit)
+var engine_sounds: Dictionary = {}    # data/engine_sounds.json (profiles + per-car profile/tune)
 var overrides: Dictionary = {}        # {"physics": {...}, "surfaces": {...}} partial, nested like the files
 
 var ranked := false                   # SYS-08: a ranked race runs on the shipped physics; set before reload()
@@ -55,6 +56,7 @@ func reload() -> void:
 		kits_by_id[k.id] = k
 	car_models = JsonData.load_file("res://data/car_models.json")
 	cockpits = JsonData.load_file("res://data/cockpits.json").get("cars", {})
+	engine_sounds = JsonData.load_file("res://data/engine_sounds.json")
 	var db := CarDb.load_file("res://data/cars.json")
 	tiers = db.tiers
 	roster = db.roster

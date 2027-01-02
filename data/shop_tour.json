@@ -33,7 +33,7 @@
     { "at": "shop:parts", "target": "Part_turbo", "text": "TURBO: extra push that builds up by itself while you accelerate." },
     { "at": "shop:parts", "target": "Part_nitrous", "text": "NITROUS: a few short speed shots per race. You fire them with the NITRO button." },
     { "at": "shop:parts", "target": "Upgrade_*", "text_is": "Upgrade", "tap": true, "optional": true, "text": "Tap UPGRADE to see the part tiers." },
-    { "at": "dialog", "target": "Tier_*", "all": true, "optional": true, "text": "BUDGET MEAL, then SPORT at level 8, then PRO at level 18. Each shows its price and your new PR. DRIFT WIZARD is roulette only." },
+    { "at": "dialog", "target": "Tier_*", "all": true, "optional": true, "text": "BUDGET MEAL, then SPORT at level 8 once story event 1-5 is cleared, then PRO at level 18 once the Tier D King is beaten. Each shows its price and your new PR. DRIFT WIZARD is roulette only." },
     { "at": "dialog", "target": "No", "tap": true, "optional": true, "text": "Close it. You already own a part." },
     { "at": "shop:parts", "target": "Inventory", "tap": true, "text": "Your INVENTORY holds spare parts and tyres. Open it." },
     { "at": "dialog", "target": "Fit_*", "tap": true, "optional": true, "text": "Fit the part from your package. It is free!" },

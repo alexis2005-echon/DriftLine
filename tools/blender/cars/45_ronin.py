@@ -1,76 +1,70 @@
-"""45 Ronin — Honda Civic Type R FK8, white 5-door fastback hatch, carbon wing, red accent lip, black wheels."""
+"""45 Ronin: five-door hot hatch with a long roof and a big tail wing (proportions: FK8-era hatch)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from skin_builder import run_skin_car, shape
+from extra_A import bar, blade, disc, fix_side_window_spike, floor_strips, flush_tail, lamp, pipes, side_floor, slim
+
+L, FO = 4.557, 0.940
+F = -L / 2 + FO      # front axle
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Aggressive front chin splitter with signature FK8 RED accent lip
-    mb.add_box((0.0, -2.12, 0.165), (1.62, 0.16, 0.030), "Trim", mirror_x=False)
-    mb.add_box((0.0, -2.20, 0.165), (1.58, 0.036, 0.018), accent, mirror_x=False)
-    # Dark side skirts with red accent pinstripe
-    mb.add_box((0.910, 0.04, 0.175), (0.048, 1.88, 0.050), "Trim")
-    mb.add_box((0.935, 0.04, 0.165), (0.016, 1.86, 0.016), accent)
-    # Hood scoop vent
-    mb.add_box((0.0, -1.58, 0.785), (0.42, 0.24, 0.042), "Grille_Dark", rot_euler=(0.14, 0.0, 0.0), mirror_x=False)
-    mb.add_box((0.0, -1.50, 0.798), (0.44, 0.18, 0.026), paint, rot_euler=(0.14, 0.0, 0.0), mirror_x=False)
-    # Outer front bumper brake vents
-    p_v = front_pt(0.76, 0.305)
-    mb.add_box((p_v[0], p_v[1] - 0.014, p_v[2]), (0.20, 0.045, 0.155), "Grille_Dark", rot_euler=(0.0, 0.0, 0.30))
-    # Front fender vertical vent blade behind front wheel arch
-    mb.add_box((0.928, -0.84, 0.625), (0.022, 0.075, 0.220), "Grille_Dark")
-    # Big Type R carbon rear wing with tall sculpted endplates
-    mb.add_box((0.0, 2.08, 1.245), (1.46, 0.24, 0.038), "Trim", rot_euler=(0.05, 0.0, 0.0), mirror_x=False)
-    mb.add_box((0.72, 2.06, 1.155), (0.036, 0.28, 0.240), paint, rot_euler=(-0.10, 0.0, 0.0))
-    mb.add_box((0.52, 2.05, 1.135), (0.032, 0.16, 0.210), "Trim")
-    # Wide flared fender upper lips
-    f_ys = (-1.62, -1.32, -1.02)
-    for i in range(len(f_ys) - 1):
-        y0, y1 = f_ys[i], f_ys[i + 1]
-        p0, p1 = interp_prof(y0, spec["side_profile"]), interp_prof(y1, spec["side_profile"])
-        mb.add_quad((p0[5], y0, p0[2] - 0.06), (p1[5], y1, p1[2] - 0.06), (p1[5] - 0.03, y1, p1[2] + 0.018), (p0[5] - 0.03, y0, p0[2] + 0.018), paint)
+def dress(k):
+    s = lambda pts: [(F + y, z) for y, z in pts]
+    t = lambda pts: [(x, F + y) for x, y in pts]
+    acc = k.accent
+    # nose: dark band between slim lamps, trapezoid mouth, a big framed duct in each corner
+    k.scoop([(0.365, 0.385), (0.455, 0.275), (0.815, 0.275), (0.850, 0.345), (0.790, 0.560), (0.480, 0.512)], "front", 0.05)
+    k.scoop([(0, 0.250), (0.385, 0.250), (0.300, 0.380), (0.300, 0.475), (0, 0.480)], "front", 0.05)
+    k.patch([(0, 0.545), (0.48, 0.592), (0.44, 0.735), (0, 0.740)], "front", "Trim")
+    # lamps: dark housing under the black bar, a light strip along the top, three lit cells below it
+    eye = [(0.468, 0.606), (0.630, 0.614), (0.832, 0.694), (0.838, 0.802), (0.590, 0.752), (0.430, 0.738)]
+    lamp(k, eye, ("Head_Lamp", [(0.455, 0.712), (0.600, 0.728), (0.824, 0.773), (0.824, 0.790), (0.600, 0.743), (0.455, 0.727)]),
+         ("Head_Lamp", [(0.497, 0.628), (0.580, 0.628), (0.585, 0.706), (0.497, 0.692)]),
+         ("Head_Lamp", [(0.598, 0.632), (0.690, 0.660), (0.690, 0.728), (0.603, 0.710)]),
+         ("Head_Lamp", [(0.706, 0.668), (0.806, 0.706), (0.806, 0.754), (0.706, 0.732)]))
+    fy = k.face_front(0.712, 0.385) + 0.035      # fog lamp in its pod
+    disc(k, 0.712, fy, 0.385, 0.040, "Head_Lamp", 6)
+    k.splitter(0.045, lip=acc)
+    k.vent(s([(0.40, 0.120), (2.34, 0.120), (2.34, 0.222), (0.40, 0.222)]), "Trim")
+    k.patch(t([(0, -0.35), (0.10, -0.35), (0.19, 0.03), (0, 0.03)]), "top", "Trim", off=0.010, cover=False)
+    # sides: gill behind the front wheel, hooked duct behind the rear one
+    k.vent(s([(0.375, 0.770), (0.450, 0.650), (0.450, 0.810)]))
+    k.vent(s([(3.22, 0.445), (3.52, 0.405), (3.52, 0.665), (3.30, 0.645)]))
+    # tail: hooked lamps joined by a dark band under the glass
+    flush_tail(k, [(0.400, 0.985), (0.700, 0.805), (0.868, 0.775), (0.862, 0.890), (0.826, 0.990), (0.440, 1.030)],
+               [(0.455, 0.990), (0.800, 0.962), (0.826, 0.985), (0.465, 1.015)],
+               [(0.720, 0.812), (0.862, 0.792), (0.860, 0.822), (0.735, 0.838)],
+               wrap=[(2.990, 0.930), (3.160, 0.800), (3.290, 0.775), (3.265, 0.890), (3.275, 0.990), (3.120, 0.998)],
+               wrap_lenses=([(3.080, 0.925), (3.130, 0.922), (3.200, 0.964), (3.275, 0.964), (3.275, 0.985), (3.160, 0.985)],
+                            [(3.080, 0.925), (3.190, 0.800), (3.290, 0.790), (3.290, 0.822), (3.215, 0.832), (3.130, 0.922)]))
+    k.patch([(0, 0.215), (0.80, 0.215), (0.70, 0.395), (0, 0.395)], "rear", "Trim")
+    k.patch([(0.64, 0.450), (0.86, 0.430), (0.86, 0.655), (0.73, 0.650)], "rear", "Grille_Dark")
+    pipes(k, [0.0, 0.14], 0.310, 0.046, sides=5, mouth=False)
+    # the wing stands on two painted fins
+    blade(k, F + 3.41, 1.325, 0.715, 0.25, "Trim", tilt=0.10)
+    bar(k, [(0.735, F + 3.00, 1.06), (0.775, F + 3.00, 1.04), (0.775, F + 3.34, 1.00), (0.735, F + 3.34, 1.02)],
+            [(0.708, F + 3.24, 1.335), (0.738, F + 3.24, 1.335), (0.738, F + 3.56, 1.365), (0.708, F + 3.56, 1.365)], k.paint, (False, False))
+    slim(k)
+    k.side(4)
+    fix_side_window_spike(k)
+    side_floor(k)
+    floor_strips(k)
 
 
-SPEC = {
-    "length": 4.557, "width": 1.877, "height": 1.434, "wheelbase": 2.700, "front_overhang": 0.960,
-    "wheel_r": 0.340, "rim_r": 0.246, "tire_w": 0.245, "track_f": 1.59, "track_r": 1.60,
-    "arch_r": 0.376, "arch_z": 0.346, "sill_z": 0.155,
-    "wheel_sides": 12, "wheel_style": "multi_spoke",
-    "paint_hex": "ECECE6", "paint_metallic": 0.16, "paint_roughness": 0.26,
-    "accent_hex": "D62822", "accent_roughness": 0.36,  # signature FK8 red lip!
-    "rim_hex": "1A1C20", "rim_metallic": 0.50, "rim_roughness": 0.32,
-    "fb_hw": 0.875, "fb_sweep": 0.26, "fb_pow": 1.58, "fb_belly": 0.034,
-    "fb_z_bot": 0.175, "fb_z_mid": 0.440, "fb_z_top": 0.655, "fb_upper_cut": 0.50, "fb_upper_pull": 0.12,
-    "rb_hw": 0.865, "rb_sweep": 0.22, "rb_pow": 1.66, "rb_belly": 0.028,
-    "rb_z_bot": 0.215, "rb_z_mid": 0.570, "rb_z_top": 0.985, "rb_upper_cut": 0.80, "rb_upper_pull": 0.06,
-    "a_foot_y": -0.780, "b_pillar_y": 0.220, "c_foot_y": 1.980, "c_pillar_w": 0.175, "c_win_end_y": 1.480,
-    "rail_drop": 0.038, "a_pillar_w": 0.058,
-    "hood_crown": 0.022, "deck_crown": 0.014, "side_strip": False,
-    "door_handle_ys": [0.180, 1.020], "shut_line_ys": [-0.680, 0.220, 1.160],
-    "side_profile": [
-        (-2.018, 0.175, 0.440, 0.655, 0.865, 0.918, 0.885),
-        (-1.318, 0.158, 0.530, 0.805, 0.905, 0.948, 0.915),
-        (-0.780, 0.155, 0.560, 0.870, 0.892, 0.938, 0.906),
-        ( 0.220, 0.158, 0.590, 0.925, 0.895, 0.940, 0.908),
-        ( 1.382, 0.175, 0.625, 0.980, 0.918, 0.958, 0.924),
-        ( 2.058, 0.215, 0.570, 0.985, 0.862, 0.912, 0.878),
-    ],
-    # Long low fastback hatch roof sloping cleanly into the tail
-    "roof_pts": [
-        (-0.080, 1.368, 0.655, -0.115, 1.398),
-        ( 0.280, 1.406, 0.668,  0.280, 1.434),
-        ( 0.680, 1.394, 0.660,  0.690, 1.422),
-        ( 1.080, 1.334, 0.635,  1.095, 1.362),
-        ( 1.440, 1.224, 0.600,  1.465, 1.250),
-        ( 1.740, 1.085, 0.565,  1.765, 1.112),
-    ],
-    "grille": {"u_max": 0.48, "z_bot": 0.505, "z_top": 0.625, "mat": "Grille_Dark"},
-    "lower_intake": {"u_max": 0.50, "z_bot": 0.205, "z_top": 0.365},
-    "headlights": {"kind": "twin_round", "u0": 0.50, "u1": 0.92, "z_bot": 0.520, "z_top": 0.625},
-    "taillights": {"kind": "three_square_dots", "u0": 0.48, "u1": 0.92, "z_bot": 0.720, "z_top": 0.865},
-    "cam_loc": (-4.05, -4.25, 1.24), "cam_tgt": (0.0, -0.05, 0.66), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, W=1.877, WB=2.700, FO=FO, R=0.330, rim=0.272, T=0.245, sill=0.165, nose=0.700, cowl=(0.16, 0.975), header=(1.00, 1.348), peak=1.432, rhead=(-0.18, 1.378), gend=(0.50, 1.130), tail=1.085,
+    belt=(0.8, 0.8, 0.8, 0.8, 0.8), kind="wagon", flare=0.020, sweep=(0.35, 0.24), front_pow=3.8, rear_pow=2.8, shoulder=0.014, belt_in=0.055, roof_crown=0.045, bow_front=0.20, bow_rear=0.03, crease=30.0, tuck=0.03,
+    profile=[(-0.94, 0.700), (-0.76, 0.772), (-0.56, 0.856), (-0.26, 0.920), (0.0, 0.955), (0.16, 0.975), (0.34, 1.033), (0.54, 1.144), (0.74, 1.244), (1.00, 1.348), (1.24, 1.400), (1.54, 1.424), (1.80, 1.432), (2.14, 1.420), (2.52, 1.385), (2.76, 1.338), (2.84, 1.275), (3.06, 1.212), (3.22, 1.125), (3.617, 1.085)],
+    plan=[(-0.94, 0.880), (-0.50, 0.908), (0.0, 0.920), (0.44, 0.912), (1.00, 0.905), (1.60, 0.900), (2.20, 0.908), (2.70, 0.920), (3.04, 0.912), (3.617, 0.875)],
+    belts=[(-0.94, 0.665), (-0.70, 0.755), (-0.30, 0.840), (0.0, 0.865), (0.50, 0.865), (1.50, 0.915), (2.20, 0.955), (2.70, 0.990), (3.20, 1.010), (3.617, 1.000)],
+    crowns=[(-0.94, 0.008), (0.0, 0.030), (0.4, 0.020), (1.5, 0.0), (2.70, 0.010), (3.617, 0.010)],
+    rails=[(-0.94, 0.50), (-0.2, 0.60), (0.16, 0.740), (1.00, 0.645), (1.50, 0.620), (2.52, 0.600), (3.06, 0.615), (3.617, 0.60)],
+    cabins=[(-0.94, 0.84), (0.16, 0.850), (0.60, 0.815), (1.60, 0.805), (2.30, 0.780), (2.75, 0.745), (3.10, 0.730), (3.617, 0.72)],
+    feet=[(-0.94, 0.66), (0.16, 0.905), (0.60, 0.920), (1.60, 0.975), (2.20, 1.015), (2.70, 1.070), (3.10, 1.080), (3.617, 1.02)],
+    glass_side=[(0.56, 1.58, 0.52, 0.09), (1.68, 2.34, 0.08, 0.02), (2.39, 2.74, 0.0, -0.22)], rail_in=0.040, rear_pillar=0.030,
+    front_lean=[(0.17, 0.0), (0.30, 0.03), (0.52, 0.01), (0.700, 0.110)], rear_lean=[(0.20, 0.0), (0.36, 0.0), (0.66, 0.08), (1.085, 0.170)],
+    wheel_style="5_spoke", paint_hex="ECECE6", paint_metallic=0.16, paint_roughness=0.26, accent_hex="D62822", accent_roughness=0.36, rim_hex="1A1C20", rim_metallic=0.50, rim_roughness=0.32,
+)
 
 if __name__ == "__main__":
-    run_car_build("45", "Ronin", "Tier_A", SPEC, __file__)
+    run_skin_car("45", "Ronin", "Tier_A", SPEC, dress, __file__)

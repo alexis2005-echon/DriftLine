@@ -1,0 +1,23 @@
+# DriftLine online room server. Free plan: Durable Objects must be SQLite-backed (new_sqlite_classes).
+name = "driftline-relay"
+main = "src/index.js"
+compatibility_date = "2025-04-01"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room", "Lobby"]
+
+[vars]
+ONLINE_OPEN = "1"          # "0" closes online play without an app update
+MIN_APP = ""               # the lowest app version allowed, "" = any
+STATUS_MESSAGE = ""
+
+# PASS_SECRET is a secret: wrangler secret put PASS_SECRET   (never in this file)

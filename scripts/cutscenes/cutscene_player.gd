@@ -267,27 +267,18 @@ func _make_car(d: Dictionary) -> CarController:
 	return c
 
 
-## The real lamp shapes of the model glow (the race draws two plain boxes, which show in a close-up), with a flare each.
+## Cinematic headlight flares anchored to each car's actual bulb positions (the bulbs themselves glow via `_head_mat`).
 func _dress_lights(c: CarController, close_up: bool) -> Dictionary:
-	var out := {"head": null, "flares": []}
+	var out := {"flares": []}
 	if not close_up:
 		return out
-	var body := (c.get_child(0) as Node3D).get_child(0) as Node3D
-	var made := head_mesh(c.car_id)
+	var parent: Node3D = c._sway if c._sway != null else c
 	var added: Array = _guests[c].added if _guests.has(c) else []
-	if made.mesh != null:
-		var mi := MeshInstance3D.new()
-		mi.mesh = made.mesh
-		mi.material_override = glow_mat(Color(1.0, 0.95, 0.82), 5.0)
-		mi.visible = false
-		body.add_child(mi)
-		out.head = mi
-		added.append(mi)
-	for p: Vector3 in made.at:
+	for p: Vector3 in c.head_lamps():
 		var f := flare(Color(1.0, 0.93, 0.78), 1.5)
 		f.position = p + Vector3(0, 0, -0.06)
 		f.visible = false
-		body.add_child(f)
+		parent.add_child(f)
 		out.flares.append(f)
 		added.append(f)
 	return out
@@ -759,12 +750,10 @@ func _apply_lights(c: CarController, d: Dictionary, key: String) -> void:
 	c._night = night
 	c.light_amount = level
 	c._show_lights()
-	c.light_nodes[0].visible = L.head == null and on
-	c.light_nodes[1].visible = false     # the painted beam washes out a close-up; the light on the road does the work
+	if not c.light_nodes.is_empty():
+		c.light_nodes[0].visible = false     # the painted beam washes out a close-up; the bulbs and road light do the work
 	for l in c._spots:
 		l.light_energy *= 0.3 * night
-	if L.head != null:
-		L.head.visible = on
 	var fwd := -c.global_basis.z
 	for f: MeshInstance3D in L.flares:
 		var to := cam.global_position - f.global_position
@@ -961,7 +950,7 @@ func _update_freeze(s: Dictionary, rt: float) -> void:
 	if on and _freeze.is_empty():
 		var c: CarController = cars[str(f.of)]
 		for n in c.find_children("*", "MeshInstance3D", true, false):
-			var hidden: bool = n == c.light_nodes[1] or n is BlobShadow
+			var hidden: bool = (not c.light_nodes.is_empty() and n == c.light_nodes[0]) or n is BlobShadow
 			(n as VisualInstance3D).layers = 1 if hidden else 1 | (1 << (HERO_LAYER - 1))
 		_cut_vp.size = get_viewport().size
 		_cut_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -1070,7 +1059,7 @@ func _play_sounds(s: Dictionary, rt: float, dt: float) -> void:
 	if car.model.speed() > 1.0 and not s.has("rev"):
 		AudioManager.drive_update(car)
 	else:           # standing: idle, with blips at the given seconds
-		var lr: Array = EngineAudio.LAYER_RPM[eng.category]
+		var lr: Array = EngineAudio.layer_rpm_for(eng.profile)
 		var push := 0.0
 		for at: Variant in s.get("rev", []):
 			var t := rt - float(at)

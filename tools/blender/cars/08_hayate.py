@@ -1,58 +1,52 @@
-"""08 Hayate — Honda Civic EG6 (1992) white 3-door hatch with black side stripe."""
+"""08 Hayate: low-belted 90s three-door hatch (proportions: 1992 EG-era hatch)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from skin_builder import run_skin_car, shape
+from extra_D import along, band, doors, floor_strips, flush_tail, lamps, lens, panes
+
+F = -1.2255      # front axle
+ZF, ZR = 1, 1      # heights read from the sheet's front and rear view, brought to the scale of its side view
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Subtle EG6 roof lip spoiler overhanging hatch glass
-    mb.add_box((0.0, 1.660, 1.320), (1.140, 0.160, 0.042), paint, rot_euler=(-0.10, 0.0, 0.0), mirror_x=False)
-    # Dark front lip chin spoiler
-    mb.add_box((0.0, -1.945, 0.180), (1.420, 0.180, 0.042), "Trim", mirror_x=False)
-    # Lower black side skirt
-    mb.add_box((0.805, 0.040, 0.195), (0.036, 1.780, 0.045), "Trim")
-    # Slatted wide lower bumper grille bars (iconic EG6!)
-    mb.add_box((0.0, -2.015, 0.285), (0.640, 0.022, 0.016), paint, mirror_x=False)
-    mb.add_box((0.0, -2.015, 0.330), (0.640, 0.022, 0.016), paint, mirror_x=False)
-    # Outer bumper corner dark vents
-    mb.add_box((0.54, -1.94, 0.305), (0.19, 0.04, 0.072), "Grille_Dark", rot_euler=(0.0, 0.0, 0.30))
+def dress(k):
+    f = lambda *p: [(x, z * ZF) for x, z in p]
+    r = lambda *p: [(x, z * ZR) for x, z in p]
+    s = lambda *p: along(k, p)
+    lens(k, f((0.34, 0.560), (0.76, 0.560), (0.75, 0.660), (0.42, 0.650), (0.33, 0.600)), (0.62,))
+    k.grille(f((0, 0.290), (0.33, 0.290), (0.36, 0.420), (0, 0.420)), bars=(0.345,), bar_mat=k.paint)
+    k.patch(f((0, 0.500), (0.34, 0.500), (0.34, 0.545), (0, 0.545)), "front", "Grille_Dark")
+    k.patch(f((0.43, 0.330), (0.64, 0.330), (0.65, 0.430), (0.47, 0.430)), "front", "Trim")
+    lamps(k, f((0.45, 0.350), (0.62, 0.350), (0.63, 0.412), (0.48, 0.412)))
+    band(k, 0.37, 2.16, 0.500, 0.540)
+    panes(k, [[(0.66, 0.885), (1.715, 0.905), (1.765, 1.280), (1.32, 1.280), (1.12, 1.215)], [(1.80, 0.910), (2.55, 0.955), (2.63, 1.000), (2.64, 1.200), (2.60, 1.245), (1.845, 1.285)]])
+    flush_tail(k, [(0.350, 0.735), (0.560, 0.735), (0.560, 0.850), (0.350, 0.850)], [(0.364, 0.749), (0.546, 0.749), (0.546, 0.836), (0.364, 0.836)])
+    flush_tail(k, [(0.572, 0.705), (0.815, 0.705), (0.815, 0.862), (0.572, 0.862)], [(0.586, 0.719), (0.674, 0.719), (0.674, 0.848), (0.586, 0.848)], [(0.686, 0.719), (0.815, 0.719), (0.815, 0.848), (0.686, 0.848)],
+               wrap=[(2.920, 0.705), (3.280, 0.705), (3.280, 0.862), (2.990, 0.862)], wrap_lenses=[[(2.940, 0.719), (3.280, 0.719), (3.280, 0.848), (2.998, 0.848)]])
+    k.plate(0.680, 0.29, 0.165)
+    k.valance(0.315, 0.60)
+    band(k, 2.95, 3.15, 0.455, 0.470)
+    k.tips([0.42], 0.245, 0.036)
+    # roof lip over the hatch glass
+    k.wing(F + 2.86, 1.262, 0.47, 0.12, k.paint, tilt=-0.02, thick=0.030)
+    doors(k, [[(0.53, 0.28), (0.475, 0.55), (0.51, 0.865)], [(1.70, 0.28), (1.795, 0.60), (1.765, 0.885)]], 0.76, [(1.58, 0.785)])
+    floor_strips(k)
 
 
-SPEC = {
-    "length": 4.070, "width": 1.695, "height": 1.350, "wheelbase": 2.570, "front_overhang": 0.785,
-    "wheel_r": 0.296, "rim_r": 0.190, "tire_w": 0.195, "track_f": 1.48, "track_r": 1.47,
-    "arch_r": 0.334, "arch_z": 0.302, "sill_z": 0.155,
-    "wheel_sides": 15, "wheel_style": "5_spoke",
-    "paint_hex": "ECEEF0", "paint_metallic": 0.18, "paint_roughness": 0.32,
-    "rim_hex": "C8CCCF",
-    "fb_hw": 0.790, "fb_sweep": 0.24, "fb_pow": 1.68, "fb_belly": 0.030,
-    "fb_z_bot": 0.175, "fb_z_mid": 0.425, "fb_z_top": 0.595, "fb_upper_cut": 0.46, "fb_upper_pull": 0.11,
-    "rb_hw": 0.790, "rb_sweep": 0.18, "rb_pow": 1.78, "rb_belly": 0.026,
-    "rb_z_bot": 0.195, "rb_z_mid": 0.500, "rb_z_top": 0.860, "rb_upper_cut": 0.68, "rb_upper_pull": 0.05,
-    "a_foot_y": -0.780, "b_pillar_y": 0.320, "c_foot_y": 1.800, "c_pillar_w": 0.230, "c_win_end_y": 1.350,
-    "hood_crown": 0.022, "deck_crown": 0.012,
-    "side_strip": True, "side_strip_mat": "Trim", "side_strip_z": 0.465,  # iconic black EG6 side stripe!
-    "door_handle_ys": [0.180], "shut_line_ys": [-0.680, 0.340],
-    "side_profile": [
-        (-1.795, 0.175, 0.425, 0.595, 0.780, 0.835, 0.805),
-        (-1.250, 0.158, 0.495, 0.770, 0.805, 0.848, 0.822),
-        (-0.780, 0.155, 0.515, 0.825, 0.802, 0.848, 0.822),
-        ( 0.320, 0.156, 0.530, 0.855, 0.802, 0.848, 0.820),
-        ( 1.320, 0.168, 0.545, 0.880, 0.805, 0.848, 0.818),
-        ( 1.855, 0.195, 0.500, 0.860, 0.785, 0.825, 0.795),
-    ],
-    "roof_pts": [
-        (-0.080, 1.300, 0.600, -0.105, 1.328),
-        ( 0.420, 1.325, 0.608,  0.420, 1.350),
-        ( 1.080, 1.312, 0.600,  1.080, 1.336),
-        ( 1.610, 1.280, 0.578,  1.630, 1.306),
-    ],
-    "lower_intake": {"u_max": 0.42, "z_bot": 0.230, "z_top": 0.380},
-    "headlights": {"kind": "twin_round", "u0": 0.48, "u1": 0.90, "z_bot": 0.470, "z_top": 0.590},
-    "taillights": {"kind": "stacked_bars", "u0": 0.52, "u1": 0.92, "z_bot": 0.620, "z_top": 0.800},
-    "cam_loc": (4.05, -4.15, 1.32), "cam_tgt": (0.0, -0.02, 0.62), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=4.075, W=1.695, WB=2.57, FO=0.812, R=0.29, rim=0.195, T=0.19, sill=0.19, nose=0.56, cowl=(0.34, 0.904), header=(1.12, 1.312), peak=1.376,
+    rhead=(0.210, 1.298), gend=(0.550, 1.038), tail=0.915, belt=(0.8, 0.8, 0.8, 0.8, 0.8), flare=0.004,
+    roof_mid=F + 1.75, stations=[F + y for y in [0.34, 0.5, 1.12, 1.75, 2.265, 2.78]],
+    profile=[(-0.812, 0.56), (-0.593, 0.723), (-0.326, 0.812), (-0.13, 0.856), (0.11, 0.892), (0.25, 0.908), (0.34, 0.904), (0.53, 1.02), (0.77, 1.152), (0.97, 1.252), (1.12, 1.312), (1.27, 1.348), (1.39, 1.364), (1.63, 1.376), (1.91, 1.376), (2.25, 1.36), (2.61, 1.324), (2.78, 1.298), (2.896, 1.276), (2.988, 1.152), (3.079, 1.073), (3.12, 1.038), (3.263, 0.915)],
+    plan=[(-0.812, 0.7), (-0.593, 0.764), (-0.326, 0.818), (-0.23, 0.837), (0.35, 0.838), (0.41, 0.827), (0.53, 0.839), (0.73, 0.84), (2.81, 0.837), (2.896, 0.822), (3.079, 0.791), (3.12, 0.787), (3.263, 0.736)],
+    belts=[(-0.812, 0.535), (-0.55, 0.69), (-0.25, 0.79), (0, 0.825), (0.4, 0.845), (1, 0.855), (1.8, 0.87), (2.57, 0.89), (3, 0.895), (3.263, 0.88)],
+    crowns=[(-0.812, 0.006), (0, 0.014), (0.7, 0.004), (1.87, 0.004), (2.57, 0.014), (3.263, 0.006)],
+    rails=[(-0.812, 0.46), (-0.2, 0.56), (0.34, 0.69), (0.5, 0.7), (1.12, 0.52), (1.75, 0.505), (2.65, 0.495), (2.78, 0.49), (3.12, 0.6), (3.263, 0.58)],
+    cabins=[(-0.812, 0.68), (0.4, 0.745), (1, 0.765), (1.8, 0.76), (2.5, 0.735), (2.9, 0.7), (3.263, 0.68)],
+    feet=[(-0.812, 0.55), (0.4, 0.86), (1, 0.868), (1.8, 0.89), (2.5, 0.93), (2.9, 0.935), (3.263, 0.9)],
+    glass_side=[], sweep=(0.200, 0.112), front_pow=2.57, rear_pow=3.89,
+    front_lean=[(0.19, 0.076), (0.25, 0.036), (0.35, 0.064), (0.45, 0), (0.56, 0.048)], rear_lean=[(0.19, 0.1), (0.3, 0.04), (0.45, 0), (0.58, 0.01), (0.64, 0.06), (0.915, 0.085)],
+    wheel_style="5_spoke", paint_hex="ECEEF0", paint_metallic=0.18, paint_roughness=0.32, rim_hex="C8CCCF", shoulder=0.01, belt_in=0.04, roof_crown=0.04, bow_front=0.17, bow_rear=0.06, rear_pillar=0.02, crease=34.0,
+)
 
 if __name__ == "__main__":
-    run_car_build("08", "Hayate", "Tier_D", SPEC, __file__)
+    run_skin_car("08", "Hayate", "Tier_D", SPEC, dress, __file__)

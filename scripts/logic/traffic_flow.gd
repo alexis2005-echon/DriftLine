@@ -55,6 +55,7 @@ class Car:
 	var tip_origin := Vector2.ZERO
 	var tip_heading := 0.0
 	var tip_spark_cd := 0.0
+	var hit_cd := 0.0          # per-car contact cue cooldown; never disables mass exchange
 
 
 var cfg: Dictionary = {}
@@ -134,6 +135,7 @@ func place(c: Car, s: float, dir: float) -> void:
 	c.tip_origin = Vector2.ZERO
 	c.tip_heading = 0.0
 	c.tip_spark_cd = 0.0
+	c.hit_cd = 0.0
 	_pose(c)
 	c.heading = atan2(c.fwd.x, -c.fwd.y)
 	c.vel = c.fwd * c.speed
@@ -218,6 +220,7 @@ func step(dt: float) -> void:
 
 func _step(c: Car, dt: float) -> void:
 	c.rock_t = maxf(c.rock_t - dt, 0.0)
+	c.hit_cd = maxf(c.hit_cd - dt, 0.0)
 	if c.state == LOOSE:
 		_step_loose(c, dt)
 		return

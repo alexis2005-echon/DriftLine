@@ -1,62 +1,56 @@
-"""09 Kaiten — Mazda RX-7 FC, white coupe, RAISED pop-up pods with twin small square lenses, hood scoop, lip spoiler."""
+"""09 Kaiten: 80s wedge coupe with a wrap-round glass hatch, hood scoop and its lamps up (proportions: 1988 FC-era)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build, offset_y
+from skin_builder import run_skin_car, shape
+from extra_D import along, band, doors, floor_strips, flush_tail, lamps, lens, panes
+
+F = -1.2195      # front axle
+ZF, ZR = 1.06, 1.03      # heights read from the sheet's front and rear view, brought to the scale of its side view
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # RAISED pop-up headlight pods (iconic FC3S look!) with TWIN small square emissive lenses per pod!
-    for sx_pod in (0.56,):
-        # Angled dark housing pod rising above sloping hood
-        mb.add_box((sx_pod, -1.78, 0.660), (0.28, 0.24, 0.165), "Trim", rot_euler=(-0.18, 0.0, 0.10))
-        # Painted top lid edge
-        mb.add_box((sx_pod, -1.76, 0.745), (0.29, 0.26, 0.022), paint, rot_euler=(-0.18, 0.0, 0.10))
-        # Twin small square lenses inside raised pod
-        mb.add_box((sx_pod - 0.062, -1.902, 0.665), (0.088, 0.026, 0.072), "Head_Lamp", rot_euler=(0.0, 0.0, 0.10))
-        mb.add_box((sx_pod + 0.062, -1.890, 0.665), (0.088, 0.026, 0.072), "Head_Lamp", rot_euler=(0.0, 0.0, 0.10))
-    # Turbo II HOOD SCOOP (slightly off-center like real FC photo!)
-    mb.add_box((0.06, -1.16, 0.818), (0.38, 0.44, 0.048), paint, rot_euler=(0.12, 0.0, 0.0), mirror_x=False)
-    mb.add_box((0.06, -1.385, 0.812), (0.34, 0.032, 0.034), "Grille_Dark", mirror_x=False)
-    # Rear deck LIP SPOILER
-    mb.add_box((0.0, 2.01, 0.905), (1.36, 0.18, 0.052), paint, rot_euler=(0.08, 0.0, 0.0), mirror_x=False)
-    # Horizontal bumper moulding trim + amber corner marker strip
-    mb.add_box((0.68, -2.02, 0.460), (0.19, 0.032, 0.036), "Head_Lamp", rot_euler=(0.0, 0.0, 0.30))
+def dress(k):
+    f = lambda *p: [(x, z * ZF) for x, z in p]
+    r = lambda *p: [(x, z * ZR) for x, z in p]
+    s = lambda *p: along(k, p)
+    k.popup(0.42, 0.70, F - 0.755, F - 0.475, 0.14, "twin")
+    lens(k, f((0.42, 0.520), (0.66, 0.520), (0.64, 0.570), (0.42, 0.570)), (), inset=0.008)
+    lamps(k, f((0.42, 0.430), (0.60, 0.430), (0.60, 0.475), (0.42, 0.475)))
+    k.patch(f((0, 0.430), (0.42, 0.430), (0.42, 0.485), (0, 0.485)), "front", "Trim")
+    k.grille(f((0, 0.265), (0.44, 0.265), (0.44, 0.365), (0, 0.365)), bars=(0.330,), bar_mat=k.paint)
+    k.lamp(f((0.48, 0.255), (0.64, 0.255), (0.64, 0.325), (0.48, 0.325)), f((0.50, 0.265), (0.62, 0.265), (0.62, 0.315), (0.50, 0.315)))
+    # hood scoop with its dark mouth
+    k.block([(-0.21, F - 0.15, 0.815), (0.21, F - 0.15, 0.815), (0.19, F + 0.38, 0.850), (-0.19, F + 0.38, 0.850)], [(-0.19, F - 0.12, 0.868), (0.19, F - 0.12, 0.868), (0.16, F + 0.36, 0.868), (-0.16, F + 0.36, 0.868)], k.paint, mirror=False)
+    k.block([(-0.175, F - 0.155, 0.825), (0.175, F - 0.155, 0.825), (0.175, F - 0.10, 0.825), (-0.175, F - 0.10, 0.825)], [(-0.16, F - 0.140, 0.858), (0.16, F - 0.140, 0.858), (0.16, F - 0.10, 0.858), (-0.16, F - 0.10, 0.858)], "Grille_Dark", mirror=False)
+    band(k, 0.36, 2.10, 0.465, 0.515)
+    band(k, -0.80, -0.36, 0.435, 0.490)
+    band(k, 2.80, 3.25, 0.480, 0.540)
+    panes(k, [[(0.86, 0.865), (1.90, 0.885), (1.95, 0.940), (1.87, 1.185), (1.48, 1.185), (1.26, 1.110)], [(2.14, 1.200), (2.40, 0.955), (2.48, 0.925), (3.00, 0.925), (3.00, 0.940), (2.55, 1.090)]], doors=[(0.86, 1.95), (2.14, 3.0)])
+    flush_tail(k, [(0.315, 0.608), (0.800, 0.608), (0.800, 0.785), (0.315, 0.785)], [(0.329, 0.622), (0.800, 0.622), (0.800, 0.688), (0.329, 0.688)], [(0.329, 0.700), (0.800, 0.700), (0.800, 0.771), (0.329, 0.771)],
+               wrap=[(3.130, 0.608), (3.400, 0.608), (3.400, 0.785), (3.150, 0.785)], wrap_lenses=[[(3.146, 0.622), (3.400, 0.622), (3.400, 0.688), (3.153, 0.688)], [(3.154, 0.700), (3.400, 0.700), (3.400, 0.771), (3.162, 0.771)]])
+    k.plate(0.610, 0.17, 0.15)
+    k.patch(r((0, 0.460), (0.82, 0.460), (0.82, 0.520), (0, 0.520)), "rear", "Trim", cone=0.10, cover=False)
+    k.valance(0.330, 0.60)
+    k.tips([0.53], 0.300, 0.040)
+    k.lip(0.66, rise=0.030, run=0.12)
+    doors(k, [[(0.72, 0.27), (0.665, 0.50), (0.685, 0.82)], [(1.88, 0.27), (2.03, 0.55), (2.03, 0.84), (1.97, 0.88)]], 0.94, [(1.84, 0.780)])
+    floor_strips(k)
 
 
-SPEC = {
-    "length": 4.335, "width": 1.690, "height": 1.265, "wheelbase": 2.430, "front_overhang": 0.925,
-    "wheel_r": 0.316, "rim_r": 0.204, "tire_w": 0.205, "track_f": 1.47, "track_r": 1.46,
-    "arch_r": 0.352, "arch_z": 0.322, "sill_z": 0.165,
-    "wheel_sides": 16, "wheel_style": "6_spoke",
-    "paint_hex": "EAECEF", "paint_metallic": 0.22, "paint_roughness": 0.30,
-    "rim_hex": "D4D7DA",
-    "fb_hw": 0.785, "fb_sweep": 0.16, "fb_pow": 1.75, "fb_belly": 0.024,
-    "fb_z_bot": 0.185, "fb_z_mid": 0.435, "fb_z_top": 0.590, "fb_upper_cut": 0.48, "fb_upper_pull": 0.09,
-    "rb_hw": 0.785, "rb_sweep": 0.12, "rb_pow": 1.90, "rb_belly": 0.020,
-    "rb_z_bot": 0.220, "rb_z_mid": 0.515, "rb_z_top": 0.870, "rb_upper_cut": 0.72, "rb_upper_pull": 0.04,
-    "a_foot_y": -0.580, "c_foot_y": 1.420, "no_b_pillar": True, "c_pillar_w": 0.210, "a_pillar_w": 0.062,
-    "hood_crown": 0.018, "deck_crown": 0.014,
-    "side_strip": True, "side_strip_mat": "Paint_Kaiten", "side_strip_z": 0.495,
-    "door_handle_ys": [0.460], "shut_line_ys": [-0.520, 0.560],
-    "side_profile": [
-        (-2.005, 0.185, 0.435, 0.590, 0.780, 0.825, 0.800),
-        (-1.240, 0.168, 0.495, 0.735, 0.800, 0.845, 0.820),
-        (-0.580, 0.165, 0.510, 0.805, 0.798, 0.845, 0.820),
-        ( 0.560, 0.166, 0.525, 0.840, 0.798, 0.845, 0.820),
-        ( 1.240, 0.175, 0.540, 0.862, 0.802, 0.845, 0.818),
-        ( 2.045, 0.220, 0.515, 0.870, 0.780, 0.820, 0.790),
-    ],
-    "roof_pts": [
-        (0.080, 1.215, 0.565, 0.045, 1.242),
-        (0.450, 1.242, 0.578, 0.450, 1.265),
-        (0.840, 1.222, 0.565, 0.855, 1.244),
-    ],
-    "lower_intake": {"u_max": 0.48, "z_bot": 0.240, "z_top": 0.365},
-    "headlights": {"kind": "none"},  # drawn as raised pop-up pods in extra()!
-    "taillights": {"kind": "twin_round", "u0": 0.48, "u1": 0.90, "z_bot": 0.650, "z_top": 0.810},
-    "cam_loc": (4.15, -4.25, 1.28), "cam_tgt": (0.0, -0.05, 0.58), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=4.303, W=1.69, WB=2.43, FO=0.932, R=0.32, rim=0.205, T=0.205, sill=0.185, nose=0.585, cowl=(0.62, 0.918), header=(1.23, 1.252), peak=1.280,
+    rhead=(-0.330, 1.254), gend=(0.620, 0.956), tail=0.905, belt=(0.8, 0.8, 0.8, 0.8, 0.8), flare=0.004,
+    roof_mid=F + 1.7, stations=[F + y for y in [0.62, 0.78, 1.23, 1.7, 1.9, 2.1, 3.05, -0.62]],
+    profile=[(-0.932, 0.585), (-0.792, 0.648), (-0.62, 0.692), (-0.56, 0.71), (0.48, 0.865), (0.62, 0.918), (1.23, 1.252), (1.34, 1.268), (1.54, 1.28), (1.82, 1.28), (2.08, 1.26), (2.28, 1.204), (2.7, 1.064), (2.88, 1.016), (3.02, 0.968), (3.13, 0.925), (3.21, 0.919), (3.371, 0.905)],
+    plan=[(-0.932, 0.732), (-0.792, 0.78), (-0.62, 0.82), (-0.56, 0.839), (-0.52, 0.844), (2.92, 0.844), (3.05, 0.816), (3.21, 0.776), (3.371, 0.72)],
+    belts=[(-0.932, 0.56), (-0.6, 0.655), (-0.3, 0.735), (0, 0.775), (0.6, 0.805), (1.2, 0.82), (1.9, 0.84), (2.43, 0.855), (3, 0.86), (3.371, 0.84)],
+    crowns=[(-0.932, 0.006), (0, 0.014), (0.7, 0.004), (1.73, 0.004), (2.43, 0.014), (3.371, 0.006)],
+    rails=[(-0.932, 0.56), (-0.2, 0.62), (0.62, 0.74), (0.72, 0.74), (1.23, 0.56), (1.7, 0.535), (2.1, 0.54), (2.4, 0.69), (3.05, 0.68), (3.371, 0.64)],
+    cabins=[(-0.932, 0.72), (0.62, 0.775), (1.2, 0.79), (1.9, 0.765), (2.4, 0.745), (3.05, 0.72), (3.371, 0.68)],
+    feet=[(-0.932, 0.57), (0.62, 0.835), (1.2, 0.85), (1.9, 0.87), (2.4, 0.9), (3.05, 0.91), (3.371, 0.88)],
+    glass_side=[], sweep=(0.132, 0.056), front_pow=2.21, rear_pow=3.51,
+    front_lean=[(0.185, 0.168), (0.25, 0.128), (0.35, 0), (0.45, 0), (0.55, 0.044), (0.585, 0.076)], rear_lean=[(0.185, 0.25), (0.25, 0.159), (0.35, 0.051), (0.45, 0.015), (0.55, 0.011), (0.65, 0.111), (0.75, 0.111), (0.85, 0.115), (0.905, 0.067)],
+    wheel_style="disc", paint_hex="EAECEF", paint_metallic=0.22, paint_roughness=0.30, rim_hex="E6E8EA", shoulder=0.01, belt_in=0.045, roof_crown=0.04, bow_front=0.2, bow_rear=0.03, rear_pillar=0.035, crease=32.0,
+)
 
 if __name__ == "__main__":
-    run_car_build("09", "Kaiten", "Tier_D", SPEC, __file__)
+    run_skin_car("09", "Kaiten", "Tier_D", SPEC, dress, __file__)

@@ -17,9 +17,9 @@ const INTERIOR_SAMPLES := {
 }
 
 
-func test_all_80_ids_have_valid_interior_side_and_dial_max() -> void:
+func test_every_car_has_valid_interior_side_and_dial_max() -> void:
 	var all_cars: Array[CarStats] = Config.roster + Config.specials
-	assert_eq(all_cars.size(), 80, "80 total vehicles (74 roster + 6 specials)")
+	assert_eq(Config.cockpits.size(), all_cars.size(), "one cockpit row per roster car and special")
 	for c in all_cars:
 		var row := Config.cockpit_for(c.id)
 		assert_has(CockpitInteriors.NAMES, str(row.get("interior", "")), "car %d valid interior" % c.id)

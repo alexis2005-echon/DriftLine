@@ -1,56 +1,45 @@
-"""26 Fjord — Volvo V70 (1998) silver boxy estate wagon, roof rails."""
+"""26 Fjord: square-shouldered estate with a turbo under the hood (proportions: 1998 Nordic estate)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from extra_C import fix_side_window_spike, places
+from skin_builder import run_skin_car, shape
+
+L, FO = 4.620, 0.905
+F = -L / 2 + FO      # front axle
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Signature Volvo V70 longitudinal ROOF RAILS (both sides!)
-    mb.add_box((0.555, 0.92, 1.482), (0.036, 1.88, 0.030), "Trim")
-    for sy_ft in (0.06, 0.92, 1.78):
-        mb.add_box((0.555, sy_ft, 1.448), (0.034, 0.065, 0.056), "Trim")
-    # Classic rectangular Volvo bumper trim bar & chrome grille surround
-    mb.add_box((0.0, -2.358, 0.728), (0.64, 0.03, 0.022), "Rim", mirror_x=False)
-    mb.add_box((0.0, -2.362, 0.568), (0.64, 0.03, 0.022), "Rim", mirror_x=False)
-    mb.add_box((0.315, -2.354, 0.648), (0.022, 0.03, 0.180), "Rim")
+def dress(k):
+    fix_side_window_spike(k)
+    s, t = places(F)
+    k.grille([(0, 0.560), (0.30, 0.560), (0.32, 0.690), (0, 0.700)], "Rim", upright=(0.08, 0.16, 0.24), bar_mat="Trim")
+    k.patch([(-0.27, 0.575), (-0.235, 0.575), (0.27, 0.685), (0.235, 0.685)], "front", "Rim", off=0.022)
+    k.eye([(0.365, 0.560), (0.700, 0.560), (0.830, 0.580), (0.820, 0.690), (0.380, 0.690)], (0.66,))
+    k.patch([(0, 0.535), (0.86, 0.535), (0.86, 0.547), (0, 0.547)], "front", "Trim", off=0.004, cover=False)
+    k.grille([(0, 0.320), (0.32, 0.320), (0.34, 0.410), (0, 0.410)])
+    k.grille([(0.40, 0.325), (0.68, 0.335), (0.68, 0.405), (0.41, 0.410)])
+    k.lamp(None, [(0.590, 0.342), (0.670, 0.345), (0.670, 0.398), (0.590, 0.400)])
+    k.patch([(0, 0.580), (0.86, 0.580), (0.86, 0.592), (0, 0.592)], "rear", "Trim", off=0.004, cover=False)
+    k.tail([(0.680, 0.625), (0.835, 0.625), (0.830, 0.905), (0.680, 0.905)], [(0.693, 0.638), (0.822, 0.638), (0.819, 0.752), (0.693, 0.752)], [(0.693, 0.766), (0.819, 0.766), (0.817, 0.893), (0.693, 0.893)])
+    k.patch([(0, 0.680), (0.29, 0.680), (0.29, 0.800), (0, 0.800)], "rear", "Trim")
+    k.valance(0.300, 0.60)
+    k.roof_rails(0.560, "Trim", a=0.25, b=0.20)
+    k.vent(s([(0.36, 0.480), (2.32, 0.515), (2.32, 0.585), (0.36, 0.550)]), "Trim", off=0.002)
+    k.vent(s([(0.37, 0.490), (2.31, 0.525), (2.31, 0.577), (0.37, 0.542)]), k.paint, off=0.012)
+    k.splitter(0.02, k.paint)
+    k.side(4)
 
 
-SPEC = {
-    "length": 4.722, "width": 1.761, "height": 1.440, "wheelbase": 2.664, "front_overhang": 0.935,
-    "wheel_r": 0.316, "rim_r": 0.204, "tire_w": 0.205, "track_f": 1.52, "track_r": 1.52,
-    "arch_r": 0.354, "arch_z": 0.322, "sill_z": 0.165,
-    "wheel_sides": 15, "wheel_style": "5_spoke",
-    "paint_hex": "BCC2C6", "paint_metallic": 0.42, "paint_roughness": 0.34,
-    "rim_hex": "D6D9DC",
-    # Crisp boxy full-length estate wagon!
-    "fb_hw": 0.840, "fb_sweep": 0.12, "fb_pow": 1.95, "fb_belly": 0.020,
-    "fb_z_bot": 0.185, "fb_z_mid": 0.460, "fb_z_top": 0.735, "fb_upper_cut": 0.65, "fb_upper_pull": 0.04,
-    "rb_hw": 0.845, "rb_sweep": 0.08, "rb_pow": 2.05, "rb_belly": 0.016,
-    "rb_z_bot": 0.210, "rb_z_mid": 0.515, "rb_z_top": 0.920, "rb_upper_cut": 0.82, "rb_upper_pull": 0.02,
-    "a_foot_y": -0.780, "b_pillar_y": 0.260, "c_foot_y": 2.180, "c_pillar_w": 0.180, "c_win_end_y": 1.880,
-    "hood_crown": 0.016, "deck_crown": 0.010,
-    "door_handle_ys": [0.140, 1.060], "shut_line_ys": [-0.720, 0.260, 1.180],
-    "side_profile": [
-        (-2.240, 0.185, 0.460, 0.735, 0.830, 0.870, 0.845),
-        (-1.426, 0.168, 0.530, 0.835, 0.845, 0.880, 0.858),
-        (-0.780, 0.165, 0.545, 0.885, 0.840, 0.880, 0.858),
-        ( 0.260, 0.166, 0.558, 0.902, 0.840, 0.880, 0.858),
-        ( 1.238, 0.175, 0.570, 0.918, 0.845, 0.880, 0.855),
-        ( 2.280, 0.210, 0.515, 0.920, 0.835, 0.870, 0.845),
-    ],
-    "roof_pts": [
-        (-0.180, 1.392, 0.635, -0.205, 1.420),
-        ( 0.420, 1.416, 0.642,  0.420, 1.440),
-        ( 1.280, 1.410, 0.638,  1.280, 1.434),
-        ( 2.020, 1.388, 0.620,  2.040, 1.412),
-    ],
-    "grille": {"u_max": 0.36, "z_bot": 0.570, "z_top": 0.725, "mat": "Grille_Dark", "slat_mat": "Rim", "bars_vert": 7},
-    "lower_intake": {"u_max": 0.52, "z_bot": 0.235, "z_top": 0.345},
-    "headlights": {"kind": "twin_round", "u0": 0.44, "u1": 0.92, "z_bot": 0.575, "z_top": 0.715},
-    "taillights": {"kind": "stacked_bars", "u0": 0.62, "u1": 0.96, "z_bot": 0.640, "z_top": 0.910},
-    "cam_loc": (-4.15, -4.45, 1.24), "cam_tgt": (0.0, -0.05, 0.66), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, W=1.761, WB=2.664, FO=FO, R=0.308, rim=0.212, T=0.205, sill=0.200, end_rise=0.055, nose=0.745, cowl=(0.35, 0.985), header=(1.12, 1.380), peak=1.420, rhead=(0.70, 1.390), gend=(0.90, 1.050), tail=0.960,
+    belt=(0.8, 0.8, 0.8, 0.8, 0.8), kind="wagon", boxy=True, sweep=(0.20, 0.10), rear_pillar=0.06,
+    profile=[(-0.905, 0.735), (-0.70, 0.800), (-0.25, 0.905), (0.35, 0.985), (0.75, 1.205), (1.12, 1.380), (1.60, 1.420), (2.30, 1.420), (3.03, 1.412), (3.364, 1.385), (3.45, 1.310), (3.564, 1.050), (3.64, 0.995), (3.715, 0.985)],
+    plan=[(-0.905, 0.820), (-0.45, 0.865), (0.0, 0.873), (1.30, 0.866), (2.664, 0.873), (3.30, 0.860), (3.715, 0.835)],
+    belts=[(-0.905, 0.690), (-0.45, 0.780), (0.0, 0.828), (0.55, 0.858), (1.60, 0.875), (2.664, 0.892), (3.20, 0.925), (3.56, 0.955), (3.715, 0.960)],
+    rails=[(-0.905, 0.50), (0.0, 0.62), (0.40, 0.700), (1.12, 0.630), (2.00, 0.615), (3.364, 0.610), (3.564, 0.680), (3.715, 0.66)],
+    glass_side=[(0.66, 1.56, 0.48, 0.08), (1.64, 2.42, 0.07, -0.05), (2.50, 3.34, -0.05, -0.07)], rail_in=0.040,
+    front_lean=[(0.22, 0.05), (0.34, 0.01), (0.52, 0.0), (0.56, 0.06), (0.735, 0.09)], rear_lean=[(0.25, 0.06), (0.36, 0.01), (0.575, 0.0), (0.62, 0.08), (0.96, 0.09)],
+    wheel_style="5_spoke", paint_hex="BCC2C6", paint_metallic=0.42, paint_roughness=0.34, rim_hex="D6D9DC",
+)
 
 if __name__ == "__main__":
-    run_car_build("26", "Fjord", "Tier_C", SPEC, __file__)
+    run_skin_car("26", "Fjord", "Tier_C", SPEC, dress, __file__)

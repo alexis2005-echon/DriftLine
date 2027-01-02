@@ -3,6 +3,8 @@ shader_type spatial;
 // back-face flip lights them correctly).
 render_mode cull_disabled, specular_schlick_ggx;
 
+#include "res://assets/shaders/car_dents.gdshaderinc"
+
 uniform vec4 albedo_color : source_color = vec4(0.8, 0.15, 0.15, 1.0);
 uniform float metallic_val : hint_range(0.0, 1.0) = 0.35;
 uniform float roughness_val : hint_range(0.04, 1.0) = 0.24;
@@ -21,6 +23,7 @@ uniform vec4 pat_c : source_color = vec4(0.0, 0.0, 0.0, 0.0);
 uniform float pat_scale = 1.0;
 uniform float pat_offset = 0.0;
 uniform vec4 car_dims = vec4(-2.1, 4.2, 0.92, 0.9);
+instance uniform vec2 cam_fade = vec2(0.0);   // near and far of the camera fade, 0 = off (CarController.set_camera_fade)
 uniform int police_look = 0;   // the police cars in races: 1 black and white, 2 dark with a silver slash
 
 uniform bool stripe_enabled = false;
@@ -43,6 +46,9 @@ void vertex() {
 	v_local_pos = VERTEX;
 	v_local_nrm = normalize(NORMAL);
 	v_ao = clamp(mix(0.65, 1.0, COLOR.r), 0.55, 1.0);
+	if (dent_count > 0) {   // the livery stays where it was painted and bends with the metal
+		push_dents(VERTEX, NORMAL);
+	}
 }
 
 // lo <= v <= hi, the edges softened over one pixel
@@ -249,7 +255,27 @@ vec3 apply_livery(vec3 base_col, vec3 p, vec3 n) {
 }
 
 void fragment() {
+	if (cam_fade.y > 0.0 && fract(52.9829 * fract(dot(FRAGCOORD.xy, vec2(0.0671106, 0.0058372)))) > smoothstep(cam_fade.x, cam_fade.y, length(VERTEX))) {
+		discard;
+	}
 	vec3 base = apply_livery(albedo_color.rgb, v_local_pos, FRONT_FACING ? v_local_nrm : -v_local_nrm);
+
+	// Crash damage: creased metal, scratches through the paint, primer and bare steel where it is worst
+	float hurt = dent_count > 0 ? dent_hurt(v_local_pos) : 0.0;
+	float raw = 0.0;
+	if (hurt > 0.01) {
+		vec4 m = dent_marks(v_local_pos, v_local_nrm);
+		NORMAL = dent_bump(VERTEX, NORMAL, m.b * hurt * 0.045);
+		float chip = smoothstep(0.98 - hurt * 0.62, 1.04 - hurt * 0.62, m.g);
+		float edge = smoothstep(0.90 - hurt * 0.62, 0.98 - hurt * 0.62, m.g) * (1.0 - chip);
+		base *= mix(1.0, 0.74, hurt);
+		base = mix(base, vec3(0.52, 0.51, 0.49), edge * 0.55);                       // primer
+		base = mix(base, mix(vec3(0.17, 0.16, 0.15), vec3(0.30, 0.29, 0.28), m.b), chip);
+		float cut = m.r * smoothstep(0.08, 0.45, hurt);
+		float light = dot(base, vec3(0.3, 0.6, 0.1));
+		base = mix(base, light > 0.45 ? vec3(0.16) : vec3(0.66), cut * 0.8);
+		raw = clamp(hurt * 0.5 + chip * 0.6 + cut * 0.3, 0.0, 1.0);
+	}
 
 	// Procedural micro-flake sparkle for metallic finishes
 	float flake = 0.0;
@@ -286,10 +312,10 @@ void fragment() {
 
 	ALBEDO = mix(base, vec3(1.0), flash_amount * 0.72);
 	METALLIC = metallic_val;
-	ROUGHNESS = clamp(roughness_val + damage_amount * 0.35, 0.04, 1.0);
+	ROUGHNESS = clamp(roughness_val + damage_amount * 0.35 + raw * 0.5, 0.04, 1.0);
 	SPECULAR = mix(0.55, 0.88, clearcoat_val);
 
 	float coat_ref = clearcoat_val * (0.04 + 0.30 * fresnel) * (1.0 - clearcoat_rough * 0.9);
 	float body_ref = metallic_val * 0.14 * (1.0 - roughness_val * 0.6);
-	EMISSION = studio_ref * (coat_ref + body_ref * 0.5) * ao + vec3(flash_amount * 0.45);
+	EMISSION = studio_ref * (coat_ref + body_ref * 0.5) * ao * (1.0 - raw * 0.75) + vec3(flash_amount * 0.45);
 }

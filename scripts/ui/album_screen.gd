@@ -5,6 +5,9 @@ extends CanvasLayer
 
 signal back
 
+const THUMB_W := 640        # the grid keeps a small copy of each picture; the full one is read when it is opened
+const THUMBS_PER_FRAME := 3
+
 var album_dir := PhotoStore.ALBUM
 var device_dir := ""   # empty = PhotoStore.pictures_dir()
 
@@ -84,23 +87,38 @@ func _fill() -> void:
 	grid.add_theme_constant_override("h_separation", 20)
 	grid.add_theme_constant_override("v_separation", 20)
 	_content.add_child(grid)
+	var buttons: Array[Button] = []
 	for i in paths.size():
-		var path := paths[i]
-		var img := Image.load_from_file(path)
-		if img == null:
-			continue
-		var tex := ImageTexture.create_from_image(img)
 		var b := Button.new()
 		b.name = "Photo_%d" % i
 		b.focus_mode = Control.FOCUS_NONE
-		b.icon = tex
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 330
-		b.pressed.connect(_open_viewer.bind(path, tex))
+		b.pressed.connect(_open_viewer.bind(paths[i]))
 		grid.add_child(b)
+		buttons.append(b)
 	UiTheme.finalize(self)
+	_load_thumbs(paths, buttons)
+
+
+## Fills the grid a few pictures a frame, each as a small copy: 50 full pictures at once would be hundreds of MB.
+func _load_thumbs(paths: Array[String], buttons: Array[Button]) -> void:
+	for i in paths.size():
+		if not is_instance_valid(buttons[i]):
+			return   # the grid was rebuilt
+		var img := Image.load_from_file(paths[i])
+		if img == null:
+			buttons[i].queue_free()
+		else:
+			if img.get_width() > THUMB_W:
+				img.resize(THUMB_W, maxi(roundi(float(img.get_height()) * THUMB_W / img.get_width()), 1), Image.INTERPOLATE_BILINEAR)
+			buttons[i].icon = ImageTexture.create_from_image(img)
+		if i % THUMBS_PER_FRAME == THUMBS_PER_FRAME - 1:
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
 
 
 func _set_count(n: int) -> void:
@@ -108,7 +126,10 @@ func _set_count(n: int) -> void:
 		(lbl as Label).text = "%d photo%s" % [n, "" if n == 1 else "s"]
 
 
-func _open_viewer(path: String, tex: Texture2D) -> void:
+func _open_viewer(path: String) -> void:
+	var full := Image.load_from_file(path)
+	if full == null:
+		return
 	_close_viewer()
 	var back_rect := ColorRect.new()
 	back_rect.name = "PhotoViewer"
@@ -159,7 +180,7 @@ func _open_viewer(path: String, tex: Texture2D) -> void:
 
 	var pic := TextureRect.new()
 	pic.name = "Picture"
-	pic.texture = tex
+	pic.texture = ImageTexture.create_from_image(full)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.size_flags_vertical = Control.SIZE_EXPAND_FILL

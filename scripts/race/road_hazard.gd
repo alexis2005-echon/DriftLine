@@ -190,8 +190,12 @@ func touch(sim: VehicleSim) -> String:
 		hit[sim] = true
 		var c: Dictionary = PoliceRules.config().spikes
 		sim.flat_cfg = c
-		sim.flat_left = float(c.flat_s)
-		sim.hurt("spikes")
+		sim.flat_left = 0.0   # control returns to normal after the 2 s slide-to-stop immobilization
+		sim.start_immobilize(2.0, "spikes")
+		if sim.health != null:
+			var max_hp := float(CarHealth.config().max)
+			sim.wound(max_hp * 0.30, 0.0)
+			sim.model.damage = sim.health.slow()
 		sim.scorer.on_wall_hit()
 		return "flat"
 	for q: Array in _solid:

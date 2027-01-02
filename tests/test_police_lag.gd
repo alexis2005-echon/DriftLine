@@ -2,13 +2,13 @@ extends GutTest
 ## Police lag, step 2: nothing is built mid-race, and the fixes for popping and jagged edges.
 
 
-func _car(player: bool) -> CarController:
+func _car(player: bool, car_id: int = 1) -> CarController:
 	var t := Track.new()
 	add_child_autofree(t)
 	t.load_from(Config.track_data("city:downtown_loop"), false, false)
 	var c := CarController.new()
 	add_child_autofree(c)
-	c.setup(t, 1, player)
+	c.setup(t, car_id, player)
 	return c
 
 
@@ -38,7 +38,8 @@ func test_warm_up_runs_the_emitters_and_puts_them_away() -> void:
 
 
 func test_small_parts_stop_drawing_far_off() -> void:
-	var c := _car(false)
+	var named: Array = Config.roster.filter(func(r: CarStats) -> bool: return r.trunk_name)   # badges are hidden: a chrome name is the part left
+	var c := _car(false, (named[0] as CarStats).id)
 	for m: MeshInstance3D in c._extras:
 		assert_eq(m.visibility_range_end, CarController.SMALL_PARTS_M)
 	assert_gt(c._extras.size(), 0)

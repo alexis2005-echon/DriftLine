@@ -129,9 +129,12 @@ func test_strips_and_blocks_do_what_they_say() -> void:
 		sim.model.pos = track.main.points[i] + track.main.right_of(i) * h.gap_lat()
 		assert_eq(h.touch(sim), "", "the free side of the %s" % kind)
 		if kind == RoadHazard.SPIKES:
+			sim.health = CarHealth.new(100.0)
 			sim.model.pos = track.main.points[i] - track.main.right_of(i) * 2.0
 			assert_eq(h.touch(sim), "flat")
-			assert_almost_eq(sim.flat_left, 4.0, 0.01)
+			assert_almost_eq(sim.immobilize_t, 2.0, 0.01, "2 s tire immobilization")
+			assert_eq(sim.immobilize_kind, "spikes")
+			assert_almost_eq(sim.health.health, 70.0, 0.01, "30% max health damage")
 			assert_eq(h.touch(sim), "", "once per car")
 		else:
 			sim.model.pos = track.main.points[i] + track.main.right_of(i) * 1.1 - track.main.tangents[i] * 3.0

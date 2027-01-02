@@ -1,54 +1,44 @@
-"""29 Lanze — BMW Z4 (E89), grey roadster with hardtop up, long hood, twin kidney grille."""
+"""29 Lanze: long-nose, short-tail roadster with its hardtop up (proportions: second-generation German roadster)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from extra_C import fix_side_window_spike, places
+from skin_builder import run_skin_car, shape
+
+L, FO = 4.239, 0.860
+F = -L / 2 + FO      # front axle
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Iconic wide low E89 TWIN KIDNEY GRILLE (chrome frames + dark slats!)
-    for sx_k in (0.195,):
-        mb.add_box((sx_k, -2.115, 0.485), (0.31, 0.042, 0.145), "Rim", rot_euler=(0.08, 0.0, 0.08))
-        mb.add_box((sx_k, -2.126, 0.485), (0.26, 0.036, 0.112), "Grille_Dark", rot_euler=(0.08, 0.0, 0.08))
-    # Signature Z4 side fender vent gill
-    mb.add_box((0.885, -0.68, 0.625), (0.022, 0.22, 0.048), "Rim")
-    # Crisp outer lower bumper corner air intakes
-    mb.add_box((0.56, -1.98, 0.275), (0.26, 0.05, 0.105), "Grille_Dark", rot_euler=(0.0, 0.0, 0.28))
+def dress(k):
+    fix_side_window_spike(k)
+    s, t = places(F)
+    k.grille([(0.030, 0.480), (0.240, 0.490), (0.310, 0.610), (0.290, 0.650), (0.045, 0.655)], "Rim", upright=(0.09, 0.15, 0.21, 0.26))
+    k.eye([(0.420, 0.575), (0.620, 0.540), (0.790, 0.580), (0.845, 0.690), (0.700, 0.680), (0.480, 0.620)], (0.63,))
+    k.scoop([(0, 0.235), (0.40, 0.235), (0.44, 0.300), (0.38, 0.360), (0, 0.365)], "front", 0.05)
+    k.grille([(0.520, 0.245), (0.760, 0.275), (0.770, 0.375), (0.570, 0.350)])
+    k.splitter(0.025, k.paint)
+    # the slash behind the front wheel
+    k.vent(s([(0.38, 0.740), (0.46, 0.740), (0.56, 0.668), (0.50, 0.668)]))
+    k.vent(s([(0.46, 0.740), (0.86, 0.745), (0.86, 0.754), (0.44, 0.750)]), "Trim", off=0.005)
+    k.tail([(0.410, 0.790), (0.560, 0.690), (0.780, 0.660), (0.820, 0.720), (0.780, 0.820), (0.440, 0.825)], [(0.455, 0.786), (0.580, 0.708), (0.772, 0.680), (0.800, 0.722), (0.768, 0.802), (0.460, 0.808)])
+    k.patch([(0, 0.540), (0.27, 0.540), (0.28, 0.660), (0, 0.660)], "rear", "Trim")
+    k.valance(0.310, 0.54)
+    k.tips([0.46], 0.275, 0.044)
+    k.lip(0.66, rise=0.022, run=0.12)
+    k.side(2)
 
 
-SPEC = {
-    "length": 4.239, "width": 1.790, "height": 1.291, "wheelbase": 2.495, "front_overhang": 0.875,
-    "wheel_r": 0.318, "rim_r": 0.228, "tire_w": 0.235, "track_f": 1.54, "track_r": 1.56,
-    "arch_r": 0.356, "arch_z": 0.324, "sill_z": 0.145,
-    "wheel_sides": 15, "wheel_style": "5_spoke",
-    "paint_hex": "70777F", "paint_metallic": 0.52, "paint_roughness": 0.30,
-    "rim_hex": "C8CDD2", "rim_metallic": 0.72, "rim_roughness": 0.26,
-    "fb_hw": 0.835, "fb_sweep": 0.28, "fb_pow": 1.55, "fb_belly": 0.030,
-    "fb_z_bot": 0.165, "fb_z_mid": 0.405, "fb_z_top": 0.575, "fb_upper_cut": 0.45, "fb_upper_pull": 0.12,
-    "rb_hw": 0.835, "rb_sweep": 0.22, "rb_pow": 1.65, "rb_belly": 0.028,
-    "rb_z_bot": 0.195, "rb_z_mid": 0.495, "rb_z_top": 0.845, "rb_upper_cut": 0.68, "rb_upper_pull": 0.08,
-    # Signature extra-long hood, set-back hardtop cockpit!
-    "a_foot_y": -0.240, "c_foot_y": 1.460, "no_b_pillar": True, "c_pillar_w": 0.190,
-    "hood_crown": 0.026, "deck_crown": 0.014, "side_strip": False,
-    "door_handle_ys": [0.760], "shut_line_ys": [-0.200, 0.880],
-    "side_profile": [
-        (-1.840, 0.165, 0.405, 0.575, 0.825, 0.880, 0.850),
-        (-1.245, 0.148, 0.495, 0.750, 0.860, 0.900, 0.870),
-        (-0.240, 0.145, 0.515, 0.825, 0.845, 0.892, 0.862),
-        ( 0.880, 0.148, 0.538, 0.858, 0.850, 0.895, 0.865),
-        ( 1.250, 0.158, 0.555, 0.872, 0.860, 0.900, 0.868),
-        ( 1.900, 0.195, 0.495, 0.845, 0.815, 0.865, 0.832),
-    ],
-    "roof_pts": [
-        (0.280, 1.242, 0.585, 0.250, 1.268),
-        (0.640, 1.268, 0.598, 0.640, 1.291),
-        (1.020, 1.238, 0.578, 1.035, 1.262),
-    ],
-    "lower_intake": {"u_max": 0.42, "z_bot": 0.205, "z_top": 0.320},
-    "headlights": {"kind": "twin_round", "u0": 0.46, "u1": 0.92, "z_bot": 0.475, "z_top": 0.585},
-    "taillights": {"kind": "thin_slit", "u0": 0.46, "u1": 0.92, "z_bot": 0.645, "z_top": 0.785},
-    "cam_loc": (3.85, -3.95, 1.26), "cam_tgt": (0.0, -0.05, 0.58), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, W=1.790, WB=2.496, FO=FO, R=0.322, rim=0.242, T=0.240, sill=0.165, nose=0.660, cowl=(0.62, 0.925), header=(1.38, 1.245), peak=1.292, rhead=(-0.20, 1.220), gend=(0.20, 0.985), tail=0.890,
+    belt=(0.8, 0.8, 0.8, 0.8, 0.8), kind="coupe", flare=0.022, sweep=(0.32, 0.24), front_pow=2.6, rear_pow=2.9, belt_in=0.075, shoulder=0.026, bow_front=0.22, bow_rear=0.08, roof_crown=0.050,
+    profile=[(-0.860, 0.655), (-0.65, 0.755), (-0.41, 0.830), (-0.16, 0.880), (0.20, 0.916), (0.62, 0.925), (1.00, 1.082), (1.38, 1.248), (1.67, 1.292), (2.00, 1.284), (2.296, 1.220), (2.49, 1.110), (2.70, 0.985), (2.91, 0.955), (3.15, 0.915), (3.379, 0.885)],
+    plan=[(-0.860, 0.800), (-0.45, 0.858), (0.0, 0.872), (1.20, 0.850), (2.496, 0.872), (3.00, 0.850), (3.379, 0.790)],
+    belts=[(-0.860, 0.600), (-0.45, 0.755), (0.0, 0.848), (0.62, 0.862), (1.20, 0.860), (2.00, 0.885), (2.496, 0.905), (3.00, 0.885), (3.379, 0.825)],
+    crowns=[(-0.860, 0.015), (0.0, 0.026), (0.8, 0.006), (2.0, 0.004), (2.496, 0.016), (3.379, 0.008)],
+    rails=[(-0.860, 0.48), (0.0, 0.58), (0.65, 0.680), (1.38, 0.545), (1.90, 0.530), (2.296, 0.520), (2.70, 0.540), (3.379, 0.52)],
+    glass_side=[(1.06, 2.03, 0.40, 0.06), (2.09, 2.38, 0.06, -0.14, 0.0, 0.020)], rear_pillar=0.060, rear_round=0.04,
+    front_lean=[(0.165, 0.02), (0.28, 0.02), (0.46, 0.0), (0.655, 0.05)], rear_lean=[(0.20, 0.12), (0.34, 0.05), (0.56, 0.0), (0.68, 0.07), (0.885, 0.11)],
+    wheel_style="5_spoke", paint_hex="70777F", paint_metallic=0.52, paint_roughness=0.30, rim_hex="C8CDD2",
+)
 
 if __name__ == "__main__":
-    run_car_build("29", "Lanze", "Tier_C", SPEC, __file__)
+    run_skin_car("29", "Lanze", "Tier_C", SPEC, dress, __file__)

@@ -37,6 +37,28 @@ static func gate_for(modes: Dictionary, route_id: String) -> float:
 	return float(modes.get("gate_half_by_route_m", {}).get(route_id, modes.get("gate_half_m", 14.0)))
 
 
+## Pure wrong-way detector: returns true only when driving forward against the race direction
+## (never during drifts, spins, reversing after a crash, or free-roam modes).
+static func is_wrong_way(vel: Vector2, heading: float, tangent: Vector2, drifting: bool, slip_deg: float, spinning: bool, reversing: bool, since_hit_s: float, has_direction: bool) -> bool:
+	if not has_direction or drifting or spinning or reversing:
+		return false
+	if absf(slip_deg) > 35.0 or since_hit_s < 2.5:
+		return false
+	var spd := vel.length()
+	if spd < 3.5:
+		return false
+	var fwd := Vector2(sin(heading), -cos(heading))
+	if vel.dot(fwd) <= 0.5:   # moving backwards / reversing
+		return false
+	return fwd.dot(tangent) < -0.35 and vel.dot(tangent) < -2.5
+
+
+## True once the car has turned back toward the race direction so the warning clears immediately.
+static func turned_right_way(vel: Vector2, heading: float, tangent: Vector2) -> bool:
+	var fwd := Vector2(sin(heading), -cos(heading))
+	return fwd.dot(tangent) > 0.15 or vel.dot(tangent) > 0.5
+
+
 ## s_start: position on the path. Closed grid slots behind the line are near `length`.
 func reset(s_start: float) -> void:
 	laps_done = 0

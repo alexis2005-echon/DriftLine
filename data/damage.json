@@ -1,0 +1,14 @@
+{
+  "_comment": "What a crash does to the look of a car (scripts/cars/car_damage.gd). Never changes how it drives: that is health.json. min_mps: a hit that takes less speed than this leaves nothing; under dent_mps it only scratches; full_mps gives the deepest dent. depth_m: [least, most] of one hit; side_share: doors and sills give less than bumpers. deepest_m: where hits on the same spot stop adding up. width_m: [least, most] radius. merge_m: a hit this near an old dent makes that one worse. again_s: two reports of one crash inside this time count once. kept: how many points of lost health one old dent stands for, when the crash itself is not remembered (a car loaded from the save).",
+  "min_mps": 2.0,
+  "dent_mps": 4.5,
+  "full_mps": 24.0,
+  "depth_m": [0.06, 0.34],
+  "side_share": 0.55,
+  "deepest_m": 0.42,
+  "width_m": [0.50, 0.95],
+  "scratch_width_m": 0.75,
+  "merge_m": 0.45,
+  "again_s": 0.25,
+  "kept": 14.0
+}

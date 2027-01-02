@@ -208,6 +208,9 @@ var _shake_amp := 0.0
 var _shake_left := 0.0
 var _shake_dur := 0.0
 var _shake_t := 0.0
+var _kick_offset := Vector2.ZERO
+var _kick_vel := Vector2.ZERO
+var _kick_fov := 0.0
 
 
 func shake(amp: float, dur: float) -> void:
@@ -219,6 +222,21 @@ func shake(amp: float, dur: float) -> void:
 	_shake_left = dur
 
 
+## Directional camera kick on heavy impacts (respects camera_shake and reduced_motion).
+func kick(dir_2d: Vector2, strength: float) -> void:
+	if not bool(Prefs.get_s("camera_shake")) or UiTheme.reduced_motion or strength <= 0.0:
+		return
+	var d := dir_2d.normalized() if dir_2d.length_squared() > 0.0001 else Vector2(0.0, -1.0)
+	var yaw := target.model.heading if target != null else _yaw
+	var fwd := Vector2(sin(yaw), -cos(yaw))
+	var right := Vector2(-fwd.y, fwd.x)
+	var local_x := clampf(d.dot(right), -1.0, 1.0)
+	var local_f := clampf(d.dot(fwd), -1.0, 1.0)
+	var amp := clampf(strength, 0.0, 1.0)
+	_kick_vel += Vector2(local_x * 4.5, -absf(local_f) * 3.0 - 1.2) * amp
+	_kick_fov = minf(_kick_fov + 3.2 * amp, 5.0)
+
+
 ## The light tremble of high speed, 0 when off.
 func _rumble() -> float:
 	if target == null or juice == null or juice.sense.is_empty() or juice.reduced_motion or not bool(Prefs.get_s("camera_shake")):
@@ -228,12 +246,28 @@ func _rumble() -> float:
 
 
 func _process(dt: float) -> void:
+	# Decay directional camera kick smoothly via critically-damped spring.
+	if _kick_offset.length_squared() > 0.00001 or _kick_vel.length_squared() > 0.00001:
+		var k_stiff := 120.0
+		var k_damp := 18.0
+		_kick_vel += (-k_stiff * _kick_offset - k_damp * _kick_vel) * dt
+		_kick_offset += _kick_vel * dt
+		if _kick_offset.length_squared() < 0.00002 and _kick_vel.length_squared() < 0.0005:
+			_kick_offset = Vector2.ZERO
+			_kick_vel = Vector2.ZERO
+	if _kick_fov > 0.001:
+		_kick_fov = maxf(_kick_fov - 16.0 * dt, 0.0)
+		fov = _base_fov + (juice.fov_add() if juice != null else 0.0) - _kick_fov
+	var scale_s := float(cfg.get("shake_scale", 0.3))
 	if _shake_left <= 0.0:
 		var rumble := _rumble()
 		if rumble > 0.0:
 			_shake_t += dt
-			h_offset = sin(_shake_t * 47.0) * rumble * 0.6
-			v_offset = cos(_shake_t * 67.0) * rumble
+			h_offset = sin(_shake_t * 47.0) * rumble * 0.6 + _kick_offset.x * scale_s
+			v_offset = cos(_shake_t * 67.0) * rumble + _kick_offset.y * scale_s
+		elif _kick_offset != Vector2.ZERO:
+			h_offset = _kick_offset.x * scale_s
+			v_offset = _kick_offset.y * scale_s
 		elif h_offset != 0.0 or v_offset != 0.0:
 			h_offset = 0.0
 			v_offset = 0.0
@@ -241,6 +275,6 @@ func _process(dt: float) -> void:
 	_shake_left -= dt
 	_shake_t += dt
 	# shake_scale: the offset is in metres, and this close to the car a metre covers far more of the screen
-	var k := clampf(_shake_left / maxf(_shake_dur, 0.001), 0.0, 1.0) * float(cfg.get("shake_scale", 0.3))
-	h_offset = sin(_shake_t * 61.0) * _shake_amp * k
-	v_offset = cos(_shake_t * 73.0) * _shake_amp * k
+	var k := clampf(_shake_left / maxf(_shake_dur, 0.001), 0.0, 1.0) * scale_s
+	h_offset = sin(_shake_t * 61.0) * _shake_amp * k + _kick_offset.x * scale_s
+	v_offset = cos(_shake_t * 73.0) * _shake_amp * k + _kick_offset.y * scale_s

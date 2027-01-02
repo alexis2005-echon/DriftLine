@@ -55,8 +55,7 @@ func _call_police(most: int) -> void:
 	d.police.cut.connect(func(i: int, what: String) -> void:
 		if i == 0 and what == "flat":
 			AudioManager.sfx("spike_hit")
-			d.hud.alert("Flat tyres: slow for %d s" % int(PoliceRules.config().spikes.flat_s), "red", 2.0)
-			d._impact_fx("hit", false)
+			d._on_player_spiked()
 		elif i > 0 and what != "wall" and d._car(i).driver_name != "":
 			d.hud.alert("%s hit the %s" % [d._car(i).driver_name, "spikes" if what == "flat" else "roadblock"], "gold", 2.0))
 	if d.bot_enabled:

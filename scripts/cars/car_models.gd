@@ -43,6 +43,11 @@ static func instance_for(car_id: int, models: Dictionary, color_override: Varian
 		root = VehicleModels.instance("hauler", color_override if color_override is Color else col)
 		root.scale = Vector3.ONE * vis
 		root.set_meta("length", float(root.get_meta("length")) * vis)
+		if root.has_meta("head_lamps"):
+			var scaled: Array[Vector3] = []
+			for p: Vector3 in root.get_meta("head_lamps"):
+				scaled.append(p * vis)
+			root.set_meta("head_lamps", scaled)
 	elif glb != "":
 		root = CarGlb.build(car_id, glb, color_override, vis, stripe)
 		if int(kit.get("car", 0)) == car_id:

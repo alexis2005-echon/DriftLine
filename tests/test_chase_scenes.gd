@@ -125,3 +125,19 @@ func test_going_to_the_background_pauses_a_race_run_by_main() -> void:
 	var paused := get_tree().paused
 	d.toggle_pause_off()
 	assert_true(paused)
+
+
+func test_a_suspect_that_stands_still_for_good_is_out_of_the_chase() -> void:
+	var d := RaceDirector.new()
+	d._stall_s = [0.0, 0.0]
+	d.race_time = 5.0
+	assert_false(d._suspect_stalled(0, 0.0, 20.0, 8.0), "the start is not a stall")
+	d.race_time = 30.0
+	for i in 7:
+		assert_false(d._suspect_stalled(0, 0.2, 1.0, 8.0), "7 s is not long enough")
+	assert_false(d._suspect_stalled(0, 5.0, 1.0, 8.0), "moving again starts the count over")
+	for i in 7:
+		d._suspect_stalled(0, 0.0, 1.0, 8.0)
+	assert_true(d._suspect_stalled(0, 0.0, 1.0, 8.0), "8 s standing still")
+	assert_false(d._suspect_stalled(1, 0.0, 1.0, 8.0), "each suspect has his own count")
+	d.free()

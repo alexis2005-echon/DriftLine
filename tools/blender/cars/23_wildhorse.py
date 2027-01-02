@@ -1,55 +1,45 @@
-"""23 Wildhorse — Ford Mustang GT (2005) light blue fastback coupe."""
+"""23 Wildhorse: retro V8 fastback: lamps in the grille, triple tail bars, deck spoiler (proportions: 2005 pony car)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from extra_C import fix_side_window_spike, places
+from skin_builder import oval, run_skin_car, shape
+
+L, FO = 4.765, 0.950
+F = -L / 2 + FO      # front axle
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Subtle rear deck GT wing
-    mb.add_box((0.0, 2.22, 0.995), (1.42, 0.18, 0.042), paint, mirror_x=False)
-    mb.add_box((0.56, 2.22, 0.945), (0.06, 0.16, 0.105), paint)
-    # Recessed inner GT fog lamps inside grille opening (matching photo, no pony emblem!)
-    mb.add_disc((0.28, -2.365, 0.625), -1.0, 0.048, 8, "Head_Lamp", thickness=0.016)
-    # Small lower corner turn-signal amber bars + subtle chin lip & side skirts
-    mb.add_box((0.66, -2.26, 0.445), (0.18, 0.03, 0.036), "Head_Lamp", rot_euler=(0.0, 0.0, 0.16))
-    mb.add_box((0.0, -2.28, 0.188), (1.56, 0.14, 0.032), "Trim", mirror_x=False)
-    mb.add_box((0.880, 0.02, 0.195), (0.040, 1.92, 0.044), "Trim")
+def dress(k):
+    fix_side_window_spike(k)
+    s, t = places(F)
+    k.grille([(0, 0.590), (0.47, 0.590), (0.49, 0.765), (0, 0.772)])
+    k.lamp(None, oval(0.340, 0.680, 0.074, 0.072, 9))
+    k.lamp([(0.555, 0.585), (0.815, 0.590), (0.845, 0.650), (0.820, 0.750), (0.580, 0.760)], oval(0.690, 0.670, 0.082, 0.070, 9))
+    k.patch([(0.56, 0.465), (0.82, 0.465), (0.83, 0.505), (0.56, 0.505)], "front", "Trim")
+    k.grille([(0, 0.290), (0.50, 0.290), (0.53, 0.395), (0, 0.395)], upright=(0.0, 0.27), bar_mat=k.paint)
+    k.splitter(0.03)
+    # sides: the coved door with its slanted rear edge
+    k.vent(s([(0.95, 0.478), (1.95, 0.500), (2.10, 0.580), (2.07, 0.585), (1.94, 0.515), (0.95, 0.490)]), "Trim", off=0.004)
+    k.vent(s([(2.10, 0.580), (2.19, 0.745), (2.13, 0.620)]), "Trim", off=0.004)
+    k.tail([(0.440, 0.775), (0.795, 0.775), (0.800, 0.960), (0.440, 0.970)], *[[(x, 0.790), (x + 0.100, 0.790), (x + 0.100, 0.952), (x, 0.955)] for x in (0.452, 0.566, 0.680)])
+    k.patch(oval(0, 0.865, 0.070, 0.070, 9), "rear", "Rim", off=0.010)
+    k.plate(0.450, 0.25, 0.165)
+    k.valance(0.315, 0.56)
+    k.tips([0.62], 0.320, 0.045)
+    k.wing(F + 3.58, 1.128, 0.72, 0.22, k.paint, posts=(0.50,), post_y=F + 3.54, tilt=0.06)
+    k.side(2)
 
 
-SPEC = {
-    "length": 4.765, "width": 1.870, "height": 1.407, "wheelbase": 2.720, "front_overhang": 0.960,
-    "wheel_r": 0.340, "rim_r": 0.218, "tire_w": 0.235, "track_f": 1.59, "track_r": 1.60,
-    "arch_r": 0.378, "arch_z": 0.348, "sill_z": 0.175,
-    "wheel_sides": 15, "wheel_style": "5_spoke",
-    "paint_hex": "5B84A4", "paint_metallic": 0.42, "paint_roughness": 0.32,
-    "rim_hex": "A4ABB2", "rim_metallic": 0.72, "rim_roughness": 0.28,
-    "fb_hw": 0.870, "fb_sweep": 0.14, "fb_pow": 1.85, "fb_belly": 0.026,
-    "fb_z_bot": 0.195, "fb_z_mid": 0.485, "fb_z_top": 0.735, "fb_upper_cut": 0.66, "fb_upper_pull": 0.04,
-    "rb_hw": 0.865, "rb_sweep": 0.12, "rb_pow": 1.90, "rb_belly": 0.024,
-    "rb_z_bot": 0.225, "rb_z_mid": 0.545, "rb_z_top": 0.935, "rb_upper_cut": 0.78, "rb_upper_pull": 0.04,
-    "a_foot_y": -0.480, "c_foot_y": 1.640, "no_b_pillar": True, "c_pillar_w": 0.240,
-    "hood_crown": 0.026, "deck_crown": 0.014, "side_strip": False,
-    "door_handle_ys": [0.500], "mirror_mat": "Trim", "shut_line_ys": [-0.420, 0.620],
-    "side_profile": [
-        (-2.240, 0.195, 0.485, 0.735, 0.860, 0.915, 0.885),
-        (-1.422, 0.178, 0.545, 0.840, 0.885, 0.935, 0.905),
-        (-0.480, 0.175, 0.560, 0.888, 0.875, 0.930, 0.900),
-        ( 0.620, 0.176, 0.575, 0.915, 0.878, 0.932, 0.902),
-        ( 1.298, 0.188, 0.590, 0.938, 0.885, 0.935, 0.902),
-        ( 2.260, 0.225, 0.545, 0.935, 0.855, 0.905, 0.872),
-    ],
-    "roof_pts": [
-        (0.100, 1.352, 0.640, 0.070, 1.380),
-        (0.540, 1.382, 0.652, 0.540, 1.407),
-        (1.020, 1.348, 0.630, 1.040, 1.374),
-    ],
-    "grille": {"u_max": 0.46, "z_bot": 0.545, "z_top": 0.705, "mat": "Grille_Dark"},
-    "lower_intake": {"u_max": 0.48, "z_bot": 0.245, "z_top": 0.365},
-    "headlights": {"kind": "thin_slit", "u0": 0.50, "u1": 0.92, "z_bot": 0.560, "z_top": 0.680},
-    "taillights": {"kind": "one_rect", "u0": 0.48, "u1": 0.92, "z_bot": 0.675, "z_top": 0.840},
-    "cam_loc": (-4.25, -4.35, 1.42), "cam_tgt": (0.0, -0.05, 0.64), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, W=1.877, WB=2.720, FO=FO, R=0.346, rim=0.232, T=0.245, sill=0.185, nose=0.775, cowl=(0.46, 1.005), header=(1.26, 1.330), peak=1.405, rhead=(-0.33, 1.352), gend=(0.47, 1.092), tail=1.050,
+    belt=(0.8, 0.8, 0.8, 0.8, 0.8), kind="coupe", flare=0.016, sweep=(0.36, 0.13), front_pow=2.6, rear_pow=3.2, shoulder=0.014, belt_in=0.050, bow_front=0.22, bow_rear=0.05, roof_crown=0.045, dark_pillar=False,
+    profile=[(-0.950, 0.770), (-0.59, 0.880), (-0.34, 0.940), (0.10, 0.992), (0.46, 1.005), (0.85, 1.160), (1.26, 1.335), (1.47, 1.390), (1.75, 1.408), (2.12, 1.395), (2.39, 1.352), (2.80, 1.235), (3.19, 1.092), (3.45, 1.080), (3.815, 1.055)],
+    plan=[(-0.950, 0.840), (-0.45, 0.900), (0.0, 0.908), (0.90, 0.890), (2.00, 0.890), (2.72, 0.908), (3.20, 0.872), (3.60, 0.850), (3.815, 0.820)],
+    belts=[(-0.950, 0.715), (-0.50, 0.845), (0.0, 0.900), (0.50, 0.928), (2.10, 0.985), (3.20, 1.005), (3.815, 0.995)],
+    rails=[(-0.950, 0.58), (0.0, 0.66), (0.50, 0.745), (1.27, 0.625), (1.70, 0.610), (2.35, 0.635), (3.19, 0.700), (3.815, 0.68)],
+    glass_side=[(0.84, 2.05, 0.48, 0.05), (2.29, 2.76, 0.05, -0.12, 0.0, 0.060)], rear_pillar=0.055, rear_round=0.03,
+    front_lean=[(0.185, 0.04), (0.30, 0.01), (0.50, 0.0), (0.57, 0.03), (0.60, 0.09), (0.77, 0.06)], rear_lean=[(0.22, 0.08), (0.36, 0.01), (0.66, 0.0), (0.76, 0.06), (1.05, 0.17)],
+    wheel_style="5_spoke", paint_hex="5B84A4", paint_metallic=0.42, paint_roughness=0.32, rim_hex="A4ABB2",
+)
 
 if __name__ == "__main__":
-    run_car_build("23", "Wildhorse", "Tier_C", SPEC, __file__)
+    run_skin_car("23", "Wildhorse", "Tier_C", SPEC, dress, __file__)

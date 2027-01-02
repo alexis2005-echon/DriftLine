@@ -80,6 +80,7 @@ static func open_package(p: Profile, rc: Dictionary, parts: Dictionary, rng: Ran
 	if p.parts_packages <= 0:
 		return {"ok": false, "reason": "none", "tokens": []}
 	p.parts_packages -= 1
+	p.packages_opened += 1
 	var weights: Dictionary = rc.packages.kinds[package_kind(p.level, rc)]
 	var tokens: Array[Dictionary] = []
 	for i in int(rc.packages.parts_per_package):

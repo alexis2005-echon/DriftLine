@@ -205,6 +205,40 @@ func _pose(car: CarController, pos: Vector2, heading: float, speed: float, brake
 	car.film_smoke(smoke)
 
 
+## Short ~2.0 s Most Wanted-style major crash cutscene: dramatic impact camera sweep with sparks and smoke.
+func major_crash(car: CarController, _impact_pos: Vector2) -> void:
+	var start_pos := car.position
+	var h := car.model.heading
+	var shots: Array = [
+		{"d": 1.1, "say": "MAJOR CRASH", "sfx": [[0.0, "wall_hit", 0.0], [0.05, "metal_clang", -2.0]], "enter": func() -> void:
+			car.spark_burst(Color(1.0, 0.92, 0.72), 28)
+			car.film_smoke(true),
+		"run": func(_t: float, u: float) -> void:
+			var eye := _beside(start_pos, h, lerpf(4.2, 6.2, u), lerpf(1.1, 2.2, u))
+			_aim(eye, start_pos + Vector3(0, 0.7, 0), lerpf(38.0, 48.0, u), lerpf(-7.0, 4.0, u))},
+		{"d": 0.9, "keep_say": true, "run": func(_t: float, u: float) -> void:
+			var eye := _rel(car, Vector3(lerpf(5.0, 7.5, u), lerpf(1.8, 3.0, u), lerpf(4.5, -5.0, u)))
+			_aim(eye, start_pos + Vector3(0, 0.65, 0), 46.0, lerpf(3.0, 0.0, u))},
+	]
+	play(race.film_cars(), shots, func() -> void:
+		car.film_smoke(false))
+
+
+## Short ~1.35 s spike strip cutscene: low wheel-level close-up as the tires shred on the spikes.
+func spike_hit(car: CarController) -> void:
+	var start_pos := car.position
+	var shots: Array = [
+		{"d": 1.35, "say": "TIRES SPIKED", "sfx": [[0.0, "spike_hit", 0.0]], "enter": func() -> void:
+			car.spark_burst(Color(1.0, 0.92, 0.72), 24)
+			car.film_smoke(true),
+		"run": func(_t: float, u: float) -> void:
+			var eye := _rel(car, Vector3(lerpf(2.8, 3.8, u), lerpf(0.45, 0.85, u), lerpf(2.4, -1.8, u)))
+			_aim(eye, start_pos + Vector3(0, 0.35, 0), lerpf(34.0, 44.0, u), lerpf(-5.0, 3.0, u))},
+	]
+	play(race.film_cars(), shots, func() -> void:
+		car.film_smoke(false))
+
+
 # --- the pursuit start -----------------------------------------------------------------------------------------------
 
 ## police: the player's car. suspects: the cars it chases. path: the road they are all on. Each ends where it stands now.

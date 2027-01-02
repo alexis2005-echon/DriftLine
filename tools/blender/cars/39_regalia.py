@@ -1,71 +1,50 @@
-"""39 Regalia — Aston Martin DB9, silver GT coupe, long hood, fastback."""
+"""39 Regalia: long-nose British grand tourer, low roof, drawn-in tail (proportions: DB9-era coupe)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from skin_builder import run_skin_car, shape
+from extra_B import bar, fix_side_window_spike, flat_handles, floor_strips, flush_tail, front_lamp, pipes, seam
+
+L, FO = 4.690, 0.930
+F = -L / 2 + FO      # front axle; side and top places below count from it
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Iconic side fender strake vent (flush against body)
-    mb.add_box((0.928, -0.78, 0.625), (0.020, 0.26, 0.044), "Grille_Dark")
-    mb.add_box((0.933, -0.78, 0.625), (0.014, 0.26, 0.013), "Rim")
-    # Twin hood vent slats flush on hood slope
-    mb.add_box((0.36, -1.16, 0.728), (0.14, 0.34, 0.012), "Grille_Dark", rot_euler=(0.12, 0.0, 0.04))
-    # Rounded front fender crowns (tapered smoothly into nose & hood)
-    f_ys = (-1.72, -1.42, -1.08, -0.70, -0.28)
-    f_dl = (0.004, 0.022, 0.024, 0.018, 0.004)
-    for i in range(len(f_ys) - 1):
-        y0, y1 = f_ys[i], f_ys[i + 1]
-        p0, p1 = interp_prof(y0, spec["side_profile"]), interp_prof(y1, spec["side_profile"])
-        mb.add_quad((p0[5], y0, p0[2]), (p1[5], y1, p1[2]), (p1[5] - 0.13, y1, p1[2] + f_dl[i + 1]), (p0[5] - 0.13, y0, p0[2] + f_dl[i]), paint)
-        mb.add_quad((p0[5] - 0.13, y0, p0[2] + f_dl[i]), (p1[5] - 0.13, y1, p1[2] + f_dl[i + 1]), (p1[5] - 0.26, y1, p1[2] - 0.008), (p0[5] - 0.26, y0, p0[2] - 0.008), paint)
-    # Soft rounded rear haunch upper shoulders (kept clear above rear wheel arch!)
-    r_ys = (0.98, 1.28, 1.58, 1.88, 2.04)
-    r_dz = (0.006, 0.022, 0.024, 0.014, 0.004)
-    r_dx = (0.004, 0.020, 0.022, 0.012, 0.002)
-    for i in range(len(r_ys) - 1):
-        y0, y1 = r_ys[i], r_ys[i + 1]
-        p0, p1 = interp_prof(y0, spec["side_profile"]), interp_prof(y1, spec["side_profile"])
-        mb.add_quad((p0[5] + r_dx[i], y0, p0[2] - 0.09), (p1[5] + r_dx[i + 1], y1, p1[2] - 0.09), (p1[5] - 0.04, y1, p1[2] + r_dz[i + 1]), (p0[5] - 0.04, y0, p0[2] + r_dz[i]), paint)
+def dress(k):
+    floor_strips(k)
+    fix_side_window_spike(k)
+    s = lambda pts: [(F + y, z) for y, z in pts]
+    t = lambda pts: [(x, F + y) for x, y in pts]
+    k.scoop([(0, 0.430), (0.480, 0.432), (0.545, 0.490), (0.370, 0.588), (0, 0.595)], "front", 0.035)
+    for z, x in ((0.462, 0.505), (0.500, 0.525), (0.538, 0.455)):
+        bar(k, 0, x, z, z + 0.013, "Rim")
+    k.patch([(0, 0.245), (0.400, 0.250), (0.470, 0.328), (0, 0.328)], "front", "Grille_Dark")
+    k.patch([(0.575, 0.262), (0.710, 0.268), (0.780, 0.325), (0.575, 0.325)], "front", "Grille_Dark")
+    front_lamp(k, [(0.465, 0.595), (0.620, 0.572), (0.820, 0.580), (0.845, 0.690), (0.770, 0.722), (0.590, 0.715)])
+    k.vent(s([(0.300, 0.705), (0.650, 0.712), (0.650, 0.640), (0.400, 0.635)]))
+    k.vent(s([(0.280, 0.672), (0.760, 0.680), (0.760, 0.692), (0.280, 0.684)]), "Rim", off=0.014)
+    k.patch(t([(0.415, 0.32), (0.470, 0.32), (0.490, 0.50), (0.430, 0.50)]), "top", "Grille_Dark")
+    flush_tail(k, [(0.385, 0.640), (0.712, 0.648), (0.690, 0.748), (0.445, 0.795)], [(0.412, 0.655), (0.708, 0.662), (0.690, 0.735), (0.458, 0.777)],
+               wrap=[(3.350, 0.755), (3.400, 0.655), (3.620, 0.648), (3.606, 0.748)], wrap_lenses=([(3.380, 0.742), (3.415, 0.668), (3.617, 0.662), (3.605, 0.735)],))
+    k.plate(0.665, 0.205, 0.135)
+    seam(k, [(0, 0.610), (0.70, 0.615)])
+    k.patch([(0, 0.245), (0.50, 0.245), (0.48, 0.330), (0, 0.330)], "rear", "Grille_Dark")
+    pipes(k, [0.500], 0.375, 0.048)
+    flat_handles(k)
+    k.side(2)
 
 
-SPEC = {
-    "length": 4.710, "width": 1.875, "height": 1.270, "wheelbase": 2.740, "front_overhang": 0.945,
-    "wheel_r": 0.336, "rim_r": 0.242, "tire_w": 0.245, "track_f": 1.59, "track_r": 1.60,
-    "arch_r": 0.372, "arch_z": 0.342, "sill_z": 0.145,
-    "wheel_sides": 16, "wheel_style": "multi_spoke",
-    "paint_hex": "B2B8BE", "paint_metallic": 0.54, "paint_roughness": 0.26,
-    "rim_hex": "A8AEB4", "rim_metallic": 0.72, "rim_roughness": 0.26,
-    "fb_hw": 0.862, "fb_sweep": 0.36, "fb_pow": 1.42, "fb_belly": 0.044,
-    "fb_z_bot": 0.162, "fb_z_mid": 0.390, "fb_z_top": 0.558, "fb_upper_cut": 0.42, "fb_upper_pull": 0.16,
-    "rb_hw": 0.858, "rb_sweep": 0.32, "rb_pow": 1.48, "rb_belly": 0.040,
-    "rb_z_bot": 0.195, "rb_z_mid": 0.488, "rb_z_top": 0.805, "rb_upper_cut": 0.64, "rb_upper_pull": 0.12,
-    "a_foot_y": -0.220, "c_foot_y": 1.780, "no_b_pillar": True, "c_pillar_w": 0.165, "c_win_end_y": 1.380,
-    "rail_drop": 0.036, "a_pillar_w": 0.056, "ws_base_sweep": 0.075, "cowl_crown": 0.012,
-    "hood_crown": 0.020, "deck_crown": 0.018, "side_strip": False,
-    "door_handle_ys": [0.580], "shut_line_ys": [-0.200, 0.700],
-    "side_profile": [
-        (-1.995, 0.162, 0.390, 0.558, 0.852, 0.908, 0.876),
-        (-1.410, 0.148, 0.485, 0.718, 0.892, 0.938, 0.902),
-        (-0.220, 0.145, 0.520, 0.812, 0.885, 0.932, 0.898),
-        ( 0.700, 0.148, 0.542, 0.848, 0.890, 0.936, 0.904),
-        ( 1.330, 0.160, 0.570, 0.872, 0.908, 0.950, 0.914),
-        ( 2.035, 0.195, 0.488, 0.805, 0.848, 0.900, 0.864),
-    ],
-    # Gentle smooth 6-point Aston fastback roof falling to short rounded tail
-    "roof_pts": [
-        (0.280, 1.198, 0.612, 0.250, 1.224),
-        (0.560, 1.240, 0.625, 0.560, 1.264),
-        (0.860, 1.244, 0.622, 0.865, 1.270),
-        (1.140, 1.206, 0.604, 1.155, 1.232),
-        (1.380, 1.136, 0.578, 1.400, 1.164),
-        (1.580, 1.045, 0.548, 1.605, 1.072),
-    ],
-    "grille": {"u_max": 0.50, "z_bot": 0.340, "z_top": 0.485, "mat": "Grille_Dark", "y_off": -0.010, "slat_mat": "Rim", "slats": [0.22, 0.44, 0.66, 0.88]},
-    "headlights": {"kind": "twin_round", "u0": 0.54, "u1": 0.92, "z_bot": 0.458, "z_top": 0.562},
-    "taillights": {"kind": "three_square_dots", "u0": 0.48, "u1": 0.92, "z_bot": 0.615, "z_top": 0.760},
-    "cam_loc": (4.15, -4.35, 1.22), "cam_tgt": (0.0, -0.05, 0.58), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, FO=FO, belt=(0.8,) * 5,
+    W=1.875, WB=2.740, R=0.342, rim=0.262, T=0.255, sill=0.170, nose=0.600, cowl=(0.58, 0.905), header=(1.27, 1.205), peak=1.268, rhead=(-0.360, 1.208), gend=(0.550, 1.002), tail=0.895,
+    flare=0.004, sweep=(0.30, 0.12), front_pow=2.2, rear_pow=3.0, shoulder=0.045, belt_in=0.135, rail_in=0.040, rear_pillar=0.035, rear_round=0.06, end_rise=0.050,
+    profile=[(-0.930, 0.600), (-0.50, 0.742), (-0.12, 0.850), (0.25, 0.900), (0.58, 0.905), (1.04, 1.115), (1.27, 1.205), (1.50, 1.255), (1.80, 1.268), (2.10, 1.252), (2.38, 1.208), (3.00, 1.078), (3.29, 1.002), (3.50, 0.935), (3.66, 0.915), (3.76, 0.895)],
+    plan=[(-0.930, 0.740), (-0.68, 0.820), (-0.37, 0.890), (-0.20, 0.925), (0.30, 0.922), (1.50, 0.905), (2.20, 0.920), (2.74, 0.932), (3.05, 0.912), (3.43, 0.806), (3.76, 0.718)],
+    belts=[(-0.930, 0.550), (-0.50, 0.695), (0.0, 0.790), (0.60, 0.825), (1.50, 0.848), (2.20, 0.890), (2.74, 0.918), (3.20, 0.905), (3.76, 0.845)],
+    crowns=[(-0.930, 0.010), (0.0, 0.030), (0.8, 0.006), (2.0, 0.0), (2.74, 0.012), (3.76, 0.010)],
+    rails=[(-0.930, 0.38), (0.0, 0.58), (0.58, 0.700), (1.27, 0.580), (1.80, 0.555), (2.38, 0.530), (3.29, 0.480), (3.76, 0.50)],
+    glass_side=[(0.77, 1.98, 0.56, 0.07), (2.03, 2.50, 0.07, -0.08, 0.03, 0.06)],
+    front_lean=[(0.17, 0.080), (0.30, 0.060), (0.40, 0.0), (0.50, 0.030), (0.60, 0.050)], rear_lean=[(0.20, 0.190), (0.30, 0.094), (0.40, 0.028), (0.50, 0.0), (0.60, 0.011), (0.70, 0.055), (0.895, 0.070)],
+    wheel_style="multi_spoke", paint_hex="B2B8BE", paint_metallic=0.54, paint_roughness=0.26, rim_hex="A8AEB4", rim_metallic=0.72, rim_roughness=0.26,
+)
 
 if __name__ == "__main__":
-    run_car_build("39", "Regalia", "Tier_B", SPEC, __file__)
+    run_skin_car("39", "Regalia", "Tier_B", SPEC, dress, __file__)

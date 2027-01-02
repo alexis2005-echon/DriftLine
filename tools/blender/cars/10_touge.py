@@ -1,56 +1,52 @@
-"""10 Touge — Toyota AE86 Trueno hatch, black, gold 5-spoke wheels, closed pop-ups, small ducktail."""
+"""10 Touge: light 80s hatch-coupe with sharp folds and hidden lamps (proportions: AE86-era coupe)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from skin_builder import run_skin_car, shape
+from extra_D import along, band, doors, floor_strips, flush_tail, lamps, panes
+
+F = -1.2580      # front axle
+ZF, ZR = 1.03, 1.05      # heights read from the sheet's front and rear view, brought to the scale of its side view
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Sleek flush pop-up headlight lids on AE86 wedge nose
-    mb.add_box((0.52, -1.84, 0.642), (0.28, 0.22, 0.016), paint, rot_euler=(0.14, 0.0, 0.04))
-    mb.add_box((0.52, -1.95, 0.630), (0.28, 0.012, 0.012), "Trim", rot_euler=(0.0, 0.0, 0.04))
-    # Subtle AE86 hatch ducktail lip spoiler
-    mb.add_box((0.0, 1.98, 0.935), (1.36, 0.13, 0.056), paint, rot_euler=(-0.34, 0.0, 0.0), mirror_x=False)
-    # Sleek black bumper rub-strips & side skirts (cleanly fitted to body)
-    mb.add_box((0.0, -2.075, 0.410), (1.46, 0.045, 0.042), "Trim", mirror_x=False)
-    mb.add_box((0.0,  2.075, 0.425), (1.44, 0.045, 0.042), "Trim", mirror_x=False)
-    mb.add_box((0.805, -0.02, 0.180), (0.032, 1.72, 0.048), "Trim")
-    # Classic small rear wiper on hatch glass
-    mb.add_box((0.12, 1.48, 1.09), (0.34, 0.014, 0.012), "Trim", rot_euler=(-0.45, 0.0, 0.25), mirror_x=False)
+def dress(k):
+    f = lambda *p: [(x, z * ZF) for x, z in p]
+    r = lambda *p: [(x, z * ZR) for x, z in p]
+    s = lambda *p: along(k, p)
+    k.popup(0.42, 0.64, F - 0.58, F - 0.36, 0.13)
+    k.patch(f((0, 0.545), (0.66, 0.545), (0.66, 0.625), (0, 0.625)), "front", "Trim")
+    lamps(k, f((0.50, 0.555), (0.655, 0.555), (0.655, 0.615), (0.50, 0.615)))
+    k.grille(f((0, 0.430), (0.36, 0.430), (0.36, 0.480), (0, 0.480)))
+    k.lamp(f((0.37, 0.415), (0.57, 0.415), (0.57, 0.490), (0.37, 0.490)), f((0.39, 0.430), (0.55, 0.430), (0.55, 0.476), (0.39, 0.476)))
+    k.grille(f((0, 0.245), (0.50, 0.245), (0.47, 0.330), (0, 0.330)))
+    k.bumper(0.500, 0.565, "Trim", out=0.012)
+    k.bumper(0.400, 0.490, "Trim", rear=True, out=0.012)
+    k.box((0, F + 3.28, 0.482), (1.20, 0.12, 0.010), "Trim", mirror=False)
+    band(k, 0.34, 2.06, 0.555, 0.590)
+    band(k, 2.74, 3.24, 0.555, 0.590)
+    panes(k, [[(0.72, 0.870), (1.61, 0.870), (1.59, 1.235), (1.19, 1.230), (1.10, 1.190)], [(1.89, 0.880), (2.80, 0.890), (2.83, 0.930), (2.13, 1.220), (1.82, 1.235)]])
+    flush_tail(k, [(0.285, 0.632), (0.668, 0.632), (0.668, 0.765), (0.285, 0.765)], [(0.299, 0.646), (0.506, 0.646), (0.506, 0.751), (0.299, 0.751)], [(0.518, 0.646), (0.655, 0.646), (0.655, 0.751), (0.518, 0.751)])
+    k.plate(0.620, 0.24, 0.13)
+    k.tips([0.44], 0.235, 0.032)
+    k.lip(0.62, rise=0.045, run=0.10)
+    doors(k, [[(0.55, 0.28), (0.51, 0.55), (0.55, 0.84)], [(1.79, 0.28), (1.85, 0.55), (1.76, 0.86)]], 0.74, [(1.62, 0.785)], mirror_mat="Trim", handle_mat="Trim")
+    floor_strips(k)
 
 
-SPEC = {
-    "length": 4.210, "width": 1.625, "height": 1.335, "wheelbase": 2.400, "front_overhang": 0.875,
-    "wheel_r": 0.289, "rim_r": 0.182, "tire_w": 0.185, "track_f": 1.42, "track_r": 1.41,
-    "arch_r": 0.326, "arch_z": 0.296, "sill_z": 0.155,
-    "wheel_sides": 15, "wheel_style": "5_spoke",
-    "paint_hex": "181B1F", "paint_metallic": 0.34, "paint_roughness": 0.28,
-    "rim_hex": "C49A3A", "rim_metallic": 0.72, "rim_roughness": 0.30,  # iconic gold wheels!
-    "fb_hw": 0.775, "fb_sweep": 0.06, "fb_pow": 2.1, "fb_belly": 0.018,
-    "fb_z_bot": 0.195, "fb_z_mid": 0.450, "fb_z_top": 0.635, "fb_upper_cut": 0.56, "fb_upper_pull": 0.04,
-    "rb_hw": 0.770, "rb_sweep": 0.05, "rb_pow": 2.1, "rb_belly": 0.016,
-    "rb_z_bot": 0.215, "rb_z_mid": 0.505, "rb_z_top": 0.895, "rb_upper_cut": 0.76, "rb_upper_pull": 0.03,
-    "a_foot_y": -0.680, "b_pillar_y": 0.240, "c_foot_y": 1.760, "c_pillar_w": 0.195, "c_win_end_y": 1.240,
-    "hood_crown": 0.014, "deck_crown": 0.012,
-    "door_handle_ys": [0.100], "shut_line_ys": [-0.620, 0.280],
-    "side_profile": [
-        (-2.040, 0.195, 0.450, 0.635, 0.760, 0.800, 0.780),
-        (-1.230, 0.158, 0.510, 0.790, 0.780, 0.812, 0.795),
-        (-0.680, 0.155, 0.520, 0.835, 0.778, 0.812, 0.795),
-        ( 0.240, 0.156, 0.530, 0.858, 0.778, 0.812, 0.795),
-        ( 1.200, 0.168, 0.545, 0.878, 0.780, 0.812, 0.792),
-        ( 2.040, 0.215, 0.505, 0.895, 0.760, 0.795, 0.775),
-    ],
-    "roof_pts": [
-        (-0.080, 1.288, 0.595, -0.105, 1.314),
-        ( 0.340, 1.312, 0.605,  0.340, 1.335),
-        ( 0.820, 1.295, 0.592,  0.835, 1.318),
-    ],
-    "lower_intake": {"u_max": 0.46, "z_bot": 0.220, "z_top": 0.320},
-    "headlights": {"kind": "thin_slit", "u0": 0.46, "u1": 0.90, "z_bot": 0.510, "z_top": 0.585},
-    "taillights": {"kind": "twin_round", "u0": 0.46, "u1": 0.92, "z_bot": 0.625, "z_top": 0.785},
-    "cam_loc": (3.95, -4.05, 1.92), "cam_tgt": (0.0, -0.02, 0.60), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=4.206, W=1.625, WB=2.4, FO=0.845, R=0.3, rim=0.2, T=0.19, sill=0.195, nose=0.7, cowl=(0.42, 0.92), header=(1.08, 1.311), peak=1.328,
+    rhead=(-0.280, 1.292), gend=(0.580, 1.002), tail=0.905, belt=(0.8, 0.8, 0.8, 0.8, 0.8), flare=0.004,
+    roof_mid=F + 1.55, stations=[F + y for y in [0.42, 0.58, 1.08, 1.55, 1.835, 2.12, 2.98]],
+    profile=[(-0.845, 0.7), (-0.616, 0.776), (-0.336, 0.82), (-0.08, 0.872), (0.22, 0.916), (0.32, 0.928), (0.42, 0.92), (0.46, 0.951), (0.82, 1.167), (1.08, 1.311), (1.24, 1.328), (1.44, 1.328), (1.96, 1.312), (2.12, 1.292), (2.18, 1.284), (2.22, 1.265), (2.42, 1.212), (2.78, 1.088), (2.96, 1.008), (3.171, 0.944), (3.361, 0.905)],
+    plan=[(-0.845, 0.692), (-0.616, 0.732), (-0.476, 0.751), (-0.336, 0.758), (-0.18, 0.793), (-0.12, 0.796), (0.24, 0.797), (0.3, 0.794), (0.82, 0.796), (0.86, 0.804), (1.78, 0.804), (1.94, 0.803), (2.04, 0.794), (2.54, 0.8), (2.7, 0.766), (2.78, 0.766), (2.98, 0.749), (3.171, 0.732), (3.361, 0.7)],
+    belts=[(-0.845, 0.645), (-0.5, 0.7), (0, 0.74), (0.5, 0.755), (1.2, 0.765), (2.4, 0.785), (3, 0.785), (3.361, 0.76)],
+    crowns=[(-0.845, 0.006), (0, 0.014), (0.7, 0.004), (1.7, 0.004), (2.4, 0.014), (3.361, 0.006)],
+    rails=[(-0.845, 0.56), (-0.2, 0.62), (0.42, 0.66), (1.08, 0.525), (1.55, 0.515), (2.12, 0.52), (2.95, 0.62), (3.361, 0.58)],
+    cabins=[(-0.845, 0.66), (0.42, 0.705), (1.2, 0.715), (2.2, 0.705), (2.9, 0.68), (3.361, 0.64)],
+    feet=[(-0.845, 0.66), (0.42, 0.845), (1.2, 0.84), (2.2, 0.855), (2.9, 0.89), (3.361, 0.87)],
+    glass_side=[], sweep=(0.068, 0.060), front_pow=4.06, rear_pow=2.57,
+    front_lean=[(0.195, 0.064), (0.25, 0.024), (0.35, 0.076), (0.45, 0.004), (0.55, 0.004), (0.65, 0.104), (0.7, 0.128)], rear_lean=[(0.195, 0.25), (0.25, 0.25), (0.35, 0.086), (0.45, 0), (0.55, 0.05), (0.65, 0.046), (0.75, 0.05), (0.85, 0.094), (0.905, 0.094)],
+    wheel_style="multi_spoke", paint_hex="181B1F", paint_metallic=0.34, paint_roughness=0.28, rim_hex="C49A3A", shoulder=0.006, belt_in=0.04, roof_crown=0.032, bow_front=0.1, bow_rear=0.03, rear_pillar=0.045, crease=28.0,
+)
 
 if __name__ == "__main__":
-    run_car_build("10", "Touge", "Tier_D", SPEC, __file__)
+    run_skin_car("10", "Touge", "Tier_D", SPEC, dress, __file__)

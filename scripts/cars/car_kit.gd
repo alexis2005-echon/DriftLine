@@ -168,14 +168,9 @@ func _build(b: Dictionary, body: Color, vis_scale: float, stripe: Color = Color(
 		for sx in [-1.0, 1.0]:
 			_arch(Vector3(sx * (hw + 0.012), wr, fz * L), sx, wr * 1.22)
 
-	# --- grille, headlights (nose top), wing, rear wing struts ------------------------
+	# --- grille, wing, rear wing struts (headlights are their own controllable mesh below) ---
 	_quad(Vector3(-hw * 0.45, y0 + 0.08, -0.5 * L - 0.005), Vector3(hw * 0.45, y0 + 0.08, -0.5 * L - 0.005),
 		Vector3(-hw * 0.45, nose_h - 0.12, -0.5 * L - 0.005), Vector3(hw * 0.45, nose_h - 0.12, -0.5 * L - 0.005), DARK)
-	for sx in [-1.0, 1.0]:
-		var zf: float = -0.455 * L
-		var yt: float = lerpf(nose_h, hood_h, 0.55) + 0.012
-		_quad(Vector3(sx * hw * 0.52, yt, zf - 0.22), Vector3(sx * hw * 0.84, yt, zf - 0.22),
-			Vector3(sx * hw * 0.52, yt + 0.03, zf + 0.12), Vector3(sx * hw * 0.84, yt + 0.03, zf + 0.12), HEADLIGHT)
 	if int(b.spoiler) == 1:
 		_box(Vector3(0, deck_h + 0.42, 0.455 * L), Vector3(hw * 1.8, 0.05, 0.42), body.darkened(0.35))
 		for sx in [-0.55, 0.55]:
@@ -222,8 +217,32 @@ func _build(b: Dictionary, body: Color, vis_scale: float, stripe: Color = Color(
 	lmi.material_override = tail_mat
 	mi.add_child(lmi)
 
+	# --- head lights as their own controllable mesh ------------------------------------
+	var hst := SurfaceTool.new()
+	hst.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var zf: float = -0.455 * L
+	var yt: float = lerpf(nose_h, hood_h, 0.55) + 0.012
+	var head_lamps: Array[Vector3] = []
+	for sx in [-1.0, 1.0]:
+		var a := Vector3(sx * hw * 0.52, yt, zf - 0.22)
+		var c := Vector3(sx * hw * 0.84, yt, zf - 0.22)
+		var d := Vector3(sx * hw * 0.52, yt + 0.03, zf + 0.12)
+		var e := Vector3(sx * hw * 0.84, yt + 0.03, zf + 0.12)
+		for v: Vector3 in [a, c, d, c, e, d]:
+			hst.add_vertex(v)
+		head_lamps.append(Vector3(sx * hw * 0.68, yt + 0.015, zf - 0.18) * vis_scale)
+	hst.generate_normals()
+	var head_mat := CarGlb.make_head_material()
+	var hmi := MeshInstance3D.new()
+	hmi.name = "HeadLamps"
+	hmi.mesh = hst.commit()
+	hmi.material_override = head_mat
+	mi.add_child(hmi)
+
 	root.scale = Vector3.ONE * vis_scale
 	root.set_meta("tail_mat", tail_mat)
+	root.set_meta("head_mat", head_mat)
+	root.set_meta("head_lamps", head_lamps)
 	root.set_meta("length", L * vis_scale)
 	root.set_meta("width", float(b.width) * vis_scale)
 	root.set_meta("roof_y", roof_h * vis_scale)

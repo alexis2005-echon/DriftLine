@@ -1,58 +1,53 @@
-"""35 Hooligan — Ford Focus RS Mk2, lime green 3-door hatch, widebody flares, roof spoiler, hood vents, black wheels."""
+"""35 Hooligan: wide-arched five-cylinder hot hatch in shouting green (proportions: Mk2-era)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from skin_builder import oval, run_skin_car, shape
+from extra_B import fix_side_window_spike, flat_handles, floor_strips, flush_tail, front_lamp, pipes, uprights
+
+L, FO = 4.390, 0.827
+F = -L / 2 + FO      # front axle; side and top places below count from it
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Big black RS twin-tier roof wing overhanging hatch!
-    mb.add_box((0.0, 1.88, 1.485), (1.26, 0.24, 0.046), "Trim", rot_euler=(-0.04, 0.0, 0.0), mirror_x=False)
-    mb.add_box((0.58, 1.84, 1.425), (0.048, 0.18, 0.125), "Trim")
-    # Twin black hood vents!
-    mb.add_box((0.36, -1.26, 0.858), (0.18, 0.28, 0.020), "Grille_Dark", rot_euler=(0.14, 0.0, 0.08))
-    # Subtle widebody upper arch flares (clear of wheels!)
-    mb.add_box((0.905, -1.29, 0.695), (0.048, 0.56, 0.052), paint)
-    mb.add_box((0.905,  1.35, 0.715), (0.048, 0.56, 0.052), paint)
-    # Aggressive black side skirts & front splitter
-    mb.add_box((0.885, 0.04, 0.185), (0.048, 1.84, 0.052), paint)
-    mb.add_box((0.0, -2.06, 0.168), (1.50, 0.14, 0.032), "Trim", mirror_x=False)
+def dress(k):
+    floor_strips(k)
+    fix_side_window_spike(k)
+    s = lambda pts: [(F + y, z) for y, z in pts]
+    t = lambda pts: [(x, F + y) for x, y in pts]
+    k.scoop([(0, 0.220), (0.60, 0.220), (0.52, 0.500), (0, 0.505)], "front", 0.05)
+    k.patch([(0, 0.375), (0.55, 0.375), (0.545, 0.395), (0, 0.395)], "front", "Trim", off=0.004)
+    k.patch([(0.60, 0.220), (0.66, 0.220), (0.575, 0.520), (0.52, 0.500)], "front", "Trim")
+    k.lamp(oval(0.715, 0.425, 0.062, 0.062, 9), oval(0.715, 0.425, 0.038, 0.038, 7))
+    k.grille([(0, 0.655), (0.37, 0.665), (0.42, 0.745), (0, 0.755)])
+    front_lamp(k, [(0.46, 0.690), (0.64, 0.655), (0.82, 0.710), (0.825, 0.850), (0.74, 0.845), (0.58, 0.790)])
+    k.patch(t([(0.20, -0.28), (0.42, -0.26), (0.40, -0.12), (0.20, -0.14)]), "top", "Grille_Dark")
+    k.vent(s([(0.29, 0.820), (0.47, 0.825), (0.47, 0.660), (0.40, 0.690)]))
+    flush_tail(k, [(0.600, 0.795), (0.795, 0.785), (0.775, 0.965), (0.650, 0.980)], [(0.625, 0.812), (0.795, 0.802), (0.776, 0.950), (0.660, 0.963)],
+               wrap=[(3.20, 0.785), (3.345, 0.785), (3.345, 0.965), (3.12, 0.975)], wrap_lenses=([(3.21, 0.802), (3.345, 0.802), (3.345, 0.950), (3.15, 0.955)],))
+    k.vent(s([(3.24, 0.480), (3.36, 0.485), (3.36, 0.405), (3.29, 0.405)]))
+    k.plate(0.690, 0.28)
+    k.valance(0.400, 0.66)
+    pipes(k, [0.46], 0.290, 0.056, sides=5)
+    uprights(k, 0.50, (2.58, 2.84), (2.71, 3.00), 1.480, "Trim")
+    k.wing(F + 2.875, 1.492, 0.54, 0.32, "Trim", tilt=0.02)
+    k.splitter(0.045)
+    k.skirt(0.012, k.paint)
+    flat_handles(k)
+    k.side(2)
 
 
-SPEC = {
-    "length": 4.402, "width": 1.842, "height": 1.484, "wheelbase": 2.640, "front_overhang": 0.910,
-    "wheel_r": 0.326, "rim_r": 0.236, "tire_w": 0.235, "track_f": 1.59, "track_r": 1.59,
-    "arch_r": 0.362, "arch_z": 0.332, "sill_z": 0.155,
-    "wheel_sides": 16, "wheel_style": "multi_spoke",
-    "paint_hex": "6AD414", "paint_metallic": 0.28, "paint_roughness": 0.30,  # Ultimate Green!
-    "rim_hex": "1E2024", "rim_metallic": 0.52, "rim_roughness": 0.34,    # black multi-spoke wheels!
-    "fb_hw": 0.855, "fb_sweep": 0.24, "fb_pow": 1.65, "fb_belly": 0.030,
-    "fb_z_bot": 0.170, "fb_z_mid": 0.455, "fb_z_top": 0.675, "fb_upper_cut": 0.54, "fb_upper_pull": 0.10,
-    "rb_hw": 0.850, "rb_sweep": 0.18, "rb_pow": 1.78, "rb_belly": 0.026,
-    "rb_z_bot": 0.200, "rb_z_mid": 0.545, "rb_z_top": 0.955, "rb_upper_cut": 0.78, "rb_upper_pull": 0.05,
-    "a_foot_y": -0.800, "b_pillar_y": 0.320, "c_foot_y": 1.920, "c_pillar_w": 0.240, "c_win_end_y": 1.460,
-    "hood_crown": 0.024, "deck_crown": 0.014, "side_strip": False,
-    "door_handle_ys": [0.240], "shut_line_ys": [-0.720, 0.360],
-    "side_profile": [
-        (-1.960, 0.170, 0.455, 0.675, 0.845, 0.905, 0.875),
-        (-1.291, 0.158, 0.535, 0.825, 0.880, 0.922, 0.892),
-        (-0.800, 0.155, 0.555, 0.890, 0.870, 0.918, 0.888),
-        ( 0.320, 0.158, 0.575, 0.935, 0.875, 0.920, 0.888),
-        ( 1.349, 0.172, 0.595, 0.975, 0.885, 0.925, 0.892),
-        ( 2.020, 0.200, 0.545, 0.955, 0.845, 0.892, 0.860),
-    ],
-    "roof_pts": [
-        (-0.080, 1.430, 0.640, -0.105, 1.458),
-        ( 0.460, 1.458, 0.650,  0.460, 1.484),
-        ( 1.180, 1.442, 0.640,  1.180, 1.468),
-        ( 1.720, 1.404, 0.618,  1.740, 1.430),
-    ],
-    "grille": {"u_max": 0.42, "z_bot": 0.545, "z_top": 0.635, "mat": "Grille_Dark"},
-    "lower_intake": {"u_max": 0.56, "z_bot": 0.195, "z_top": 0.440},
-    "headlights": {"kind": "twin_round", "u0": 0.46, "u1": 0.92, "z_bot": 0.555, "z_top": 0.668},
-    "taillights": {"kind": "one_rect", "u0": 0.56, "u1": 0.94, "z_bot": 0.680, "z_top": 0.920},
-    "cam_loc": (4.05, -4.25, 1.34), "cam_tgt": (0.0, -0.05, 0.68), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, FO=FO, belt=(0.8,) * 5,
+    W=1.842, WB=2.754, R=0.335, rim=0.255, T=0.250, sill=0.170, nose=0.790, cowl=(0.30, 1.035), header=(1.16, 1.440), peak=1.512, rhead=(-0.174, 1.435), gend=(0.466, 1.165), tail=1.030,
+    kind="hatch", flare=0.022, sweep=(0.24, 0.14), front_pow=2.4, rear_pow=3.0, shoulder=0.018, belt_in=0.110, rail_in=0.045, rear_pillar=0.05, creases=[F + 3.42],
+    profile=[(-0.827, 0.790), (-0.75, 0.805), (-0.60, 0.872), (-0.37, 0.945), (0.30, 1.035), (0.75, 1.255), (1.16, 1.440), (1.45, 1.495), (1.74, 1.512), (2.20, 1.495), (2.58, 1.435), (2.88, 1.300), (3.22, 1.165), (3.42, 1.075), (3.563, 1.030)],
+    plan=[(-0.827, 0.800), (-0.55, 0.860), (-0.30, 0.898), (0.0, 0.899), (0.50, 0.870), (1.40, 0.860), (2.20, 0.870), (2.754, 0.899), (3.05, 0.888), (3.563, 0.800)],
+    belts=[(-0.827, 0.730), (-0.40, 0.870), (0.0, 0.915), (0.40, 0.960), (1.50, 1.025), (2.754, 1.070), (3.20, 1.060), (3.563, 1.000)],
+    crowns=[(-0.827, 0.010), (0.0, 0.020), (0.5, 0.006), (2.0, 0.0), (3.563, 0.008)],
+    rails=[(-0.827, 0.50), (0.0, 0.64), (0.30, 0.730), (1.16, 0.600), (1.80, 0.580), (2.58, 0.560), (3.22, 0.600), (3.563, 0.58)],
+    glass_side=[(0.50, 1.82, 0.66, -0.02), (1.88, 2.82, -0.02, -0.34, 0.07, 0.03)],
+    front_lean=[(0.17, 0.020), (0.30, 0.0), (0.60, 0.0), (0.70, 0.039), (0.79, 0.090)], rear_lean=[(0.18, 0.100), (0.30, 0.044), (0.50, 0.0), (0.60, 0.022), (0.70, 0.095), (1.03, 0.125)],
+    wheel_style="multi_spoke", paint_hex="6AD414", paint_metallic=0.28, paint_roughness=0.30, rim_hex="1E2024",
+)
 
 if __name__ == "__main__":
-    run_car_build("35", "Hooligan", "Tier_B", SPEC, __file__)
+    run_skin_car("35", "Hooligan", "Tier_B", SPEC, dress, __file__)

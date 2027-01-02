@@ -7,7 +7,7 @@ const PATH := "user://test_save.json"
 
 
 func _cleanup() -> void:
-	for suffix in ["", ".tmp", ".bak"]:
+	for suffix in ["", ".tmp", ".bak", ".unreadable"]:
 		if FileAccess.file_exists(PATH + suffix):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH + suffix))
 
@@ -70,6 +70,41 @@ func test_corrupt_save_falls_back_to_backup_then_to_new_game() -> void:
 	assert_false(CloudSave.is_available(), "cloud save is a stub")
 
 
+func test_a_save_that_does_not_read_is_kept_and_never_replaces_the_backup() -> void:
+	var p := _sample()
+	SaveSystem.save(p, PATH)
+	p.wallet.grant(500, 0, "second save")
+	SaveSystem.save(p, PATH)   # main = 1734 DD, backup = 1234 DD
+	var newer := JSON.stringify({"version": SaveSystem.VERSION + 1, "data": "from a newer game"})
+	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	f.store_string(newer)
+	f.close()
+	assert_eq(SaveSystem.load_profile(PATH, 1).source, "backup")
+	p.wallet.grant(1, 0, "play on")
+	assert_true(SaveSystem.save(p, PATH))
+	assert_eq(FileAccess.get_file_as_string(PATH + ".unreadable"), newer, "the unreadable file is kept, not overwritten")
+	assert_eq(SaveSystem.load_profile(PATH + ".bak", 1).profile.wallet.dd, 1234, "the good backup is not replaced by the damaged file")
+	assert_eq(SaveSystem.load_profile(PATH, 1).profile.wallet.dd, 1735)
+
+
+func test_a_save_with_wrong_value_types_loads_with_defaults() -> void:
+	var d := _sample().to_dict()
+	d.login_streak = [1, 2]
+	d.parts_packages = {"a": 1}
+	d.kit_tokens = null
+	d.installed = {"1": "bad", "5": {"engine": "pro"}}
+	d.damage = {"1": {}}
+	d.tandem = {"b": []}
+	d.campaign = {"stars": {"1-1": {}}}
+	var p := Profile.from_dict(d)
+	assert_not_null(p, "a wrong type is a default, not a crash")
+	SaveSystem.clean(p)
+	assert_eq(p.login_streak, 0)
+	assert_false(p.installed.has("1"), "a car's fitted parts that are not a dictionary are dropped")
+	assert_eq(p.installed["5"].engine, "pro")
+	assert_eq(p.wallet.dd, 1234, "money is untouched")
+
+
 func test_stat_mapping_makes_categories_drive_differently_and_keeps_the_phase1_baseline() -> void:
 	var physics := JsonData.load_physics()
 	var roster: Array[CarStats] = CarDb.load_file("res://data/cars.json").roster
@@ -90,7 +125,7 @@ func test_stat_mapping_makes_categories_drive_differently_and_keeps_the_phase1_b
 
 func test_dev_reference_field_is_never_loaded_or_shipped_in_game_files() -> void:
 	var db := CarDb.load_file("res://data/cars.json")
-	assert_eq(db.roster.size(), 74)
+	assert_eq(db.roster.size(), (JsonData.load_file("res://data/cars.json").cars as Array).size())
 	for c: CarStats in db.roster:
 		for prop in c.get_property_list():
 			assert_false(str(prop.name).contains("design_reference"), "CarStats has no reference property")

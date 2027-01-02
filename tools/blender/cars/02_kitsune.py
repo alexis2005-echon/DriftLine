@@ -1,85 +1,37 @@
-"""02 Kitsune — Mazda MX-5 NB (1999) with hardtop fitted."""
-import os
-import sys
-
+"""02 Kitsune: small roadster with its hardtop on (proportions: NB-era roadster)."""
+import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build, offset_y, offset_xy
+from extra_F import fix_side_window_spike
+from skin_builder import oval, run_skin_car, shape
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Subtle side skirt lip & crisp front bumper lower chin flare
-    mb.add_box((0.836, 0.020, 0.195), (0.045, 1.560, 0.040), paint)
-    # Small round fog light recesses at outer lower bumper corners (matching photo)
-    for uf in (0.64,):
-        p = offset_xy(front_pt(uf, 0.305), 0.008, -0.016)
-        mb.add_disc(p, -1.0, 0.042, 8, "Grille_Dark", thickness=0.016, rot_z=0.32)
-    # Subtle twin windshield wiper blades
-    mb.add_box((0.20, -0.355, 0.808), (0.36, 0.020, 0.014), "Trim", rot_euler=(0.45, 0.0, -0.14), mirror_x=False)
-    mb.add_box((-0.20, -0.355, 0.808), (0.36, 0.020, 0.014), "Trim", rot_euler=(0.45, 0.0, -0.12), mirror_x=False)
-    # Small amber-style side bumper corner reflector markers (dark trim / paint-safe)
-    mb.add_box((0.778, -1.690, 0.360), (0.016, 0.120, 0.032), "Head_Lamp", rot_euler=(0.0, 0.0, 0.25))
+def dress(k):
+    fix_side_window_spike(k)
+    # nose: bean lamps laid back on the fender, wide oval mouth, small round fogs
+    k.eye([(0.430, 0.605), (0.52, 0.552), (0.69, 0.560), (0.775, 0.620), (0.765, 0.700), (0.63, 0.718), (0.47, 0.680)])
+    k.scoop([(0, 0.245), (0.27, 0.250), (0.39, 0.300), (0.36, 0.355), (0.24, 0.390), (0, 0.400)], "front", 0.06)
+    k.lamp(oval(0.60, 0.330, 0.052, 0.046, 8), oval(0.60, 0.330, 0.034, 0.030, 7))
+    # tail: oval lamps with two round lenses, plate recess in the bumper, one pipe
+    k.tail([(0.44, 0.690), (0.50, 0.625), (0.66, 0.615), (0.745, 0.665), (0.740, 0.740), (0.66, 0.775), (0.49, 0.765)], oval(0.655, 0.695, 0.070, 0.056, 8), oval(0.525, 0.697, 0.046, 0.042, 7))
+    k.plate(0.500, 0.25, 0.11)
+    k.valance(0.285, 0.44)
+    k.tips([0.46], 0.255, 0.034)
+    k.side(2, mirror_z=0.08)
+    k.splitter(0.03, k.paint, half=0.62, thick=0.03)
 
 
-SPEC = {
-    "length": 3.950,
-    "width": 1.680,
-    "height": 1.220,
-    "wheelbase": 2.265,
-    "front_overhang": 0.815,
-    "wheel_r": 0.289,       # 185/60 R14 -> 578 mm OD
-    "rim_r": 0.180,
-    "tire_w": 0.185,
-    "track_f": 1.445,
-    "track_r": 1.460,
-    "arch_r": 0.326,
-    "arch_z": 0.296,
-    "sill_z": 0.140,
-    "wheel_sides": 15,
-    "wheel_style": "5_spoke",
-    "paint_hex": "11449A",
-    "paint_metallic": 0.46,
-    "paint_roughness": 0.30,
-    "rim_hex": "D4D6D8",
-    # Curved low rounded NB nose & stubby roadster tail
-    "fb_hw": 0.755, "fb_sweep": 0.32, "fb_pow": 1.52, "fb_belly": 0.038,
-    "fb_z_bot": 0.160, "fb_z_mid": 0.365, "fb_z_top": 0.525, "fb_upper_cut": 0.39, "fb_upper_pull": 0.15,
-    "rb_hw": 0.755, "rb_sweep": 0.24, "rb_pow": 1.60, "rb_belly": 0.034,
-    "rb_z_bot": 0.195, "rb_z_mid": 0.490, "rb_z_top": 0.785, "rb_upper_cut": 0.62, "rb_upper_pull": 0.09,
-    # Long low roadster hood -> hardtop bubble cabin -> short curvy deck
-    "a_foot_y": -0.360,
-    "c_foot_y": 1.040,
-    "no_b_pillar": True,
-    "c_pillar_w": 0.185,
-    "a_pillar_w": 0.064,
-    "hood_crown": 0.042,
-    "deck_crown": 0.022,
-    "side_strip": False,
-    "door_handle_ys": [0.580],
-    "shut_line_ys": [-0.300, 0.780],
-    "side_profile": [
-        (-1.675, 0.165, 0.380, 0.560, 0.760, 0.815, 0.780),
-        (-1.160, 0.148, 0.460, 0.720, 0.790, 0.840, 0.810),
-        (-0.360, 0.140, 0.470, 0.788, 0.775, 0.835, 0.805),
-        ( 0.580, 0.142, 0.485, 0.812, 0.778, 0.840, 0.808),
-        ( 1.105, 0.148, 0.510, 0.835, 0.790, 0.845, 0.812),
-        ( 1.720, 0.195, 0.490, 0.785, 0.745, 0.795, 0.755),
-    ],
-    "roof_pts": [
-        # Hardtop rounded dome peaking at 1.220 m
-        (0.180, 1.170, 0.555, 0.145, 1.198),
-        (0.450, 1.196, 0.565, 0.450, 1.220),
-        (0.750, 1.172, 0.550, 0.755, 1.196),
-        (0.920, 1.115, 0.520, 0.945, 1.140),
-    ],
-    # Iconic NB smiling wide mouth lower intake (no upper grille!)
-    "lower_intake": {"u_max": 0.58, "z_bot": 0.215, "z_top": 0.355},
-    "headlights": {"kind": "wide_rect", "u0": 0.50, "u1": 0.85, "z_bot": 0.435, "z_top": 0.522},
-    "taillights": {"kind": "stacked_bars", "u0": 0.46, "u1": 0.88, "z_bot": 0.595, "z_top": 0.745},
-    "cam_loc": (-3.55, -3.75, 1.24),
-    "cam_tgt": (0.0, -0.05, 0.56),
-    "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=3.950, W=1.680, WB=2.265, FO=0.790, R=0.300, rim=0.205, T=0.190, sill=0.165, nose=0.560, cowl=(0.52, 0.905), header=(1.10, 1.190), peak=1.235, rhead=(-0.50, 1.175), gend=(-0.03, 0.935), tail=0.870,
+    belt=(0.735, 0.790, 0.815, 0.830, 0.745), kind="single", flare=0.022, sweep=(0.33, 0.25), front_pow=2.6, rear_pow=3.0, belt_in=0.060, roof_crown=0.050, bow_front=0.15, bow_rear=0.10, crease=42.0,
+    profile=[(-0.79, 0.530), (-0.69, 0.625), (-0.56, 0.712), (-0.36, 0.797), (-0.06, 0.858), (0.30, 0.882), (0.52, 0.905), (0.80, 1.062), (1.10, 1.190), (1.28, 1.228), (1.45, 1.235), (1.62, 1.220), (1.78, 1.170), (2.02, 1.040), (2.235, 0.935), (2.45, 0.922), (2.67, 0.908), (2.90, 0.886), (3.16, 0.868)],
+    plan=[(-0.79, 0.735), (-0.50, 0.795), (-0.20, 0.815), (0.10, 0.818), (1.10, 0.806), (2.10, 0.818), (2.45, 0.808), (2.80, 0.785), (3.16, 0.735)],
+    belts=[(-0.79, 0.480), (-0.50, 0.640), (-0.15, 0.758), (0.30, 0.790), (0.75, 0.802), (1.60, 0.822), (2.265, 0.840), (2.75, 0.815), (3.16, 0.765)],
+    crowns=[(-0.79, 0.014), (-0.05, 0.045), (0.55, 0.012), (1.60, 0.004), (2.265, 0.034), (3.16, 0.020)],
+    rails=[(-0.79, 0.44), (-0.10, 0.53), (0.52, 0.640), (1.10, 0.520), (1.45, 0.505), (1.765, 0.490), (2.235, 0.480), (3.16, 0.46)],
+    glass_side=[(0.84, 1.68, 0.30, -0.06, 0.0, 0.006)], rear_pillar=0.065, rear_round=0.09, rail_in=0.040,
+    front_lean=[(0.165, 0.06), (0.26, 0.0), (0.42, 0.01), (0.53, 0.05)], rear_lean=[(0.20, 0.12), (0.34, 0.01), (0.55, 0.0), (0.72, 0.07), (0.87, 0.11)],
+    wheel_style="5_spoke", paint_hex="11449A", paint_metallic=0.46, paint_roughness=0.30, rim_hex="D4D6D8",
+)
 
 if __name__ == "__main__":
-    run_car_build("02", "Kitsune", "Tier_F", SPEC, __file__)
+    run_skin_car("02", "Kitsune", "Tier_F", SPEC, dress, __file__)

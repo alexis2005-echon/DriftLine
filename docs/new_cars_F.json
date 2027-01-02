@@ -1,0 +1,227 @@
+{
+  "_note": "New Tier F cars (201-208) for the merge session. Values only; not merged into data/ or tools/ yet.",
+  "cars": [
+    {
+      "id": 201,
+      "name": "Kamome",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "F",
+      "price_drift_dollars": 2500,
+      "price_gold": 13,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 27,
+        "top_speed": 46,
+        "handling": 38,
+        "grip": 36,
+        "boost": 31
+      },
+      "top_speed_kmh": 160,
+      "performance_rating": 124,
+      "starter": false
+    },
+    {
+      "id": 202,
+      "name": "Hibiki",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "F",
+      "price_drift_dollars": 2450,
+      "price_gold": 12,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 27,
+        "top_speed": 43,
+        "handling": 37,
+        "grip": 35,
+        "boost": 31
+      },
+      "top_speed_kmh": 150,
+      "performance_rating": 118,
+      "starter": false
+    },
+    {
+      "id": 203,
+      "name": "Anzu",
+      "maker": "asahina",
+      "category": "Touring",
+      "tier": "F",
+      "price_drift_dollars": 4050,
+      "price_gold": 20,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 30,
+        "top_speed": 49,
+        "handling": 34,
+        "grip": 33,
+        "boost": 31
+      },
+      "top_speed_kmh": 170,
+      "performance_rating": 125,
+      "starter": false
+    },
+    {
+      "id": 204,
+      "name": "Tobi",
+      "maker": "asahina",
+      "category": "Import",
+      "tier": "F",
+      "price_drift_dollars": 2700,
+      "price_gold": 14,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 29,
+        "top_speed": 50,
+        "handling": 36,
+        "grip": 34,
+        "boost": 32
+      },
+      "top_speed_kmh": 175,
+      "performance_rating": 128,
+      "starter": false
+    },
+    {
+      "id": 205,
+      "name": "Tsubute",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "F",
+      "price_drift_dollars": 2850,
+      "price_gold": 14,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 29,
+        "top_speed": 56,
+        "handling": 38,
+        "grip": 36,
+        "boost": 33
+      },
+      "top_speed_kmh": 196,
+      "performance_rating": 147,
+      "starter": false
+    },
+    {
+      "id": 206,
+      "name": "Kirara",
+      "maker": "asahina",
+      "category": "Import",
+      "tier": "F",
+      "price_drift_dollars": 2800,
+      "price_gold": 14,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 29,
+        "top_speed": 54,
+        "handling": 37,
+        "grip": 35,
+        "boost": 33
+      },
+      "top_speed_kmh": 190,
+      "performance_rating": 142,
+      "starter": false
+    },
+    {
+      "id": 207,
+      "name": "Zanzara",
+      "maker": "valtieri",
+      "trunk_name": true,
+      "category": "Touring",
+      "tier": "F",
+      "price_drift_dollars": 4150,
+      "price_gold": 21,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 30,
+        "top_speed": 58,
+        "handling": 35,
+        "grip": 34,
+        "boost": 32
+      },
+      "top_speed_kmh": 204,
+      "performance_rating": 149,
+      "starter": false
+    },
+    {
+      "id": 208,
+      "name": "Granit",
+      "maker": "halvorsen",
+      "trunk_name": true,
+      "category": "Touring",
+      "tier": "F",
+      "price_drift_dollars": 4100,
+      "price_gold": 21,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 30,
+        "top_speed": 56,
+        "handling": 32,
+        "grip": 31,
+        "boost": 32
+      },
+      "top_speed_kmh": 196,
+      "performance_rating": 140,
+      "starter": false
+    }
+  ],
+  "body_by_id": {
+    "201": "coupe",
+    "202": "coupe",
+    "203": "coupe",
+    "204": "sedan",
+    "205": "hatch",
+    "206": "hatch",
+    "207": "hatch",
+    "208": "sedan"
+  },
+  "cockpits": {
+    "201": {"name": "Kamome", "interior": "sport_import", "side": "right", "dial_max": 180},
+    "202": {"name": "Hibiki", "interior": "sport_import", "side": "right", "dial_max": 180},
+    "203": {"name": "Anzu", "interior": "classic", "side": "right", "dial_max": 180},
+    "204": {"name": "Tobi", "interior": "classic", "side": "right", "dial_max": 240},
+    "205": {"name": "Tsubute", "interior": "compact", "side": "right", "dial_max": 240},
+    "206": {"name": "Kirara", "interior": "compact", "side": "right", "dial_max": 240},
+    "207": {"name": "Zanzara", "interior": "compact", "side": "left", "dial_max": 240},
+    "208": {"name": "Granit", "interior": "classic", "side": "left", "dial_max": 240}
+  },
+  "gen_kits_table": [
+    "201|tiny mid-engine coupe, wing|Gullwing/Sea Spray/Harbour Sprint|srpw|bc2Gn|rvc4U",
+    "202|tiny mid-engine roadster|Cadence/Tempo/High Note|srpd|bc2Ln|rvc4D",
+    "203|retro compact coupe|Apricot/Tea House/Promenade|crp0|br2L0|rds4D",
+    "204|boxy 70s 2-door sedan|Kite Tail/Clubman/Redline Box|flc0|br2D0|bjs4D",
+    "205|kammback wedge hatch|Pebble/Skim Stone/Glass Tail|fknd|bs2R0|bdw4T",
+    "206|90s turbo hatch, roof wing|Sparkle/Pocket Boost/Starlight Cup|fkpw|bf2G0|bgw4U",
+    "207|tall rounded hot hatch, roof wing|Buzz/Stinger/Swarm Boss|bkpw|wf2R0|bvs4R",
+    "208|long boxy turbo coupe|Quarry/Bedrock/Flying Brick|flnd|bs3D0|bds5D"
+  ],
+  "liveries": {
+    "201": {"name": "Harbour Gull", "color": "#c8221d", "pattern": "two_tone", "colors": ["#f4f5f7", "#1a1d22"], "scale": 0.9, "offset": 0.0, "finish": "gloss", "decals": [{"zone": "door", "id": "kazeto", "colour": "white"}, {"zone": "rear_bumper", "id": "spoolhaus", "colour": "white"}], "unlock": {"level": 1, "story": "1-3"}},
+    "202": {"name": "Yellow Pitch", "color": "#e6bd18", "pattern": "side_bands", "colors": ["#181a1f", "#ffffff", "#d9381e"], "scale": 0.85, "offset": 0.0, "finish": "gloss", "decals": [{"zone": "door", "id": "camclub"}, {"zone": "rear_bumper", "id": "vorno"}], "unlock": {"level": 1, "story": "1-2"}},
+    "203": {"name": "Mint Parlour", "color": "#8bb89e", "pattern": "two_tone", "colors": ["#f2efe6", "#d4b483"], "scale": 1.0, "offset": 0.0, "finish": "pearl", "decals": [{"zone": "quarter", "id": "tofu"}, {"zone": "rear_bumper", "id": "fermata"}], "unlock": {"level": 5, "story": "1-9"}},
+    "204": {"name": "Paddock Box", "color": "#f2f3f5", "pattern": "offset_stripe", "colors": ["#c4241c", "#183d7a"], "scale": 1.0, "offset": 0.0, "finish": "satin", "decals": [{"zone": "door", "id": "wrenchsons"}, {"zone": "quarter", "id": "km100"}], "unlock": {"level": 2, "story": "1-4"}},
+    "205": {"name": "Kammback Club", "color": "#c4281c", "pattern": "hood_panel", "colors": ["#1a1b1f", "#f0c830"], "scale": 1.0, "offset": 0.0, "finish": "gloss", "decals": [{"zone": "door", "id": "sparrow", "colour": "white"}, {"zone": "rear_window", "id": "side", "colour": "white"}], "unlock": {"level": 3, "story": "1-5"}},
+    "206": {"name": "Starlight Sprint", "color": "#eef0f4", "pattern": "diagonal_slashes", "colors": ["#1a5fb4", "#e01b24", "#1b1d22"], "scale": 0.9, "offset": 0.0, "finish": "gloss", "decals": [{"zone": "door", "id": "spoolhaus"}, {"zone": "quarter", "id": "frostbite"}], "unlock": {"level": 2, "story": "1-5"}},
+    "207": {"name": "Wasp Sting", "color": "#b8bcc2", "pattern": "side_bands", "colors": ["#c81d18", "#1a1a1d", "#f5f5f5"], "scale": 0.8, "offset": 0.04, "finish": "metallic", "decals": [{"zone": "door", "id": "oleandro"}, {"zone": "rear_bumper", "id": "fermata"}], "unlock": {"level": 6, "story": "1-10"}},
+    "208": {"name": "Nordic Brick", "color": "#e9edf2", "pattern": "centre_stripe", "colors": ["#1f4e8c", "#d92b2b"], "scale": 1.0, "offset": 0.0, "finish": "satin", "decals": [{"zone": "door", "id": "grundhalt"}, {"zone": "quarter", "id": "haltmark"}], "unlock": {"level": 5, "story": "1-10"}}
+  },
+  "commentary": {
+    "201": "Today's machine is the Kamome.",
+    "202": "Today's machine is the Hibiki.",
+    "203": "Today's machine is the Anzu.",
+    "204": "Today's machine is the Tobi.",
+    "205": "Today's machine is the Tsubute.",
+    "206": "Today's machine is the Kirara.",
+    "207": "Today's machine is the Zanzara.",
+    "208": "Today's machine is the Granit."
+  },
+  "real_names": {
+    "201": "Autozam AZ-1",
+    "202": "Honda Beat",
+    "203": "Nissan Figaro",
+    "204": "Datsun 510",
+    "205": "Honda CR-X",
+    "206": "Toyota Starlet Glanza",
+    "207": "Abarth 595",
+    "208": "Volvo 240 Turbo"
+  }
+}

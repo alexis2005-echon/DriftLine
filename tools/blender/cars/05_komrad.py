@@ -1,108 +1,40 @@
-"""05 Komrad — Lada Zhiguli (VAZ-2101 silhouette matching zhiguli.jpg), boxy red sedan, chrome bumpers."""
-import os
-import sys
-
+"""05 Komrad: upright little sedan with bright bumpers and round eyes (proportions: 1970s eastern saloon)."""
+import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build, offset_y
+from extra_F import bumper, fix_side_window_spike
+from skin_builder import oval, run_skin_car, shape
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Classic thin chrome front bumper blade + twin vertical bumper overriders (exact photo match!)
-    for u0, u1 in ((0.0, 0.52), (0.52, 1.0)):
-        mb.add_quad(
-            offset_y(front_pt(u0, 0.315), -0.055), offset_y(front_pt(u1, 0.315), -0.055),
-            offset_y(front_pt(u1, 0.380), -0.055), offset_y(front_pt(u0, 0.380), -0.055), "Rim"
-        )
-        mb.add_quad(
-            offset_y(front_pt(u0, 0.380), -0.055), offset_y(front_pt(u1, 0.380), -0.055),
-            front_pt(u1, 0.380), front_pt(u0, 0.380), "Rim"
-        )
-    # Twin vertical chrome bumper overriders ("fangs")
-    mb.add_box((0.285, -spec["length"] * 0.5 - 0.068, 0.352), (0.044, 0.055, 0.145), "Rim")
-    # Classic thin chrome rear bumper blade + overriders
-    for u0, u1 in ((0.0, 0.52), (0.52, 1.0)):
-        mb.add_quad(
-            offset_y(rear_pt(u1, 0.325), 0.055), offset_y(rear_pt(u0, 0.325), 0.055),
-            offset_y(rear_pt(u0, 0.390), 0.055), offset_y(rear_pt(u1, 0.390), 0.055), "Rim"
-        )
-        mb.add_quad(
-            offset_y(rear_pt(u1, 0.390), 0.055), offset_y(rear_pt(u0, 0.390), 0.055),
-            rear_pt(u0, 0.390), rear_pt(u1, 0.390), "Rim"
-        )
-    mb.add_box((0.285, spec["length"] * 0.5 + 0.068, 0.362), (0.044, 0.055, 0.140), "Rim")
-    # Thin chrome side rocker strip + subtle classic rain-drip rail edge
-    mb.add_box((0.772, -0.040, 0.245), (0.016, 1.650, 0.020), "Rim")
-    # Chrome wipers
-    mb.add_box((0.18, -0.625, 0.878), (0.34, 0.018, 0.014), "Rim", rot_euler=(0.45, 0.0, -0.10), mirror_x=False)
-    mb.add_box((-0.18, -0.625, 0.878), (0.34, 0.018, 0.014), "Rim", rot_euler=(0.45, 0.0, -0.10), mirror_x=False)
+def dress(k):
+    fix_side_window_spike(k)
+    # nose: round lamps in bright rings at the ends of a full-width barred grille
+    k.grille([(0, 0.520), (0.50, 0.520), (0.50, 0.720), (0, 0.720)], "Rim", bars=(0.556, 0.592, 0.628, 0.664, 0.696), bar_mat="Rim")
+    k.patch(oval(0.605, 0.628, 0.112, 0.104, 10), "front", "Rim", off=0.015)
+    k.lamp(None, oval(0.605, 0.628, 0.088, 0.080, 10))
+    bumper(k, 0.395, 0.460, out=0.075)
+    k.box((0.38, k.y0 - 0.082, 0.415), (0.05, 0.05, 0.18), "Trim")
+    k.patch([(0, 0.290), (0.22, 0.290), (0.22, 0.375), (0, 0.375)], "front", "Trim")
+    # tail: low rectangular lamps, plate between, overriders on the bumper
+    bumper(k, 0.385, 0.450, rear=True, out=0.045)
+    k.box((0.49, k.y1 + 0.045, 0.400), (0.05, 0.05, 0.17), "Trim")
+    k.tail([(0.38, 0.580), (0.685, 0.580), (0.685, 0.680), (0.38, 0.680)], [(0.40, 0.597), (0.54, 0.597), (0.54, 0.664), (0.40, 0.664)], [(0.56, 0.597), (0.668, 0.597), (0.668, 0.664), (0.56, 0.664)])
+    k.plate(0.545, 0.155, 0.150)
+    k.valance(0.310, 0.50)
+    k.side(4, strip=(0.495, 0.016, "Rim"), handle="Rim", mirror="Rim")
 
 
-SPEC = {
-    "length": 4.073,
-    "width": 1.611,
-    "height": 1.440,
-    "wheelbase": 2.424,
-    "front_overhang": 0.775,
-    "wheel_r": 0.295,       # 175/70 R13 -> ~576 mm OD (chunky classic sidewall)
-    "rim_r": 0.168,
-    "tire_w": 0.175,
-    "track_f": 1.380,
-    "track_r": 1.370,
-    "arch_r": 0.334,
-    "arch_z": 0.305,
-    "sill_z": 0.195,
-    "wheel_sides": 15,
-    "wheel_style": "steel_hubcap",
-    "paint_hex": "9B241E",
-    "paint_metallic": 0.16,
-    "paint_roughness": 0.40,
-    "rim_hex": "D8DBDE",      # classic bright chrome bumpers, grille, hubcaps
-    "rim_metallic": 0.84,
-    "rim_roughness": 0.22,
-    # Very crisp boxy upright 1970s Fiat/Lada sedan
-    "fb_hw": 0.780, "fb_sweep": 0.04, "fb_pow": 2.2, "fb_belly": 0.008,
-    "fb_z_bot": 0.285, "fb_z_mid": 0.485, "fb_z_top": 0.708, "fb_upper_cut": 0.65, "fb_upper_pull": 0.02,
-    "rb_hw": 0.775, "rb_sweep": 0.04, "rb_pow": 2.2, "rb_belly": 0.008,
-    "rb_z_bot": 0.300, "rb_z_mid": 0.515, "rb_z_top": 0.790, "rb_upper_cut": 0.74, "rb_upper_pull": 0.02,
-    "a_foot_y": -0.560,
-    "b_pillar_y": 0.250,
-    "b_pillar_w": 0.062,      # thin classic pillars!
-    "a_pillar_w": 0.052,
-    "c_pillar_w": 0.105,
-    "b_pillar_body": True,    # body-coloured thin pillars!
-    "c_foot_y": 1.150,
-    "ws_base_sweep": 0.015,
-    "rw_base_sweep": 0.010,
-    "hood_crown": 0.014,
-    "deck_crown": 0.012,
-    "side_strip": False,
-    "door_handle_ys": [0.120, 0.880],
-    "handle_mat": "Rim",
-    "mirror_mat": "Rim",      # classic small chrome mirror
-    "shut_line_ys": [-0.560, 0.250, 0.980],
-    "side_profile": [
-        (-1.980, 0.285, 0.495, 0.735, 0.765, 0.795, 0.780),
-        (-1.260, 0.215, 0.540, 0.825, 0.770, 0.805, 0.790),
-        (-0.600, 0.195, 0.555, 0.865, 0.765, 0.805, 0.790),
-        ( 0.250, 0.195, 0.560, 0.870, 0.765, 0.805, 0.790),
-        ( 1.150, 0.205, 0.560, 0.862, 0.765, 0.800, 0.785),
-        ( 1.980, 0.300, 0.515, 0.790, 0.755, 0.785, 0.765),
-    ],
-    "roof_pts": [
-        (-0.240, 1.395, 0.625, -0.260, 1.420),
-        ( 0.260, 1.416, 0.635,  0.260, 1.440),
-        ( 0.860, 1.402, 0.625,  0.865, 1.424),
-    ],
-    # Classic full-width horizontal chrome slat grille
-    "grille": {"u_max": 0.50, "z_bot": 0.485, "z_top": 0.680, "mat": "Grille_Dark", "slat_mat": "Rim", "slats": [0.22, 0.44, 0.66, 0.86]},
-    "headlights": {"kind": "wide_rect", "u0": 0.54, "u1": 0.94, "z_bot": 0.500, "z_top": 0.675},
-    "taillights": {"kind": "one_large_round", "u0": 0.54, "u1": 0.92, "z_bot": 0.495, "z_top": 0.700},
-    # Reference photo zhiguli.jpg shows FRONT-LEFT 3/4 (+X, -Y)!
-    "cam_loc": (3.95, -4.15, 1.30),
-    "cam_tgt": (0.0, -0.05, 0.66),
-    "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=3.930, W=1.611, WB=2.424, FO=0.520, R=0.298, rim=0.180, T=0.165, sill=0.245, nose=0.755, cowl=(0.42, 0.905), header=(0.80, 1.285), peak=1.342, rhead=(-0.06, 1.255), gend=(0.33, 0.875), tail=0.775,
+    belt=(0.865, 0.900, 0.915, 0.925, 0.880), kind="sedan", boxy=True, sweep=(0.07, 0.07), front_pow=3.0, rear_pow=3.0, notch=True, flare=0.010, belt_in=0.060, roof_crown=0.050, bow_front=0.09, bow_rear=0.07, crease=34.0,
+    profile=[(-0.52, 0.775), (-0.40, 0.815), (-0.19, 0.845), (0.15, 0.880), (0.42, 0.905), (0.61, 1.100), (0.80, 1.285), (0.95, 1.322), (1.50, 1.342), (2.00, 1.328), (2.364, 1.262), (2.55, 1.080), (2.754, 0.872), (3.10, 0.828), (3.41, 0.765)],
+    plan=[(-0.52, 0.735), (-0.15, 0.765), (0.0, 0.776), (1.20, 0.790), (2.00, 0.792), (2.50, 0.775), (3.00, 0.735), (3.41, 0.700)],
+    belts=[(-0.52, 0.735), (-0.20, 0.800), (0.40, 0.835), (1.30, 0.840), (2.424, 0.825), (2.90, 0.805), (3.41, 0.735)],
+    crowns=[(-0.52, 0.006), (0.0, 0.012), (0.60, 0.004), (2.424, 0.004), (3.41, 0.008)],
+    rails=[(-0.52, 0.55), (0.0, 0.58), (0.42, 0.660), (0.80, 0.625), (1.50, 0.630), (2.364, 0.620), (2.754, 0.655), (3.41, 0.60)],
+    glass_side=[(0.60, 1.43, 0.25, 0.0), (1.50, 2.03, 0.0, 0.0), (2.07, 2.29, 0.0, -0.15)], rail_in=0.045, rear_pillar=0.045,
+    front_lean=[(0.245, 0.06), (0.36, 0.0), (0.55, 0.0), (0.775, -0.01)], rear_lean=[(0.245, 0.04), (0.40, 0.03), (0.60, 0.0), (0.765, 0.02)],
+    wheel_style="steel_hubcap", paint_hex="9B241E", paint_metallic=0.16, paint_roughness=0.40, rim_hex="D8DBDE",
+)
 
 if __name__ == "__main__":
-    run_car_build("05", "Komrad", "Tier_F", SPEC, __file__)
+    run_skin_car("05", "Komrad", "Tier_F", SPEC, dress, __file__)

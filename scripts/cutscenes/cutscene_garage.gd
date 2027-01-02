@@ -280,6 +280,7 @@ func update(g: Dictionary, t: float) -> void:
 	var tail: StandardMaterial3D = car.get_meta("tail_mat", null)
 	if tail != null:
 		tail.emission_energy_multiplier = 1.6 if lit else 0.15
+	CarGlb.raise_lamps(car, 1.0 if lit else 0.0)
 	# sheet
 	var pull := -1.0
 	var cover: Variant = g.get("cover", "off")

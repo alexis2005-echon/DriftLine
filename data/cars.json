@@ -1567,6 +1567,1013 @@
       "performance_rating": 676,
       "starter": false,
       "police_car": true
+    },
+    {
+      "id": 201,
+      "name": "Kamome",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "F",
+      "price_drift_dollars": 2500,
+      "price_gold": 13,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 27,
+        "top_speed": 46,
+        "handling": 38,
+        "grip": 36,
+        "boost": 31
+      },
+      "top_speed_kmh": 160,
+      "performance_rating": 115,
+      "starter": false
+    },
+    {
+      "id": 202,
+      "name": "Hibiki",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "F",
+      "price_drift_dollars": 2450,
+      "price_gold": 12,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 27,
+        "top_speed": 43,
+        "handling": 37,
+        "grip": 35,
+        "boost": 31
+      },
+      "top_speed_kmh": 150,
+      "performance_rating": 115,
+      "starter": false
+    },
+    {
+      "id": 203,
+      "name": "Anzu",
+      "maker": "asahina",
+      "category": "Touring",
+      "tier": "F",
+      "price_drift_dollars": 4050,
+      "price_gold": 20,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 30,
+        "top_speed": 49,
+        "handling": 34,
+        "grip": 33,
+        "boost": 31
+      },
+      "top_speed_kmh": 170,
+      "performance_rating": 131,
+      "starter": false
+    },
+    {
+      "id": 204,
+      "name": "Tobi",
+      "maker": "asahina",
+      "category": "Import",
+      "tier": "F",
+      "price_drift_dollars": 2700,
+      "price_gold": 14,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 29,
+        "top_speed": 50,
+        "handling": 36,
+        "grip": 34,
+        "boost": 32
+      },
+      "top_speed_kmh": 175,
+      "performance_rating": 141,
+      "starter": false
+    },
+    {
+      "id": 205,
+      "name": "Tsubute",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "F",
+      "price_drift_dollars": 2850,
+      "price_gold": 14,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 29,
+        "top_speed": 56,
+        "handling": 38,
+        "grip": 36,
+        "boost": 33
+      },
+      "top_speed_kmh": 196,
+      "performance_rating": 152,
+      "starter": false
+    },
+    {
+      "id": 206,
+      "name": "Kirara",
+      "maker": "asahina",
+      "category": "Import",
+      "tier": "F",
+      "price_drift_dollars": 2800,
+      "price_gold": 14,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 29,
+        "top_speed": 54,
+        "handling": 37,
+        "grip": 35,
+        "boost": 33
+      },
+      "top_speed_kmh": 190,
+      "performance_rating": 152,
+      "starter": false
+    },
+    {
+      "id": 207,
+      "name": "Zanzara",
+      "maker": "valtieri",
+      "trunk_name": true,
+      "category": "Touring",
+      "tier": "F",
+      "price_drift_dollars": 4150,
+      "price_gold": 21,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 30,
+        "top_speed": 58,
+        "handling": 35,
+        "grip": 34,
+        "boost": 32
+      },
+      "top_speed_kmh": 204,
+      "performance_rating": 152,
+      "starter": false
+    },
+    {
+      "id": 208,
+      "name": "Granit",
+      "maker": "halvorsen",
+      "trunk_name": true,
+      "category": "Touring",
+      "tier": "F",
+      "price_drift_dollars": 4100,
+      "price_gold": 21,
+      "unlock_level": 1,
+      "stats": {
+        "acceleration": 30,
+        "top_speed": 56,
+        "handling": 32,
+        "grip": 31,
+        "boost": 32
+      },
+      "top_speed_kmh": 196,
+      "performance_rating": 152,
+      "starter": false
+    },
+    {
+      "id": 209,
+      "name": "Ryusei",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "D",
+      "price_drift_dollars": 12800,
+      "price_gold": 65,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 32,
+        "top_speed": 62,
+        "handling": 44,
+        "grip": 41,
+        "boost": 38
+      },
+      "top_speed_kmh": 217,
+      "performance_rating": 244,
+      "starter": false
+    },
+    {
+      "id": 210,
+      "name": "Karasu",
+      "maker": "asahina",
+      "category": "Import",
+      "tier": "D",
+      "price_drift_dollars": 13700,
+      "price_gold": 70,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 33,
+        "top_speed": 67,
+        "handling": 43,
+        "grip": 41,
+        "boost": 40
+      },
+      "top_speed_kmh": 235,
+      "performance_rating": 249,
+      "starter": false
+    },
+    {
+      "id": 211,
+      "name": "Sperber",
+      "maker": "halvorsen",
+      "category": "Touring",
+      "tier": "D",
+      "price_drift_dollars": 19400,
+      "price_gold": 95,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 35,
+        "top_speed": 67,
+        "handling": 40,
+        "grip": 39,
+        "boost": 36
+      },
+      "top_speed_kmh": 235,
+      "performance_rating": 254,
+      "starter": false
+    },
+    {
+      "id": 212,
+      "name": "Epoch",
+      "maker": "ashcombe",
+      "category": "Touring",
+      "tier": "D",
+      "price_drift_dollars": 18700,
+      "price_gold": 95,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 35,
+        "top_speed": 60,
+        "handling": 37,
+        "grip": 36,
+        "boost": 35
+      },
+      "top_speed_kmh": 209,
+      "performance_rating": 226,
+      "starter": false
+    },
+    {
+      "id": 213,
+      "name": "Tatsumaki",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "D",
+      "price_drift_dollars": 14800,
+      "price_gold": 75,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 34,
+        "top_speed": 68,
+        "handling": 44,
+        "grip": 42,
+        "boost": 40
+      },
+      "top_speed_kmh": 238,
+      "performance_rating": 259,
+      "starter": false
+    },
+    {
+      "id": 214,
+      "name": "Uzumaki",
+      "maker": "asahina",
+      "category": "Import",
+      "tier": "D",
+      "price_drift_dollars": 13200,
+      "price_gold": 65,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 32,
+        "top_speed": 66,
+        "handling": 45,
+        "grip": 41,
+        "boost": 38
+      },
+      "top_speed_kmh": 230,
+      "performance_rating": 244,
+      "starter": false
+    },
+    {
+      "id": 215,
+      "name": "Bussard",
+      "maker": "halvorsen",
+      "category": "Touring",
+      "tier": "D",
+      "price_drift_dollars": 19800,
+      "price_gold": 100,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 35,
+        "top_speed": 69,
+        "handling": 39,
+        "grip": 39,
+        "boost": 37
+      },
+      "top_speed_kmh": 242,
+      "performance_rating": 255,
+      "starter": false
+    },
+    {
+      "id": 216,
+      "name": "Habicht",
+      "maker": "halvorsen",
+      "category": "Touring",
+      "tier": "D",
+      "price_drift_dollars": 20200,
+      "price_gold": 100,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 36,
+        "top_speed": 70,
+        "handling": 37,
+        "grip": 37,
+        "boost": 38
+      },
+      "top_speed_kmh": 246,
+      "performance_rating": 254,
+      "starter": false
+    },
+    {
+      "id": 217,
+      "name": "Bandolero",
+      "maker": "ironfield",
+      "trunk_name": true,
+      "category": "Powerhouse",
+      "tier": "D",
+      "price_drift_dollars": 14300,
+      "price_gold": 70,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 35,
+        "top_speed": 57,
+        "handling": 35,
+        "grip": 33,
+        "boost": 39
+      },
+      "top_speed_kmh": 200,
+      "performance_rating": 219,
+      "starter": false
+    },
+    {
+      "id": 218,
+      "name": "Bootlegger",
+      "maker": "ironfield",
+      "trunk_name": true,
+      "category": "Powerhouse",
+      "tier": "D",
+      "price_drift_dollars": 15000,
+      "price_gold": 75,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 37,
+        "top_speed": 64,
+        "handling": 34,
+        "grip": 32,
+        "boost": 40
+      },
+      "top_speed_kmh": 225,
+      "performance_rating": 233,
+      "starter": false
+    },
+    {
+      "id": 219,
+      "name": "Whirlwind",
+      "maker": "ironfield",
+      "category": "Powerhouse",
+      "tier": "D",
+      "price_drift_dollars": 15300,
+      "price_gold": 75,
+      "unlock_level": 5,
+      "stats": {
+        "acceleration": 38,
+        "top_speed": 58,
+        "handling": 37,
+        "grip": 37,
+        "boost": 41
+      },
+      "top_speed_kmh": 203,
+      "performance_rating": 219,
+      "starter": false
+    },
+    {
+      "id": 220,
+      "name": "Mikazuki",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "C",
+      "price_drift_dollars": 40000,
+      "price_gold": 200,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 37,
+        "top_speed": 69,
+        "handling": 51,
+        "grip": 48,
+        "boost": 44
+      },
+      "top_speed_kmh": 242,
+      "performance_rating": 364,
+      "starter": false
+    },
+    {
+      "id": 221,
+      "name": "Hakuba",
+      "maker": "asahina",
+      "category": "Import",
+      "tier": "C",
+      "price_drift_dollars": 38000,
+      "price_gold": 190,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 36,
+        "top_speed": 65,
+        "handling": 50,
+        "grip": 47,
+        "boost": 43
+      },
+      "top_speed_kmh": 226,
+      "performance_rating": 357,
+      "starter": false
+    },
+    {
+      "id": 222,
+      "name": "Yoake",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "C",
+      "price_drift_dollars": 35500,
+      "price_gold": 178,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 35,
+        "top_speed": 65,
+        "handling": 49,
+        "grip": 45,
+        "boost": 42
+      },
+      "top_speed_kmh": 228,
+      "performance_rating": 345,
+      "starter": false
+    },
+    {
+      "id": 223,
+      "name": "Arashi",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "C",
+      "price_drift_dollars": 40500,
+      "price_gold": 203,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 37,
+        "top_speed": 69,
+        "handling": 52,
+        "grip": 49,
+        "boost": 44
+      },
+      "top_speed_kmh": 241,
+      "performance_rating": 364,
+      "starter": false
+    },
+    {
+      "id": 224,
+      "name": "Torrente",
+      "maker": "valtieri",
+      "trunk_name": true,
+      "category": "Touring",
+      "tier": "C",
+      "price_drift_dollars": 57500,
+      "price_gold": 288,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 40,
+        "top_speed": 63,
+        "handling": 44,
+        "grip": 43,
+        "boost": 41
+      },
+      "top_speed_kmh": 220,
+      "performance_rating": 352,
+      "starter": false
+    },
+    {
+      "id": 225,
+      "name": "Farfadet",
+      "maker": "valtieri",
+      "trunk_name": true,
+      "category": "Touring",
+      "tier": "C",
+      "price_drift_dollars": 61000,
+      "price_gold": 305,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 41,
+        "top_speed": 70,
+        "handling": 45,
+        "grip": 44,
+        "boost": 42
+      },
+      "top_speed_kmh": 245,
+      "performance_rating": 364,
+      "starter": false
+    },
+    {
+      "id": 226,
+      "name": "Ardente",
+      "maker": "valtieri",
+      "trunk_name": true,
+      "category": "Touring",
+      "tier": "C",
+      "price_drift_dollars": 67500,
+      "price_gold": 338,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 44,
+        "top_speed": 74,
+        "handling": 46,
+        "grip": 45,
+        "boost": 44
+      },
+      "top_speed_kmh": 258,
+      "performance_rating": 364,
+      "starter": false
+    },
+    {
+      "id": 227,
+      "name": "Seiran",
+      "maker": "asahina",
+      "category": "Import",
+      "tier": "C",
+      "price_drift_dollars": 36000,
+      "price_gold": 180,
+      "unlock_level": 12,
+      "stats": {
+        "acceleration": 36,
+        "top_speed": 66,
+        "handling": 48,
+        "grip": 45,
+        "boost": 42
+      },
+      "top_speed_kmh": 230,
+      "performance_rating": 347,
+      "starter": false
+    },
+    {
+      "id": 228,
+      "name": "Kaiju",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "B",
+      "price_drift_dollars": 121500,
+      "price_gold": 610,
+      "unlock_level": 20,
+      "stats": {
+        "acceleration": 43,
+        "top_speed": 72,
+        "handling": 59,
+        "grip": 56,
+        "boost": 51
+      },
+      "top_speed_kmh": 252,
+      "performance_rating": 440,
+      "starter": false
+    },
+    {
+      "id": 229,
+      "name": "Grauwolf",
+      "maker": "halvorsen",
+      "category": "Touring",
+      "tier": "B",
+      "price_drift_dollars": 136500,
+      "price_gold": 680,
+      "unlock_level": 20,
+      "stats": {
+        "acceleration": 45,
+        "top_speed": 82,
+        "handling": 46,
+        "grip": 45,
+        "boost": 47
+      },
+      "top_speed_kmh": 287,
+      "performance_rating": 437,
+      "starter": false
+    },
+    {
+      "id": 230,
+      "name": "Hakobune",
+      "maker": "hagane",
+      "category": "Import",
+      "tier": "B",
+      "price_drift_dollars": 98000,
+      "price_gold": 490,
+      "unlock_level": 20,
+      "stats": {
+        "acceleration": 41,
+        "top_speed": 69,
+        "handling": 55,
+        "grip": 52,
+        "boost": 48
+      },
+      "top_speed_kmh": 240,
+      "performance_rating": 437,
+      "starter": false
+    },
+    {
+      "id": 231,
+      "name": "Stiletto",
+      "maker": "ashcombe",
+      "category": "Touring",
+      "tier": "B",
+      "price_drift_dollars": 166000,
+      "price_gold": 830,
+      "unlock_level": 20,
+      "stats": {
+        "acceleration": 48,
+        "top_speed": 80,
+        "handling": 50,
+        "grip": 50,
+        "boost": 49
+      },
+      "top_speed_kmh": 280,
+      "performance_rating": 449,
+      "starter": false
+    },
+    {
+      "id": 232,
+      "name": "Gorgon",
+      "maker": "ashcombe",
+      "category": "Powerhouse",
+      "tier": "B",
+      "price_drift_dollars": 125000,
+      "price_gold": 625,
+      "unlock_level": 20,
+      "stats": {
+        "acceleration": 45,
+        "top_speed": 80,
+        "handling": 44,
+        "grip": 41,
+        "boost": 50
+      },
+      "top_speed_kmh": 280,
+      "performance_rating": 427,
+      "starter": false
+    },
+    {
+      "id": 233,
+      "name": "Mirae",
+      "maker": "asahina",
+      "category": "Electric",
+      "tier": "B",
+      "price_drift_dollars": 147000,
+      "price_gold": 735,
+      "unlock_level": 20,
+      "stats": {
+        "acceleration": 51,
+        "top_speed": 76,
+        "handling": 53,
+        "grip": 51,
+        "boost": 44
+      },
+      "top_speed_kmh": 265,
+      "performance_rating": 454,
+      "starter": false
+    },
+    {
+      "id": 234,
+      "name": "Daimyo",
+      "maker": "asahina",
+      "category": "Import",
+      "tier": "A",
+      "price_drift_dollars": 228000,
+      "price_gold": 1140,
+      "unlock_level": 24,
+      "stats": {
+        "acceleration": 44,
+        "top_speed": 81,
+        "handling": 60,
+        "grip": 57,
+        "boost": 55
+      },
+      "top_speed_kmh": 285,
+      "performance_rating": 539,
+      "starter": false
+    },
+    {
+      "id": 235,
+      "name": "Orka",
+      "maker": "halvorsen",
+      "category": "Touring",
+      "tier": "A",
+      "price_drift_dollars": 318000,
+      "price_gold": 1590,
+      "unlock_level": 24,
+      "stats": {
+        "acceleration": 49,
+        "top_speed": 75,
+        "handling": 50,
+        "grip": 49,
+        "boost": 53
+      },
+      "top_speed_kmh": 262,
+      "performance_rating": 528,
+      "starter": false
+    },
+    {
+      "id": 236,
+      "name": "Komet",
+      "maker": "halvorsen",
+      "category": "Touring",
+      "tier": "A",
+      "price_drift_dollars": 361000,
+      "price_gold": 1805,
+      "unlock_level": 24,
+      "stats": {
+        "acceleration": 51,
+        "top_speed": 90,
+        "handling": 54,
+        "grip": 54,
+        "boost": 51
+      },
+      "top_speed_kmh": 315,
+      "performance_rating": 551,
+      "starter": false
+    },
+    {
+      "id": 237,
+      "name": "Vesuvio",
+      "maker": "valtieri",
+      "category": "Touring",
+      "tier": "A",
+      "price_drift_dollars": 406000,
+      "price_gold": 2030,
+      "unlock_level": 24,
+      "stats": {
+        "acceleration": 53,
+        "top_speed": 91,
+        "handling": 55,
+        "grip": 54,
+        "boost": 54
+      },
+      "top_speed_kmh": 320,
+      "performance_rating": 551,
+      "starter": false
+    },
+    {
+      "id": 238,
+      "name": "Branchia",
+      "maker": "valtieri",
+      "category": "Touring",
+      "tier": "A",
+      "price_drift_dollars": 338000,
+      "price_gold": 1690,
+      "unlock_level": 24,
+      "stats": {
+        "acceleration": 49,
+        "top_speed": 83,
+        "handling": 51,
+        "grip": 51,
+        "boost": 50
+      },
+      "top_speed_kmh": 290,
+      "performance_rating": 545,
+      "starter": false
+    },
+    {
+      "id": 239,
+      "name": "Spigolo",
+      "maker": "valtieri",
+      "category": "Touring",
+      "tier": "A",
+      "price_drift_dollars": 346000,
+      "price_gold": 1730,
+      "unlock_level": 24,
+      "stats": {
+        "acceleration": 50,
+        "top_speed": 84,
+        "handling": 52,
+        "grip": 52,
+        "boost": 50
+      },
+      "top_speed_kmh": 295,
+      "performance_rating": 545,
+      "starter": false
+    },
+    {
+      "id": 240,
+      "name": "Tarpon",
+      "maker": "ironfield",
+      "category": "Powerhouse",
+      "tier": "A",
+      "price_drift_dollars": 283000,
+      "price_gold": 1415,
+      "unlock_level": 24,
+      "stats": {
+        "acceleration": 48,
+        "top_speed": 86,
+        "handling": 48,
+        "grip": 44,
+        "boost": 56
+      },
+      "top_speed_kmh": 300,
+      "performance_rating": 522,
+      "starter": false
+    },
+    {
+      "id": 241,
+      "name": "Caracal",
+      "maker": "ashcombe",
+      "category": "Touring",
+      "tier": "A",
+      "price_drift_dollars": 409000,
+      "price_gold": 2045,
+      "unlock_level": 24,
+      "stats": {
+        "acceleration": 53,
+        "top_speed": 93,
+        "handling": 54,
+        "grip": 54,
+        "boost": 53
+      },
+      "top_speed_kmh": 328,
+      "performance_rating": 557,
+      "starter": false
+    },
+    {
+      "id": 242,
+      "name": "Cottonmouth",
+      "maker": "ironfield",
+      "category": "Powerhouse",
+      "tier": "A",
+      "price_drift_dollars": 291000,
+      "price_gold": 1455,
+      "unlock_level": 24,
+      "stats": {
+        "acceleration": 49,
+        "top_speed": 84,
+        "handling": 47,
+        "grip": 45,
+        "boost": 57
+      },
+      "top_speed_kmh": 298,
+      "performance_rating": 531,
+      "starter": false
+    },
+    {
+      "id": 243,
+      "name": "Paragon",
+      "maker": "ashcombe",
+      "category": "Touring",
+      "tier": "S",
+      "price_drift_dollars": 1065000,
+      "price_gold": 5325,
+      "unlock_level": 31,
+      "stats": {
+        "acceleration": 58,
+        "top_speed": 99,
+        "handling": 62,
+        "grip": 60,
+        "boost": 58
+      },
+      "top_speed_kmh": 345,
+      "performance_rating": 670,
+      "starter": false
+    },
+    {
+      "id": 244,
+      "name": "Libeccio",
+      "maker": "valtieri",
+      "category": "Touring",
+      "tier": "S",
+      "price_drift_dollars": 1104000,
+      "price_gold": 5520,
+      "unlock_level": 31,
+      "stats": {
+        "acceleration": 58,
+        "top_speed": 96,
+        "handling": 64,
+        "grip": 62,
+        "boost": 59
+      },
+      "top_speed_kmh": 337,
+      "performance_rating": 670,
+      "starter": false
+    },
+    {
+      "id": 245,
+      "name": "Donnerkeil",
+      "maker": "halvorsen",
+      "category": "Touring",
+      "tier": "S",
+      "price_drift_dollars": 1052000,
+      "price_gold": 5260,
+      "unlock_level": 31,
+      "stats": {
+        "acceleration": 57,
+        "top_speed": 95,
+        "handling": 63,
+        "grip": 61,
+        "boost": 59
+      },
+      "top_speed_kmh": 334,
+      "performance_rating": 670,
+      "starter": false
+    },
+    {
+      "id": 246,
+      "name": "Richter",
+      "maker": "halvorsen",
+      "category": "Touring",
+      "tier": "S",
+      "price_drift_dollars": 1131000,
+      "price_gold": 5655,
+      "unlock_level": 31,
+      "stats": {
+        "acceleration": 59,
+        "top_speed": 92,
+        "handling": 64,
+        "grip": 63,
+        "boost": 60
+      },
+      "top_speed_kmh": 323,
+      "performance_rating": 661,
+      "starter": false
+    },
+    {
+      "id": 247,
+      "name": "Morrigan",
+      "maker": "ashcombe",
+      "category": "Touring",
+      "tier": "S",
+      "price_drift_dollars": 1170500,
+      "price_gold": 5850,
+      "unlock_level": 31,
+      "stats": {
+        "acceleration": 59,
+        "top_speed": 98,
+        "handling": 63,
+        "grip": 62,
+        "boost": 60
+      },
+      "top_speed_kmh": 343,
+      "performance_rating": 676,
+      "starter": false
+    },
+    {
+      "id": 248,
+      "name": "Bura",
+      "maker": "halvorsen",
+      "category": "Electric",
+      "tier": "S",
+      "price_drift_dollars": 760000,
+      "price_gold": 3800,
+      "unlock_level": 31,
+      "stats": {
+        "acceleration": 59,
+        "top_speed": 98,
+        "handling": 65,
+        "grip": 61,
+        "boost": 51
+      },
+      "top_speed_kmh": 343,
+      "performance_rating": 663,
+      "starter": false
+    },
+    {
+      "id": 249,
+      "name": "Valborg",
+      "maker": "halvorsen",
+      "category": "Powerhouse",
+      "tier": "S",
+      "price_drift_dollars": 822500,
+      "price_gold": 4110,
+      "unlock_level": 31,
+      "stats": {
+        "acceleration": 55,
+        "top_speed": 100,
+        "handling": 54,
+        "grip": 50,
+        "boost": 65
+      },
+      "top_speed_kmh": 350,
+      "performance_rating": 640,
+      "starter": false
+    },
+    {
+      "id": 250,
+      "name": "Maelstrom",
+      "maker": "ashcombe",
+      "category": "Touring",
+      "tier": "S",
+      "price_drift_dollars": 1015000,
+      "price_gold": 5075,
+      "unlock_level": 31,
+      "stats": {
+        "acceleration": 57,
+        "top_speed": 97,
+        "handling": 63,
+        "grip": 60,
+        "boost": 58
+      },
+      "top_speed_kmh": 340,
+      "performance_rating": 670,
+      "starter": false
     }
   ]
 }

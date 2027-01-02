@@ -6,23 +6,32 @@ extends RefCounted
 const VERSION := 16
 
 
-## Write path.tmp, keep the old file as path.bak, then move the temp file into place.
+## Write path.tmp and read it back, keep the old file as path.bak (only if it reads), then move the temp file into place.
+## A main file that does not read (a newer game's save, a damaged file) is kept as path.unreadable, never copied over the
+## good backup and never overwritten. Returns false when the new save could not be written.
 static func save(profile: Profile, path: String) -> bool:
 	if profile.player_uid == "":
 		profile.player_uid = SaveSeal.new_uid()
 	var text := JSON.stringify(profile.to_dict())
-	var envelope := {"version": VERSION, "saved_at": Time.get_unix_time_from_system(), "data": text, "sig": SaveSeal.make(text, profile.player_uid)}
+	var written := JSON.stringify({"version": VERSION, "saved_at": Time.get_unix_time_from_system(), "data": text, "sig": SaveSeal.make(text, profile.player_uid)})
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		push_error("SaveSystem: cannot write %s" % tmp)
 		return false
-	f.store_string(JSON.stringify(envelope))
+	var stored := f.store_string(written)
 	f.close()
+	if not stored or FileAccess.get_file_as_string(tmp) != written:   # a full disk cuts the file short without an error
+		push_error("SaveSystem: %s was not written whole" % tmp)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
+		return false
 	var abs_main := ProjectSettings.globalize_path(path)
 	var abs_tmp := ProjectSettings.globalize_path(tmp)
 	if FileAccess.file_exists(path):
-		DirAccess.copy_absolute(abs_main, ProjectSettings.globalize_path(path + ".bak"))
+		if _read(path).has("profile"):
+			DirAccess.copy_absolute(abs_main, ProjectSettings.globalize_path(path + ".bak"))
+		else:
+			DirAccess.rename_absolute(abs_main, ProjectSettings.globalize_path(path + ".unreadable"))
 	return DirAccess.rename_absolute(abs_tmp, abs_main) == OK
 
 
@@ -79,6 +88,9 @@ static func clean(p: Profile) -> Profile:
 	if not p.owned.has(p.active_car):
 		p.active_car = p.owned[0]
 	for id: String in p.installed.keys():
+		if not p.installed[id] is Dictionary:
+			p.installed.erase(id)
+			continue
 		var fitted: Dictionary = p.installed[id]
 		for slot: String in fitted.keys():
 			if not Config.parts.slot_info.has(slot) or not Config.parts.tier_info.has(str(fitted[slot])):

@@ -1,66 +1,60 @@
-"""49 Duelist — Aston Martin V12 Vantage 2012, silver short GT coupe, hood vents, side strakes."""
+"""49 Duelist: short, broad British two-seater with a V12 in the nose (proportions: 2012 V12 two-seater)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from skin_builder import run_skin_car, shape
+from extra_A import bar, fix_side_window_spike, floor_strips, flush_tail, lamp, pipes, ring_lamp, side_floor, slim
+
+L, FO = 4.385, 0.870
+F = -L / 2 + FO      # front axle
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Four dark V12 hood vent louvers (2 per side, flush along sloping hood)
-    mb.add_box((0.29, -1.24, 0.788), (0.19, 0.26, 0.018), "Grille_Dark", rot_euler=(0.155, 0.0, -0.05))
-    mb.add_box((0.27, -0.90, 0.840), (0.20, 0.24, 0.018), "Grille_Dark", rot_euler=(0.135, 0.0, -0.05))
-    # Signature Aston side fender vent + bright horizontal strake behind front wheel
-    mb.add_box((0.928, -0.78, 0.620), (0.024, 0.28, 0.062), "Grille_Dark")
-    mb.add_box((0.938, -0.78, 0.622), (0.014, 0.30, 0.014), "Rim")
-    # Pronounced muscular rear haunch shoulder contour
-    mb.add_box((0.900, 1.32, 0.770), (0.065, 0.82, 0.110), paint, rot_euler=(-0.03, 0.08, -0.04))
-    # Subtle lower front splitter + dark side skirt blades
-    mb.add_box((0.0, -2.02, 0.160), (1.36, 0.14, 0.026), "Trim", mirror_x=False)
-    mb.add_box((0.910, -0.04, 0.168), (0.044, 1.72, 0.040), paint)
-    # Compact rear ducktail lip on short rounded tail
-    mb.add_box((0.0, 2.08, 0.900), (1.42, 0.12, 0.038), paint, rot_euler=(0.24, 0.0, 0.0), mirror_x=False)
-    # Rear lower diffuser apron + twin exhaust tips
-    mb.add_disc((0.52, 2.18, 0.225), 1.0, 0.040, 8, "Rim", thickness=0.05)
+def dress(k):
+    s = lambda pts: [(F + y, z) for y, z in pts]
+    t = lambda pts: [(x, F + y) for x, y in pts]
+    # nose: the stepped grille with bright bars, a low dark intake, lamps swept up the fender
+    k.grille([(0, 0.365), (0.455, 0.365), (0.540, 0.430), (0.515, 0.488), (0.365, 0.518), (0.295, 0.568), (0, 0.585)], "Rim", bars=(0.408, 0.446, 0.484))
+    k.scoop([(0, 0.190), (0.470, 0.195), (0.500, 0.260), (0.440, 0.318), (0, 0.322)], "front", 0.05)
+    # teardrop lamps: silver bowl, two dark-rimmed projectors, a small light at either end
+    eye = [(0.418, 0.612), (0.465, 0.583), (0.700, 0.580), (0.785, 0.622), (0.793, 0.672), (0.745, 0.708), (0.610, 0.706), (0.500, 0.666)]
+    lamp(k, eye, ("Rim", [(0.436, 0.612), (0.470, 0.594), (0.697, 0.591), (0.774, 0.629), (0.780, 0.668), (0.740, 0.697), (0.612, 0.695), (0.506, 0.656)]))
+    for x, z, r in ((0.560, 0.630, 0.046), (0.672, 0.646, 0.046)):
+        ring_lamp(k, x, z, [(r, "Trim"), (r * 0.70, "Head_Lamp")], "front", 6, cone=0.05, off=0.009)
+    ring_lamp(k, 0.748, 0.657, [(0.017, "Head_Lamp")], "front", 5, cone=0.05, off=0.009)
+    for x, y in ((0.19, 0.18), (0.41, 0.27)):
+        k.patch(t([(x, y), (x + 0.09, y + 0.02), (x + 0.10, y + 0.27), (x + 0.02, y + 0.25)]), "top", "Grille_Dark")
+    # sides: the mesh strake behind the front wheel
+    k.vent(s([(0.42, 0.625), (0.72, 0.625), (0.72, 0.732), (0.36, 0.732)]))
+    bar(k, [(0.890, F + 0.36, 0.672), (0.932, F + 0.36, 0.672), (0.932, F + 1.00, 0.690), (0.890, F + 1.00, 0.690)], [(0.890, F + 0.36, 0.684), (0.930, F + 0.36, 0.684), (0.930, F + 1.00, 0.700), (0.890, F + 1.00, 0.700)], "Rim", (True, True), hide=(3,))
+    # tail: wide lamps that wrap the corner, an upswept lip
+    flush_tail(k, [(0.395, 0.690), (0.726, 0.690), (0.700, 0.750), (0.664, 0.812), (0.430, 0.828)], [(0.412, 0.702), (0.720, 0.702), (0.700, 0.748), (0.670, 0.800), (0.440, 0.815)],
+               wrap=[(3.384, 0.692), (3.250, 0.700), (3.185, 0.765), (3.215, 0.806), (3.384, 0.812)], wrap_lenses=([(3.384, 0.704), (3.258, 0.711), (3.200, 0.766), (3.222, 0.795), (3.384, 0.800)],))
+    k.patch([(0.430, 0.728), (0.690, 0.728), (0.672, 0.770), (0.446, 0.776)], "rear", "Rim", off=0.0095, cone=0.25, cover=False)
+    k.plate(0.390, 0.285, 0.155)
+    k.patch([(0, 0.190), (0.540, 0.190), (0.475, 0.330), (0, 0.335)], "rear", "Trim")
+    pipes(k, [0.590], 0.290, 0.048)
+    k.lip(0.40, k.paint, rise=0.040, run=0.16)
+    k.splitter(0.045)
+    slim(k)
+    k.side(2)
+    fix_side_window_spike(k)
+    floor_strips(k)
+    side_floor(k)
 
 
-SPEC = {
-    "length": 4.385, "width": 1.865, "height": 1.255, "wheelbase": 2.600, "front_overhang": 0.855,
-    "wheel_r": 0.340, "rim_r": 0.244, "tire_w": 0.255, "track_f": 1.59, "track_r": 1.61,
-    "arch_r": 0.376, "arch_z": 0.348, "sill_z": 0.152,
-    "wheel_sides": 12, "wheel_style": "multi_spoke",
-    "paint_hex": "8E9399", "paint_metallic": 0.44, "paint_roughness": 0.26,  # Tungsten Silver
-    "rim_hex": "C8CCD2", "rim_metallic": 0.72, "rim_roughness": 0.22,
-    "fb_hw": 0.865, "fb_sweep": 0.28, "fb_pow": 1.55, "fb_belly": 0.032,
-    "fb_z_bot": 0.165, "fb_z_mid": 0.415, "fb_z_top": 0.620, "fb_upper_cut": 0.49, "fb_upper_pull": 0.11,
-    "rb_hw": 0.865, "rb_sweep": 0.24, "rb_pow": 1.65, "rb_belly": 0.032,
-    "rb_z_bot": 0.195, "rb_z_mid": 0.505, "rb_z_top": 0.878, "rb_upper_cut": 0.70, "rb_upper_pull": 0.09,
-    "a_foot_y": -0.440, "c_foot_y": 1.520, "no_b_pillar": True, "c_pillar_w": 0.205, "c_win_end_y": 1.180,
-    "a_pillar_w": 0.068, "rail_drop": 0.042,
-    "hood_crown": 0.030, "deck_crown": 0.022, "side_strip": False,
-    "door_handle_ys": [0.460], "shut_line_ys": [-0.520, 0.580],
-    "side_profile": [
-        (-1.912, 0.165, 0.415, 0.620, 0.855, 0.905, 0.870),
-        (-1.338, 0.155, 0.495, 0.768, 0.892, 0.935, 0.902),
-        (-0.440, 0.152, 0.530, 0.858, 0.878, 0.922, 0.892),
-        ( 0.520, 0.155, 0.555, 0.882, 0.882, 0.926, 0.896),
-        ( 1.262, 0.168, 0.585, 0.910, 0.905, 0.946, 0.915),
-        ( 1.952, 0.195, 0.505, 0.878, 0.855, 0.900, 0.868),
-    ],
-    # Low curved GT roof set far back over compact cabin
-    "roof_pts": [
-        (0.140, 1.202, 0.635, 0.115, 1.232),
-        (0.560, 1.228, 0.642, 0.560, 1.255),
-        (1.060, 1.186, 0.618, 1.078, 1.214),
-    ],
-    # Iconic wide Aston slatted grille + lower intake
-    "grille": {"u_max": 0.54, "z_bot": 0.255, "z_top": 0.445, "mat": "Grille_Dark", "slats": [0.22, 0.42, 0.62, 0.82], "slat_mat": "Rim"},
-    "lower_intake": {"u_max": 0.58, "z_bot": 0.178, "z_top": 0.242},
-    # Exact light layout per prompt
-    "headlights": {"kind": "twin_round", "u0": 0.54, "u1": 0.93, "z_bot": 0.490, "z_top": 0.595},
-    "taillights": {"kind": "three_square_dots", "u0": 0.48, "u1": 0.92, "z_bot": 0.660, "z_top": 0.785},
-    "cam_loc": (-3.85, -3.95, 1.08), "cam_tgt": (0.0, -0.05, 0.56), "cam_lens": 45.0,
-    "diffuser_fins": 5, "coat_weight": 0.92, "coat_roughness": 0.06,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, W=1.865, WB=2.600, FO=FO, R=0.354, rim=0.280, T=0.260, sill=0.150, nose=0.580, cowl=(0.58, 0.895), header=(1.24, 1.182), peak=1.252, rhead=(-0.33, 1.198), gend=(0.55, 0.970), tail=0.938,
+    belt=(0.8, 0.8, 0.8, 0.8, 0.8), kind="coupe", flare=0.018, sweep=(0.42, 0.12), front_pow=2.5, rear_pow=3.4, shoulder=0.014, belt_in=0.055, roof_crown=0.045, bow_front=0.17, bow_rear=0.05, crease=30.0, tuck=0.03,
+    profile=[(-0.87, 0.580), (-0.77, 0.633), (-0.57, 0.722), (-0.37, 0.783), (-0.17, 0.826), (0.13, 0.858), (0.58, 0.895), (0.83, 1.011), (1.03, 1.094), (1.24, 1.182), (1.50, 1.240), (1.75, 1.252), (2.03, 1.233), (2.27, 1.198), (2.53, 1.133), (2.83, 1.056), (3.15, 0.970), (3.33, 0.944), (3.515, 0.938)],
+    plan=[(-0.87, 0.815), (-0.45, 0.858), (-0.20, 0.905), (0.05, 0.915), (0.70, 0.918), (1.80, 0.908), (2.30, 0.918), (2.60, 0.916), (2.83, 0.895), (3.03, 0.838), (3.23, 0.785), (3.515, 0.735)],
+    belts=[(-0.87, 0.510), (-0.60, 0.620), (-0.20, 0.705), (0.10, 0.725), (0.60, 0.735), (1.50, 0.745), (2.60, 0.765), (3.00, 0.790), (3.515, 0.822)],
+    crowns=[(-0.87, 0.010), (0.0, 0.050), (0.6, 0.040), (1.5, 0.03), (2.60, 0.050), (3.515, 0.030)],
+    rails=[(-0.87, 0.36), (0.0, 0.58), (0.58, 0.720), (1.24, 0.600), (1.60, 0.575), (2.27, 0.545), (3.15, 0.490), (3.515, 0.47)],
+    cabins=[(-0.87, 0.70), (0.58, 0.785), (1.50, 0.785), (2.00, 0.755), (2.40, 0.690), (3.15, 0.570), (3.515, 0.55)],
+    feet=[(-0.87, 0.50), (0.58, 0.825), (1.20, 0.855), (2.00, 0.895), (2.40, 0.915), (3.15, 0.900), (3.515, 0.84)],
+    glass_side=[(0.86, 1.96, 0.52, 0.06), (1.99, 2.27, 0.06, 0.12)], rail_in=0.040, rear_pillar=0.035, rear_round=0.07,
+    front_lean=[(0.16, 0.02), (0.28, 0.02), (0.44, 0.0), (0.580, 0.040)], rear_lean=[(0.17, 0.16), (0.34, 0.05), (0.60, 0.0), (0.72, 0.03), (0.938, 0.050)],
+    wheel_style="5_spoke", paint_hex="8E9399", paint_metallic=0.44, paint_roughness=0.26, rim_hex="C8CCD2",
+)
 
 if __name__ == "__main__":
-    run_car_build("49", "Duelist", "Tier_A", SPEC, __file__)
+    run_skin_car("49", "Duelist", "Tier_A", SPEC, dress, __file__)

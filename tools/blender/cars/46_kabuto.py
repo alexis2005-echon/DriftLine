@@ -1,63 +1,57 @@
-"""46 Kabuto — Acura NSX NA1, red mid-engine coupe, black roof (Accent), closed pop-up lights, spanning rear spoiler."""
+"""46 Kabuto: aluminium mid-engine coupe with a fighter canopy and a full-width tail (proportions: NA1-era)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build
+from skin_builder import run_skin_car, shape
+from extra_A import bar, blade, fix_side_window_spike, lamp, pipes, popup_rounds, side_floor, slim
+
+L, FO = 4.425, 0.904
+F = -L / 2 + FO      # front axle
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Closed pop-up headlight lid seams flush on the low wedge nose
-    mb.add_box((0.56, -1.78, 0.502), (0.26, 0.22, 0.008), "Trim", rot_euler=(0.24, 0.0, 0.06))
-    # Integrated rear spoiler spanning the full width of the tail
-    mb.add_box((0.0, 2.06, 0.910), (1.58, 0.22, 0.044), paint, rot_euler=(0.04, 0.0, 0.0), mirror_x=False)
-    mb.add_box((0.76, 2.04, 0.840), (0.060, 0.24, 0.140), paint)
-    # Sculpted side air intake scoops behind the doors
-    p_in = interp_prof(0.62, spec["side_profile"])
-    ix = p_in[4] - 0.002
-    mb.add_box((ix, 0.62, 0.505), (0.036, 0.26, 0.245), paint)
-    mb.add_box((ix + 0.014, 0.64, 0.505), (0.020, 0.20, 0.205), "Grille_Dark")
-    # Dark thin front chin lip + body-colored side skirts
-    mb.add_box((0.0, -2.06, 0.132), (1.48, 0.14, 0.022), "Trim", mirror_x=False)
-    mb.add_box((0.865, 0.02, 0.142), (0.040, 1.62, 0.040), paint)
+def dress(k):
+    s = lambda pts: [(F + y, z) for y, z in pts]
+    # sides: the tall slot behind the door
+    k.scoop(s([(1.74, 0.400), (1.93, 0.420), (2.02, 0.655), (1.83, 0.650)]), "side", (0.02, 0.09))
+    # nose: slim lamps under the pop-ups, a narrow mouth, lamps low in the corners
+    popup_rounds(k, 0.455, 0.715, F - 0.62, F - 0.24, 0.125, n=6)
+    lamp(k, [(0.418, 0.402), (0.768, 0.408), (0.780, 0.436), (0.765, 0.466), (0.438, 0.454)],
+         ("Rim", [(0.430, 0.412), (0.762, 0.417), (0.758, 0.456), (0.446, 0.446)]), ("Head_Lamp", [(0.470, 0.419), (0.660, 0.422), (0.660, 0.448), (0.476, 0.442)]))
+    k.scoop([(0, 0.205), (0.330, 0.205), (0.330, 0.355), (0, 0.360)], "front", 0.05)
+    lamp(k, [(0.365, 0.222), (0.840, 0.232), (0.840, 0.325), (0.365, 0.325)], ("Head_Lamp", [(0.455, 0.248), (0.612, 0.252), (0.612, 0.303), (0.455, 0.301)]))
+    k.roof(k.accent, y0=F + 0.975)
+    ys = [F + 0.38, F + 0.60, F + 0.82, F + 1.04]
+    k.patch([(k.rail(y) - 0.055, y + 0.10) for y in ys] + [(k.rail(y) + 0.03, y + 0.06) for y in ys[::-1]], "top", k.accent, off=0.006, cone=0.05, cover=False)
+    k.patch(s([(2.05, 0.895), (1.87, 1.120), (2.14, 1.040), (2.48, 0.912)]), "side", "Car_Glass", cone=0.1)
+    # tail: the lamp band from side to side, a loop wing over it
+    lamp(k, [(0, 0.690), (0.700, 0.690), (0.755, 0.740), (0.738, 0.815), (0, 0.822)], ("Tail_Lamp", [(0, 0.702), (0.694, 0.702), (0.742, 0.744), (0.727, 0.804), (0, 0.810)]), view="rear", cone=0.3)
+    for x in (0.134, 0.234, 0.334, 0.598):
+        k.patch([(x - 0.006, 0.700), (x + 0.006, 0.700), (x + 0.006, 0.812), (x - 0.006, 0.812)], "rear", "Trim", off=0.0095, cone=0.3, cover=False)
+    k.plate(0.440, 0.215, 0.11)
+    k.patch([(0, 0.170), (0.640, 0.170), (0.640, 0.325), (0, 0.325)], "rear", "Trim")
+    pipes(k, [0.510, 0.585], 0.275, 0.038, sides=5)
+    blade(k, F + 3.235, 0.942, 0.625, 0.30, k.paint, tilt=0.04)
+    bar(k, [(0.625, F + 3.08, 0.926), (0.625, F + 3.38, 0.940), (0.625, F + 3.38, 0.958), (0.625, F + 3.08, 0.954)],
+            [(0.765, F + 3.02, 0.800), (0.765, F + 3.30, 0.800), (0.785, F + 3.30, 0.812), (0.785, F + 3.02, 0.812)], k.paint, (False, False))
+    slim(k)
+    k.side(2)
+    fix_side_window_spike(k)
+    side_floor(k)
 
 
-SPEC = {
-    "length": 4.425, "width": 1.810, "height": 1.170, "wheelbase": 2.530, "front_overhang": 0.895,
-    "wheel_r": 0.308, "rim_r": 0.214, "tire_w": 0.225, "track_f": 1.51, "track_r": 1.54,
-    "arch_r": 0.342, "arch_z": 0.312, "sill_z": 0.125,
-    "wheel_sides": 15, "wheel_style": "6_spoke",
-    "paint_hex": "CE2020", "paint_metallic": 0.30, "paint_roughness": 0.24,
-    "accent_hex": "17191D", "accent_roughness": 0.22,  # iconic black NSX canopy roof!
-    "rim_hex": "D0D4D8", "rim_metallic": 0.72, "rim_roughness": 0.24,
-    "roof_mat": "accent", "a_pillar_accent": True, "c_pillar_accent": True,
-    "fb_hw": 0.825, "fb_sweep": 0.28, "fb_pow": 1.54, "fb_belly": 0.032,
-    "fb_z_bot": 0.135, "fb_z_mid": 0.340, "fb_z_top": 0.455, "fb_upper_cut": 0.34, "fb_upper_pull": 0.12,
-    "rb_hw": 0.830, "rb_sweep": 0.18, "rb_pow": 1.72, "rb_belly": 0.026,
-    "rb_z_bot": 0.175, "rb_z_mid": 0.495, "rb_z_top": 0.825, "rb_upper_cut": 0.68, "rb_upper_pull": 0.05,
-    "a_foot_y": -0.780, "c_foot_y": 1.060, "no_b_pillar": True, "c_pillar_w": 0.165, "c_win_end_y": 0.740,
-    "rail_drop": 0.028, "a_pillar_w": 0.048, "ws_base_sweep": 0.070,
-    "hood_crown": 0.008, "deck_crown": 0.010, "side_strip": False,
-    "door_handle_ys": [0.320], "shut_line_ys": [-0.660, 0.480],
-    "side_profile": [
-        (-1.932, 0.135, 0.340, 0.455, 0.815, 0.870, 0.840),
-        (-1.318, 0.128, 0.440, 0.628, 0.855, 0.898, 0.868),
-        (-0.780, 0.125, 0.470, 0.700, 0.842, 0.892, 0.860),
-        ( 0.480, 0.128, 0.505, 0.755, 0.850, 0.898, 0.866),
-        ( 1.212, 0.140, 0.545, 0.808, 0.868, 0.908, 0.875),
-        ( 2.032, 0.175, 0.495, 0.825, 0.822, 0.870, 0.838),
-    ],
-    # Very low cab-forward bubble canopy (~1.17 m) with long flat rear deck behind
-    "roof_pts": [
-        (-0.220, 1.124, 0.558, -0.250, 1.148),
-        ( 0.080, 1.148, 0.568,  0.080, 1.170),
-        ( 0.360, 1.142, 0.560,  0.365, 1.164),
-        ( 0.620, 1.095, 0.538,  0.635, 1.118),
-    ],
-    "lower_intake": {"u_max": 0.48, "z_bot": 0.178, "z_top": 0.295},
-    "headlights": {"kind": "thin_slit", "u0": 0.50, "u1": 0.90, "z_bot": 0.355, "z_top": 0.435},
-    "taillights": {"kind": "twin_round", "u0": 0.48, "u1": 0.92, "z_bot": 0.615, "z_top": 0.765},
-    "cam_loc": (-3.95, -4.15, 1.08), "cam_tgt": (0.0, -0.05, 0.52), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=L, W=1.810, WB=2.530, FO=FO, R=0.308, rim=0.236, T=0.230, sill=0.145, nose=0.500, cowl=(0.20, 0.805), header=(1.04, 1.178), peak=1.220, rhead=(-0.74, 1.192), gend=(0.07, 0.920), tail=0.865,
+    belt=(0.8, 0.8, 0.8, 0.8, 0.8), kind="mid", flare=0.012, sweep=(0.32, 0.09), front_pow=2.6, rear_pow=4.5, shoulder=0.016, belt_in=0.050, roof_crown=0.050, bow_front=0.22, bow_rear=0.08, crease=30.0, tuck=0.03,
+    profile=[(-0.904, 0.500), (-0.79, 0.560), (-0.69, 0.604), (-0.49, 0.672), (-0.29, 0.728), (-0.09, 0.772), (0.20, 0.805), (0.41, 0.917), (0.61, 1.017), (0.81, 1.100), (1.04, 1.178), (1.31, 1.217), (1.55, 1.220), (1.79, 1.192), (2.11, 1.106), (2.36, 1.022), (2.60, 0.920), (2.85, 0.897), (3.20, 0.890), (3.521, 0.865)],
+    plan=[(-0.904, 0.820), (-0.60, 0.848), (-0.30, 0.880), (0.0, 0.886), (1.20, 0.893), (2.20, 0.900), (2.53, 0.898), (2.90, 0.882), (3.20, 0.845), (3.521, 0.815)],
+    belts=[(-0.904, 0.465), (-0.60, 0.610), (-0.30, 0.690), (0.0, 0.725), (0.50, 0.735), (1.50, 0.775), (2.10, 0.810), (2.53, 0.825), (3.10, 0.820), (3.521, 0.790)],
+    crowns=[(-0.904, 0.008), (0.0, 0.020), (0.5, 0.010), (1.5, 0.0), (2.53, 0.020), (3.521, 0.014)],
+    rails=[(-0.904, 0.48), (-0.1, 0.56), (0.20, 0.720), (1.04, 0.560), (1.40, 0.540), (1.79, 0.560), (2.10, 0.610), (2.60, 0.600), (3.521, 0.60)],
+    cabins=[(-0.904, 0.80), (0.20, 0.800), (0.60, 0.795), (1.70, 0.790), (2.10, 0.745), (2.60, 0.680), (3.521, 0.66)],
+    feet=[(-0.904, 0.46), (0.20, 0.755), (0.60, 0.775), (1.40, 0.820), (2.00, 0.858), (2.60, 0.880), (3.521, 0.83)],
+    glass_side=[(0.62, 1.93, 0.52, -0.16, 0.0, 0.0)], rail_in=0.030, rear_pillar=0.025, rear_round=0.07,
+    front_lean=[(0.15, 0.04), (0.24, 0.02), (0.38, 0.0), (0.500, 0.060)], rear_lean=[(0.17, 0.14), (0.38, 0.03), (0.59, 0.0), (0.64, 0.115), (0.865, 0.135)],
+    wheel_style="6_spoke", paint_hex="CE2020", paint_metallic=0.30, paint_roughness=0.24, rim_hex="D0D4D8", accent_hex="17191D",
+)
 
 if __name__ == "__main__":
-    run_car_build("46", "Kabuto", "Tier_A", SPEC, __file__)
+    run_skin_car("46", "Kabuto", "Tier_A", SPEC, dress, __file__)

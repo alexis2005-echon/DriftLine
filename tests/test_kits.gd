@@ -1,4 +1,6 @@
 extends GutTest
+
+const GenKits := preload("res://tools/gen_kits.gd")
 ## PCU-05: 207 whole-car kits. Baked kits fit their own car (KitCheck), and each is the only one of its kind in its
 ## category; ownership, prices, tokens and the v5 save follow the kit rules.
 
@@ -17,7 +19,8 @@ func before_all() -> void:
 
 
 func test_every_car_has_three_kits_and_no_two_in_a_category_are_alike() -> void:
-	assert_eq(_data.size(), 223)
+	var total := Config.roster.size() * 3 + GenKits.EXTRA_KITS.size()
+	assert_eq(_data.size(), total)
 	var names := {}
 	var seen := {}
 	var roster: Array[CarStats] = CarDb.load_file("res://data/cars.json").roster
@@ -33,7 +36,7 @@ func test_every_car_has_three_kits_and_no_two_in_a_category_are_alike() -> void:
 			look += JSON.stringify(k[part])
 		assert_false(seen.has(look), "%s looks like %s" % [k.id, seen.get(look, "")])
 		seen[look] = k.id
-	assert_eq(names.size(), 223, "every kit has its own name")
+	assert_eq(names.size(), total, "every kit has its own name")
 
 
 func test_every_kit_is_baked_inside_the_budget() -> void:
@@ -129,3 +132,15 @@ func test_old_saves_turn_part_kits_into_tokens() -> void:
 	p.owned_kits.append("1_sport")
 	KitShop.equip(p, 1, _by_id["1_sport"])
 	assert_eq(KitShop.equipped_on(Profile.from_dict(p.to_dict()), 1), "1_sport", "round trip")
+
+
+func test_every_kit_survives_a_save_and_reload() -> void:
+	var p := Profile.new_game(1)
+	for k: Dictionary in _data:
+		p.owned_kits.append(k.id)
+		p.equipped[str(int(k.car))] = k.id
+	var q := Profile.from_dict(p.to_dict())
+	assert_eq(q.owned_kits.size(), _data.size(), "no kit is dropped on reload")
+	assert_eq(q.equipped.get("42"), "42_gtr_widebody", "and it stays worn")
+	assert_has(q.owned_kits, "42_gtr_widebody")
+	assert_eq(Unlocks.owned_keys({"owned_kits": ["42_gtr_widebody", "1_sport"]}), ["kit:widebody:42_gtr_widebody", "kit:sport:1_sport"])

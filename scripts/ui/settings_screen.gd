@@ -255,16 +255,25 @@ func _tab_display() -> void:
 	_toggle(_card(0), "Anti-aliasing", "Smooth edges. Off is a little faster", "antialiasing")
 	var fx_locked := QUALITY[q] != "high"
 	var fx_card := _card(0)
-	_fx_toggle(fx_card, "Motion blur", HIGH_NOTE if fx_locked else "Mild edge blur as speed builds", "fx_motion_blur", fx_locked)
+	_fx_toggle(fx_card, "Emissive bloom", "Soft glow on headlights, taillights, neon and lamps", "fx_bloom", false, "Light")
+	_fx_toggle(fx_card, "Procedural instancing", "Extra roadside grass and plants, clear of roads", "fx_instancing", false, "Medium")
+	_fx_toggle(fx_card, "PBR textures", "Richer car paint, metal, glass, roads and buildings", "fx_pbr", false, "Medium")
+	_fx_toggle(fx_card, "Volumetric lighting", HIGH_NOTE if fx_locked else "Light beams from headlights, streetlamps and sun", "fx_volumetric", fx_locked, "High only")
+	_fx_toggle(fx_card, "Anime style", HIGH_NOTE if fx_locked else "Clean distance-thinned outlines on all objects", "fx_anime", fx_locked, "High only")
+	_fx_toggle(fx_card, "Motion blur", HIGH_NOTE if fx_locked else "Mild edge blur as speed builds", "fx_motion_blur", fx_locked, "High only")
 	var gv := _block(fx_card, fx_locked)
-	_name(gv, "Color grading", HIGH_NOTE if fx_locked else "Five colour styles, keeping roads readable")
+	var gv_head := HBoxContainer.new()
+	gv_head.add_theme_constant_override("separation", 12)
+	gv.add_child(gv_head)
+	_name(gv_head, "Color grading", HIGH_NOTE if fx_locked else "Five colour styles, keeping roads readable").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gv_head.add_child(_cost_badge("High only"))
 	var g_cur := 0 if fx_locked else maxi(GRADE_STYLES.find(str(Prefs.get_s("fx_color_grade"))), 0)
 	var g_grid := _options(gv, GRADE_STYLES.map(func(id: String) -> String: return str(GRADE_NAMES[id])), g_cur, ["fx_color_grade"],
 		func(i: int) -> void: Prefs.set_s("fx_color_grade", GRADE_STYLES[i]), 3)
 	if fx_locked:
 		for b in g_grid.get_children():
 			(b as Button).disabled = true
-	_fx_toggle(fx_card, "Exponential fog", HIGH_NOTE if fx_locked else "Subtle distance haze matched to sky and weather", "fx_exp_fog", fx_locked)
+	_fx_toggle(fx_card, "Exponential fog", HIGH_NOTE if fx_locked else "Subtle distance haze matched to sky and weather", "fx_exp_fog", fx_locked, "High only")
 	card = _card(1)
 	v = _block(card)
 	_name(v, "Frame rate", "60 is smoother. 30 uses less battery")
@@ -446,12 +455,15 @@ func _toggle(card: VBoxContainer, text: String, sub: String, key: String, dim: b
 	row.add_child(t)
 
 
-## High-only visual effect toggle: displays as Off and disabled below High while keeping the saved choice intact.
-func _fx_toggle(card: VBoxContainer, text: String, sub: String, key: String, locked: bool) -> void:
+## Optional visual effect toggle with performance tag (Light / Medium / High only); High-only effects
+## display as Off and disabled below High while keeping the saved choice intact.
+func _fx_toggle(card: VBoxContainer, text: String, sub: String, key: String, locked: bool, cost_tag: String = "High only") -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 28)
+	row.add_theme_constant_override("separation", 18)
 	_block(card, locked).add_child(row)
 	_name(row, text, sub).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if cost_tag != "":
+		row.add_child(_cost_badge(cost_tag))
 	var t := UiWidgets.toggle(false if locked else bool(Prefs.get_s(key)), func(on: bool) -> void:
 		Prefs.set_s(key, on)
 		_rebuild.call_deferred())
@@ -460,6 +472,28 @@ func _fx_toggle(card: VBoxContainer, text: String, sub: String, key: String, loc
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	t.set_meta("setting_keys", [key])
 	row.add_child(t)
+
+
+func _cost_badge(tag: String) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.name = "CostTag_" + tag.replace(" ", "_")
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	if tag == "Light":
+		sb.bg_color = UiTheme.GREEN
+	elif tag == "Medium":
+		sb.bg_color = UiTheme.YELLOW
+	else:
+		sb.bg_color = UiTheme.RED_TEXT
+	p.add_theme_stylebox_override("panel", sb)
+	var l := UiWidgets.label(tag, 20, &"Bold", UiTheme.INK if tag == "Medium" else UiTheme.WHITE)
+	p.add_child(l)
+	return p
 
 
 ## Choice boxes; the chosen one is filled. keys: the settings they write. icons: one picture above each label.
@@ -608,6 +642,11 @@ func _on_drag_ended(_changed: bool) -> void:
 func _flush_if_idle() -> void:
 	if not _dragging:
 		_flush()
+
+
+## The app is going to the background in the middle of a drag.
+func save_pending() -> void:
+	_flush()
 
 
 func _flush() -> void:

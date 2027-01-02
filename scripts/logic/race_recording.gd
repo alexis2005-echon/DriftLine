@@ -9,6 +9,7 @@ const BOOST := 4
 const AWAY := 8     # GDM-31: a police or traffic car that is not on the road
 const GUTTER_R := 16   # ENV-18: in a gutter, on the car's right or left
 const GUTTER_L := 32
+const SIREN := 64      # police lightbar + siren audio active
 const WALL := 0     # event kinds
 const BUMP := 1
 const EVENTS := 4096
@@ -95,6 +96,7 @@ func note(t: float, kind: int, car: int, value: float) -> void:
 ## Opens a sample at time `t` when one is due (or when `force`): fill it with set_car() for every car. A forced sample at
 ## the time of the newest one overwrites it.
 func begin(t: float, force: bool = false) -> bool:
+	CarDamage.clock = t
 	if not force and t + 0.000001 < _next_t:
 		return false
 	if count > 0 and t <= _t[_slot(count - 1)] + 0.000001:

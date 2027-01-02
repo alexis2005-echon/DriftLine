@@ -105,7 +105,13 @@ static func _save_android_mediastore(source_path: String, img: Image, name_: Str
 		if tmp_path != "":
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_path))
 		return {"ok": false, "path": ""}
-	var values: Variant = values_cls.call("new")
+	# Godot's JavaClassWrapper builds an object by calling the class name ("ContentValues"); "new" is the fallback
+	var values: Variant = values_cls.call("ContentValues")
+	if values == null:
+		values = values_cls.call("new")
+	if values == null:
+		bitmap.call("recycle")
+		return {"ok": false, "path": ""}
 	values.call("put", "_display_name", name_)
 	values.call("put", "mime_type", "image/png")
 	values.call("put", "relative_path", "%s/%s" % [str(env_cls.get("DIRECTORY_PICTURES")), FOLDER_NAME])

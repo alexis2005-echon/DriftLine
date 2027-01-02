@@ -7,14 +7,16 @@ extends RefCounted
 
 const PAINT := 0
 const TAIL := 1
-const REST := 2
+const HEAD := 2
+const REST := 3
 const MIRROR_Y := 0.7         # body width is measured below this height, so mirrors do not count
 
 static var _roster: Array[CarStats] = []
-static var _cache: Dictionary = {}   # car id -> {mesh, paint, fit, paint_tris, wheels}
+static var _cache: Dictionary = {}   # car id -> {mesh, paint, fit, paint_tris, wheels, head_lamps}
 static var _want_soup := false       # soup_for only: keep the body triangles of the next merge
 static var _paint_shader: Shader
 static var _trim_shader: Shader
+static var _head_shader: Shader
 
 
 static func _get_paint_shader() -> Shader:
@@ -27,6 +29,18 @@ static func _get_trim_shader() -> Shader:
 	if _trim_shader == null:
 		_trim_shader = load("res://assets/shaders/car_trim.gdshader") as Shader
 	return _trim_shader
+
+
+static func _get_head_shader() -> Shader:
+	if _head_shader == null:
+		_head_shader = load("res://assets/shaders/headlamp.gdshader") as Shader
+	return _head_shader
+
+
+static func make_head_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = _get_head_shader()
+	return m
 
 
 static func make_paint_material(col: Color) -> ShaderMaterial:
@@ -135,11 +149,13 @@ static func build(car_id: int, path: String, color_override: Variant, vis_scale:
 	tail.emission_enabled = true
 	tail.emission = Color(1.0, 0.1, 0.05)
 	tail.emission_energy_multiplier = 0.4
+	var head_mat := make_head_material()
 	var rest := make_trim_material()
 	var mi := MeshInstance3D.new()
 	mi.mesh = d.mesh
 	mi.set_surface_override_material(PAINT, paint)
 	mi.set_surface_override_material(TAIL, tail)
+	mi.set_surface_override_material(HEAD, head_mat)
 	mi.set_surface_override_material(REST, rest)
 	mi.name = "Body"
 	root.add_child(mi)
@@ -158,7 +174,23 @@ static func build(car_id: int, path: String, color_override: Variant, vis_scale:
 		paint.set_shader_parameter("stripe_enabled", true)
 		paint.set_shader_parameter("stripe_color", stripe)
 	root.scale = Vector3.ONE * vis_scale
+	var head_lamps: Array[Vector3] = []
+	for p: Vector3 in d.head_lamps:
+		head_lamps.append(p * vis_scale)
+	if not (d.popup as Dictionary).is_empty():
+		var pod := MeshInstance3D.new()
+		pod.name = "Popup"
+		pod.mesh = d.popup.mesh
+		for s in (d.popup.slots as Array).size():
+			pod.set_surface_override_material(s, {PAINT: paint, TAIL: tail, HEAD: head_mat, REST: rest}[d.popup.slots[s]])
+		pod.set_meta("hinge", d.popup.hinge)
+		pod.set_meta("shut", d.popup.shut)
+		mi.add_child(pod)   # it rolls and pitches with the body
+		root.set_meta("popup", pod)
+		raise_lamps(root, 0.0)
 	root.set_meta("tail_mat", tail)
+	root.set_meta("head_mat", head_mat)
+	root.set_meta("head_lamps", head_lamps)
 	root.set_meta("paint_mat", paint)
 	root.set_meta("length", float(fit.length) * vis_scale)
 	root.set_meta("width", float(fit.width) * vis_scale)
@@ -166,6 +198,16 @@ static func build(car_id: int, path: String, color_override: Variant, vis_scale:
 	root.set_meta("paint", paint_col)
 	root.set_meta("tris", CarKit.triangle_count(root))
 	return root
+
+
+## Pop-up lamps: 0 folded flush into the hood, 1 up. They turn about their rear edge; a car without them is left alone.
+static func raise_lamps(root: Node3D, amount: float) -> void:
+	if root == null or not root.has_meta("popup"):
+		return
+	var pod := root.get_meta("popup") as Node3D
+	var hinge: Vector3 = pod.get_meta("hinge")
+	var turned := Basis(Vector3.RIGHT, -float(pod.get_meta("shut")) * (1.0 - amount))
+	pod.transform = Transform3D(turned, hinge - turned * hinge)
 
 
 ## Puts a baked kit (KitMesh) on a car from `build`. It is a child of the body, so it rolls with it, and shares the car's
@@ -199,7 +241,7 @@ static func _data(car_id: int, path: String) -> Dictionary:
 static func _merge(path: String) -> Dictionary:
 	var scene := (load(path) as PackedScene).instantiate() as Node3D
 	var tools: Array[SurfaceTool] = []
-	for i in 3:
+	for i in 4:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		tools.append(st)
@@ -221,6 +263,9 @@ static func _merge(path: String) -> Dictionary:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		wheel_tools.append(st)
+	var popup := {}                     # pop-up lamps: a node named Popup_<angle it closes by, tenths of a degree>, modelled raised
+	var pod_tools := {}                 # slot -> SurfaceTool
+	var head_up := PackedVector3Array()
 	for node: Node in scene.find_children("*", "MeshInstance3D", true, false):
 		var src := node as MeshInstance3D
 		var xf := src.transform
@@ -231,6 +276,9 @@ static func _merge(path: String) -> Dictionary:
 		xf = turn * xf
 		var wheel := String(src.name).begins_with("Wheel_")
 		var at := -1
+		var pod := String(src.name).begins_with("Popup_")
+		if pod:
+			popup = {"hinge": xf.origin, "shut": deg_to_rad(float(String(src.name).substr(6)) / 10.0)}
 		if wheel:
 			axles[String(src.name).substr(6, 1)] = xf.origin   # "F" or "R"
 			# side and end come from where the wheel is after the turn, not from its name
@@ -245,7 +293,12 @@ static func _merge(path: String) -> Dictionary:
 				paint_color = mat.albedo_color
 			elif mat_name == "Tail_Lamp":
 				slot = TAIL
-			var st := wheel_tools[at] if wheel else tools[slot]
+			elif mat_name == "Head_Lamp":
+				slot = HEAD
+			if pod and not pod_tools.has(slot):
+				pod_tools[slot] = SurfaceTool.new()
+				(pod_tools[slot] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
+			var st: SurfaceTool = wheel_tools[at] if wheel else (pod_tools[slot] if pod else tools[slot])
 			var pivot := wheel_at[at] if wheel else Vector3.ZERO
 			var arr := src.mesh.surface_get_arrays(s)
 			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -267,6 +320,9 @@ static func _merge(path: String) -> Dictionary:
 				st.add_vertex(v - pivot)
 				if wheel:
 					tyre = Vector2(minf(tyre.x, absf(v.x)), maxf(tyre.y, absf(v.x)))
+				elif pod:
+					if slot == HEAD:
+						head_up.append(v)
 				else:
 					body.append(v)
 					if not mat_name in ["Car_Glass", "Head_Lamp", "Tail_Lamp"]:
@@ -284,6 +340,10 @@ static func _merge(path: String) -> Dictionary:
 					elif mat_name == "Trim":
 						trim.append(v)
 	scene.free()
+	if head.is_empty():
+		for _k in 3:
+			tools[HEAD].set_normal(Vector3.FORWARD)
+			tools[HEAD].add_vertex(Vector3.ZERO)
 	var mesh := ArrayMesh.new()
 	for st in tools:
 		st.index()
@@ -292,9 +352,84 @@ static func _merge(path: String) -> Dictionary:
 	for k in 3:
 		wheel_tools[k].index()
 		wheels.append([wheel_tools[k].commit(), wheel_at[k]])
+	if not popup.is_empty():
+		popup.mesh = ArrayMesh.new()
+		popup.slots = pod_tools.keys()
+		for slot: int in popup.slots:
+			(pod_tools[slot] as SurfaceTool).index()
+			(pod_tools[slot] as SurfaceTool).commit(popup.mesh)
+	var fit := _measure(body, paint_tris, glass, axles)
 	return {"soup": {"body": body, "paint": paint_tris, "head": head, "tail": tail, "tyre_in": tyre.x, "tyre_out": tyre.y} if _want_soup else {},
 		"mesh": mesh, "wheels": wheels, "paint": paint_color, "paint_tris": paint_tris, "grille": grille, "trim": trim, "lamps": tail, "skin": skin, "glass": glass,
-		"fit": _measure(body, paint_tris, glass, axles)}
+		"fit": fit, "popup": popup, "head_lamps": _find_head_lamps(head if head_up.is_empty() else head_up, fit)}
+
+
+## Exact left and right main headlight bulb origins in model space, excluding A-pillar spotlights and lower fog lamps.
+static func _find_head_lamps(head: PackedVector3Array, fit: Dictionary) -> Array[Vector3]:
+	var half_w := float(fit.width) * 0.5
+	var nose_z := float(fit.nose_z)
+	var axle_f := float(fit.axle_front)
+	var fallback: Array[Vector3] = [Vector3(-half_w * 0.62, 0.58, nose_z), Vector3(half_w * 0.62, 0.58, nose_z)]
+	if head.is_empty():
+		return fallback
+	# Group front Head_Lamp triangles into connected clusters (excludes A-pillar spotlights behind axle_front).
+	var groups: Array = []   # [[AABB, Array[int] of triangle start indices]]
+	for i in range(0, head.size() - 2, 3):
+		var box := AABB(head[i], Vector3.ZERO).expand(head[i + 1]).expand(head[i + 2])
+		if box.get_center().z >= axle_f:
+			continue
+		var pad := box.grow(0.03)
+		var hits: Array[int] = []
+		for j in groups.size():
+			if (groups[j][0] as AABB).intersects(pad):
+				hits.append(j)
+		if hits.is_empty():
+			groups.append([box, [i]])
+		else:
+			var first := hits[0]
+			groups[first][0] = (groups[first][0] as AABB).merge(box)
+			(groups[first][1] as Array).append(i)
+			for k in range(hits.size() - 1, 0, -1):
+				var idx := hits[k]
+				groups[first][0] = (groups[first][0] as AABB).merge(groups[idx][0] as AABB)
+				(groups[first][1] as Array).append_array(groups[idx][1] as Array)
+				groups.remove_at(idx)
+	if groups.is_empty():
+		return fallback
+	# Pick the highest front lamp band as main headlights (excludes lower bumper fog lamps).
+	var main := groups[0][0] as AABB
+	for g: Array in groups:
+		if (g[0] as AABB).end.y > main.end.y:
+			main = g[0] as AABB
+	var cutoff_y := main.position.y - 0.02
+	var sum := [Vector3.ZERO, Vector3.ZERO]
+	var area := [0.0, 0.0]
+	var front_z := [INF, INF]
+	for g: Array in groups:
+		if (g[0] as AABB).end.y < cutoff_y:
+			continue
+		for tri_i: int in g[1]:
+			var a := head[tri_i]
+			var b := head[tri_i + 1]
+			var c := head[tri_i + 2]
+			var w := (b - a).cross(c - a).length()
+			if w < 1e-6:
+				continue
+			var mid := (a + b + c) / 3.0
+			var side := 0 if mid.x < 0.0 else 1
+			sum[side] += mid * w
+			area[side] += w
+			front_z[side] = minf(front_z[side], minf(a.z, minf(b.z, c.z)))
+	var out: Array[Vector3] = [fallback[0], fallback[1]]
+	for s in 2:
+		if area[s] > 0.0:
+			var avg: Vector3 = sum[s] / area[s]
+			out[s] = Vector3(avg.x, avg.y, lerpf(avg.z, front_z[s], 0.8))
+	if area[0] > 0.0 and area[1] <= 0.0:
+		out[1] = Vector3(-out[0].x, out[0].y, out[0].z)
+	elif area[1] > 0.0 and area[0] <= 0.0:
+		out[0] = Vector3(-out[1].x, out[1].y, out[1].z)
+	return out
 
 
 static func _measure(body: PackedVector3Array, paint_tris: PackedVector3Array, glass: PackedVector3Array, axles: Dictionary) -> Dictionary:

@@ -130,27 +130,35 @@ func load_sound(sound: String) -> AudioStream:
 			s = load(DIR + sound + ext)
 			break
 	if s != null and (sound in LOOPS or sound.begins_with("music/")):
-		_enable_loop(s, sound)
+		s = _enable_loop(s, sound)
 	_cache[sound] = s
 	return s
 
 
 ## Loads a lightweight looping rival engine sound from assets/audio/engines/rival/.
-func load_rival_engine(category: String) -> AudioStream:
-	var key := category.to_lower()
-	if not key in ["import", "powerhouse", "touring", "electric"]:
-		key = "touring"
+func load_rival_engine(profile: String) -> AudioStream:
+	var profiles: Dictionary = Config.engine_sounds.get("profiles", {})
+	var key := profile
+	if not profiles.is_empty() and not profiles.has(key):
+		EngineAudio._warn_once("rival_prof:" + key, "AudioManager: unknown rival engine profile '%s', falling back to %s" % [key, EngineAudio.FALLBACK_PROFILE])
+		key = EngineAudio.FALLBACK_PROFILE
 	if _rival_cache.has(key):
 		return _rival_cache[key]
 	var path := DIR + "engines/rival/rival_%s_loop.ogg" % key
 	var s: AudioStream = load(path) if ResourceLoader.exists(path) else null
+	if s == null:
+		var fb := EngineAudio.FALLBACK_ELECTRIC if EngineAudio.is_profile_electric(key) else EngineAudio.FALLBACK_PROFILE
+		EngineAudio._warn_once("rival_file:" + path, "AudioManager: missing %s, falling back to %s" % [path, fb])
+		var fb_path := DIR + "engines/rival/rival_%s_loop.ogg" % fb
+		s = load(fb_path) if ResourceLoader.exists(fb_path) else null
 	if s != null:
-		_enable_loop(s, "rival_%s_loop" % key)
+		s = _enable_loop(s, "rival_%s_loop" % key)
 	_rival_cache[key] = s
 	return s
 
 
-func _enable_loop(s: AudioStream, sound: String) -> void:
+## A WAV is copied before it loops (the loaded one is shared), so the stream to use is returned.
+func _enable_loop(s: AudioStream, sound: String) -> AudioStream:
 	if s is AudioStreamWAV:
 		var w := (s as AudioStreamWAV).duplicate() as AudioStreamWAV
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
@@ -162,6 +170,7 @@ func _enable_loop(s: AudioStream, sound: String) -> void:
 		(s as AudioStreamOggVorbis).loop_offset = float(Config.feedback.audio.music_loop_from_s.get(sound, 0.0))
 	elif s is AudioStreamMP3:
 		(s as AudioStreamMP3).loop = true
+	return s
 
 
 func sfx(sound: String, pitch: float = 1.0, bus: String = "SFX", vol_offset_db: float = 0.0) -> void:
@@ -267,9 +276,10 @@ func engine_start(car_id: int, owner: Object = null) -> void:
 	_engine_owner = owner.get_instance_id() if owner != null else 0
 	var c := Config.car(car_id)
 	_race_paused = false
-	_engine.set_engine(AudioMap.engine_folder(c.category, c.key),
-		AudioMap.engine_level(GameState.profile.installed.get(str(car_id), {}), c.special))
-	_engine.rpm = float(EngineAudio.LAYER_RPM[_engine.category][0])
+	_engine.set_engine(AudioMap.engine_profile(car_id),
+		AudioMap.engine_level(GameState.profile.installed.get(str(car_id), {}), c.special),
+		AudioMap.engine_tune(car_id))
+	_engine.rpm = float(EngineAudio.layer_rpm_for(_engine.profile)[0])
 	_engine.start()
 	var s := load_sound("skid_loop")
 	if s:
@@ -380,7 +390,7 @@ func drive_update(car: CarController) -> void:
 		return
 	var m := car.model
 	var a: Dictionary = Config.feedback.audio
-	_engine.rpm = AudioMap.engine_rpm(m.gearbox.revs, _engine.category)
+	_engine.rpm = AudioMap.engine_rpm(m.gearbox.revs, _engine.profile)
 	_engine.throttle = 0.15 if car.sim.braking else 1.0
 	_drive_sounds(car, a.drive)
 	var sense: Dictionary = Config.feedback.speed_sense

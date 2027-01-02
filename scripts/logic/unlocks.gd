@@ -153,7 +153,7 @@ static func owned_keys(d: Dictionary) -> Array:
 		if s is Dictionary:
 			part.call(s.get("quality"), "tyres")
 	for kit: Variant in _array(d.get("owned_kits")):
-		out[opened_key("kit", str(kit).get_slice("_", 1), str(kit))] = true
+		out[opened_key("kit", str(kit).get_slice("_", str(kit).get_slice_count("_") - 1), str(kit))] = true
 	var wheels := WheelStyle.config()
 	var stripes: Array = JsonData.load_file("res://data/paint.json").stripes
 	var paint: Variant = d.get("paint")

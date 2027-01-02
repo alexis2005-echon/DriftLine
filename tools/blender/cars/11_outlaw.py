@@ -1,76 +1,46 @@
-"""11 Outlaw — Chevrolet Camaro RS '67-'68, light blue coupe, long hood, chrome bumpers."""
+"""11 Outlaw: 60s pony coupe: coke-bottle hips, hidden lamps behind a full-width dark grille, short deck (proportions: 1968 coupe)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from car_builder import run_car_build, offset_y
+from skin_builder import run_skin_car, shape
+from extra_D import along, band, doors, floor_strips, flush_tail, lamps, panes
+
+F = -1.4730      # front axle
+ZF, ZR = 1.0, 1.0      # heights read from the sheet's front and rear view, brought to the scale of its side view
 
 
-def extra(mb, spec, front_pt, rear_pt, paint, accent, interp_prof):
-    # Classic thin chrome front & rear bumpers!
-    for u0, u1 in ((0.0, 0.52), (0.52, 1.0)):
-        mb.add_quad(
-            offset_y(front_pt(u0, 0.315), -0.055), offset_y(front_pt(u1, 0.315), -0.055),
-            offset_y(front_pt(u1, 0.388), -0.055), offset_y(front_pt(u0, 0.388), -0.055), "Rim"
-        )
-        mb.add_quad(
-            offset_y(front_pt(u0, 0.388), -0.055), offset_y(front_pt(u1, 0.388), -0.055),
-            front_pt(u1, 0.388), front_pt(u0, 0.388), "Rim"
-        )
-        mb.add_quad(
-            offset_y(rear_pt(u1, 0.335), 0.055), offset_y(rear_pt(u0, 0.335), 0.055),
-            offset_y(rear_pt(u0, 0.408), 0.055), offset_y(rear_pt(u1, 0.408), 0.055), "Rim"
-        )
-        mb.add_quad(
-            offset_y(rear_pt(u1, 0.408), 0.055), offset_y(rear_pt(u0, 0.408), 0.055),
-            rear_pt(u0, 0.408), rear_pt(u1, 0.408), "Rim"
-        )
-    # Chrome rocker moulding strip + subtle vent chrome frame
-    mb.add_box((0.885, 0.02, 0.255), (0.018, 1.98, 0.026), "Rim")
-    # Subtle hood center ridge & cowl vent strip (brings body into 800-1500 tri range cleanly)
-    mb.add_box((0.0, -1.25, 0.848), (0.14, 1.48, 0.024), paint, rot_euler=(0.08, 0.0, 0.0), mirror_x=False)
-    mb.add_box((0.0, -0.58, 0.862), (0.98, 0.14, 0.016), "Grille_Dark", mirror_x=False)
-    # Front chin valance & chrome roof drip rails
-    mb.add_box((0.0, -2.26, 0.245), (1.56, 0.14, 0.044), paint, mirror_x=False)
-    mb.add_box((0.635, 0.58, 1.258), (0.018, 0.88, 0.018), "Rim")
-    # Classic small ducktail rear lip on deck
-    mb.add_box((0.0, 2.24, 0.858), (1.44, 0.14, 0.050), paint, rot_euler=(-0.35, 0.0, 0.0), mirror_x=False)
+def dress(k):
+    f = lambda *p: [(x, z * ZF) for x, z in p]
+    r = lambda *p: [(x, z * ZR) for x, z in p]
+    s = lambda *p: along(k, p)
+    k.grille(f((0, 0.495), (0.690, 0.500), (0.715, 0.600), (0.690, 0.685), (0, 0.700)), "Rim", bars=(0.545, 0.600, 0.655), bar_mat="Trim")
+    k.patch(f((0.46, 0.508), (0.680, 0.512), (0.703, 0.600), (0.680, 0.675), (0.46, 0.680)), "front", "Trim", off=0.016)
+    k.lamp(f((0.48, 0.330), (0.67, 0.330), (0.67, 0.385), (0.48, 0.385)), f((0.49, 0.338), (0.66, 0.338), (0.66, 0.377), (0.49, 0.377)))
+    k.bumper(0.405, 0.480, out=0.016)
+    k.bumper(0.485, 0.560, rear=True, out=0.030)
+    flush_tail(k, [(0.300, 0.575), (0.745, 0.575), (0.745, 0.690), (0.300, 0.690)], [(0.314, 0.589), (0.534, 0.589), (0.534, 0.676), (0.314, 0.676)], [(0.546, 0.589), (0.732, 0.589), (0.732, 0.676), (0.546, 0.676)])
+    k.plate(0.300, 0.20, 0.12)
+    band(k, 0.40, 2.36, 0.235, 0.275, "Rim")
+    panes(k, [[(1.02, 0.905), (1.44, 0.900), (1.50, 1.155), (1.30, 1.160)], [(1.46, 0.900), (2.24, 0.905), (2.20, 0.960), (2.03, 1.100), (1.92, 1.145), (1.52, 1.155)]], doors=[(1.02, 1.95), (1.96, 2.24)])
+    lamps(k, f((0.49, 0.585), (0.68, 0.585), (0.68, 0.605), (0.49, 0.605)))
+    doors(k, [[(0.75, 0.31), (0.75, 0.84)], [(2.00, 0.31), (2.02, 0.60), (2.01, 0.86)]], 1.04, [(1.89, 0.750)], handle_mat="Rim", mirror_mat="Rim", mirror_z=0.10)
+    floor_strips(k)
 
 
-SPEC = {
-    "length": 4.689, "width": 1.836, "height": 1.293, "wheelbase": 2.692, "front_overhang": 0.990,
-    "wheel_r": 0.324, "rim_r": 0.184, "tire_w": 0.205, "track_f": 1.54, "track_r": 1.53,
-    "arch_r": 0.362, "arch_z": 0.330, "sill_z": 0.185,
-    "wheel_sides": 15, "wheel_style": "multi_spoke",
-    "paint_hex": "4A86B8", "paint_metallic": 0.42, "paint_roughness": 0.30,
-    "rim_hex": "DCE0E3", "rim_metallic": 0.84, "rim_roughness": 0.22,
-    # Iconic long-hood, short-deck Coke-bottle pony car!
-    "fb_hw": 0.850, "fb_sweep": 0.16, "fb_pow": 1.90, "fb_belly": 0.022,
-    "fb_z_bot": 0.245, "fb_z_mid": 0.460, "fb_z_top": 0.695, "fb_upper_cut": 0.62, "fb_upper_pull": 0.04,
-    "rb_hw": 0.845, "rb_sweep": 0.12, "rb_pow": 2.00, "rb_belly": 0.018,
-    "rb_z_bot": 0.275, "rb_z_mid": 0.505, "rb_z_top": 0.825, "rb_upper_cut": 0.72, "rb_upper_pull": 0.04,
-    "a_foot_y": -0.340, "b_pillar_y": 0.460, "c_foot_y": 1.380, "c_pillar_w": 0.220, "no_b_pillar": True,
-    "hood_crown": 0.028, "deck_crown": 0.014, "side_strip": False,
-    "door_handle_ys": [0.460], "handle_mat": "Rim", "mirror_mat": "Rim",
-    "shut_line_ys": [-0.300, 0.580],
-    "side_profile": [
-        (-2.170, 0.245, 0.460, 0.695, 0.840, 0.890, 0.865),
-        (-1.350, 0.195, 0.530, 0.815, 0.870, 0.918, 0.895),
-        (-0.340, 0.185, 0.535, 0.855, 0.855, 0.905, 0.880),
-        ( 0.580, 0.185, 0.555, 0.875, 0.865, 0.918, 0.892),
-        ( 1.340, 0.195, 0.565, 0.885, 0.875, 0.922, 0.895),
-        ( 2.210, 0.275, 0.505, 0.825, 0.835, 0.880, 0.850),
-    ],
-    "roof_pts": [
-        (0.140, 1.245, 0.625, 0.115, 1.272),
-        (0.560, 1.270, 0.635, 0.560, 1.293),
-        (1.020, 1.240, 0.618, 1.035, 1.262),
-    ],
-    # Full-width dark recessed RS grille!
-    "grille": {"u_max": 0.48, "z_bot": 0.470, "z_top": 0.660, "mat": "Grille_Dark", "slat_mat": "Rim", "slats": [0.50]},
-    "headlights": {"kind": "wide_rect", "u0": 0.50, "u1": 0.92, "z_bot": 0.485, "z_top": 0.648},
-    "taillights": {"kind": "one_large_round", "u0": 0.52, "u1": 0.92, "z_bot": 0.540, "z_top": 0.740},
-    "cam_loc": (4.45, -4.75, 1.24), "cam_tgt": (0.0, -0.05, 0.60), "cam_lens": 42.0,
-    "extra_fn": extra,
-}
+SPEC = shape(
+    L=4.56, W=1.8, WB=2.743, FO=0.807, R=0.335, rim=0.205, T=0.215, sill=0.225, nose=0.725, cowl=(0.78, 0.928), header=(1.2, 1.22), peak=1.256,
+    rhead=(-0.213, 1.16), gend=(0.207, 0.956), tail=0.79, belt=(0.8, 0.8, 0.8, 0.8, 0.8), flare=0.004,
+    roof_mid=F + 1.65, stations=[F + y for y in [0.78, 0.94, 1.2, 1.65, 2.09, 2.53, 2.95]],
+    profile=[(-0.807, 0.725), (-0.611, 0.784), (-0.371, 0.822), (0.25, 0.892), (0.57, 0.896), (0.65, 0.884), (0.78, 0.928), (0.87, 0.967), (0.91, 1.008), (1.2, 1.22), (1.25, 1.236), (1.39, 1.244), (1.87, 1.256), (2.25, 1.232), (2.47, 1.196), (2.53, 1.16), (2.79, 1.032), (2.95, 0.956), (3.114, 0.884), (3.433, 0.843), (3.753, 0.79)],
+    plan=[(-0.807, 0.776), (-0.611, 0.806), (-0.371, 0.855), (-0.27, 0.867), (-0.23, 0.893), (0.27, 0.896), (0.37, 0.88), (0.57, 0.881), (0.61, 0.89), (1.17, 0.89), (3.09, 0.897), (3.433, 0.84), (3.753, 0.713)],
+    belts=[(-0.807, 0.665), (-0.4, 0.745), (0, 0.78), (0.8, 0.785), (1.5, 0.785), (2.1, 0.805), (2.743, 0.825), (3.2, 0.805), (3.753, 0.735)],
+    crowns=[(-0.807, 0.006), (0, 0.014), (0.7, 0.004), (2.043, 0.004), (2.743, 0.014), (3.753, 0.006)],
+    rails=[(-0.807, 0.55), (0, 0.6), (0.78, 0.67), (1.2, 0.56), (1.65, 0.545), (2.53, 0.54), (2.95, 0.58), (3.753, 0.56)],
+    cabins=[(-0.807, 0.66), (0.78, 0.7), (1.4, 0.7), (2.1, 0.69), (2.5, 0.67), (2.95, 0.64), (3.753, 0.62)],
+    feet=[(-0.807, 0.68), (0.78, 0.875), (1.4, 0.87), (2.1, 0.87), (2.5, 0.9), (2.95, 0.89), (3.753, 0.76)],
+    glass_side=[], sweep=(0.096, 0.064), front_pow=1.72, rear_pow=1.60,
+    front_lean=[(0.225, 0.09), (0.33, 0.07), (0.42, 0), (0.49, 0), (0.56, 0.045), (0.725, 0.05)], rear_lean=[(0.225, 0.25), (0.25, 0.25), (0.35, 0.18), (0.45, 0.112), (0.55, 0.06), (0.65, 0.044), (0.75, 0.052), (0.79, 0.124)],
+    wheel_style="multi_spoke", paint_hex="4A86B8", paint_metallic=0.42, paint_roughness=0.30, rim_hex="DCE0E3", track_f=1.505, track_r=1.495, shoulder=0.014, belt_in=0.06, roof_crown=0.05, bow_front=0.16, bow_rear=0.04, rear_pillar=0.06, crease=34.0,
+)
 
 if __name__ == "__main__":
-    run_car_build("11", "Outlaw", "Tier_D", SPEC, __file__)
+    run_skin_car("11", "Outlaw", "Tier_D", SPEC, dress, __file__)

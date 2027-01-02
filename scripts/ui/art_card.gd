@@ -59,15 +59,18 @@ func add_car(car: CarStats, top: int, bottom: int) -> TextureRect:
 	return tr
 
 
-## The car's picture alone, for any button that shows a car (the garage strip).
-static func car_picture(car: CarStats) -> TextureRect:
+## The car's picture alone, for any button that shows a car (the garage strip). later: the caller loads the texture named
+## by the "thumb" meta when the picture comes into view.
+static func car_picture(car: CarStats, later := false) -> TextureRect:
 	var tr := TextureRect.new()
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var thumb := THUMBS % car.id
 	if ResourceLoader.exists(thumb):
-		tr.texture = load(thumb)
+		tr.set_meta("thumb", thumb)
+		if not later:
+			tr.texture = load(thumb)
 	else:
 		tr.texture = UiTheme.car_top()
 		tr.self_modulate = UiTheme.INK

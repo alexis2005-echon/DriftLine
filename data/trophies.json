@@ -54,7 +54,7 @@
     {"id": "quests_all", "name": "Odd Jobs", "tier": "gold", "group": "Pursuit and quests", "how": "Clear every side quest", "stat": "quest.cleared", "op": ">=", "target": 14},
     {"id": "own_5", "name": "Small Garage", "tier": "bronze", "group": "Garage", "how": "Own 5 cars", "stat": "garage.owned", "op": ">=", "target": 5},
     {"id": "own_20", "name": "Big Garage", "tier": "silver", "group": "Garage", "how": "Own 20 cars", "stat": "garage.owned", "op": ">=", "target": 20},
-    {"id": "own_69", "name": "Full Roster", "tier": "gold", "group": "Garage", "how": "Own all 69 cars", "stat": "garage.owned", "op": ">=", "target": 69},
+    {"id": "own_69", "name": "Full Roster", "tier": "gold", "group": "Garage", "how": "Own all 124 cars", "stat": "garage.owned", "op": ">=", "target": 124},
     {"id": "cat_4", "name": "Mixed Taste", "tier": "bronze", "group": "Garage", "how": "Own a car from all 4 categories", "stat": "garage.categories", "op": ">=", "target": 4},
     {"id": "full_pro", "name": "Fully Fitted", "tier": "gold", "group": "Garage", "how": "Fit 5 Pro parts or better on one car", "stat": "garage.best_fit", "op": ">=", "target": 5},
     {"id": "wizard_1", "name": "Wizardry", "tier": "silver", "group": "Garage", "how": "Fit a Drift Wizard part", "stat": "garage.wizard_installed", "op": ">=", "target": 1},

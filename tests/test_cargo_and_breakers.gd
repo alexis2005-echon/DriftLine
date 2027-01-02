@@ -13,6 +13,10 @@ func test_semi_truck_model_has_removable_load() -> void:
 	assert_not_null(n)
 	assert_true(n.has_meta("load"), "semi_truck exposes removable load mesh")
 	assert_gt(float(n.get_meta("length")), 10.0, "articulated semi length")
+	# The logs lie on the trailer: behind the headboard, clear of the cab, and not past the tail (-Z is forward).
+	var box := (n.get_meta("load") as MeshInstance3D).mesh.get_aabb()
+	assert_gt(box.position.z, -1.94, "load stays behind the headboard")
+	assert_lt(box.end.z, float(n.get_meta("length")) * 0.5, "load stays on the trailer")
 
 
 func test_rear_quarter_hit_trigger_and_pooled_cargo_spill() -> void:

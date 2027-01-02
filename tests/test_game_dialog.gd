@@ -108,3 +108,15 @@ func test_the_window_fits_a_phone_screen() -> void:
 	await wait_process_frames(3)
 	var window := GameDialog.current.find_child("Window", true, false) as Control
 	assert_true(window.get_viewport_rect().encloses(window.get_global_rect()), str(window.get_global_rect()))
+
+
+func test_android_back_on_repair_first_does_not_start_the_race() -> void:
+	var ran: Array = []
+	GameDialog.repair(1, "Repair first?", "Health 40 of 100.", 500, func() -> void: ran.append("repair"), func() -> void: ran.append("race"))
+	await wait_process_frames(2)
+	assert_true(GameDialog.close_top())
+	assert_eq(ran, [], "Back is neither Repair nor Race anyway")
+	assert_null(GameDialog.current)
+	GameDialog.repair(1, "Repair first?", "Health 40 of 100.", 500, func() -> void: ran.append("repair"), func() -> void: ran.append("race"))
+	(await _button("No")).pressed.emit()
+	assert_eq(ran, ["race"], "the button still races")

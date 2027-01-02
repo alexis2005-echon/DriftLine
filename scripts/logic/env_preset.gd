@@ -197,6 +197,8 @@ static func for_quality(p: Dictionary, perf: Dictionary) -> Dictionary:
 	r["grade_on"] = bool(perf.get("grade", false))
 	r["grade_style"] = str(perf.get("fx_color_grade", "off")) if r["grade_on"] else "off"
 	r["exp_fog"] = bool(perf.get("fx_exp_fog", false))
+	r["fx_bloom"] = bool(perf.get("fx_bloom", false))
+	r["fx_anime"] = bool(perf.get("fx_anime", false))
 	r["shadow_opacity"] = float(r.get("shadow_opacity", 0.0 if bool(r.night) else 1.0))
 	r["shadows"] = bool(perf.get("shadows", false)) and r.shadow_opacity > 0.01
 	return r

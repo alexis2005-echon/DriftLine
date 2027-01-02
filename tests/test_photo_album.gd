@@ -75,6 +75,8 @@ func test_album_screen_empty_and_with_photos() -> void:
 	await wait_process_frames(2)
 	var btn := full.find_child("Photo_0", true, false) as Button
 	assert_not_null(btn)
+	assert_not_null(btn.icon, "the grid shows a small copy")
+	assert_lte(btn.icon.get_width(), AlbumScreen.THUMB_W)
 	btn.pressed.emit()
 	await wait_process_frames(1)
 	assert_not_null(full.find_child("PhotoViewer", true, false))

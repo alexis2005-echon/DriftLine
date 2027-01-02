@@ -189,6 +189,16 @@ func _draw_map(def: Dictionary, tex: Texture2D, img: Vector2, f: Dictionary, rou
 			line.append(line[0])
 		draw_polyline(line, UiTheme.INK, 24.0, true)
 		draw_polyline(line, UiTheme.ROUTE_LINE, 14.0, true)
+		# Direction chevrons along the route so players can read start -> finish direction at a glance.
+		if line.size() >= 4:
+			for frac: float in [0.25, 0.65]:
+				var idx := clampi(int(line.size() * frac), 1, line.size() - 2)
+				var d := (line[idx + 1] - line[idx - 1]).normalized()
+				if d.length_squared() > 0.5:
+					var tip := line[idx] + d * 12.0
+					var perp := Vector2(-d.y, d.x)
+					var tri := PackedVector2Array([tip, line[idx] - d * 10.0 + perp * 11.0, line[idx] - d * 10.0 - perp * 11.0])
+					draw_colored_polygon(tri, UiTheme.WHITE)
 	for a: Dictionary in def.get("areas", []) if named else []:
 		_text(str(a.name), off + _lie(Vector2(float(a.px[0]), float(a.px[1]))) * k, UiTheme.fs(32), UiTheme.WHITE)
 	for l: Dictionary in def.get("landmarks", []) if named else []:

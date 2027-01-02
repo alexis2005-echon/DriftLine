@@ -39,6 +39,12 @@ static func instance(kind: String, col: Color = Color.WHITE) -> Node3D:
 	var tail := _glow(Color(1.0, 0.1, 0.06))
 	_mesh(body, d.tail, tail)
 	root.set_meta("tail_mat", tail)
+	if d.has("head"):
+		var head_mat := CarGlb.make_head_material()
+		_mesh(body, d.head, head_mat)
+		root.set_meta("head_mat", head_mat)
+	if d.has("head_lamps"):
+		root.set_meta("head_lamps", d.head_lamps)
 	if d.has("bar"):
 		var a := _glow(Color(1.0, 0.1, 0.1))
 		var b := _glow(Color(0.1, 0.3, 1.0))
@@ -160,6 +166,12 @@ static func _police_roster(car_id: int, police_look: int, fallback_kind: String)
 		var tail_fb := _glow(Color(1.0, 0.1, 0.06))
 		_mesh(b, d.tail, tail_fb)
 		r.set_meta("tail_mat", tail_fb)
+		if d.has("head"):
+			var head_fb := CarGlb.make_head_material()
+			_mesh(b, d.head, head_fb)
+			r.set_meta("head_mat", head_fb)
+		if d.has("head_lamps"):
+			r.set_meta("head_lamps", d.head_lamps)
 		var bar := lightbar_node(1.12)
 		bar.position = Vector3(0.0, float(d.roof) - 0.01, 0.04)
 		b.add_child(bar)
@@ -186,7 +198,7 @@ static func _police_roster(car_id: int, police_look: int, fallback_kind: String)
 static func _glb_special(path: String, cache_key: String, add_bar: bool) -> Node3D:
 	if not _cache.has(cache_key):
 		var src := (load(path) as PackedScene).instantiate() as Node3D
-		var parts := {"body": [], "tail": [], "load": []}
+		var parts := {"body": [], "tail": [], "head": [], "load": []}
 		var turn := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 		for ch in src.find_children("*", "MeshInstance3D", true, false):
 			var mi := ch as MeshInstance3D
@@ -206,15 +218,19 @@ static func _glb_special(path: String, cache_key: String, add_bar: bool) -> Node
 					parts.load.append(item)
 				elif name_.contains("Tail"):
 					parts.tail.append(item)
+				elif name_.contains("Head"):
+					parts.head.append(item)
 				else:
 					parts.body.append(item)
 		src.free()
 		var body_mesh := _bake(parts.body, Vector3.ZERO)
 		var box := body_mesh.get_aabb()
 		var tail_mesh: ArrayMesh = _bake(parts.tail, Vector3.ZERO) if not parts.tail.is_empty() else _lamps(box.size.x * 0.36, 0.85, box.end.z)
+		var head_mesh: ArrayMesh = _bake(parts.head, Vector3.ZERO) if not parts.head.is_empty() else _lamps(box.size.x * 0.36, 0.95, box.position.z)
 		var entry := {
-			"body": body_mesh, "tail": tail_mesh, "wheel_r": 0.49,
-			"length": box.size.z, "width": box.size.x, "roof": box.end.y,
+			"body": body_mesh, "tail": tail_mesh, "head": head_mesh,
+			"head_lamps": _head_centers(head_mesh, box.size.x * 0.36, 0.95, box.position.z),
+			"wheel_r": 0.49, "length": box.size.z, "width": box.size.x, "roof": box.end.y,
 		}
 		if not parts.load.is_empty():
 			entry["load"] = _bake(parts.load, Vector3.ZERO)
@@ -228,6 +244,10 @@ static func _glb_special(path: String, cache_key: String, add_bar: bool) -> Node
 	var tail := _glow(Color(1.0, 0.1, 0.06))
 	_mesh(body, d.tail, tail)
 	root.set_meta("tail_mat", tail)
+	var head_mat := CarGlb.make_head_material()
+	_mesh(body, d.head, head_mat)
+	root.set_meta("head_mat", head_mat)
+	root.set_meta("head_lamps", d.head_lamps)
 	if add_bar:
 		var bar := lightbar_node(clampf(float(d.width) * 0.56, 1.15, 1.4))
 		bar.position = Vector3(0.0, float(d.roof) - 0.05, -0.55)
@@ -254,7 +274,7 @@ static func _glb_special(path: String, cache_key: String, add_bar: bool) -> Node
 ## The cruiser of the asset pack, baked from its many parts into seven meshes. It is modelled facing +Z.
 static func _police() -> Dictionary:
 	var src := (load(POLICE) as PackedScene).instantiate() as Node3D
-	var parts := {"body": [], "tail": [], "red": [], "blue": []}
+	var parts := {"body": [], "tail": [], "head": [], "red": [], "blue": []}
 	var wheels := {}
 	var turn := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 	for ch in src.find_children("*", "MeshInstance3D", true, false):
@@ -284,6 +304,8 @@ static func _police() -> Dictionary:
 				parts.blue.append(item)
 			elif name_.contains("Tail") or name_.contains("Rear"):
 				parts.tail.append(item)
+			elif name_.contains("Head"):
+				parts.head.append(item)
 			else:
 				parts.body.append(item)
 	src.free()
@@ -303,7 +325,9 @@ static func _police() -> Dictionary:
 			rear_items.append_array(wheels[id])
 			rear_at = Vector3(0.0, at.y, at.z)
 	var tail: ArrayMesh = _bake(parts.tail, Vector3.ZERO) if not parts.tail.is_empty() else _lamps(box.size.x * 0.36, 0.72, box.end.z)
-	return {"body": body, "tail": tail, "bar": [_bake(parts.red, Vector3.ZERO), _bake(parts.blue, Vector3.ZERO)], "front": front, "rear": [_bake(rear_items, rear_at), rear_at],
+	var head: ArrayMesh = _bake(parts.head, Vector3.ZERO) if not parts.head.is_empty() else _lamps(box.size.x * 0.36, 0.68, box.position.z)
+	return {"body": body, "tail": tail, "head": head, "head_lamps": _head_centers(head, box.size.x * 0.36, 0.68, box.position.z),
+		"bar": [_bake(parts.red, Vector3.ZERO), _bake(parts.blue, Vector3.ZERO)], "front": front, "rear": [_bake(rear_items, rear_at), rear_at],
 		"wheel_r": r, "length": box.size.z, "width": box.size.x, "roof": box.end.y}
 
 
@@ -324,6 +348,28 @@ static func _lamps(x: float, y: float, z: float, tall: float = 0.14) -> ArrayMes
 	for k: float in [-1.0, 1.0]:
 		mb.box(Vector3(x * k, y, z), Vector3(0.3, tall, 0.06), Color.WHITE)
 	return mb.commit(0.0)
+
+
+## Left and right headlight bulb front-face centers from a baked head mesh.
+static func _head_centers(mesh: ArrayMesh, fb_x: float, fb_y: float, fb_z: float) -> Array[Vector3]:
+	var out: Array[Vector3] = [Vector3(-fb_x, fb_y, fb_z), Vector3(fb_x, fb_y, fb_z)]
+	if mesh == null or mesh.get_surface_count() == 0:
+		return out
+	var sum := [Vector3.ZERO, Vector3.ZERO]
+	var n := [0, 0]
+	var front_z := [INF, INF]
+	for s in mesh.get_surface_count():
+		var verts: PackedVector3Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+		for v: Vector3 in verts:
+			var side := 0 if v.x < 0.0 else 1
+			sum[side] += v
+			n[side] += 1
+			front_z[side] = minf(front_z[side], v.z)
+	for s in 2:
+		if n[s] > 0:
+			var avg: Vector3 = sum[s] / float(n[s])
+			out[s] = Vector3(avg.x, avg.y, lerpf(avg.z, front_z[s], 0.8))
+	return out
 
 
 # --- traffic: eight low-poly models, 500 to 730 triangles (docs/DRIFTLINE_Traffic_Models_Reference.txt) --------------
@@ -363,10 +409,10 @@ static func _bx(mb: MeshBuilder, at: Vector3, size: Vector3, col: Color) -> void
 	mb.box(at, size, col, true)
 
 
-## Head lamps, grille and bumpers on the body; the red lamps go to the tail mesh, which glows when it brakes.
-static func _ends(mb: MeshBuilder, tail: MeshBuilder, w: float, y: float, zf: float, zr: float, h: float = 0.14) -> void:
+## Head lamps go to the head mesh (controllable glow), red lamps to the tail mesh, grille and bumpers on the body.
+static func _ends(mb: MeshBuilder, tail: MeshBuilder, head: MeshBuilder, w: float, y: float, zf: float, zr: float, h: float = 0.14) -> void:
 	for s: float in [-1.0, 1.0]:
-		_bx(mb, Vector3(s * (w - 0.24), y, zf), Vector3(0.36, h, 0.06), HEAD)
+		_bx(head, Vector3(s * (w - 0.24), y, zf), Vector3(0.36, h, 0.06), Color.WHITE)
 		_bx(tail, Vector3(s * (w - 0.2), y + 0.06, zr), Vector3(0.28, h + 0.06, 0.06), Color.WHITE)
 	_bx(mb, Vector3(0, y - 0.02, zf), Vector3((w - 0.5) * 2.0, h * 0.9, 0.04), DARK)
 	_bx(mb, Vector3(0, y - 0.28, zf - 0.03), Vector3(w * 1.9, 0.16, 0.1), Color("#33383f"))
@@ -427,6 +473,7 @@ static func _wheel(mb: MeshBuilder, at: Vector3, s: float, r: float, w: float) -
 static func _traffic(kind: String, col: Color) -> Dictionary:
 	var mb := MeshBuilder.new()
 	var tail := MeshBuilder.new()
+	var head := MeshBuilder.new()
 	var lo := col.darkened(0.12)
 	var axle := [-1.2, 1.2]   # front and rear axle
 	var track := 0.84         # half of it
@@ -439,7 +486,7 @@ static func _traffic(kind: String, col: Color) -> Dictionary:
 			_hull(mb, [[-1.9, .3, .62, .72, .78, .66], [-1.72, .24, .8, .8, .84, .74], [-.85, .24, .93, .82, .86, .78],
 					[1.6, .24, .98, .82, .86, .78], [1.88, .32, .9, .74, .8, .72]], lo, col)
 			_house(mb, [-.95, -.35, 1.25, 1.72], .93, 1.46, .76, .62, col, [.45])
-			_ends(mb, tail, .8, lamp.z, lamp.x, lamp.y)
+			_ends(mb, tail, head, .8, lamp.z, lamp.x, lamp.y)
 		"sedan":
 			_hull(mb, [[-2.25, .3, .6, .74, .8, .68], [-2.05, .24, .76, .82, .87, .76], [-.95, .24, .92, .84, .88, .8],
 					[1.35, .24, .96, .84, .88, .8], [2.05, .26, .94, .82, .86, .76], [2.25, .34, .84, .74, .8, .7]], lo, col)
@@ -448,7 +495,7 @@ static func _traffic(kind: String, col: Color) -> Dictionary:
 			track = 0.86
 			r = 0.32
 			lamp = Vector3(-2.23, 2.24, 0.66)
-			_ends(mb, tail, .82, lamp.z, lamp.x, lamp.y)
+			_ends(mb, tail, head, .82, lamp.z, lamp.x, lamp.y)
 		"suv":
 			_hull(mb, [[-2.25, .42, .86, .78, .84, .74], [-2.1, .34, 1.0, .86, .92, .82], [-1.0, .34, 1.12, .88, .93, .86],
 					[2.05, .34, 1.14, .88, .93, .86], [2.25, .44, 1.05, .8, .86, .78]], lo, col)
@@ -460,7 +507,7 @@ static func _traffic(kind: String, col: Color) -> Dictionary:
 			r = 0.38
 			wide = 0.24
 			lamp = Vector3(-2.24, 2.24, 0.84)
-			_ends(mb, tail, .88, lamp.z, lamp.x, lamp.y, .18)
+			_ends(mb, tail, head, .88, lamp.z, lamp.x, lamp.y, .18)
 		"pickup", "hauler":
 			_hull(mb, [[-2.6, .46, .9, .8, .86, .76], [-2.42, .38, 1.02, .88, .94, .84], [-1.35, .38, 1.14, .9, .95, .88],
 					[.35, .38, 1.14, .9, .95, .88]], lo, col)
@@ -475,7 +522,7 @@ static func _traffic(kind: String, col: Color) -> Dictionary:
 			r = 0.4
 			wide = 0.26
 			lamp = Vector3(-2.6, 2.62, 0.86)
-			_ends(mb, tail, .9, lamp.z, lamp.x, lamp.y, .18)
+			_ends(mb, tail, head, .9, lamp.z, lamp.x, lamp.y, .18)
 		"van":
 			_hull(mb, [[-2.4, .36, .9, .8, .88, .8], [-2.28, .3, 1.05, .88, .93, .86], [2.4, .3, 1.08, .88, .93, .88]], lo, col)
 			_hull(mb, [[-.85, 1.0, 1.98, .9, .9, .76], [2.38, 1.0, 2.02, .9, .9, .78]], col, col.lightened(.08))
@@ -488,7 +535,7 @@ static func _traffic(kind: String, col: Color) -> Dictionary:
 			r = 0.34
 			wide = 0.22
 			lamp = Vector3(-2.4, 2.42, 0.88)
-			_ends(mb, tail, .88, lamp.z, lamp.x, lamp.y, .18)
+			_ends(mb, tail, head, .88, lamp.z, lamp.x, lamp.y, .18)
 		"jeepney":
 			_hull(mb, [[-3.0, .5, 1.12, .62, .66, .6], [-2.0, .44, 1.22, .74, .8, .72], [-1.75, .4, 1.25, .9, .95, .93],
 					[3.0, .4, 1.25, .9, .95, .93]], lo, col)
@@ -498,7 +545,7 @@ static func _traffic(kind: String, col: Color) -> Dictionary:
 				_bx(mb, Vector3(.93 * s, .78, .7), Vector3(.05, .08, 4.5), Color("#2f6fd0"))
 				for z: float in [-1.7, -.75, .2, 1.15, 2.1, 2.95]:
 					_bx(mb, Vector3(.9 * s, 1.62, z), Vector3(.07, .78, .09), CHROME)
-				_bx(mb, Vector3(.5 * s, .98, -3.0), Vector3(.24, .24, .08), HEAD)
+				_bx(head, Vector3(.5 * s, .98, -3.0), Vector3(.24, .24, .08), Color.WHITE)
 				_bx(tail, Vector3(.72 * s, .8, 3.02), Vector3(.2, .2, .05), Color.WHITE)
 			_bx(mb, Vector3(0, 1.6, .65), Vector3(1.6, .68, 4.5), GLASS.darkened(.3))
 			_bx(mb, Vector3(0, 2.05, .5), Vector3(1.96, .12, 5.1), col)
@@ -522,7 +569,7 @@ static func _traffic(kind: String, col: Color) -> Dictionary:
 			r = 0.46
 			wide = 0.3
 			lamp = Vector3(-3.3, 3.3, 0.92)
-			_ends(mb, tail, .98, lamp.z, lamp.x, lamp.y, .2)
+			_ends(mb, tail, head, .98, lamp.z, lamp.x, lamp.y, .2)
 		"forklift":
 			_bx(mb, Vector3(0, .75, .25), Vector3(1.4, .8, 1.9), col)
 			_bx(mb, Vector3(0, .9, 1.05), Vector3(1.44, 1.0, .5), col.darkened(.25))
@@ -532,7 +579,7 @@ static func _traffic(kind: String, col: Color) -> Dictionary:
 				_bx(mb, Vector3(.45 * s, 1.45, -.85), Vector3(.12, 2.6, .12), DARK)
 				_bx(mb, Vector3(.35 * s, .2, -1.5), Vector3(.14, .08, 1.3), CHROME)
 				_bx(tail, Vector3(.55 * s, .95, 1.32), Vector3(.18, .16, .05), Color.WHITE)
-				_bx(mb, Vector3(.5 * s, 1.15, -.72), Vector3(.18, .16, .06), HEAD)
+				_bx(head, Vector3(.5 * s, 1.15, -.72), Vector3(.18, .16, .06), Color.WHITE)
 			_bx(mb, Vector3(0, 2.43, .15), Vector3(1.36, .08, 1.36), DARK)
 			# Separate pallet and five crates on the forks so a hit can hide and burst them.
 			load_mb = MeshBuilder.new()
@@ -564,7 +611,7 @@ static func _traffic(kind: String, col: Color) -> Dictionary:
 			r = 0.5
 			wide = 0.3
 			lamp = Vector3(-7.4, 7.35, 0.92)
-			_ends(mb, tail, 1.12, lamp.z, lamp.x, lamp.y, .2)
+			_ends(mb, tail, head, 1.12, lamp.z, lamp.x, lamp.y, .2)
 		_:   # "bus"
 			_hull(mb, [[-4.7, .5, 1.35, 1.08, 1.16, 1.14], [-4.55, .42, 1.4, 1.14, 1.2, 1.18], [4.7, .42, 1.4, 1.14, 1.2, 1.18]], lo, col)
 			_house(mb, [-4.62, -4.45, 4.55, 4.66], 1.38, 2.5, 1.17, 1.1, col, [.12, .24, .36, .48, .6, .72, .84])
@@ -575,7 +622,7 @@ static func _traffic(kind: String, col: Color) -> Dictionary:
 			r = 0.48
 			wide = 0.3
 			lamp = Vector3(-4.72, 4.72, 0.86)
-			_ends(mb, tail, 1.14, lamp.z, lamp.x, lamp.y, .22)
+			_ends(mb, tail, head, 1.14, lamp.z, lamp.x, lamp.y, .22)
 	# the wheels are part of the body: they are round, so turning them shows nothing, and each mesh costs a draw call
 	for s: float in [-1.0, 1.0]:
 		for z: float in axle:
@@ -588,9 +635,11 @@ static func _traffic(kind: String, col: Color) -> Dictionary:
 			_bx(b, Vector3(s * (track - 0.04), lamp.z + 0.16, z), Vector3(0.2, 0.1, 0.08), Color.WHITE)
 		blinkers.append(b.commit(0.0, true))
 	var body := mb.commit(0.12, true)
+	var head_mesh := head.commit(0.0, true)
 	var box := body.get_aabb()
-	var out := {"body": body, "tail": tail.commit(0.0, true), "front": [],
-			"blinkers": blinkers, "wheel_r": r, "length": box.size.z, "width": box.size.x, "roof": box.end.y}
+	var out := {"body": body, "tail": tail.commit(0.0, true), "head": head_mesh,
+			"head_lamps": _head_centers(head_mesh, track * 0.72, lamp.z, lamp.x),
+			"front": [], "blinkers": blinkers, "wheel_r": r, "length": box.size.z, "width": box.size.x, "roof": box.end.y}
 	if load_mb != null:
 		out["load"] = load_mb.commit(0.0, true)
 	return out

@@ -474,7 +474,11 @@ func _car_warning(def: Dictionary) -> void:
 
 ## Scrolls the list to the selected row once it has a size.
 func _show_row(list: ScrollContainer, row: Control) -> void:
-	await get_tree().process_frame
+	# a connection, not an await: a function waiting on a screen that was closed in the meantime logs an engine error
+	get_tree().process_frame.connect(_scroll_to_row.bind(list, row), CONNECT_ONE_SHOT)
+
+
+func _scroll_to_row(list: ScrollContainer, row: Control) -> void:
 	if is_instance_valid(list) and row != null and is_instance_valid(row) and list.is_inside_tree():
 		# by position: ensure_control_visible reads global rects, which lag a scroll set in the same frame
 		list.scroll_vertical = clampi(_list_scroll, int(row.position.y + row.size.y - list.size.y), int(row.position.y))

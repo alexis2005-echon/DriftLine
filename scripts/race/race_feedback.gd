@@ -15,6 +15,8 @@ var _hit_at := Vector3.ZERO
 var _hit_paint := Color(0.7, 0.7, 0.7)
 var _hit_has_meta := false
 var _warned := false
+var _scrape_audio: AudioStreamPlayer
+var _scrape_spark_t := 0.0
 
 
 ## Maps impact closing speed (m/s) to "rub", "hit" or "crash".
@@ -33,6 +35,8 @@ func _init(director: RaceDirector) -> void:
 func _setup_feedback() -> void:
 	AudioManager.race_music(d._pursuit)
 	AudioManager.engine_start(d.player.car_id, d)
+	for rc in d.rivals:
+		AudioManager.load_rival_engine(AudioMap.engine_profile(rc.car_id))
 	_rival_audio.clear()
 	for i in mini(2, d.rivals.size()):
 		var p := AudioStreamPlayer3D.new()
@@ -73,6 +77,17 @@ func _setup_feedback() -> void:
 		p.finished.connect(p.hide)
 		d.add_child(p)
 		_impact_smoke.append(p)
+	_scrape_audio = AudioStreamPlayer.new()
+	_scrape_audio.bus = "SFX"
+	var grind := AudioManager.load_sound("gutter")
+	if grind != null:
+		if grind is AudioStreamOggVorbis:
+			var dup := (grind as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
+			dup.loop = true
+			_scrape_audio.stream = dup
+		else:
+			_scrape_audio.stream = grind
+	d.add_child(_scrape_audio)
 
 
 ## Compiles pooled impact smoke emitters behind the loading screen.
@@ -103,6 +118,8 @@ func stop_extra_audio() -> void:
 	for p in _rival_audio:
 		if is_instance_valid(p):
 			p.stop()
+	if is_instance_valid(_scrape_audio):
+		_scrape_audio.stop()
 	if d.road_traffic != null:
 		d.road_traffic.stop_audio()
 
@@ -138,6 +155,7 @@ func _feedback(dt: float) -> void:
 		if d.track.life != null:
 			d.track.life.cheer()
 	_wall_feedback()
+	_sideswipe_feedback(dt)
 	_air_feedback()
 	_smack_feedback()
 	_wear_feedback()
@@ -181,16 +199,15 @@ func _tick_rival_audio_and_passbys(dt: float) -> void:
 			p.stop()
 			continue
 		var rc: CarController = nearest[slot][1]
-		var cs := Config.car(rc.car_id)
-		var cat := AudioMap.engine_folder(cs.category, cs.key)
-		var stream := AudioManager.load_rival_engine(cat)
+		var prof := AudioMap.engine_profile(rc.car_id)
+		var stream := AudioManager.load_rival_engine(prof)
 		if stream == null:
 			p.stop()
 			continue
 		if p.stream != stream:
 			p.stream = stream
 		p.global_position = rc.global_position
-		p.pitch_scale = clampf(0.62 + 0.95 * rc.model.gearbox.revs, 0.55, 1.65)
+		p.pitch_scale = clampf((0.62 + 0.95 * rc.model.gearbox.revs) * AudioMap.engine_tune(rc.car_id), 0.55, 1.75)
 		if not p.playing:
 			p.play()
 	# Roadside object/barrier whoosh when flying past close to the road edge
@@ -201,21 +218,31 @@ func _tick_rival_audio_and_passbys(dt: float) -> void:
 			AudioManager.sfx("passby_object", randf_range(0.92, 1.12))
 
 
-## The player's car has landed: a light shake and a thud (dust and the dip are drawn by the car itself).
+## The player's car has landed: clean 4-wheel suspension thud vs sloppy/nose-first bounce + wobble.
 func _air_feedback() -> void:
 	var sim := d.player.sim
 	if sim.landed_s <= 0.0:
 		return
-	if sim.landed_s > 0.15:
+	if sim.landed_s > 0.12:
 		var w: Dictionary = Config.physics.walls
-		d.cam.shake(float(w.shake.graze_amp), float(w.shake.graze_dur_s))
-		Haptics.pulse("collision")
-		AudioManager.sfx("wall_hit", 0.55)
+		if sim.land_quality == "sloppy" or sim.land_quality == "flipped":
+			d.cam.shake(float(w.shake.hit_amp) * 0.75, float(w.shake.hit_dur_s))
+			d.cam.kick(Vector2(0.0, 1.0), 0.55)
+			Haptics.pulse("collision")
+			AudioManager.sfx("wall_hit", 0.65)
+			d.player.motion.kick(Vector2(sim._land_wobble_dir * 0.7, 0.9), 8.0)
+		else:
+			# Clean 4-wheel landing: satisfying suspension thud, gentle settle.
+			d.cam.shake(float(w.shake.graze_amp) * 0.65, float(w.shake.graze_dur_s))
+			Haptics.pulse("drift_start")
+			AudioManager.sfx("wall_hit", 0.42)
+			d.player.motion.kick(Vector2(0.0, 0.35), 3.5)
 	if d.jump != null:
 		var metres := d.jump.landed(sim)
 		if metres > 0.0:
 			d.hud.popup("JUMP", "Jump %s" % JumpRecord.text(metres))
 	sim.landed_s = 0.0
+	sim.land_quality = ""
 
 
 ## A pothole or the studs of a centre line under the player's car: a thud or a short rattle, and the car body jumps.
@@ -334,7 +361,11 @@ func _impact_fx(ev: String, graze: bool, closing: float = -1.0, at: Vector3 = Ve
 			AudioManager.sfx(str(tier.extra_sound))
 		if tier_id == "crash" and horn != "":
 			AudioManager.sfx(horn)
-		d.juice.on_impact(float(tier.get("hitstop_s", 0.0)))
+		var hs := float(tier.get("hitstop_s", 0.0))
+		if d.net == null and hs > 0.0:
+			d.juice.on_impact(hs)
+		if tier_id == "crash" or tier_id == "hit":
+			d.cam.kick(d.player.sim.last_hit_dir, 1.0 if tier_id == "crash" else 0.55)
 		d.player.contact_flash()
 		return
 	var amp := float(w.shake.get("graze_amp", w.shake.hit_amp)) if graze else float(w.shake.hit_amp)
@@ -342,7 +373,33 @@ func _impact_fx(ev: String, graze: bool, closing: float = -1.0, at: Vector3 = Ve
 	d.cam.shake(amp, dur)
 	d.hud.tag_slowed()
 	d.player.spark_burst(Color.html(str(sp.get("wall", "#FFF4C2"))))
-	Haptics.pulse("collision")
+	Haptics.pulse("collision" if not graze else "rub")
 	AudioManager.sfx("wall_hit")
-	d.juice.on_impact()
+	if not graze:
+		if d.net == null:
+			d.juice.on_impact(0.042)
+		d.cam.kick(d.player.sim.last_hit_dir, 0.85)
 	d.player.contact_flash()
+
+
+## Continuous sparks and metal-grinding audio while sideswiping another vehicle.
+func _sideswipe_feedback(dt: float) -> void:
+	var sim := d.player.sim
+	var scraping := sim.sideswipe_t > 0.0 and d.state == RaceDirector.State.RACING and not AudioManager.is_race_paused()
+	if not scraping:
+		if is_instance_valid(_scrape_audio) and _scrape_audio.playing:
+			_scrape_audio.stop()
+		_scrape_spark_t = 0.0
+		return
+	var k := clampf(sim.sideswipe_intensity, 0.25, 1.0)
+	if is_instance_valid(_scrape_audio) and _scrape_audio.stream != null:
+		_scrape_audio.volume_db = lerpf(-16.0, -5.0, k)
+		_scrape_audio.pitch_scale = lerpf(1.25, 1.65, k)
+		if not _scrape_audio.playing:
+			_scrape_audio.play()
+	_scrape_spark_t -= dt
+	if _scrape_spark_t <= 0.0:
+		_scrape_spark_t = 0.06
+		var sp: Dictionary = Config.feedback.get("sparks", {})
+		d.player.spark_burst(Color.html(str(sp.get("wall", "#FFF4C2"))), 6)
+		Haptics.pulse("rub")

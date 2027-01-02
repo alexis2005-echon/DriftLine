@@ -1,0 +1,467 @@
+{
+ "_note": "New Tier A cars (234-239, 241, 242) for the merge session. Values only; not merged into data/ or tools/ yet. 240 Tarpon is in the game already. performance_rating is an estimate fitted to the tier's present cars; measure the pace at the end. Every car is slower than 52 Argent (PR 572, 334 km/h). Kit codes, decal ids, patterns and finishes are ones the game already uses; the kits themselves have not been baked.",
+ "cars": [
+  {
+   "id": 234,
+   "name": "Daimyo",
+   "maker": "asahina",
+   "category": "Import",
+   "tier": "A",
+   "price_drift_dollars": 228000,
+   "price_gold": 1140,
+   "unlock_level": 24,
+   "stats": {
+    "acceleration": 44,
+    "top_speed": 81,
+    "handling": 60,
+    "grip": 57,
+    "boost": 55
+   },
+   "top_speed_kmh": 285,
+   "performance_rating": 538,
+   "starter": false
+  },
+  {
+   "id": 235,
+   "name": "Orka",
+   "maker": "halvorsen",
+   "category": "Touring",
+   "tier": "A",
+   "price_drift_dollars": 318000,
+   "price_gold": 1590,
+   "unlock_level": 24,
+   "stats": {
+    "acceleration": 49,
+    "top_speed": 75,
+    "handling": 50,
+    "grip": 49,
+    "boost": 53
+   },
+   "top_speed_kmh": 262,
+   "performance_rating": 526,
+   "starter": false
+  },
+  {
+   "id": 236,
+   "name": "Komet",
+   "maker": "halvorsen",
+   "category": "Touring",
+   "tier": "A",
+   "price_drift_dollars": 361000,
+   "price_gold": 1805,
+   "unlock_level": 24,
+   "stats": {
+    "acceleration": 51,
+    "top_speed": 90,
+    "handling": 54,
+    "grip": 54,
+    "boost": 52
+   },
+   "top_speed_kmh": 315,
+   "performance_rating": 552,
+   "starter": false
+  },
+  {
+   "id": 237,
+   "name": "Vesuvio",
+   "maker": "valtieri",
+   "category": "Touring",
+   "tier": "A",
+   "price_drift_dollars": 406000,
+   "price_gold": 2030,
+   "unlock_level": 24,
+   "stats": {
+    "acceleration": 53,
+    "top_speed": 91,
+    "handling": 55,
+    "grip": 54,
+    "boost": 54
+   },
+   "top_speed_kmh": 320,
+   "performance_rating": 564,
+   "starter": false
+  },
+  {
+   "id": 238,
+   "name": "Branchia",
+   "maker": "valtieri",
+   "category": "Touring",
+   "tier": "A",
+   "price_drift_dollars": 338000,
+   "price_gold": 1690,
+   "unlock_level": 24,
+   "stats": {
+    "acceleration": 49,
+    "top_speed": 83,
+    "handling": 51,
+    "grip": 51,
+    "boost": 50
+   },
+   "top_speed_kmh": 290,
+   "performance_rating": 541,
+   "starter": false
+  },
+  {
+   "id": 239,
+   "name": "Spigolo",
+   "maker": "valtieri",
+   "category": "Touring",
+   "tier": "A",
+   "price_drift_dollars": 346000,
+   "price_gold": 1730,
+   "unlock_level": 24,
+   "stats": {
+    "acceleration": 50,
+    "top_speed": 84,
+    "handling": 52,
+    "grip": 52,
+    "boost": 50
+   },
+   "top_speed_kmh": 295,
+   "performance_rating": 545,
+   "starter": false
+  },
+  {
+   "id": 241,
+   "name": "Caracal",
+   "maker": "ashcombe",
+   "category": "Touring",
+   "tier": "A",
+   "price_drift_dollars": 409000,
+   "price_gold": 2045,
+   "unlock_level": 24,
+   "stats": {
+    "acceleration": 53,
+    "top_speed": 93,
+    "handling": 54,
+    "grip": 54,
+    "boost": 53
+   },
+   "top_speed_kmh": 328,
+   "performance_rating": 566,
+   "starter": false
+  },
+  {
+   "id": 242,
+   "name": "Cottonmouth",
+   "maker": "ironfield",
+   "category": "Powerhouse",
+   "tier": "A",
+   "price_drift_dollars": 291000,
+   "price_gold": 1455,
+   "unlock_level": 24,
+   "stats": {
+    "acceleration": 49,
+    "top_speed": 84,
+    "handling": 47,
+    "grip": 45,
+    "boost": 57
+   },
+   "top_speed_kmh": 298,
+   "performance_rating": 542,
+   "starter": false
+  }
+ ],
+ "body_by_id": {
+  "234": "coupe",
+  "235": "coupe",
+  "236": "coupe",
+  "237": "supercar",
+  "238": "supercar",
+  "239": "supercar",
+  "241": "supercar",
+  "242": "coupe"
+ },
+ "cockpits": {
+  "234": {
+   "name": "Daimyo",
+   "interior": "sport_import",
+   "side": "right",
+   "dial_max": 300
+  },
+  "235": {
+   "name": "Orka",
+   "interior": "grand_tourer",
+   "side": "left",
+   "dial_max": 300
+  },
+  "236": {
+   "name": "Komet",
+   "interior": "grand_tourer",
+   "side": "left",
+   "dial_max": 360
+  },
+  "237": {
+   "name": "Vesuvio",
+   "interior": "supercar",
+   "side": "left",
+   "dial_max": 360
+  },
+  "238": {
+   "name": "Branchia",
+   "interior": "supercar",
+   "side": "left",
+   "dial_max": 330
+  },
+  "239": {
+   "name": "Spigolo",
+   "interior": "supercar",
+   "side": "left",
+   "dial_max": 330
+  },
+  "241": {
+   "name": "Caracal",
+   "interior": "supercar",
+   "side": "right",
+   "dial_max": 360
+  },
+  "242": {
+   "name": "Cottonmouth",
+   "interior": "muscle",
+   "side": "left",
+   "dial_max": 330
+  }
+ },
+ "gen_kits_table": [
+  "234|90s long-hood coupe, tall hoop wing|Lantern Row/Harbour Crossing/Lord of the Night|srpw|bs4Gv|rtc6U",
+  "235|wide-hipped rear-engine coupe, tray spoiler|Widow Call/Cold Current/Black Water|frpw|ts3Dl|rgs5D",
+  "236|smooth all-wheel-drive coupe, hoop tail|Dust Cloud/Long Crossing/Comet Trail|crcd|sw4Dn|tgr6D",
+  "237|mid-engine wedge, hoop wing|Ash Cloud/Lava Flow/Red Mountain|vkpw|wf4Gn|btc6U",
+  "238|broad mid-engine coupe, straked doors|Tide Pool/Gill Net/Reef Shark|fkcd|bw4Pl|sgp6S",
+  "239|cab-forward wedge, arrow wing|Hard Line/Sharp Corner/Cutting Edge|bkpw|cf5En|bvc7E",
+  "241|long low mid-engine coupe, deck wing|Ear Tuft/Silent Leap/Desert Cat|srcd|tc4Pn|tgc7S",
+  "242|ten-cylinder fastback, ducktail|Coiled/Rattle/Deep Swamp|btpd|sr4Dv|sds6S"
+ ],
+ "liveries": {
+  "234": {
+   "name": "Paper Lanterns",
+   "color": "#23202b",
+   "pattern": "diagonal_slashes",
+   "colors": [
+    "#e8622c",
+    "#f4c25a"
+   ],
+   "scale": 1.0,
+   "offset": 0.0,
+   "finish": "pearl",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "kazeto"
+    },
+    {
+     "zone": "rear_bumper",
+     "id": "spoolhaus"
+    }
+   ],
+   "unlock": {
+    "level": 23,
+    "story": "4-8"
+   }
+  },
+  "235": {
+   "name": "Saddle Patch",
+   "color": "#121519",
+   "pattern": "two_tone",
+   "colors": [
+    "#f1f3f4",
+    "#8f9aa3"
+   ],
+   "scale": 1.0,
+   "offset": 0.0,
+   "finish": "gloss",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "haltmark"
+    },
+    {
+     "zone": "rear_bumper",
+     "id": "grundhalt"
+    }
+   ],
+   "unlock": {
+    "level": 23,
+    "story": "4-7"
+   }
+  },
+  "236": {
+   "name": "Desert Stage",
+   "color": "#e9e3d2",
+   "pattern": "side_bands",
+   "colors": [
+    "#2a4f8a",
+    "#c8372c",
+    "#e0a82e"
+   ],
+   "scale": 1.0,
+   "offset": 0.0,
+   "finish": "satin",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "maplab"
+    },
+    {
+     "zone": "rear_bumper",
+     "id": "treadwolf"
+    }
+   ],
+   "unlock": {
+    "level": 24,
+    "story": "4-9"
+   }
+  },
+  "237": {
+   "name": "Crater Glow",
+   "color": "#1c1a1c",
+   "pattern": "nose_tail_wedge",
+   "colors": [
+    "#e2401b",
+    "#f6a21c"
+   ],
+   "scale": 1.0,
+   "offset": 0.0,
+   "finish": "matte",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "fermata"
+    },
+    {
+     "zone": "rear_bumper",
+     "id": "joltana"
+    }
+   ],
+   "unlock": {
+    "level": 25,
+    "story": "4-10"
+   }
+  },
+  "238": {
+   "name": "Pier Sunset",
+   "color": "#f3ede4",
+   "pattern": "retro_horizon",
+   "colors": [
+    "#ff6f91",
+    "#ffb15c",
+    "#3cc4cf"
+   ],
+   "scale": 1.0,
+   "offset": 0.0,
+   "finish": "gloss",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "noctave"
+    },
+    {
+     "zone": "rear_bumper",
+     "id": "bluebottle"
+    }
+   ],
+   "unlock": {
+    "level": 24,
+    "story": "4-8"
+   }
+  },
+  "239": {
+   "name": "Drawing Board",
+   "color": "#dfe3e6",
+   "pattern": "hood_chevron",
+   "colors": [
+    "#1b1d20",
+    "#d8302a"
+   ],
+   "scale": 1.0,
+   "offset": 0.0,
+   "finish": "satin",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "lap1"
+    },
+    {
+     "zone": "rear_bumper",
+     "id": "voltago"
+    }
+   ],
+   "unlock": {
+    "level": 24,
+    "story": "4-9"
+   }
+  },
+  "241": {
+   "name": "Dune Shadow",
+   "color": "#c9a26b",
+   "pattern": "offset_stripe",
+   "colors": [
+    "#2b2622",
+    "#f0e2c4"
+   ],
+   "scale": 1.0,
+   "offset": 0.0,
+   "finish": "metallic",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "hexalite"
+    },
+    {
+     "zone": "rear_bumper",
+     "id": "camclub"
+    }
+   ],
+   "unlock": {
+    "level": 25,
+    "story": "5-2"
+   }
+  },
+  "242": {
+   "name": "Swamp Lightning",
+   "color": "#16306f",
+   "pattern": "twin_stripe",
+   "colors": [
+    "#f4f6f8",
+    "#c9ced6"
+   ],
+   "scale": 1.0,
+   "offset": 0.0,
+   "finish": "gloss",
+   "decals": [
+    {
+     "zone": "door",
+     "id": "lugnutt"
+    },
+    {
+     "zone": "rear_bumper",
+     "id": "rasptone"
+    }
+   ],
+   "unlock": {
+    "level": 24,
+    "story": "4-8"
+   }
+  }
+ },
+ "commentary": {
+  "234": "Today's machine is the Daimyo.",
+  "235": "Today's machine is the Orka.",
+  "236": "Today's machine is the Komet.",
+  "237": "Today's machine is the Vesuvio.",
+  "238": "Today's machine is the Branchia.",
+  "239": "Today's machine is the Spigolo.",
+  "241": "Today's machine is the Caracal.",
+  "242": "Today's machine is the Cottonmouth."
+ },
+ "real_names": {
+  "234": "Toyota Supra RZ (JZA80)",
+  "235": "Porsche 911 Turbo 3.3 (930)",
+  "236": "Porsche 959",
+  "237": "Ferrari F40",
+  "238": "Ferrari Testarossa",
+  "239": "Lamborghini Countach LP5000 QV",
+  "241": "Jaguar XJ220",
+  "242": "Dodge Viper GTS (1996)"
+ }
+}

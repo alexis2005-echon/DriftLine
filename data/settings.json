@@ -42,7 +42,12 @@
     "colorblind_type": "deuteranopia",
     "fx_motion_blur": false,
     "fx_color_grade": "off",
-    "fx_exp_fog": false
+    "fx_exp_fog": false,
+    "fx_instancing": false,
+    "fx_pbr": false,
+    "fx_bloom": false,
+    "fx_volumetric": false,
+    "fx_anime": false
   },
   "ranges": {
     "music_vol": [
