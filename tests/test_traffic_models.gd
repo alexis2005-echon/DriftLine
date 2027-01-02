@@ -1,11 +1,11 @@
 extends GutTest
-## Verifies the 16 reworked traf_* traffic GLB models, VehicleModels loading/fallback,
+## Verifies the 17 reworked traf_* traffic GLB models, VehicleModels loading/fallback,
 ## decal metadata, and removal of the retired jeepney kind from data/, scripts/, and tools/.
 
 const EXPECTED_TRAF := [
 	"traf_hatchA", "traf_hatchB",
 	"traf_sedanA", "traf_sedanB", "traf_sedanC", "traf_sedanD",
-	"traf_suvA", "traf_suvB",
+	"traf_suvA", "traf_suvB", "traf_pickup",
 	"traf_vanA", "traf_vanB", "traf_cargoVan",
 	"traf_truckA", "traf_truckB",
 	"traf_bus", "traf_forklift", "traf_container_truck",
@@ -44,7 +44,7 @@ func test_every_traffic_kind_has_glb_on_disk() -> void:
 	for k: String in EXPECTED_TRAF:
 		assert_true(kinds.has(k), "data/traffic.json defines %s" % k)
 	for k: String in kinds:
-		if k == "semi_truck" or k == "pickup":
+		if k == "semi_truck":
 			continue
 		var p := VehicleModels.traf_glb_path(k)
 		assert_ne(p, "", "kind %s maps to a traf_ GLB" % k)

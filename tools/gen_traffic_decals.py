@@ -1,5 +1,5 @@
 """Generate per-kind damage decal atlases (512x512 RGBA) in assets/textures/traffic/
-and decal slot metadata in data/traffic_decals.json for all 16 traf_ traffic vehicles.
+and decal slot metadata in data/traffic_decals.json for every traf_ traffic vehicles.
 
 Atlas layout (4x2 grid of 128x256 or 4x4 grid of 128x128 tiles in 512x512):
   Row 0: scratches | scuffs | dent_paint_crack | crushed_bumper

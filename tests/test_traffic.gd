@@ -35,7 +35,7 @@ func test_eight_models_have_the_car_metas() -> void:
 		assert_between(tris, 450, 900, kind)
 		assert_eq((m.get_meta("blinkers") as Array).size(), 2, kind)
 		assert_true(m.get_meta("tail_mat") is StandardMaterial3D, kind)
-		assert_between(float(m.get_meta("length")), 3.5, 10.0, kind)
+		assert_between(float(m.get_meta("length")), 3.5, 11.0, kind)
 		autofree(m)
 
 

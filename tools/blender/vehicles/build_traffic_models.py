@@ -1,1017 +1,419 @@
-"""Build all 16 final traf_*.glb traffic models for DriftLine (Blender 5.2 bpy).
+"""Builds every assets/models/traffic/traf_*.glb. Run: python build_traffic_models.py [kind ...]   (pip install bpy)
 
-Coordinate convention:
-  Blender:  +Y forward, +Z up, -X left, +X right, origin on ground at wheelbase centre.
-  glTF/Godot (export_yup=True): -Z forward, +Y up, -X left, +X right, origin on ground at wheelbase centre.
-
-Materials (max 4): Traf_Paint, Traf_Glass, Traf_Trim, Traf_Lamp.
-Required nodes: Body (with 7 blend shapes), Glass (where applicable), WheelFL, WheelFR, WheelRL, WheelRR,
-HeadLamp_L, HeadLamp_R, TailLamp_L, TailLamp_R, plus MountedSedan (traf_truckB), Load (traf_container_truck),
-MastForks (traf_forklift).
-
-Usage:
-  blender --background --python tools/blender/vehicles/build_traffic_models.py
+traffic_body.py is the builder, traffic_specs.py the measured shapes, this file the trucks' loads, wheels and export.
+Nodes: Body (7 damage blend shapes), Glass, WheelFL/FR/RL/RR, HeadLamp_L/R, TailLamp_L/R, and MountedSedan (truckB),
+Load (container_truck, forklift), MastForks (forklift). Materials: Traf_Paint, Traf_Glass, Traf_Trim, Traf_Metal; Traf_Wood on the
+forklift's crates. -X is left.
 """
-
 import json
-import math
 import os
+import sys
 import bpy
-import bmesh
 from mathutils import Vector
 
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
-OUT_DIR = os.path.join(REPO_ROOT, "assets", "models", "traffic")
-META_OUT = os.path.join(REPO_ROOT, "tools", "blender", "vehicles", "_traffic_build_meta.json")
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from traffic_body import *
+from traffic_specs import SPECS, LC
+
+ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+OUT = os.environ.get("TRAF_OUT", os.path.join(ROOT, "assets", "models", "traffic"))
+META = os.environ.get("TRAF_META", os.path.join(HERE, "_traffic_build_meta.json"))
+WOOD = 6
+SHAPES = ["dent_front", "dent_rear", "dent_left", "dent_right", "dent_roof", "crumple_front", "crumple_rear"]
 
 
-def srgb_to_linear(c):
-    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+def rgba(h):
+    f = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return tuple(f(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4)) + (1.0,)
 
 
-def hex_rgba(h):
-    h = h.lstrip("#")
-    return (
-        srgb_to_linear(int(h[0:2], 16) / 255.0),
-        srgb_to_linear(int(h[2:4], 16) / 255.0),
-        srgb_to_linear(int(h[4:6], 16) / 255.0),
-        1.0,
-    )
-
-
-def make_materials(paint_hex="DCE0E6"):
-    """Exactly 4 clean generic materials."""
-    specs = {
-        "Traf_Paint": (paint_hex, 0.28, 0.34, 0.0, 0.75),
-        "Traf_Glass": ("1B2A38", 0.10, 0.12, 0.0, 0.90),
-        "Traf_Trim":  ("22262C", 0.08, 0.72, 0.0, 0.00),
-        "Traf_Lamp":  ("FFF6DC", 0.00, 0.15, 1.8, 0.00),
-    }
-    mats = {}
-    for name, (hx, met, rough, emit, coat) in specs.items():
-        m = bpy.data.materials.new(name=name)
+def materials():
+    out = []
+    for name, hx, met, rough in (("Traf_Paint", "DCE0E6", 0.25, 0.34), ("Traf_Glass", "1B2B3A", 0.12, 0.10),
+                                 ("Traf_Trim", "1D2025", 0.04, 0.72), ("Traf_Metal", "C8CDD4", 0.55, 0.34), ("Traf_Wood", "C2925A", 0.0, 0.85)):
+        m = bpy.data.materials.new(name)
         m.use_nodes = True
-        nt = m.node_tree
-        nt.nodes.clear()
-        out = nt.nodes.new("ShaderNodeOutputMaterial")
-        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-        col = hex_rgba(hx)
-        bsdf.inputs["Base Color"].default_value = col
-        bsdf.inputs["Metallic"].default_value = met
-        bsdf.inputs["Roughness"].default_value = rough
-        if emit > 0.0:
-            bsdf.inputs["Emission Color"].default_value = col
-            bsdf.inputs["Emission Strength"].default_value = emit
-        if coat > 0.0 and "Coat Weight" in bsdf.inputs:
-            bsdf.inputs["Coat Weight"].default_value = coat
-            bsdf.inputs["Coat Roughness"].default_value = 0.08
-        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-        mats[name] = m
-    return mats
+        b = m.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = rgba(hx)
+        b.inputs["Metallic"].default_value = met
+        b.inputs["Roughness"].default_value = rough
+        out.append(m)
+    return out[:4] + [None, None, out[4]]                   # HEAD and TAIL faces are exported as Traf_Metal
 
 
-class PartBuilder:
-    """Lightweight bmesh builder with material index tracking and box/loft/cylinder helpers."""
-
-    def __init__(self, mat_order):
-        self.mat_order = list(mat_order)
-        self.mat_idx = {m: i for i, m in enumerate(mat_order)}
-        self.bm = bmesh.new()
-
-    def _v(self, p):
-        return self.bm.verts.new(Vector(p))
-
-    def quad(self, a, b, c, d, mat, mirror_x=False):
-        mi = self.mat_idx[mat]
-        try:
-            f = self.bm.faces.new((self._v(a), self._v(b), self._v(c), self._v(d)))
-            f.material_index = mi
-        except ValueError:
-            pass
-        if mirror_x:
-            ma = (-a[0], a[1], a[2])
-            mb = (-b[0], b[1], b[2])
-            mc = (-c[0], c[1], c[2])
-            md = (-d[0], d[1], d[2])
-            try:
-                f2 = self.bm.faces.new((self._v(md), self._v(mc), self._v(mb), self._v(ma)))
-                f2.material_index = mi
-            except ValueError:
-                pass
-
-    def tri(self, a, b, c, mat, mirror_x=False):
-        mi = self.mat_idx[mat]
-        try:
-            f = self.bm.faces.new((self._v(a), self._v(b), self._v(c)))
-            f.material_index = mi
-        except ValueError:
-            pass
-        if mirror_x:
-            ma = (-a[0], a[1], a[2])
-            mb = (-b[0], b[1], b[2])
-            mc = (-c[0], c[1], c[2])
-            try:
-                f2 = self.bm.faces.new((self._v(mc), self._v(mb), self._v(ma)))
-                f2.material_index = mi
-            except ValueError:
-                pass
-
-    def box(self, center, size, mat, segs=(1, 1, 1), mirror_x=False):
-        cx, cy, cz = center
-        hx, hy, hz = size[0] * 0.5, size[1] * 0.5, size[2] * 0.5
-        sx, sy, sz = segs
-
-        def add_one(ox):
-            # Build subdivided box faces
-            xs = [ox - hx + (2 * hx) * i / sx for i in range(sx + 1)]
-            ys = [cy - hy + (2 * hy) * i / sy for i in range(sy + 1)]
-            zs = [cz - hz + (2 * hz) * i / sz for i in range(sz + 1)]
-            # +Z top, -Z bottom
-            for i in range(sx):
-                for j in range(sy):
-                    self.quad((xs[i], ys[j], zs[-1]), (xs[i + 1], ys[j], zs[-1]),
-                              (xs[i + 1], ys[j + 1], zs[-1]), (xs[i], ys[j + 1], zs[-1]), mat)
-                    self.quad((xs[i], ys[j + 1], zs[0]), (xs[i + 1], ys[j + 1], zs[0]),
-                              (xs[i + 1], ys[j], zs[0]), (xs[i], ys[j], zs[0]), mat)
-            # +Y front, -Y rear
-            for i in range(sx):
-                for k in range(sz):
-                    self.quad((xs[i], ys[-1], zs[k + 1]), (xs[i + 1], ys[-1], zs[k + 1]),
-                              (xs[i + 1], ys[-1], zs[k]), (xs[i], ys[-1], zs[k]), mat)
-                    self.quad((xs[i + 1], ys[0], zs[k + 1]), (xs[i], ys[0], zs[k + 1]),
-                              (xs[i], ys[0], zs[k]), (xs[i + 1], ys[0], zs[k]), mat)
-            # +X right, -X left
-            for j in range(sy):
-                for k in range(sz):
-                    self.quad((xs[-1], ys[j], zs[k]), (xs[-1], ys[j + 1], zs[k]),
-                              (xs[-1], ys[j + 1], zs[k + 1]), (xs[-1], ys[j], zs[k + 1]), mat)
-                    self.quad((xs[0], ys[j + 1], zs[k]), (xs[0], ys[j], zs[k]),
-                              (xs[0], ys[j], zs[k + 1]), (xs[0], ys[j + 1], zs[k + 1]), mat)
-
-        add_one(cx)
-        if mirror_x and abs(cx) > 1e-4:
-            add_one(-cx)
-
-    def loft(self, stations, mat_side="Traf_Paint", mat_top="Traf_Paint", mat_end="Traf_Paint"):
-        """Loft a symmetric hull from stations along Y (rear to front or front to rear).
-        Each station: (y, [(x, z), ...]) from bottom-center (x=0) up right side to top-center (x=0).
-        """
-        # Build full closed rings around X=0
-        rings = []
-        for y, half_pts in stations:
-            # Right side: bottom-center -> outer -> top-center
-            # Left side: top-center -> outer(-x) -> bottom-center
-            right = [(x, y, z) for (x, z) in half_pts]
-            left = [(-x, y, z) for (x, z) in reversed(half_pts[1:-1])]
-            rings.append(right + left)
-
-        n = len(rings[0])
-        for i in range(len(rings) - 1):
-            r0, r1 = rings[i], rings[i + 1]
-            for k in range(n):
-                kn = (k + 1) % n
-                # Determine if top or side
-                z_avg = 0.25 * (r0[k][2] + r0[kn][2] + r1[k][2] + r1[kn][2])
-                x_avg = 0.25 * (abs(r0[k][0]) + abs(r0[kn][0]) + abs(r1[k][0]) + abs(r1[kn][0]))
-                m = mat_top if x_avg < 0.35 and z_avg > 0.6 else mat_side
-                self.quad(r0[k], r0[kn], r1[kn], r1[k], m)
-
-        # Cap both ends with fan from center
-        for end_idx, flip in ((0, True), (-1, False)):
-            r = rings[end_idx]
-            cx = 0.0
-            cy = r[0][1]
-            cz = sum(p[2] for p in r) / len(r)
-            c_pt = (cx, cy, cz)
-            for k in range(n):
-                kn = (k + 1) % n
-                if flip:
-                    self.tri(c_pt, r[kn], r[k], mat_end)
-                else:
-                    self.tri(c_pt, r[k], r[kn], mat_end)
-
-    def wheel_mesh(self, radius, width, sides=16, side_sign=1.0):
-        """Build a wheel centered at (0, 0, 0) with axle along X."""
-        hw = width * 0.5
-        rim_r = radius * 0.62
-        hub_r = radius * 0.22
-        outer_x = hw * side_sign
-        inner_x = -hw * side_sign
-        recess_x = (hw - 0.03) * side_sign
-
-        def ring(x, r):
-            return [(x, math.cos(math.tau * i / sides) * r, math.sin(math.tau * i / sides) * r) for i in range(sides)]
-
-        r_in = ring(inner_x, radius)
-        r_out = ring(outer_x, radius)
-        r_rim = ring(outer_x, rim_r)
-        r_rec = ring(recess_x, rim_r * 0.85)
-        r_hub = ring(outer_x, hub_r)
-        r_in_rim = ring(inner_x, rim_r)
-
-        for i in range(sides):
-            j = (i + 1) % sides
-            if side_sign > 0:
-                self.quad(r_in[i], r_out[i], r_out[j], r_in[j], "Traf_Trim")
-                self.quad(r_out[i], r_rim[i], r_rim[j], r_out[j], "Traf_Trim")
-                self.quad(r_rim[i], r_rec[i], r_rec[j], r_rim[j], "Traf_Paint")
-                self.quad(r_rec[i], r_hub[i], r_hub[j], r_rec[j], "Traf_Paint")
-                self.tri((outer_x, 0.0, 0.0), r_hub[j], r_hub[i], "Traf_Trim")
-                self.quad(r_in_rim[i], r_in[i], r_in[j], r_in_rim[j], "Traf_Trim")
-                self.tri((inner_x, 0.0, 0.0), r_in_rim[i], r_in_rim[j], "Traf_Trim")
-            else:
-                self.quad(r_in[j], r_out[j], r_out[i], r_in[i], "Traf_Trim")
-                self.quad(r_out[j], r_rim[j], r_rim[i], r_out[i], "Traf_Trim")
-                self.quad(r_rim[j], r_rec[j], r_rec[i], r_rim[i], "Traf_Paint")
-                self.quad(r_rec[j], r_hub[j], r_hub[i], r_rec[i], "Traf_Paint")
-                self.tri((outer_x, 0.0, 0.0), r_hub[i], r_hub[j], "Traf_Trim")
-                self.quad(r_in_rim[j], r_in[j], r_in[i], r_in_rim[i], "Traf_Trim")
-                self.tri((inner_x, 0.0, 0.0), r_in_rim[j], r_in_rim[i], "Traf_Trim")
-
-    def to_object(self, name, mats, location=(0.0, 0.0, 0.0)):
-        bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=0.0015)
-        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
-        bmesh.ops.triangulate(self.bm, faces=self.bm.faces)
-        mesh = bpy.data.meshes.new(name)
-        self.bm.to_mesh(mesh)
-        self.bm.free()
-        for mname in self.mat_order:
-            mesh.materials.append(mats[mname])
-        # Drop unused material slots
-        used = {p.material_index for p in mesh.polygons}
-        for i in reversed(range(len(mesh.materials))):
-            if i not in used:
-                mesh.materials.pop(index=i)
-        obj = bpy.data.objects.new(name, mesh)
-        obj.location = Vector(location)
-        bpy.context.collection.objects.link(obj)
-        return obj
+def dent(shape, co, hw, y0, y1, h):
+    """Offset of one body point in a damage shape: at most about 10 percent of the half width."""
+    L, D = y1 - y0, hw * 0.10
+    r = 0.86 + 0.14 * math.sin(co.x * 13 + co.y * 9.1 + co.z * 14.3)
+    x, y, z = co
+    ramp = lambda v: min(max(v, 0.0), 1.0)
+    if shape in ("dent_front", "dent_rear"):
+        s = 1 if shape == "dent_front" else -1
+        t = ramp(1 - ((y1 - y) if s > 0 else (y - y0)) / (L * 0.22))
+        w = t * t * ramp(1 - abs(z - h * 0.43) / (h * 0.46)) * r
+        return Vector((0, -s * D * w, -0.15 * D * w))
+    if shape in ("dent_left", "dent_right"):
+        s = -1 if shape == "dent_left" else 1
+        t = ramp((s * x - hw * 0.35) / (hw * 0.65))
+        w = t * t * ramp(1 - abs(y - (y0 + y1) / 2) / (L * 0.42)) * ramp(1 - abs(z - h * 0.45) / (h * 0.48)) * r
+        return Vector((-s * D * w, 0, 0))
+    if shape == "dent_roof":
+        w = ramp((z - h * 0.72) / (h * 0.28)) * ramp(1 - abs(y - (y0 + y1) / 2) / (L * 0.4)) * (0.4 + 0.6 * ramp(1 - abs(x) / hw)) * r
+        return Vector((0, 0, -D * w))
+    s = 1 if shape == "crumple_front" else -1
+    t = ramp(1 - ((y1 - y) if s > 0 else (y - y0)) / (L * 0.30)) ** 1.5 * r * 1.15
+    up = 0.25 * ramp(1 - abs(z - h * 0.55) / (h * 0.25)) * ramp(1 - abs(x) / hw)
+    return Vector((-0.2 * D * t * x / hw, -s * 1.05 * D * t, D * t * up))
 
 
-def add_damage_shape_keys(obj, half_w, y_min, y_max, z_max, exclude_fn=None):
-    """Add the 7 required blend shapes to Body:
-    dent_front, dent_rear, dent_left, dent_right, dent_roof, crumple_front, crumple_rear.
-    Deformation depth is 8-12% of half_w inward, keeping silhouettes readable.
-    """
-    mesh = obj.data
-    obj.shape_key_add(name="Basis", from_mix=False)
-    length = max(y_max - y_min, 0.1)
-    y_mid = 0.5 * (y_min + y_max)
-    dent_d = half_w * 0.095
-    crumple_d = half_w * 0.118
-
-    def ripple(co, freq=14.0):
-        return 0.85 + 0.15 * math.sin(co.x * freq + co.y * (freq * 0.7) + co.z * (freq * 1.1))
-
-    specs = [
-        "dent_front",
-        "dent_rear",
-        "dent_left",
-        "dent_right",
-        "dent_roof",
-        "crumple_front",
-        "crumple_rear",
-    ]
-    for sk_name in specs:
-        sk = obj.shape_key_add(name=sk_name, from_mix=False)
-        for idx, v in enumerate(mesh.vertices):
-            co = v.co.copy()
-            if exclude_fn is not None and exclude_fn(co):
-                sk.data[idx].co = co
+def to_object(name, faces, mats, origin=None):
+    """Soup faces -> mesh object with the stored normals. Double corners are merged, n-gons triangulated here."""
+    from mathutils.geometry import tessellate_polygon
+    o = origin or Vector()
+    used = sorted({m for _, _, m in faces})
+    idx = {m: i for i, m in enumerate(used)}
+    vid, verts, tris, norms, mi, seen = {}, [], [], [], [], set()
+    for pts, nrm, m in faces:
+        ids = []
+        for p in pts:
+            k = (round(p.x, 4), round(p.y, 4), round(p.z, 4))
+            if k not in vid:
+                vid[k] = len(verts)
+                verts.append(Vector(k) - o)
+            ids.append(vid[k])
+        ts = tessellate_polygon([pts]) if len(pts) > 3 else [(0, 1, 2)]
+        fn = poly_normal(pts) if len(pts) > 2 else Vector((0, 0, 1))
+        for a, b, c in ts:
+            key = frozenset((ids[a], ids[b], ids[c]))
+            if len(key) < 3 or key in seen:
                 continue
-            dx = dy = dz = 0.0
-            r = ripple(co)
-            if sk_name == "dent_front":
-                # Front bumper/hood zone (y near y_max)
-                t = max(0.0, (co.y - (y_max - length * 0.22)) / (length * 0.22))
-                z_w = max(0.0, 1.0 - abs(co.z - z_max * 0.42) / max(z_max * 0.45, 0.2))
-                w = (t * t) * z_w * r
-                dy = -dent_d * w
-                dz = -dent_d * 0.18 * w
-            elif sk_name == "dent_rear":
-                t = max(0.0, ((y_min + length * 0.22) - co.y) / (length * 0.22))
-                z_w = max(0.0, 1.0 - abs(co.z - z_max * 0.45) / max(z_max * 0.45, 0.2))
-                w = (t * t) * z_w * r
-                dy = dent_d * w
-                dz = -dent_d * 0.15 * w
-            elif sk_name == "dent_left":
-                # Left side is -X
-                if co.x < -half_w * 0.35:
-                    tx = max(0.0, (-co.x - half_w * 0.35) / (half_w * 0.65))
-                    ty = max(0.0, 1.0 - abs(co.y - y_mid) / (length * 0.42))
-                    tz = max(0.0, 1.0 - abs(co.z - z_max * 0.45) / max(z_max * 0.48, 0.2))
-                    w = (tx * tx) * ty * tz * r
-                    dx = dent_d * w
-            elif sk_name == "dent_right":
-                # Right side is +X
-                if co.x > half_w * 0.35:
-                    tx = max(0.0, (co.x - half_w * 0.35) / (half_w * 0.65))
-                    ty = max(0.0, 1.0 - abs(co.y - y_mid) / (length * 0.42))
-                    tz = max(0.0, 1.0 - abs(co.z - z_max * 0.45) / max(z_max * 0.48, 0.2))
-                    w = (tx * tx) * ty * tz * r
-                    dx = -dent_d * w
-            elif sk_name == "dent_roof":
-                if co.z > z_max * 0.72:
-                    tz = max(0.0, (co.z - z_max * 0.72) / max(z_max * 0.28, 0.1))
-                    ty = max(0.0, 1.0 - abs(co.y - y_mid) / (length * 0.40))
-                    tx = max(0.0, 1.0 - abs(co.x) / max(half_w * 0.95, 0.1))
-                    w = tz * ty * (0.4 + 0.6 * tx) * r
-                    dz = -dent_d * 0.95 * w
-            elif sk_name == "crumple_front":
-                t = max(0.0, (co.y - (y_max - length * 0.30)) / (length * 0.30))
-                w = (t ** 1.5) * r
-                dy = -crumple_d * 1.05 * w
-                # Slight hood buckle upward in middle, fenders pinch inward
-                if co.z > z_max * 0.35 and co.z < z_max * 0.75:
-                    dz = crumple_d * 0.28 * w * max(0.0, 1.0 - abs(co.x) / max(half_w, 0.1))
-                dx = -math.copysign(crumple_d * 0.22 * w * (abs(co.x) / max(half_w, 0.1)), co.x) if abs(co.x) > 0.05 else 0.0
-            elif sk_name == "crumple_rear":
-                t = max(0.0, ((y_min + length * 0.30) - co.y) / (length * 0.30))
-                w = (t ** 1.5) * r
-                dy = crumple_d * 1.05 * w
-                if co.z > z_max * 0.35 and co.z < z_max * 0.78:
-                    dz = crumple_d * 0.22 * w * max(0.0, 1.0 - abs(co.x) / max(half_w, 0.1))
-                dx = -math.copysign(crumple_d * 0.22 * w * (abs(co.x) / max(half_w, 0.1)), co.x) if abs(co.x) > 0.05 else 0.0
-
-            new_co = Vector((co.x + dx, co.y + dy, max(co.z + dz, 0.06)))
-            sk.data[idx].co = new_co
+            n = (pts[b] - pts[a]).cross(pts[c] - pts[a])
+            if n.length < 2e-7:
+                continue
+            if n.dot(fn) < 0:
+                b, c = c, b
+            seen.add(key)
+            tris.append((ids[a], ids[b], ids[c]))
+            norms += [nrm[a], nrm[b], nrm[c]]
+            mi.append(idx[m])
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], tris)
+    for m in used:
+        me.materials.append(mats[m])
+    me.polygons.foreach_set("material_index", mi)
+    me.polygons.foreach_set("use_smooth", [True] * len(tris))
+    me.normals_split_custom_set([n.normalized() if n.length > 0 else Vector((0, 0, 1)) for n in norms])
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    ob.location = o
+    bpy.context.collection.objects.link(ob)
+    return ob
 
 
-def make_profile_ring(hw_bot, hw_mid, hw_belt, hw_roof, z_bot, z_mid, z_belt, z_roof):
-    """8-point half cross-section from bottom-center (0, z_bot) up right side to top-center (0, z_roof)."""
-    return [
-        (0.0, z_bot),
-        (hw_bot * 0.72, z_bot),
-        (hw_bot, z_bot + 0.06),
-        (hw_mid, z_mid),
-        (hw_belt, z_belt),
-        (hw_belt * 0.94, z_belt + (z_roof - z_belt) * 0.22),
-        (hw_roof, z_roof - 0.04),
-        (hw_roof * 0.55, z_roof),
-        (0.0, z_roof + 0.015),
-    ]
+def add_wheels(soup, s, wheel_at):
+    hw = s["W"] / 2
+    w = s.get("tyre_w", 0.20)
+    for tag, d in (("F", s["wheels"][0]), ("R", s["wheels"][1])):
+        r = s["R_rear"] if tag == "R" and "R_rear" in s else s["R"]
+        rim = s["rim"] * r / s["R"]
+        for sd, sx in (("L", -1), ("R", 1)):
+            nm = "Wheel" + tag + sd
+            wheel(soup, nm, r, rim, w, sx, s.get("wheel", "spoke"), s.get("spokes", 5), dual=s.get("dual", 0.0) if tag == "R" else 0.0)
+            wheel_at[nm] = Vector((sx * (s.get("track", hw - 0.035) - w / 2), (s["wheels"][0] + s["wheels"][1]) / 2 - d, r))
 
 
-def add_wheels(mats, mat_order, track, y_front, y_rear, r_front, r_rear, w_front, w_rear, sides=16):
+def common(soup, s, b):
+    for d, z in s.get("handles", []):
+        x = max((v.co.x for v in b.bm.verts if abs(v.co.y - d) < 0.35 and abs(v.co.z - z) < 0.14), default=s["W"] / 2)
+        w, h = s.get("handle_size", (0.095, 0.014))
+        box(soup, s, (x - 0.03, x + 0.014), (d - w, d + w), (z - h, z + h), s.get("handle_mat", PAINT), mirror=True, skip=("left",))
+    if "rails" in s:
+        tube(soup, s, s["rails"], 0.018, TRIM)
+    if "spoiler" in s:
+        x, d0, d1, z = s["spoiler"]
+        prism(soup, s, [(d0, z - 0.02), (d1, z - 0.05), (d1 + 0.01, z - 0.03), (d0, z + 0.022)], x, PAINT)
+    m = s.get("mirror")
+    if m:
+        mirror_part(soup, s, m["x"][0], m["x"][1], m["d"], m["z"][0], m["z"][1], m.get("mat", PAINT), m.get("depth", 0.14), m.get("foot"))
+
+
+# --- trucks' frames and loads, bus extras, forklift ----------------------------------------------------------------------
+
+def lamp_box(soup, s, x, d, z):
+    for sgn, sd in ((1, "R"), (-1, "L")):
+        a, b = sorted((x[0] * sgn, x[1] * sgn))
+        box(soup, s, (a, b), d, z, METAL, node="TailLamp_" + sd)
+
+
+def frame(soup, s, d0, d1, z0, z1, tail_z, hw, flap=True):
+    """Ladder frame, tank, rear under-run bar, lamps and mud flaps."""
+    box(soup, s, (0.28, 0.42), (d0, d1), (z0, z1), TRIM, mirror=True)
+    w0, w1 = s["wheels"]
+    r = s["R"]
+    box(soup, s, (-0.28, 0.28), (w0 - 0.1, w0 + 0.1), (r - 0.05, z0 + 0.05), TRIM)
+    tube(soup, s, [(-hw + 0.3, w1, r), (hw - 0.3, w1, r)], 0.07, TRIM, mirror=False, sides=6)
+    box(soup, s, (0.44, hw - 0.12), (w0 + 0.72, w0 + 1.30), (r - 0.02, z1 - 0.03), TRIM, bevel=0.04)
+    box(soup, s, (-hw + 0.12, -0.44), (w0 + 0.72, w0 + 1.05), (r + 0.02, z1 - 0.03), METAL, bevel=0.02)
+    box(soup, s, (-hw + 0.1, hw - 0.1), (d1 - 0.10, d1 - 0.02), (tail_z - 0.28, tail_z - 0.17), TRIM)
+    box(soup, s, (hw - 0.50, hw - 0.04), (d1 - 0.06, d1 - 0.01), (tail_z - 0.09, tail_z + 0.09), TRIM, mirror=True)
+    lamp_box(soup, s, (hw - 0.47, hw - 0.07), (d1 - 0.01, d1 + 0.012), (tail_z - 0.065, tail_z + 0.065))
+    box(soup, s, (-0.19, 0.19), (d1 - 0.05, d1 - 0.005), (tail_z - 0.10, tail_z + 0.05), METAL)
+    if flap:
+        box(soup, s, (hw - 0.42, hw - 0.03), (w1 + r + 0.13, w1 + r + 0.15), (0.16, z0 + 0.1), TRIM, mirror=True)
+
+
+def rear_doors(soup, s, hw, d, z0, z1):
+    """Two doors with lock bars and hinges on a flat rear wall."""
+    box(soup, s, (-0.008, 0.008), (d, d + 0.006), (z0, z1), TRIM, skip=("front",))
+    for z in (z0, z1):
+        box(soup, s, (-hw + 0.07, hw - 0.07), (d, d + 0.006), (z - 0.008, z + 0.008), TRIM, skip=("front",))
+    tube(soup, s, [(0.13, d + 0.03, z0 - 0.02), (0.13, d + 0.03, z1 + 0.02)], 0.013, METAL)
+    h = lerp(z0, z1, 0.26)
+    box(soup, s, (0.12, 0.42), (d + 0.02, d + 0.045), (h - 0.018, h + 0.018), METAL, mirror=True)
+    for k in (0.1, 0.5, 0.9):
+        z = lerp(z0, z1, k)
+        box(soup, s, (hw - 0.24, hw - 0.0), (d, d + 0.025), (z - 0.03, z + 0.03), METAL, mirror=True, skip=("front",))
+
+
+def cargo_box(soup, s, hw, d0, d1, z0, z1, ribs, door_z):
+    box(soup, s, (-hw, hw), (d0, d1), (z0, z1), PAINT, bevel=0.03)
+    for z in (z0 + 0.005, z1 - 0.10):                   # alloy rails along the foot and the roof edge
+        box(soup, s, (hw - 0.01, hw + 0.012), (d0 + 0.05, d1 - 0.02), (z, z + 0.085), METAL, mirror=True, skip=("left",))
+    for d in ribs:
+        box(soup, s, (hw - 0.01, hw + 0.006), (d - 0.012, d + 0.012), (z0 + 0.10, z1 - 0.11), TRIM, mirror=True, skip=("left", "top", "bottom"))
+    rear_doors(soup, s, hw, d1, *door_z)
+
+
+def extra_cargo(soup, s):
+    hw = s["W"] / 2
+    cargo_box(soup, s, hw, 1.78, 4.39, 0.64, 2.19, [], (0.72, 2.07))
+    for a, b in (((1.78, 0.37), (2.92, 0.37)), ((3.72, 0.37), (4.38, 0.46))):     # painted skirt with the wheel cut-out
+        q = [a, b, (b[0] + (0.17 if b[0] < 3 else 0), 0.65), (a[0] - (0.17 if a[0] > 3 else 0), 0.65)]
+        prism(soup, s, q, hw - 0.005, PAINT, x0=hw - 0.06, mirror=True)
+    box(soup, s, (-hw + 0.3, hw - 0.3), (1.6, 4.36), (0.34, 0.64), TRIM)
+    box(soup, s, (-hw + 0.02, hw - 0.02), (4.34, 4.385), (0.46, 0.64), PAINT)
+    lamp_box(soup, s, (0.46, 0.79), (4.385, 4.40), (0.50, 0.59))
+    box(soup, s, (-0.20, 0.20), (4.36, 4.40), (0.36, 0.48), METAL)
+
+
+def extra_truck_a(soup, s):
+    frame(soup, s, 1.9, 5.84, 0.58, 0.80, 0.70, 1.08)
+    cargo_box(soup, s, 1.09, 2.17, 5.90, 0.81, 2.89, [2.88, 3.48, 4.08, 4.68, 5.28], (0.92, 2.73))
+
+
+def extra_container(soup, s):
+    frame(soup, s, 1.9, 6.38, 0.58, 0.80, 0.70, 1.08)
+    box(soup, s, (-1.10, 1.10), (2.18, 6.36), (0.80, 0.87), TRIM)
+    hw, d0, d1, z0, z1, n = 1.22, 2.22, 6.34, 0.88, 2.95, "Load"
+    for d in (d0, d1 - 0.12):                           # corner posts, then the ribbed walls set in between them
+        box(soup, s, (hw - 0.12, hw), (d, d + 0.12), (z0, z1), PAINT, node=n, mirror=True)
+    for z in (z0, z1 - 0.10):
+        box(soup, s, (hw - 0.08, hw), (d0 + 0.12, d1 - 0.12), (z, z + 0.10), PAINT, node=n, mirror=True, skip=("front", "back"))
+        box(soup, s, (-hw + 0.12, hw - 0.12), (d0, d0 + 0.08), (z, z + 0.10), PAINT, node=n, skip=("left", "right"))
+        box(soup, s, (-hw + 0.12, hw - 0.12), (d1 - 0.08, d1), (z, z + 0.10), PAINT, node=n, skip=("left", "right"))
+    bm = bmesh.new()
+    mid = sum(s["wheels"]) / 2
+    N = 13
+    st = (d1 - d0 - 0.24) / N
+    line = []
+    for i in range(N):
+        a = d0 + 0.12 + i * st
+        line += [(hw - 0.055, a), (hw - 0.055, a + st * .34), (hw - 0.012, a + st * .5), (hw - 0.012, a + st * .84)]
+    line.append((hw - 0.055, d1 - 0.12))
+    vs = [(bm.verts.new((x, mid - d, z0 + 0.09)), bm.verts.new((x, mid - d, z1 - 0.09))) for x, d in line]
+    for (a, b), (c, e) in zip(vs, vs[1:]):
+        bm.faces.new((a, b, e, c))
+    bm.normal_update()
+    if sum(f.normal.x for f in bm.faces) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    soup.add_bm(n, bm, PAINT, True, 15)
+    bm.free()
+    box(soup, s, (-hw + 0.06, hw - 0.06), (d0 + 0.05, d1 - 0.04), (z0 + 0.03, z1 - 0.015), PAINT, node=n, skip=("left", "right", "bottom"))
+    hold = Soup()
+    rear_doors(hold, s, hw - 0.03, d1 - 0.03, z0 + 0.12, z1 - 0.12)
+    soup.nodes[n] += hold.nodes["Body"]
+
+
+def extra_truck_b(soup, s):
+    frame(soup, s, 1.7, 5.84, 0.52, 0.72, 0.62, 1.06)
+    hw, d0, d1 = 1.08, 1.98, 5.92
+    box(soup, s, (-hw + 0.02, hw - 0.02), (1.92, d1 - 0.03), (0.72, 0.82), TRIM)
+    for a in ((hw - 0.045, hw),):
+        box(soup, s, a, (d0, d1), (0.77, 1.17), PAINT, mirror=True)
+        box(soup, s, (hw - 0.005, hw + 0.01), (d0 + 0.10, d1 - 0.12), (0.86, 1.08), METAL, mirror=True, skip=("left",))
+    box(soup, s, (-hw + 0.045, hw - 0.045), (d1 - 0.045, d1), (0.77, 1.17), PAINT, skip=("left", "right"))
+    box(soup, s, (-hw + 0.14, hw - 0.14), (d1 - 0.005, d1 + 0.01), (0.86, 1.08), METAL, skip=("front",))
+    box(soup, s, (-hw, hw), (1.90, 1.97), (0.77, 1.20), PAINT)
+    for x in (0.0, 0.52, 1.0):                          # head board
+        box(soup, s, (x - 0.018, x + 0.018), (1.92, 1.95), (1.18, 1.89), PAINT, mirror=x > 0)
+    for z in (1.55, 1.90):
+        box(soup, s, (-1.02, 1.02), (1.915, 1.955), (z - 0.02, z + 0.02), PAINT)
+    # the sedan on the bed: an older four-door, one piece
+    c = dict(SPECS["traf_sedanC"], gaps=[], marks=[], cols=3, flare=0.0)
+    c["marks"] = [m for m in SPECS["traf_sedanC"]["marks"] if m[2] in (HEAD, TAIL) or m[0] == "side"][:3]
+    c["marks"] += [("front", [(0, 0.60), (0.36, 0.60), (0.33, 0.69), (0, 0.69)], TRIM, {}), ("front", [(0, 0.28), (0.5, 0.28), (0.46, 0.40), (0, 0.40)], TRIM, {}),
+                   ("rear", [(0.50, 0.80), (0.82, 0.78), (0.82, 1.0), (0.60, 1.01)], GLASS, dict(regs=LC, rim=0.012, rim_mat=TRIM))]
+    c["marks"] = [m for m in c["marks"] if m[2] != TAIL]
+    t = Soup()
+    b = Body(c, t, node="MountedSedan")
+    b.dress()
+    b.finish()
+    for sx in (-1, 1):
+        for d in c["wheels"]:
+            w = Soup()
+            wheel(w, "w", c["R"], c["rim"], 0.19, sx, "spoke", 5, sides=10)
+            at = Vector((sx * 0.76, sum(c["wheels"]) / 2 - d, c["R"]))
+            t.nodes["MountedSedan"] += [([p + at for p in pts], n, m) for pts, n, m in w.nodes["w"]]
+    k = 0.845
+    off = Vector((0, sum(s["wheels"]) / 2 - 3.98, 0.825))
+    soup.nodes["MountedSedan"] = [([p * k + off for p in pts], n, m) for pts, n, m in t.nodes["MountedSedan"]]
+
+
+def extra_bus(soup, s):
+    hw = s["W"] / 2
+    for d0, d1 in ((2.9, 3.85), (7.6, 8.55)):
+        box(soup, s, (-0.55, 0.55), (d0, d1), (2.92, 3.05), PAINT, bevel=0.05)
+    # folding door on the kerb side (+X), proud of the wall by a finger
+    x = hw + 0.012
+    box(soup, s, (hw - 0.05, x), (0.82, 1.92), (0.40, 2.38), TRIM, skip=("left",))
+    for a in (0.88, 1.42):
+        box(soup, s, (x - 0.01, x + 0.006), (a, a + 0.44), (0.52, 2.28), GLASS, skip=("left",))
+    for sx in (-1, 1):
+        tube(soup, s, [(sx * 1.10, 0.85, 2.66), (sx * 1.30, 0.45, 2.58), (sx * 1.38, 0.12, 2.42)], 0.03, TRIM, mirror=False)
+    mirror_part(soup, s, 1.26, 1.50, 0.16, 1.98, 2.42, TRIM, 0.10)
+    box(soup, s, (-hw + 0.64, hw - 0.64), (1.9, 9.6), (0.30, 0.40), TRIM)
+
+
+def build_forklift(soup, s, wheel_at):
+    hw = s["W"] / 2
+    # chassis tub, step, hood under the seat, counterweight
+    prism(soup, s, [(1.30, 0.28), (2.95, 0.20), (2.95, 0.62), (2.10, 0.47), (1.85, 0.47), (1.72, 0.66), (1.30, 0.72)], 0.33, TRIM)
+    prism(soup, s, [(1.86, 0.18), (2.70, 0.18), (2.74, 0.42), (2.92, 0.62), (2.95, 0.98), (2.84, 1.02), (2.15, 0.46), (1.86, 0.44)], hw - 0.035, PAINT, x0=hw - 0.13, mirror=True, bevel=0.015)
+    prism(soup, s, [(2.12, 0.46), (2.95, 0.46), (2.95, 1.06), (2.72, 1.0), (2.22, 0.975), (2.12, 0.90)], hw - 0.13, PAINT, bevel=0.03)
+    box(soup, s, (-0.40, 0.40), (1.72, 2.13), (0.60, 0.685), TRIM)
+    prism(soup, s, [(2.93, 0.60), (3.47, 0.60), (3.47, 0.76), (3.40, 0.80), (3.38, 0.95), (3.46, 0.98), (3.42, 1.09), (3.30, 1.12), (2.93, 1.12)], hw - 0.025, PAINT, bevel=0.035)
+    prism(soup, s, [(2.90, 0.22), (3.44, 0.18), (3.45, 0.60), (2.90, 0.60)], 0.32, TRIM)
+    box(soup, s, (-0.30, 0.30), (3.36, 3.415), (0.82, 0.93), TRIM)
+    for d, r in ((1.45, 0.38), (3.04, 0.315)):          # mud guards
+        zc = 0.33 if d < 2 else 0.265
+        pts = [(d + r * math.cos(a), zc + r * math.sin(a)) for a in (math.radians(v) for v in (25, 55, 90, 125, 155))]
+        prof = pts + [(d + (r - 0.025) * (p[0] - d) / r, zc + (r - 0.025) * (p[1] - zc) / r) for p in reversed(pts)]
+        prism(soup, s, prof, hw - 0.01, PAINT if d < 2 else TRIM, x0=hw - 0.25, mirror=True)
+    # seat, column, wheel
+    prism(soup, s, [(2.18, 0.97), (2.64, 0.97), (2.66, 1.06), (2.20, 1.10)], 0.23, TRIM, bevel=0.025)
+    prism(soup, s, [(2.56, 1.05), (2.68, 1.05), (2.76, 1.44), (2.68, 1.49), (2.62, 1.44)], 0.23, TRIM, bevel=0.03)
+    prism(soup, s, [(1.60, 0.66), (1.78, 0.66), (1.84, 0.95), (1.94, 1.28), (1.86, 1.32), (1.64, 1.10)], 0.10, TRIM, bevel=0.02)
+    ring = []
+    for i in range(11):
+        a = math.tau * i / 10
+        ring.append((0.16 * math.cos(a), 1.93 + 0.13 * math.sin(a), 1.385 - 0.09 * math.sin(a)))
+    tube(soup, s, ring, 0.012, TRIM, mirror=False)
+    # overhead guard
+    g = 0.47
+    tube(soup, s, [(g, 1.50, 0.70), (g, 1.72, 1.55), (g, 1.84, 1.92), (g, 2.02, 2.08), (g, 2.86, 2.11), (g, 2.95, 1.45), (g, 2.90, 0.98)], 0.033, TRIM)
+    for d in (1.95, 2.13, 2.31, 2.49, 2.67, 2.85):
+        box(soup, s, (-g, g), (d - 0.018, d + 0.018), (2.055, 2.10), TRIM, skip=("left", "right"))
+    for sgn, sd in ((1, "R"), (-1, "L")):
+        a, b = sorted((sgn * 0.46, sgn * 0.60))
+        box(soup, s, (a, b), (1.66, 1.74), (1.76, 1.90), TRIM, bevel=0.015)
+        box(soup, s, (a + 0.018, b - 0.018), (1.645, 1.66), (1.778, 1.882), METAL, node="HeadLamp_" + sd)
+        a, b = sorted((sgn * 0.27, sgn * 0.44))
+        box(soup, s, (a, b), (2.90, 2.925), (2.06, 2.12), METAL, node="TailLamp_" + sd)
+    # mast: two channels a side, cylinder, cross beams, carriage, backrest, forks
+    M = "MastForks"
+    box(soup, s, (0.27, 0.40), (1.09, 1.25), (0.14, 2.14), TRIM, node=M, mirror=True)
+    box(soup, s, (0.20, 0.27), (1.12, 1.22), (0.16, 2.08), METAL, node=M, mirror=True)
+    for z in (0.22, 1.76, 2.06):
+        box(soup, s, (-0.40, 0.40), (1.14, 1.28), (z, z + 0.07), TRIM, node=M)
+    tube(soup, s, [(0.14, 1.30, 0.30), (0.14, 1.30, 1.70)], 0.032, METAL, node=M, sides=6)
+    tube(soup, s, [(0.33, 1.26, 0.82), (0.33, 1.56, 0.78)], 0.035, TRIM, node=M)
+    for z in (0.22, 0.52):
+        box(soup, s, (-0.54, 0.54), (1.01, 1.09), (z, z + 0.09), TRIM, node=M)
+    for x in (-0.54, -0.36, -0.18, 0.0, 0.18, 0.36, 0.54):
+        box(soup, s, (x - 0.014, x + 0.014), (1.02, 1.05), (0.60, 1.20), TRIM, node=M)
+    box(soup, s, (-0.555, 0.555), (1.015, 1.055), (1.18, 1.215), TRIM, node=M)
+    prism(soup, s, [(0.0, 0.135), (0.25, 0.10), (1.00, 0.085), (1.01, 0.62), (0.965, 0.62), (0.955, 0.15), (0.0, 0.15)], 0.40, METAL, node=M, x0=0.27, mirror=True)
+    # pallet with five crates: node Load, so a hit can hide it and burst the crates
+    for x in (-0.46, 0.0, 0.46):
+        box(soup, s, (x - 0.05, x + 0.05), (0.03, 0.97), (0.155, 0.235), WOOD, node="Load")
+    box(soup, s, (-0.54, 0.54), (0.02, 0.98), (0.235, 0.265), WOOD, node="Load")
+    for x in (-0.36, 0.0, 0.36):
+        box(soup, s, (x - 0.165, x + 0.165), (0.14, 0.86), (0.265, 0.685), WOOD, bevel=0.018, node="Load")
+    for x in (-0.19, 0.19):
+        box(soup, s, (x - 0.165, x + 0.165), (0.20, 0.82), (0.685, 1.06), WOOD, bevel=0.018, node="Load")
+
+
+SPECS["traf_cargoVan"]["extra"] = extra_cargo
+SPECS["traf_truckA"]["extra"] = extra_truck_a
+SPECS["traf_truckB"]["extra"] = extra_truck_b
+SPECS["traf_container_truck"]["extra"] = extra_container
+SPECS["traf_bus"]["extra"] = extra_bus
+SPECS["traf_forklift"]["build"] = build_forklift
+
+
+def build(kind, mats):
+    s = SPECS[kind]
+    soup = Soup()
+    wheel_at = {}
+    if "build" in s:
+        s["build"](soup, s, wheel_at)
+    else:
+        b = Body(s, soup)
+        b.dress()
+        common(soup, s, b)
+        b.finish()
+    if "extra" in s:
+        s["extra"](soup, s)
+    add_wheels(soup, s, wheel_at)
     objs = []
-    specs = [
-        ("WheelFL", -track, y_front, r_front, w_front, -1.0),
-        ("WheelFR",  track, y_front, r_front, w_front,  1.0),
-        ("WheelRL", -track, y_rear,  r_rear,  w_rear,  -1.0),
-        ("WheelRR",  track, y_rear,  r_rear,  w_rear,   1.0),
-    ]
-    for name, wx, wy, wr, ww, sgn in specs:
-        pb = PartBuilder(mat_order)
-        pb.wheel_mesh(wr, ww, sides=sides, side_sign=sgn)
-        objs.append(pb.to_object(name, mats, location=(wx, wy, wr)))
-    return objs
-
-
-def add_lamps(mats, mat_order, lx, ly_f, lz_f, lsize_f, rx, ly_r, lz_r, lsize_r):
-    objs = []
-    for name, pos, sz in (
-        ("HeadLamp_L", (-lx, ly_f, lz_f), lsize_f),
-        ("HeadLamp_R", ( lx, ly_f, lz_f), lsize_f),
-        ("TailLamp_L", (-rx, ly_r, lz_r), lsize_r),
-        ("TailLamp_R", ( rx, ly_r, lz_r), lsize_r),
-    ):
-        pb = PartBuilder(mat_order)
-        pb.box((0.0, 0.0, 0.0), sz, "Traf_Lamp", segs=(1, 1, 1))
-        objs.append(pb.to_object(name, mats, location=pos))
-    return objs
-
-
-def add_passenger_glass(pb_g, y_cowl, y_wtop, y_rtop, y_rbot, z_belt, z_roof, hw_belt, hw_roof):
-    """Add windshield, rear window, and side window strips onto Glass mesh."""
-    eps = 0.014
-    # Windshield
-    pb_g.quad((-hw_belt * 0.88, y_cowl + eps, z_belt + 0.02),
-              ( hw_belt * 0.88, y_cowl + eps, z_belt + 0.02),
-              ( hw_roof * 0.86, y_wtop + eps, z_roof - 0.03),
-              (-hw_roof * 0.86, y_wtop + eps, z_roof - 0.03), "Traf_Glass")
-    # Rear glass
-    pb_g.quad(( hw_belt * 0.86, y_rbot - eps, z_belt + 0.03),
-              (-hw_belt * 0.86, y_rbot - eps, z_belt + 0.03),
-              (-hw_roof * 0.84, y_rtop - eps, z_roof - 0.03),
-              ( hw_roof * 0.84, y_rtop - eps, z_roof - 0.03), "Traf_Glass")
-    # Side windows (split into 2 panes per side for clean pillars)
-    y_b0 = 0.5 * (y_cowl + y_rbot)
-    y_b1 = 0.5 * (y_wtop + y_rtop)
-    for y0b, y1b, y0t, y1t in (
-        (y_cowl - 0.04, y_b0 + 0.04, y_wtop - 0.04, y_b1 + 0.04),
-        (y_b0 - 0.04, y_rbot + 0.04, y_b1 - 0.04, y_rtop + 0.04),
-    ):
-        pb_g.quad((hw_belt + eps, y0b, z_belt + 0.03),
-                  (hw_belt + eps, y1b, z_belt + 0.03),
-                  (hw_roof + eps, y1t, z_roof - 0.05),
-                  (hw_roof + eps, y0t, z_roof - 0.05), "Traf_Glass", mirror_x=True)
-
-
-def build_passenger_car(kind, cfg, mats, mat_order):
-    """Build hatchback, sedan, or SUV from silhouette parameters matching reference sheets."""
-    L = cfg["L"]
-    W = cfg["W"]
-    H = cfg["H"]
-    hw = W * 0.5
-    wb = cfg["wb"]
-    y_front_axle = wb * 0.5
-    y_rear_axle = -wb * 0.5
-    y_front = cfg["y_front"]
-    y_rear = y_front - L
-    r = cfg["wheel_r"]
-    ww = cfg["wheel_w"]
-    z_bot = cfg["z_bot"]
-    z_belt = cfg["z_belt"]
-    z_hood = cfg["z_hood"]
-    z_trunk = cfg["z_trunk"]
-    y_cowl = cfg["y_cowl"]
-    y_wtop = cfg["y_wtop"]
-    y_rtop = cfg["y_rtop"]
-    y_rbot = cfg["y_rbot"]
-    roof_w = hw * cfg["roof_w_ratio"]
-
-    pb = PartBuilder(mat_order)
-    # 12 longitudinal stations from rear to front for smooth silhouette & clean dent deformation
-    stations = [
-        (y_rear,                     make_profile_ring(hw * 0.78, hw * 0.86, hw * 0.82, hw * 0.72, z_bot + 0.12, z_bot + 0.34, z_trunk * 0.90, z_trunk)),
-        (y_rear + 0.14,              make_profile_ring(hw * 0.90, hw * 0.97, hw * 0.94, hw * 0.86, z_bot + 0.04, z_bot + 0.34, z_trunk * 0.96, z_trunk + 0.03)),
-        (y_rbot,                     make_profile_ring(hw * 0.95, hw * 1.00, hw * 0.98, hw * 0.92, z_bot,        z_bot + 0.36, z_belt,         z_trunk + 0.05)),
-        (y_rear_axle,                make_profile_ring(hw * 0.96, hw * 1.01, hw * 0.99, roof_w * 1.06, z_bot,    z_bot + 0.38, z_belt,         min(H - 0.04, z_belt + (H - z_belt) * cfg["rear_axle_roof_t"]))),
-        (y_rtop,                     make_profile_ring(hw * 0.96, hw * 1.00, hw * 0.98, roof_w,    z_bot,        z_bot + 0.38, z_belt,         H - 0.02)),
-        (0.5 * (y_rtop + y_wtop),    make_profile_ring(hw * 0.96, hw * 1.00, hw * 0.98, roof_w,    z_bot,        z_bot + 0.38, z_belt,         H)),
-        (y_wtop,                     make_profile_ring(hw * 0.96, hw * 1.00, hw * 0.98, roof_w * 0.98, z_bot,    z_bot + 0.38, z_belt - 0.02,  H - 0.03)),
-        (y_cowl,                     make_profile_ring(hw * 0.96, hw * 1.00, hw * 0.97, hw * 0.90, z_bot,        z_bot + 0.36, z_belt - 0.04,  z_hood + 0.05)),
-        (y_front_axle,               make_profile_ring(hw * 0.95, hw * 1.00, hw * 0.96, hw * 0.88, z_bot,        z_bot + 0.34, z_hood - 0.03,  z_hood + 0.02)),
-        (y_front - 0.36,             make_profile_ring(hw * 0.92, hw * 0.96, hw * 0.92, hw * 0.82, z_bot + 0.02, z_bot + 0.30, z_hood - 0.08,  z_hood - 0.04)),
-        (y_front - 0.12,             make_profile_ring(hw * 0.84, hw * 0.90, hw * 0.86, hw * 0.74, z_bot + 0.06, z_bot + 0.28, z_hood - 0.14,  z_hood - 0.11)),
-        (y_front,                    make_profile_ring(hw * 0.72, hw * 0.80, hw * 0.74, hw * 0.62, z_bot + 0.10, z_bot + 0.26, z_hood - 0.20,  z_hood - 0.18)),
-    ]
-    pb.loft(stations, "Traf_Paint", "Traf_Paint", "Traf_Paint")
-
-    # Front grille, lower intake, bumpers, side mirrors, optional roof rails
-    pb.box((0.0, y_front + 0.01, z_hood - 0.28), (W * 0.56, 0.05, cfg["grille_h"]), "Traf_Trim", segs=(2, 1, 1))
-    pb.box((0.0, y_front + 0.02, z_bot + 0.12), (W * 0.66, 0.06, 0.12), "Traf_Trim", segs=(2, 1, 1))
-    pb.box((0.0, y_rear - 0.01, z_bot + 0.15), (W * 0.82, 0.06, 0.16), "Traf_Trim", segs=(2, 1, 1))
-    # Side mirrors
-    pb.box((hw + 0.07, y_cowl - 0.12, z_belt + 0.06), (0.14, 0.10, 0.08), "Traf_Trim", mirror_x=True)
-    # Wheel arch trim flares (for SUVs or extra detail)
-    if cfg.get("fender_trim"):
-        for ay in (y_front_axle, y_rear_axle):
-            pb.box((hw + 0.01, ay, r + 0.22), (0.04, r * 1.9, 0.08), "Traf_Trim", segs=(2, 4, 2), mirror_x=True)
-        # Side door molding, running boards, and skid plates for SUVs
-        pb.box((hw + 0.01, 0.0, z_bot + 0.06), (0.08, wb * 0.72, 0.06), "Traf_Trim", segs=(2, 4, 1), mirror_x=True)
-        pb.box((0.0, y_front - 0.02, z_bot + 0.05), (W * 0.54, 0.14, 0.08), "Traf_Trim", segs=(3, 2, 1))
-        pb.box((0.0, y_rear + 0.02, z_bot + 0.06), (W * 0.54, 0.14, 0.08), "Traf_Trim", segs=(3, 2, 1))
-        # Door handles
-        for hy in (0.15, -0.75):
-            pb.box((hw + 0.015, hy, z_belt - 0.10), (0.03, 0.16, 0.04), "Traf_Trim", mirror_x=True)
-    if cfg.get("roof_rails"):
-        rail_l = y_wtop - y_rtop - 0.12
-        pb.box((roof_w * 0.88, 0.5 * (y_wtop + y_rtop), H + 0.03), (0.05, max(rail_l, 0.8), 0.05), "Traf_Trim", segs=(2, 4, 1), mirror_x=True)
-    # Rear spoiler lip on hatchbacks / SUVs
-    if cfg.get("spoiler"):
-        pb.box((0.0, y_rtop - 0.04, H - 0.02), (roof_w * 1.75, 0.14, 0.05), "Traf_Paint", segs=(2, 1, 1))
-
-    body_obj = pb.to_object("Body", mats)
-    add_damage_shape_keys(body_obj, hw, y_rear, y_front, H)
-
-    # Separate non-deforming Glass
-    pb_g = PartBuilder(mat_order)
-    add_passenger_glass(pb_g, y_cowl, y_wtop, y_rtop, y_rbot, z_belt, H, hw * 0.96, roof_w)
-    glass_obj = pb_g.to_object("Glass", mats)
-
-    wheel_sides = cfg.get("wheel_sides", 16)
-    track = hw - ww * 0.44
-    wheels = add_wheels(mats, mat_order, track, y_front_axle, y_rear_axle, r, r, ww, ww, sides=wheel_sides)
-    lamps = add_lamps(
-        mats, mat_order,
-        hw * 0.68, y_front - 0.05, z_hood - 0.18, (0.32, 0.12, 0.13),
-        hw * 0.68, y_rear + 0.03, z_trunk - 0.08, (0.34, 0.08, 0.14),
-    )
-    return [body_obj, glass_obj] + wheels + lamps, {
-        "length": L, "width": W, "height": H, "wheel_r": r,
-        "y_min": y_rear, "y_max": y_front, "z_max": H, "kind_group": cfg["group"],
-    }
-
-
-def build_van(kind, cfg, mats, mat_order):
-    """Build vanA (American panel van) or vanB (cab-over high-roof minibus)."""
-    L, W, H = cfg["L"], cfg["W"], cfg["H"]
-    hw = W * 0.5
-    wb = cfg["wb"]
-    y_fa, y_ra = wb * 0.5, -wb * 0.5
-    y_f = cfg["y_front"]
-    y_r = y_f - L
-    r, ww = cfg["wheel_r"], cfg["wheel_w"]
-    z_bot, z_belt = cfg["z_bot"], cfg["z_belt"]
-    y_cowl, y_wtop = cfg["y_cowl"], cfg["y_wtop"]
-    roof_w = hw * 0.90
-
-    pb = PartBuilder(mat_order)
-    stations = [
-        (y_r,            make_profile_ring(hw * 0.90, hw * 0.96, hw * 0.95, roof_w * 0.92, z_bot + 0.06, z_bot + 0.45, z_belt, H - 0.06)),
-        (y_r + 0.18,     make_profile_ring(hw * 0.96, hw * 1.00, hw * 0.99, roof_w,        z_bot,        z_bot + 0.48, z_belt, H)),
-        (y_ra,           make_profile_ring(hw * 0.96, hw * 1.00, hw * 0.99, roof_w,        z_bot,        z_bot + 0.48, z_belt, H)),
-        (0.0,            make_profile_ring(hw * 0.96, hw * 1.00, hw * 0.99, roof_w,        z_bot,        z_bot + 0.48, z_belt, H)),
-        (y_fa * 0.5,     make_profile_ring(hw * 0.96, hw * 1.00, hw * 0.99, roof_w,        z_bot,        z_bot + 0.48, z_belt, H)),
-        (y_wtop,         make_profile_ring(hw * 0.96, hw * 1.00, hw * 0.98, roof_w * 0.96, z_bot,        z_bot + 0.46, z_belt, H - 0.04)),
-        (y_cowl,         make_profile_ring(hw * 0.95, hw * 0.99, hw * 0.96, hw * 0.90,     z_bot,        z_bot + 0.42, z_belt - 0.04, z_belt + 0.04)),
-        (y_f - 0.14,     make_profile_ring(hw * 0.90, hw * 0.95, hw * 0.92, hw * 0.84,     z_bot + 0.04, z_bot + 0.36, z_belt - 0.12, z_belt - 0.06)),
-        (y_f,            make_profile_ring(hw * 0.80, hw * 0.88, hw * 0.84, hw * 0.74,     z_bot + 0.08, z_bot + 0.32, z_belt - 0.22, z_belt - 0.18)),
-    ]
-    pb.loft(stations, "Traf_Paint", "Traf_Paint", "Traf_Paint")
-
-    # Grille, bumpers, mirrors, roof ribs, side sliding door track & step
-    pb.box((0.0, y_f + 0.02, z_bot + 0.45), (W * 0.62, 0.06, 0.34), "Traf_Trim", segs=(4, 1, 3))
-    pb.box((0.0, y_f + 0.04, z_bot + 0.16), (W * 0.94, 0.10, 0.18), "Traf_Trim", segs=(4, 2, 1))
-    pb.box((0.0, y_r - 0.04, z_bot + 0.18), (W * 0.94, 0.10, 0.18), "Traf_Trim", segs=(4, 2, 1))
-    pb.box((hw + 0.09, y_cowl - 0.10, z_belt + 0.16), (0.14, 0.12, 0.22), "Traf_Trim", segs=(2, 2, 2), mirror_x=True)
-    pb.box((hw + 0.01, 0.0, z_bot + 0.28), (0.04, L * 0.72, 0.10), "Traf_Trim", segs=(1, 6, 2), mirror_x=True)
-    # Roof longitudinal ribs
-    for rx in (-0.52, -0.18, 0.18, 0.52):
-        pb.box((rx, 0.5 * (y_r + y_wtop), H + 0.015), (0.06, (y_wtop - y_r) * 0.85, 0.025), "Traf_Paint", segs=(1, 6, 1))
-    # Rear door seam trim & hinges
-    pb.box((0.0, y_r - 0.01, 0.5 * (z_bot + H)), (0.03, 0.02, H - z_bot - 0.3), "Traf_Trim", segs=(1, 1, 4))
-    for hz in (z_bot + 0.45, H - 0.45):
-        pb.box((hw * 0.92, y_r - 0.02, hz), (0.06, 0.05, 0.10), "Traf_Trim", mirror_x=True)
-
-    body_obj = pb.to_object("Body", mats)
-    add_damage_shape_keys(body_obj, hw, y_r, y_f, H)
-
-    # Glass
-    pb_g = PartBuilder(mat_order)
-    eps = 0.015
-    # Windshield
-    pb_g.quad((-hw * 0.88, y_cowl + eps, z_belt + 0.02), (hw * 0.88, y_cowl + eps, z_belt + 0.02),
-              (roof_w * 0.88, y_wtop + eps, H - 0.16), (-roof_w * 0.88, y_wtop + eps, H - 0.16), "Traf_Glass")
-    # Front cab side windows
-    pb_g.quad((hw + eps, y_cowl - 0.05, z_belt + 0.04), (hw + eps, y_cowl - 0.95, z_belt + 0.04),
-              (roof_w + 0.06, y_cowl - 0.95, H - 0.22), (roof_w + 0.06, y_wtop - 0.06, H - 0.22), "Traf_Glass", mirror_x=True)
-    if cfg.get("side_windows"):
-        # Minibus passenger side windows (3 bays)
-        y_span_s = y_r + 0.28
-        y_span_e = y_cowl - 1.10
-        bays = 3
-        for bi in range(bays):
-            ya = y_span_s + (y_span_e - y_span_s) * (bi / bays) + 0.06
-            yb = y_span_s + (y_span_e - y_span_s) * ((bi + 1) / bays) - 0.06
-            pb_g.quad((hw + eps, yb, z_belt + 0.06), (hw + eps, ya, z_belt + 0.06),
-                      (roof_w + 0.05, ya, H - 0.24), (roof_w + 0.05, yb, H - 0.24), "Traf_Glass", mirror_x=True)
-    # Rear window(s)
-    pb_g.quad((hw * 0.78, y_r - eps, z_belt + 0.12), (-hw * 0.78, y_r - eps, z_belt + 0.12),
-              (-roof_w * 0.78, y_r - eps, H - 0.22), (roof_w * 0.78, y_r - eps, H - 0.22), "Traf_Glass")
-    glass_obj = pb_g.to_object("Glass", mats)
-
-    track = hw - ww * 0.44
-    wheels = add_wheels(mats, mat_order, track, y_fa, y_ra, r, r, ww, ww, sides=20)
-    lamps = add_lamps(
-        mats, mat_order,
-        hw * 0.76, y_f - 0.04, z_bot + 0.46, (0.28, 0.10, 0.22),
-        hw * 0.82, y_r + 0.03, z_bot + 0.62, (0.16, 0.08, 0.44),
-    )
-    return [body_obj, glass_obj] + wheels + lamps, {
-        "length": L, "width": W, "height": H, "wheel_r": r,
-        "y_min": y_r, "y_max": y_f, "z_max": H, "kind_group": "van",
-    }
-
-
-def build_cab_over_truck(kind, cfg, mats, mat_order):
-    """Build traf_cargoVan, traf_truckA (box), traf_truckB (flatbed + MountedSedan), or traf_container_truck (cab + Load)."""
-    L, W, H = cfg["L"], cfg["W"], cfg["H"]
-    hw = W * 0.5
-    wb = cfg["wb"]
-    y_fa, y_ra = wb * 0.5, -wb * 0.5
-    y_f = cfg["y_front"]
-    y_r = y_f - L
-    r, ww = cfg["wheel_r"], cfg["wheel_w"]
-    cab_h = cfg["cab_h"]
-    cab_back = cfg["cab_back"]
-    cab_hw = cfg["cab_w"] * 0.5
-    deck_z = cfg["deck_z"]
-
-    pb = PartBuilder(mat_order)
-    # Cab loft (cab-over upright nose)
-    z_cb = cfg["z_bot"]
-    z_belt = z_cb + (cab_h - z_cb) * 0.46
-    cab_stations = [
-        (cab_back,     make_profile_ring(cab_hw * 0.96, cab_hw, cab_hw, cab_hw * 0.92, z_cb, z_cb + 0.35, z_belt, cab_h)),
-        (cab_back + 0.55, make_profile_ring(cab_hw * 0.96, cab_hw, cab_hw, cab_hw * 0.92, z_cb, z_cb + 0.35, z_belt, cab_h)),
-        (y_f - 0.34,   make_profile_ring(cab_hw * 0.95, cab_hw, cab_hw * 0.98, cab_hw * 0.88, z_cb, z_cb + 0.35, z_belt, cab_h - 0.04)),
-        (y_f - 0.12,   make_profile_ring(cab_hw * 0.90, cab_hw * 0.95, cab_hw * 0.93, cab_hw * 0.84, z_cb + 0.04, z_cb + 0.32, z_belt - 0.04, z_belt + 0.04)),
-        (y_f,          make_profile_ring(cab_hw * 0.84, cab_hw * 0.90, cab_hw * 0.88, cab_hw * 0.80, z_cb + 0.08, z_cb + 0.30, z_belt - 0.12, z_belt - 0.08)),
-    ]
-    pb.loft(cab_stations, "Traf_Paint", "Traf_Paint", "Traf_Paint")
-
-    # Cab grille, front bumper, mirrors, steps, chassis details
-    pb.box((0.0, y_f + 0.02, z_cb + 0.42), (cab_hw * 1.45, 0.06, 0.34), "Traf_Trim", segs=(4, 1, 3))
-    pb.box((0.0, y_f + 0.05, z_cb + 0.14), (cab_hw * 1.94, 0.12, 0.20), "Traf_Trim", segs=(4, 2, 1))
-    pb.box((cab_hw + 0.14, y_f - 0.22, z_belt + 0.22), (0.12, 0.10, 0.30), "Traf_Trim", segs=(2, 1, 2), mirror_x=True)
-    # Chassis rails, crossmembers, fuel tank & battery box
-    chassis_len = (cab_back - y_r) + 0.4
-    chassis_cy = 0.5 * (y_r + cab_back) + 0.2
-    pb.box((cab_hw * 0.42, chassis_cy, deck_z - 0.14), (0.14, chassis_len, 0.22), "Traf_Trim", segs=(2, 6, 2), mirror_x=True)
-    pb.box((cab_hw * 0.72, 0.5 * (y_ra + cab_back), deck_z - 0.30), (0.32, 0.75, 0.32), "Traf_Trim", segs=(2, 3, 2), mirror_x=True)
-    # Rear bumper / underride guard / mudflaps
-    pb.box((0.0, y_r + 0.04, deck_z - 0.22), (W * 0.92, 0.10, 0.18), "Traf_Trim", segs=(4, 1, 2))
-    pb.box((hw * 0.82, y_ra - r - 0.12, r * 0.65), (0.34, 0.04, r * 1.1), "Traf_Trim", segs=(2, 1, 2), mirror_x=True)
-
-    extra_objs = []
-    mode = cfg["rear_mode"]
-    box_len = cab_back - 0.08 - y_r
-    box_cy = 0.5 * (y_r + cab_back - 0.08)
-
-    if mode == "box":
-        # Ribbed aluminum cargo box part of Body
-        box_h = H - deck_z
-        pb.box((0.0, box_cy, deck_z + box_h * 0.5), (W, box_len, box_h), "Traf_Paint", segs=(4, 7, 4))
-        # Subtle vertical side ribs & rear door bars
-        for i in range(6):
-            ry = y_r + box_len * (i + 1) / 7.0
-            pb.box((hw + 0.01, ry, deck_z + box_h * 0.5), (0.025, 0.05, box_h * 0.94), "Traf_Trim", segs=(1, 1, 2), mirror_x=True)
-        pb.box((0.0, y_r - 0.015, deck_z + box_h * 0.5), (0.04, 0.03, box_h * 0.92), "Traf_Trim", segs=(1, 1, 3))
-        pb.box((0.22, y_r - 0.02, deck_z + box_h * 0.5), (0.03, 0.03, box_h * 0.86), "Traf_Trim", segs=(1, 1, 3), mirror_x=True)
-    elif mode == "flatbed":
-        # Low-sided flatbed deck
-        pb.box((0.0, box_cy, deck_z + 0.05), (W, box_len, 0.10), "Traf_Paint", segs=(4, 6, 1))
-        pb.box((hw - 0.04, box_cy, deck_z + 0.24), (0.08, box_len, 0.28), "Traf_Paint", segs=(1, 6, 2), mirror_x=True)
-        pb.box((0.0, y_r + 0.04, deck_z + 0.24), (W, 0.08, 0.28), "Traf_Paint", segs=(4, 1, 2))
-        pb.box((0.0, cab_back - 0.10, deck_z + 0.45), (W * 0.96, 0.08, 0.72), "Traf_Trim", segs=(4, 1, 2))
-        # Separate MountedSedan node (not merged into Body!)
-        pb_s = PartBuilder(mat_order)
-        ms_L, ms_W, ms_H = 3.70, 1.54, 1.18
-        ms_hw = ms_W * 0.5
-        ms_y0 = box_cy - ms_L * 0.5
-        ms_y1 = box_cy + ms_L * 0.5
-        ms_z0 = deck_z + 0.12
-        ms_stations = [
-            (ms_y0,              make_profile_ring(ms_hw * 0.82, ms_hw * 0.90, ms_hw * 0.86, ms_hw * 0.76, ms_z0 + 0.18, ms_z0 + 0.42, ms_z0 + 0.68, ms_z0 + 0.74)),
-            (ms_y0 + 0.45,       make_profile_ring(ms_hw * 0.94, ms_hw,        ms_hw * 0.96, ms_hw * 0.84, ms_z0 + 0.14, ms_z0 + 0.44, ms_z0 + 0.74, ms_z0 + 0.80)),
-            (ms_y0 + 0.95,       make_profile_ring(ms_hw * 0.95, ms_hw,        ms_hw * 0.96, ms_hw * 0.76, ms_z0 + 0.14, ms_z0 + 0.44, ms_z0 + 0.74, ms_z0 + ms_H)),
-            (ms_y0 + 2.15,       make_profile_ring(ms_hw * 0.95, ms_hw,        ms_hw * 0.96, ms_hw * 0.76, ms_z0 + 0.14, ms_z0 + 0.44, ms_z0 + 0.74, ms_z0 + ms_H)),
-            (ms_y0 + 2.75,       make_profile_ring(ms_hw * 0.94, ms_hw,        ms_hw * 0.94, ms_hw * 0.84, ms_z0 + 0.14, ms_z0 + 0.42, ms_z0 + 0.70, ms_z0 + 0.74)),
-            (ms_y1,              make_profile_ring(ms_hw * 0.78, ms_hw * 0.86, ms_hw * 0.80, ms_hw * 0.68, ms_z0 + 0.18, ms_z0 + 0.36, ms_z0 + 0.56, ms_z0 + 0.60)),
-        ]
-        pb_s.loft(ms_stations, "Traf_Paint", "Traf_Paint", "Traf_Paint")
-        # Mounted sedan glass & simple wheels
-        add_passenger_glass(pb_s, ms_y0 + 2.72, ms_y0 + 2.15, ms_y0 + 0.95, ms_y0 + 0.52, ms_z0 + 0.73, ms_z0 + ms_H, ms_hw * 0.95, ms_hw * 0.76)
-        for ay in (ms_y0 + 0.72, ms_y1 - 0.72):
-            pb_s.box((ms_hw * 0.82, ay, ms_z0 + 0.24), (0.18, 0.48, 0.48), "Traf_Trim", mirror_x=True)
-        extra_objs.append(pb_s.to_object("MountedSedan", mats))
-    elif mode == "container":
-        # Flat container chassis frame + separate Load shipping container node
-        pb.box((0.0, box_cy, deck_z + 0.04), (W * 0.94, box_len, 0.08), "Traf_Trim", segs=(3, 6, 1))
-        # Twist-lock corner posts
-        for ly in (y_r + 0.10, cab_back - 0.18):
-            pb.box((hw * 0.92, ly, deck_z + 0.10), (0.12, 0.12, 0.10), "Traf_Trim", mirror_x=True)
-        pb_load = PartBuilder(mat_order)
-        cont_h = H - deck_z - 0.08
-        cont_cz = deck_z + 0.08 + cont_h * 0.5
-        pb_load.box((0.0, box_cy, cont_cz), (W, box_len - 0.06, cont_h), "Traf_Paint", segs=(4, 8, 3))
-        # Corrugated vertical ribs on shipping container
-        for i in range(8):
-            ry = y_r + 0.35 + (box_len - 0.70) * (i / 7.0)
-            pb_load.box((hw + 0.015, ry, cont_cz), (0.03, 0.12, cont_h * 0.90), "Traf_Trim", segs=(1, 1, 2), mirror_x=True)
-        # Rear container locking bars
-        pb_load.box((0.26, y_r + 0.01, cont_cz), (0.04, 0.04, cont_h * 0.88), "Traf_Trim", segs=(1, 1, 3), mirror_x=True)
-        extra_objs.append(pb_load.to_object("Load", mats))
-
-    body_obj = pb.to_object("Body", mats)
-    add_damage_shape_keys(body_obj, hw, y_r, y_f, H)
-
-    # Cab Glass
-    pb_g = PartBuilder(mat_order)
-    eps = 0.015
-    pb_g.quad((-cab_hw * 0.88, y_f - 0.11 + eps, z_belt + 0.04), (cab_hw * 0.88, y_f - 0.11 + eps, z_belt + 0.04),
-              (cab_hw * 0.84, y_f - 0.34 + eps, cab_h - 0.14), (-cab_hw * 0.84, y_f - 0.34 + eps, cab_h - 0.14), "Traf_Glass")
-    pb_g.quad((cab_hw + eps, y_f - 0.18, z_belt + 0.04), (cab_hw + eps, cab_back + 0.14, z_belt + 0.04),
-              (cab_hw * 0.95 + eps, cab_back + 0.14, cab_h - 0.16), (cab_hw * 0.95 + eps, y_f - 0.36, cab_h - 0.16), "Traf_Glass", mirror_x=True)
-    glass_obj = pb_g.to_object("Glass", mats)
-
-    track_f = cab_hw - ww * 0.42
-    track_r = hw - ww * 0.50
-    wheels = []
-    for name, wx, wy, sgn in (
-        ("WheelFL", -track_f, y_fa, -1.0),
-        ("WheelFR",  track_f, y_fa,  1.0),
-        ("WheelRL", -track_r, y_ra, -1.0),
-        ("WheelRR",  track_r, y_ra,  1.0),
-    ):
-        pb_w = PartBuilder(mat_order)
-        pb_w.wheel_mesh(r, ww * (1.25 if "R" in name[5:] else 1.0), sides=20, side_sign=sgn)
-        wheels.append(pb_w.to_object(name, mats, location=(wx, wy, r)))
-
-    lamps = add_lamps(
-        mats, mat_order,
-        cab_hw * 0.78, y_f - 0.02, z_cb + 0.42, (0.24, 0.08, 0.30),
-        hw * 0.76, y_r + 0.02, deck_z - 0.18, (0.30, 0.06, 0.14),
-    )
-    return [body_obj, glass_obj] + wheels + lamps + extra_objs, {
-        "length": L, "width": W, "height": H, "wheel_r": r,
-        "y_min": y_r, "y_max": y_f, "z_max": H, "kind_group": "truck",
-    }
-
-
-def build_bus(mats, mat_order):
-    """Build traf_bus (10.50 x 2.49 x 3.15 m transit bus). Bus windows are in Glass (never deform)."""
-    L, W, H = 10.50, 2.49, 3.15
-    hw = W * 0.5
-    wb = 5.40
-    y_fa, y_ra = wb * 0.5, -wb * 0.5
-    y_f = 5.10
-    y_r = y_f - L   # -5.40
-    r, ww = 0.49, 0.32
-    z_bot, z_belt = 0.42, 1.38
-    roof_w = hw * 0.94
-
-    pb = PartBuilder(mat_order)
-    ys = [y_r, y_r + 0.18, -3.6, y_ra, -1.2, 0.4, 1.8, y_fa, 3.9, y_f - 0.22, y_f]
-    stations = []
-    for y in ys:
-        if y == y_r or y == y_f:
-            stations.append((y, make_profile_ring(hw * 0.90, hw * 0.96, hw * 0.96, roof_w * 0.92, z_bot + 0.08, z_bot + 0.55, z_belt, H - 0.10)))
+    for name, faces in soup.nodes.items():
+        o = wheel_at.get(name)
+        if o is None and "Lamp_" in name:
+            ps = [p for f in faces for p in f[0]]
+            o = sum(ps, Vector()) / len(ps)
+        if name in wheel_at:
+            ob = to_object(name, faces, mats)
+            ob.location = o
         else:
-            stations.append((y, make_profile_ring(hw * 0.97, hw, hw, roof_w, z_bot, z_bot + 0.55, z_belt, H)))
-    pb.loft(stations, "Traf_Paint", "Traf_Paint", "Traf_Paint")
-
-    # Roof AC unit & hatches, front/rear bumpers, side mirrors, side trim & pillars
-    pb.box((0.0, 0.2, H + 0.10), (1.50, 3.20, 0.18), "Traf_Trim", segs=(4, 6, 2))
-    for hy in (-2.6, 2.8):
-        pb.box((0.0, hy, H + 0.04), (0.95, 0.85, 0.08), "Traf_Paint", segs=(2, 2, 1))
-    pb.box((0.0, y_f + 0.04, z_bot + 0.18), (W * 0.94, 0.12, 0.24), "Traf_Trim", segs=(4, 2, 2))
-    pb.box((0.0, y_r - 0.04, z_bot + 0.18), (W * 0.94, 0.12, 0.24), "Traf_Trim", segs=(4, 2, 2))
-    pb.box((0.0, y_f + 0.02, z_bot + 0.46), (1.20, 0.06, 0.22), "Traf_Trim", segs=(4, 1, 2))
-    pb.box((hw + 0.16, y_f - 0.20, z_belt + 0.72), (0.14, 0.12, 0.36), "Traf_Trim", segs=(2, 1, 2), mirror_x=True)
-    # Side rubbing rail & window pillars
-    pb.box((hw + 0.015, -0.15, z_bot + 0.32), (0.04, L * 0.88, 0.10), "Traf_Trim", segs=(1, 8, 1), mirror_x=True)
-    for py in (-4.0, -2.5, -1.0, 0.5, 2.0, 3.5):
-        pb.box((hw + 0.01, py, z_belt + 0.76), (0.03, 0.10, 1.44), "Traf_Trim", segs=(1, 1, 2), mirror_x=True)
-    # Rear engine louvers
-    pb.box((hw + 0.01, y_r + 0.65, z_bot + 0.52), (0.03, 0.85, 0.65), "Traf_Trim", segs=(1, 3, 3), mirror_x=True)
-
-    body_obj = pb.to_object("Body", mats)
-    add_damage_shape_keys(body_obj, hw, y_r, y_f, H)
-
-    # Separate non-deforming Bus Glass (windows never deform!)
-    pb_g = PartBuilder(mat_order)
-    eps = 0.016
-    # Big front windshield
-    pb_g.quad((-hw * 0.90, y_f + eps, z_belt + 0.04), (hw * 0.90, y_f + eps, z_belt + 0.04),
-              (roof_w * 0.88, y_f - 0.16 + eps, H - 0.26), (-roof_w * 0.88, y_f - 0.16 + eps, H - 0.26), "Traf_Glass")
-    # Rear window
-    pb_g.quad((hw * 0.82, y_r - eps, z_belt + 0.60), (-hw * 0.82, y_r - eps, z_belt + 0.60),
-              (-roof_w * 0.82, y_r - eps, H - 0.28), (roof_w * 0.82, y_r - eps, H - 0.28), "Traf_Glass")
-    # 6 side window bays per side
-    y0, y1 = y_r + 0.35, y_f - 0.35
-    bays = 6
-    for bi in range(bays):
-        ya = y0 + (y1 - y0) * (bi / bays) + 0.07
-        yb = y0 + (y1 - y0) * ((bi + 1) / bays) - 0.07
-        pb_g.quad((hw + eps, yb, z_belt + 0.06), (hw + eps, ya, z_belt + 0.06),
-                  (roof_w + 0.04, ya, H - 0.28), (roof_w + 0.04, yb, H - 0.28), "Traf_Glass", mirror_x=True)
-    glass_obj = pb_g.to_object("Glass", mats)
-
-    track = hw - ww * 0.48
-    wheels = add_wheels(mats, mat_order, track, y_fa, y_ra, r, r, ww, ww * 1.2, sides=22)
-    lamps = add_lamps(
-        mats, mat_order,
-        hw * 0.78, y_f - 0.02, z_bot + 0.42, (0.38, 0.08, 0.18),
-        hw * 0.84, y_r + 0.02, z_bot + 0.65, (0.18, 0.08, 0.48),
-    )
-    return [body_obj, glass_obj] + wheels + lamps, {
-        "length": L, "width": W, "height": H, "wheel_r": r,
-        "y_min": y_r, "y_max": y_f, "z_max": H, "kind_group": "bus",
-    }
+            ob = to_object(name, faces, mats, o)
+        objs.append(ob)
+    body = bpy.data.objects["Body"]
+    co = [v.co.copy() for v in body.data.vertices]
+    allp = [o.matrix_basis @ v.co for o in objs if not o.name.startswith("Wheel") for v in o.data.vertices]
+    core = [p for p in allp if abs(p.x) < s["W"] * 0.42]
+    y0, y1 = min(p.y for p in core), max(p.y for p in core)
+    h, hw = max(p.z for p in allp), s["W"] / 2
+    by0, by1, bh = min(p.y for p in co), max(p.y for p in co), max(p.z for p in co)
+    body.shape_key_add(name="Basis", from_mix=False)
+    for sh in SHAPES:
+        k = body.shape_key_add(name=sh, from_mix=False)
+        k.value = 0.0
+        for i, p in enumerate(co):
+            k.data[i].co = p + dent(sh, p, hw, by0, by1, bh)
+    if os.environ.get("DBG"):
+        print({o.name: len(o.data.polygons) for o in objs}, {o.name: [round(v, 2) for v in o.location] for o in objs if "Lamp" in o.name})
+    tris = sum(len(o.data.polygons) for o in objs)
+    return objs, dict(length=round(y1 - y0, 3), width=round(max(s["W"], s.get("wide", 0)), 3), height=round(h, 3), wheel_r=s["R"], y_min=round(y0, 3), y_max=round(y1, 3),
+                      z_max=round(h, 3), tris=tris, materials=sorted({m.name for o in objs for m in o.data.materials}),
+                      nodes=sorted(o.name for o in objs), blend_shapes=SHAPES)
 
 
-def build_forklift(mats, mat_order):
-    """Build traf_forklift (3.50 x 1.15 x 2.15 m, generic counterbalance forklift).
-    Mast & forks are in separate MastForks node (never deform).
-    """
-    L, W, H = 3.50, 1.15, 2.15
-    hw = W * 0.5
-    y_fa, y_ra = 0.62, -0.78
-    r_f, r_r = 0.34, 0.26
-    ww_f, ww_r = 0.22, 0.18
-
-    pb = PartBuilder(mat_order)
-    # Main chassis & curved rear counterweight (from y = -1.42 to +0.85)
-    stations = [
-        (-1.42, make_profile_ring(hw * 0.74, hw * 0.84, hw * 0.82, hw * 0.72, 0.22, 0.52, 0.92, 1.06)),
-        (-1.26, make_profile_ring(hw * 0.90, hw * 0.98, hw * 0.96, hw * 0.88, 0.18, 0.52, 0.94, 1.08)),
-        (-0.80, make_profile_ring(hw * 0.94, hw,        hw * 0.98, hw * 0.92, 0.18, 0.48, 0.86, 0.96)),
-        (-0.10, make_profile_ring(hw * 0.94, hw,        hw * 0.96, hw * 0.90, 0.16, 0.38, 0.58, 0.62)),
-        ( 0.45, make_profile_ring(hw * 0.94, hw,        hw * 0.96, hw * 0.88, 0.16, 0.42, 0.66, 0.72)),
-        ( 0.85, make_profile_ring(hw * 0.90, hw * 0.96, hw * 0.92, hw * 0.84, 0.20, 0.44, 0.68, 0.74)),
-    ]
-    pb.loft(stations, "Traf_Paint", "Traf_Paint", "Traf_Paint")
-
-    # Engine hood / seat pedestal & operator seat
-    pb.box((0.0, -0.45, 0.98), (0.64, 0.68, 0.36), "Traf_Trim", segs=(2, 2, 1))
-    pb.box((0.0, -0.45, 1.22), (0.48, 0.44, 0.10), "Traf_Trim")
-    pb.box((0.0, -0.66, 1.46), (0.46, 0.10, 0.44), "Traf_Trim")
-    # Steering column & wheel
-    pb.box((0.0, 0.28, 1.02), (0.12, 0.14, 0.58), "Traf_Trim")
-    pb.box((0.0, 0.16, 1.32), (0.34, 0.34, 0.05), "Traf_Trim")
-    # Overhead guard (4 ROPS pillars + roof frame + bars)
-    for py in (-0.82, 0.46):
-        pb.box((hw * 0.86, py, 1.48), (0.07, 0.08, 1.26), "Traf_Trim", segs=(1, 1, 3), mirror_x=True)
-    pb.box((hw * 0.86, -0.18, H - 0.04), (0.07, 1.36, 0.07), "Traf_Trim", segs=(1, 3, 1), mirror_x=True)
-    for ry in (-0.82, -0.40, 0.04, 0.46):
-        pb.box((0.0, ry, H - 0.04), (W * 0.92, 0.06, 0.06), "Traf_Trim")
-
-    body_obj = pb.to_object("Body", mats)
-    add_damage_shape_keys(body_obj, hw, -1.42, 0.85, H)
-
-    # Separate non-deforming MastForks node (mast + carriage + backrest + two forks extending to y = +2.08)
-    pb_m = PartBuilder(mat_order)
-    # Dual vertical mast rails
-    pb_m.box((0.30, 0.96, 1.16), (0.11, 0.14, 2.02), "Traf_Trim", segs=(1, 1, 3), mirror_x=True)
-    pb_m.box((0.20, 0.98, 1.14), (0.07, 0.10, 1.94), "Traf_Trim", segs=(1, 1, 2), mirror_x=True)
-    # Crossbars & hydraulic lift cylinder
-    for mz in (0.38, 1.15, 2.08):
-        pb_m.box((0.0, 0.96, mz), (0.72, 0.08, 0.08), "Traf_Trim")
-    pb_m.box((0.0, 0.92, 1.02), (0.10, 0.10, 1.65), "Traf_Trim")
-    # Load backrest guard
-    pb_m.box((0.0, 1.08, 0.66), (0.94, 0.06, 0.72), "Traf_Trim", segs=(3, 1, 2))
-    # Two horizontal forks (from y = 1.08 to y = 2.08 -> total length 1.42 + 2.08 = 3.50 m)
-    for fx in (-0.28, 0.28):
-        pb_m.box((fx, 1.10, 0.34), (0.11, 0.06, 0.46), "Traf_Trim")
-        pb_m.box((fx, 1.58, 0.12), (0.11, 1.00, 0.055), "Traf_Trim", segs=(1, 3, 1))
-    mast_obj = pb_m.to_object("MastForks", mats)
-
-    track_f = hw - ww_f * 0.44
-    track_r = hw - ww_r * 0.44
-    wheels = add_wheels(mats, mat_order, track_f, y_fa, y_ra, r_f, r_r, ww_f, ww_r, sides=18)
-    # Adjust rear track slightly inward
-    wheels[2].location.x = -track_r
-    wheels[3].location.x = track_r
-
-    lamps = add_lamps(
-        mats, mat_order,
-        hw * 0.78, 0.48, 1.86, (0.12, 0.10, 0.10),
-        hw * 0.76, -1.40, 0.92, (0.14, 0.06, 0.10),
-    )
-    return [body_obj, mast_obj] + wheels + lamps, {
-        "length": L, "width": W, "height": H, "wheel_r": r_f,
-        "y_min": -1.42, "y_max": 2.08, "z_max": H, "kind_group": "forklift",
-    }
-
-
-def vehicle_specs():
-    """All 16 vehicle dimensional specs taken directly from the reference sheets."""
-    return [
-        # --- Hatchbacks (target 1,200-2,000 tris) ---
-        ("traf_hatchA", "passenger", {
-            "L": 4.00, "W": 1.70, "H": 1.53, "wb": 2.50, "y_front": 2.05,
-            "wheel_r": 0.30, "wheel_w": 0.19, "z_bot": 0.22, "z_belt": 0.92, "z_hood": 0.88, "z_trunk": 0.96,
-            "y_cowl": 0.92, "y_wtop": 0.18, "y_rtop": -1.30, "y_rbot": -1.78,
-            "roof_w_ratio": 0.76, "rear_axle_roof_t": 0.96, "grille_h": 0.18, "spoiler": True, "group": "car", "wheel_sides": 16,
-        }),
-        ("traf_hatchB", "passenger", {
-            "L": 4.07, "W": 1.69, "H": 1.49, "wb": 2.51, "y_front": 2.12,
-            "wheel_r": 0.30, "wheel_w": 0.19, "z_bot": 0.22, "z_belt": 0.90, "z_hood": 0.86, "z_trunk": 0.94,
-            "y_cowl": 0.95, "y_wtop": 0.15, "y_rtop": -1.28, "y_rbot": -1.76,
-            "roof_w_ratio": 0.75, "rear_axle_roof_t": 0.95, "grille_h": 0.22, "spoiler": True, "group": "car", "wheel_sides": 16,
-        }),
-        # --- Sedans (target 1,200-2,000 tris) ---
-        ("traf_sedanA", "passenger", {
-            "L": 4.55, "W": 1.75, "H": 1.47, "wb": 2.60, "y_front": 2.30,
-            "wheel_r": 0.31, "wheel_w": 0.20, "z_bot": 0.22, "z_belt": 0.92, "z_hood": 0.88, "z_trunk": 0.96,
-            "y_cowl": 1.00, "y_wtop": 0.22, "y_rtop": -0.92, "y_rbot": -1.65,
-            "roof_w_ratio": 0.74, "rear_axle_roof_t": 0.72, "grille_h": 0.20, "group": "car", "wheel_sides": 16,
-        }),
-        ("traf_sedanB", "passenger", {
-            "L": 4.63, "W": 1.78, "H": 1.44, "wb": 2.70, "y_front": 2.34,
-            "wheel_r": 0.32, "wheel_w": 0.20, "z_bot": 0.20, "z_belt": 0.90, "z_hood": 0.85, "z_trunk": 0.94,
-            "y_cowl": 0.98, "y_wtop": 0.18, "y_rtop": -0.95, "y_rbot": -1.72,
-            "roof_w_ratio": 0.74, "rear_axle_roof_t": 0.70, "grille_h": 0.24, "group": "car", "wheel_sides": 16,
-        }),
-        ("traf_sedanC", "passenger", {
-            "L": 4.57, "W": 1.76, "H": 1.49, "wb": 2.64, "y_front": 2.32,
-            "wheel_r": 0.32, "wheel_w": 0.20, "z_bot": 0.21, "z_belt": 0.93, "z_hood": 0.90, "z_trunk": 0.99,
-            "y_cowl": 0.96, "y_wtop": 0.20, "y_rtop": -0.94, "y_rbot": -1.68,
-            "roof_w_ratio": 0.75, "rear_axle_roof_t": 0.74, "grille_h": 0.22, "group": "car", "wheel_sides": 16,
-        }),
-        ("traf_sedanD", "passenger", {
-            "L": 4.65, "W": 1.83, "H": 1.42, "wb": 2.70, "y_front": 2.36,
-            "wheel_r": 0.32, "wheel_w": 0.21, "z_bot": 0.20, "z_belt": 0.89, "z_hood": 0.84, "z_trunk": 0.93,
-            "y_cowl": 0.96, "y_wtop": 0.14, "y_rtop": -0.96, "y_rbot": -1.76,
-            "roof_w_ratio": 0.73, "rear_axle_roof_t": 0.68, "grille_h": 0.24, "group": "car", "wheel_sides": 16,
-        }),
-        # --- SUVs (target 1,800-2,600 tris) ---
-        ("traf_suvA", "passenger", {
-            "L": 4.63, "W": 1.87, "H": 1.67, "wb": 2.75, "y_front": 2.32,
-            "wheel_r": 0.36, "wheel_w": 0.23, "z_bot": 0.28, "z_belt": 1.06, "z_hood": 1.02, "z_trunk": 1.08,
-            "y_cowl": 0.96, "y_wtop": 0.24, "y_rtop": -1.48, "y_rbot": -2.02,
-            "roof_w_ratio": 0.78, "rear_axle_roof_t": 0.96, "grille_h": 0.28,
-            "fender_trim": True, "roof_rails": True, "spoiler": True, "group": "suv", "wheel_sides": 20,
-        }),
-        ("traf_suvB", "passenger", {
-            "L": 5.17, "W": 2.00, "H": 1.94, "wb": 3.07, "y_front": 2.58,
-            "wheel_r": 0.41, "wheel_w": 0.26, "z_bot": 0.34, "z_belt": 1.22, "z_hood": 1.18, "z_trunk": 1.20,
-            "y_cowl": 1.06, "y_wtop": 0.42, "y_rtop": -2.06, "y_rbot": -2.42,
-            "roof_w_ratio": 0.82, "rear_axle_roof_t": 0.98, "grille_h": 0.36,
-            "fender_trim": True, "roof_rails": True, "spoiler": True, "group": "suv", "wheel_sides": 20,
-        }),
-        # --- Vans (target 1,800-2,600 tris) ---
-        ("traf_vanA", "van", {
-            "L": 5.69, "W": 2.01, "H": 2.13, "wb": 3.43, "y_front": 2.82,
-            "wheel_r": 0.38, "wheel_w": 0.24, "z_bot": 0.30, "z_belt": 1.20,
-            "y_cowl": 1.96, "y_wtop": 1.32, "side_windows": False,
-        }),
-        ("traf_vanB", "van", {
-            "L": 5.23, "W": 1.88, "H": 2.29, "wb": 2.94, "y_front": 2.66,
-            "wheel_r": 0.35, "wheel_w": 0.22, "z_bot": 0.28, "z_belt": 1.20,
-            "y_cowl": 2.28, "y_wtop": 1.72, "side_windows": True,
-        }),
-        ("traf_cargoVan", "truck", {
-            "L": 4.44, "W": 1.69, "H": 1.92, "wb": 2.40, "y_front": 2.24,
-            "wheel_r": 0.32, "wheel_w": 0.20, "z_bot": 0.26, "cab_h": 1.82, "cab_back": 0.86, "cab_w": 1.62,
-            "deck_z": 0.72, "rear_mode": "box",
-        }),
-        # --- Trucks & Bus (target 2,000-3,000 tris) ---
-        ("traf_truckA", "truck", {
-            "L": 5.99, "W": 2.04, "H": 2.90, "wb": 3.36, "y_front": 2.82,
-            "wheel_r": 0.40, "wheel_w": 0.24, "z_bot": 0.34, "cab_h": 2.20, "cab_back": 1.04, "cab_w": 1.96,
-            "deck_z": 0.96, "rear_mode": "box",
-        }),
-        ("traf_truckB", "truck", {
-            "L": 5.99, "W": 2.04, "H": 2.15, "wb": 3.36, "y_front": 2.82,
-            "wheel_r": 0.40, "wheel_w": 0.24, "z_bot": 0.34, "cab_h": 2.20, "cab_back": 1.04, "cab_w": 1.96,
-            "deck_z": 0.96, "rear_mode": "flatbed",
-        }),
-        ("traf_bus", "bus", {}),
-        ("traf_forklift", "forklift", {}),
-        ("traf_container_truck", "truck", {
-            "L": 6.40, "W": 2.10, "H": 2.95, "wb": 3.60, "y_front": 2.94,
-            "wheel_r": 0.42, "wheel_w": 0.25, "z_bot": 0.36, "cab_h": 2.22, "cab_back": 1.16, "cab_w": 1.96,
-            "deck_z": 0.98, "rear_mode": "container",
-        }),
-    ]
-
-
-def total_tris(objs):
-    t = 0
-    for o in objs:
-        if o.type == "MESH":
-            for p in o.data.polygons:
-                t += len(p.vertices) - 2
-    return t
-
-
-def build_all():
-    os.makedirs(OUT_DIR, exist_ok=True)
-    mat_order = ["Traf_Paint", "Traf_Glass", "Traf_Trim", "Traf_Lamp"]
-    report = {}
-
-    for kind, builder_type, cfg in vehicle_specs():
+def main():
+    want = sys.argv[1:] or list(SPECS)
+    meta = {}
+    if os.path.exists(META):
+        meta = json.load(open(META, encoding="utf-8"))
+    for kind in want:
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        mats = make_materials()
-
-        if builder_type == "passenger":
-            objs, meta = build_passenger_car(kind, cfg, mats, mat_order)
-        elif builder_type == "van":
-            objs, meta = build_van(kind, cfg, mats, mat_order)
-        elif builder_type == "truck":
-            objs, meta = build_cab_over_truck(kind, cfg, mats, mat_order)
-        elif builder_type == "bus":
-            objs, meta = build_bus(mats, mat_order)
-        elif builder_type == "forklift":
-            objs, meta = build_forklift(mats, mat_order)
-        else:
-            raise ValueError(builder_type)
-
-        tris = total_tris(objs)
-        mat_names = sorted({m.name for o in objs if o.type == "MESH" for m in o.data.materials})
-        body = next(o for o in objs if o.name == "Body")
-        sk_names = [k.name for k in body.data.shape_keys.key_blocks if k.name != "Basis"] if body.data.shape_keys else []
-
-        bpy.ops.object.select_all(action="DESELECT")
-        for o in objs:
-            o.select_set(True)
-
-        glb_path = os.path.join(OUT_DIR, f"{kind}.glb")
-        bpy.ops.export_scene.gltf(
-            filepath=glb_path,
-            export_format="GLB",
-            use_selection=True,
-            export_yup=True,
-            export_apply=False,
-            export_morph=True,
-            export_materials="EXPORT",
-        )
-
-        meta["tris"] = tris
-        meta["materials"] = mat_names
-        meta["nodes"] = [o.name for o in objs]
-        meta["blend_shapes"] = sk_names
-        report[kind] = meta
-        print(f"BUILT {kind}: tris={tris} mats={len(mat_names)} shapes={len(sk_names)} nodes={len(objs)}")
-
-    with open(META_OUT, "w", encoding="utf-8") as f:
-        json.dump(report, f, indent=2)
-    print(f"ALL {len(report)} MODELS BUILT -> {OUT_DIR}")
+        objs, info = build(kind, materials())
+        bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, kind + ".glb"), export_format="GLB", export_yup=True, export_apply=False,
+                                  export_morph=True, export_morph_normal=False, export_texcoords=False, export_animations=False, export_skins=False)
+        meta[kind] = info
+        print("BUILT %s tris=%d  %.2f x %.2f x %.2f" % (kind, info["tris"], info["length"], info["width"], info["height"]))
+    with open(META, "w", encoding="utf-8") as f:
+        json.dump(meta, f, indent=2)
 
 
 if __name__ == "__main__":
-    build_all()
+    main()

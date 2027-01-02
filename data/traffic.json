@@ -26,6 +26,7 @@
     "traf_sedanD": { "half_w": 0.88, "speed_mps": 12.5, "mass": 1.0 },
     "traf_suvA": { "half_w": 0.95, "speed_mps": 12.5, "mass": 1.3 },
     "traf_suvB": { "half_w": 0.95, "speed_mps": 12.5, "mass": 1.3 },
+    "traf_pickup": { "half_w": 0.97, "speed_mps": 12.0, "mass": 1.3 },
     "traf_vanA": { "half_w": 0.93, "speed_mps": 11.5, "mass": 1.4 },
     "traf_vanB": { "half_w": 0.93, "speed_mps": 11.5, "mass": 1.4 },
     "traf_cargoVan": { "half_w": 0.93, "speed_mps": 11.5, "mass": 1.4 },
@@ -79,11 +80,11 @@
     "only_edges": { "patchwork_ridge": [2, 3] },
     "every_m": 120.0, "clear_m": 150.0, "gone_m": 90.0, "ahead_m": 330.0, "block_clear_m": 80.0, "count": 6,
     "maps": {
-      "patchwork_ridge": ["traf_hatchA", "traf_hatchB", "traf_sedanA", "pickup", "traf_vanA", "traf_cargoVan", "traf_truckA", "semi_truck"],
-      "ironhook_port": ["traf_forklift", "traf_container_truck", "traf_truckA", "traf_truckB", "semi_truck", "traf_cargoVan", "pickup"],
+      "patchwork_ridge": ["traf_hatchA", "traf_hatchB", "traf_sedanA", "traf_pickup", "traf_vanA", "traf_cargoVan", "traf_truckA", "semi_truck"],
+      "ironhook_port": ["traf_forklift", "traf_container_truck", "traf_truckA", "traf_truckB", "semi_truck", "traf_cargoVan", "traf_pickup"],
       "city": ["traf_sedanA", "traf_sedanB", "traf_sedanC", "traf_sedanD", "traf_hatchA", "traf_hatchB", "traf_suvA", "traf_suvB", "traf_vanB", "traf_bus", "traf_truckA", "semi_truck"],
-      "suburban": ["traf_sedanA", "traf_sedanB", "traf_sedanC", "traf_hatchA", "traf_hatchB", "traf_suvA", "traf_vanA", "traf_vanB", "traf_cargoVan", "pickup", "traf_truckA", "traf_truckB", "semi_truck"],
-      "coastal": ["traf_sedanA", "traf_sedanB", "traf_sedanD", "traf_hatchA", "traf_hatchB", "traf_suvA", "traf_suvB", "traf_vanA", "pickup", "semi_truck"],
+      "suburban": ["traf_sedanA", "traf_sedanB", "traf_sedanC", "traf_hatchA", "traf_hatchB", "traf_suvA", "traf_vanA", "traf_vanB", "traf_cargoVan", "traf_pickup", "traf_truckA", "traf_truckB", "semi_truck"],
+      "coastal": ["traf_sedanA", "traf_sedanB", "traf_sedanD", "traf_hatchA", "traf_hatchB", "traf_suvA", "traf_suvB", "traf_vanA", "traf_pickup", "semi_truck"],
       "midnight_bayline": ["traf_sedanA", "traf_sedanB", "traf_sedanC", "traf_sedanD", "traf_hatchA", "traf_suvA", "traf_suvB", "traf_vanA", "traf_bus", "traf_truckA", "semi_truck"]
     }
   },
@@ -91,9 +92,9 @@
     "walk_m": 3500.0,
     "fleet": {
       "city": ["traf_sedanA", "traf_sedanB", "traf_sedanC", "traf_sedanD", "traf_hatchA", "traf_hatchB", "traf_suvA", "traf_vanB", "traf_bus", "traf_truckA", "semi_truck"],
-      "suburban": ["traf_sedanA", "traf_sedanB", "traf_hatchA", "traf_hatchB", "traf_suvA", "traf_suvB", "traf_vanB", "traf_cargoVan", "pickup", "traf_truckB", "semi_truck"],
+      "suburban": ["traf_sedanA", "traf_sedanB", "traf_hatchA", "traf_hatchB", "traf_suvA", "traf_suvB", "traf_vanB", "traf_cargoVan", "traf_pickup", "traf_truckB", "semi_truck"],
       "midnight_bayline": ["traf_sedanA", "traf_sedanB", "traf_sedanC", "traf_sedanD", "traf_hatchA", "traf_suvA", "traf_vanA", "traf_bus", "semi_truck"],
-      "default": ["traf_sedanA", "traf_sedanB", "traf_hatchA", "traf_suvA", "traf_vanA", "traf_cargoVan", "pickup", "semi_truck"]
+      "default": ["traf_sedanA", "traf_sedanB", "traf_hatchA", "traf_suvA", "traf_vanA", "traf_cargoVan", "traf_pickup", "semi_truck"]
     }
   },
   "overtake": { "chance": 0.012, "every_s": 15.0, "clear_m": 90.0, "signal_s": 1.0, "pass_mps": 16.0, "max_s": 9.0 },

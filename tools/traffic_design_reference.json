@@ -42,6 +42,11 @@
       "sheet": "Gemini_Generated_Image_4f00c672954b026b(3).jpeg",
       "dimensions_m": { "length": 5.17, "width": 2.00, "height": 1.94 }
     },
+    "traf_pickup": {
+      "reference": "Toyota Hilux Revo double cab (AN120)",
+      "sheet": "none (built from real dimensions)",
+      "dimensions_m": { "length": 5.33, "width": 1.86, "height": 1.82 }
+    },
     "traf_vanA": {
       "reference": "Chevrolet Express Cargo Van",
       "sheet": "Gemini_Generated_Image_4f00c672954b026b(2).jpeg",

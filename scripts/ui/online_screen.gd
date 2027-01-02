@@ -494,11 +494,24 @@ func _route_preview_card(spec: String, laps: int, r_mode: String, weather_txt: S
 	var lmap := LocationMap.new()
 	lmap.name = "OnlineMapPreview"
 	lmap.named = false
-	lmap.custom_minimum_size = Vector2(0, 220)
+	lmap.turn_tall = true
+	lmap.margin = 28.0
+	lmap.custom_minimum_size = Vector2(0, 340)
+	lmap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lmap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if not info.is_empty():
 		lmap.show_map(info.def)
 		lmap.show_route(info.rdef.get("points_px", []), bool(info.rdef.get("closed", r_mode != "sprint")))
-	col.add_child(lmap)
+	var frame_box := PanelContainer.new()
+	frame_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var fsb := StyleBoxFlat.new()
+	fsb.bg_color = UiTheme.INK
+	fsb.set_corner_radius_all(12)
+	fsb.set_content_margin_all(0)
+	frame_box.add_theme_stylebox_override("panel", fsb)
+	frame_box.add_child(lmap)
+	col.add_child(frame_box)
 	var map_name := str(info.def.name) if not info.is_empty() else spec
 	var route_name := str(info.rdef.name) if not info.is_empty() else ""
 	col.add_child(UiWidgets.label("%s — %s" % [map_name, route_name] if route_name != "" else map_name, 34, &"Heading"))

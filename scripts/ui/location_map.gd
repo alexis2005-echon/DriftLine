@@ -38,14 +38,16 @@ func _init() -> void:
 	resized.connect(queue_redraw)
 
 
-## Scale and offset for a map of `img` pixels in a `view` area. An empty box shows the whole map. Otherwise the map fills
-## the width, scaled down when the box would not fit, and is scrolled to centre the box without leaving gaps.
+## Scale and offset for a map of `img` pixels in a `view` area. An empty box shows the whole map. Otherwise the route
+## fills the available view uniformly (within margin) and is scrolled to centre the box without leaving gaps.
 static func frame(img: Vector2, view: Vector2, box: Rect2, margin: float) -> Dictionary:
 	var k := minf(view.x / img.x, view.y / img.y)
 	var at := img * 0.5
 	if box.size != Vector2.ZERO:
-		var room := (view - Vector2(margin, margin) * 2.0).max(Vector2.ONE)
-		k = minf(view.x / img.x, minf(room.x / maxf(box.size.x, 1.0), room.y / maxf(box.size.y, 1.0)))
+		var m := minf(margin, minf(view.x, view.y) * 0.16)
+		var room := (view - Vector2(m, m) * 2.0).max(Vector2.ONE)
+		k = minf(room.x / maxf(box.size.x, 1.0), room.y / maxf(box.size.y, 1.0))
+		k = minf(k, maxf(view.x / img.x, view.y / img.y) * 2.2)
 		at = box.get_center()
 	var off := view * 0.5 - at * k
 	for axis in 2:
@@ -187,17 +189,21 @@ func _draw_map(def: Dictionary, tex: Texture2D, img: Vector2, f: Dictionary, rou
 			line.append(off + _lie(p) * k)
 		if _closed:
 			line.append(line[0])
-		draw_polyline(line, UiTheme.INK, 24.0, true)
-		draw_polyline(line, UiTheme.ROUTE_LINE, 14.0, true)
+		var short_side := minf(size.x, size.y)
+		var line_w := clampf(short_side * 0.024, 6.0, 14.0)
+		var out_w := line_w + clampf(short_side * 0.016, 4.0, 10.0)
+		draw_polyline(line, UiTheme.INK, out_w, true)
+		draw_polyline(line, UiTheme.ROUTE_LINE, line_w, true)
 		# Direction chevrons along the route so players can read start -> finish direction at a glance.
 		if line.size() >= 4:
+			var chev := clampf(short_side * 0.020, 6.0, 12.0)
 			for frac: float in [0.25, 0.65]:
 				var idx := clampi(int(line.size() * frac), 1, line.size() - 2)
 				var d := (line[idx + 1] - line[idx - 1]).normalized()
 				if d.length_squared() > 0.5:
-					var tip := line[idx] + d * 12.0
+					var tip := line[idx] + d * chev
 					var perp := Vector2(-d.y, d.x)
-					var tri := PackedVector2Array([tip, line[idx] - d * 10.0 + perp * 11.0, line[idx] - d * 10.0 - perp * 11.0])
+					var tri := PackedVector2Array([tip, line[idx] - d * (chev * 0.85) + perp * (chev * 0.9), line[idx] - d * (chev * 0.85) - perp * (chev * 0.9)])
 					draw_colored_polygon(tri, UiTheme.WHITE)
 	for a: Dictionary in def.get("areas", []) if named else []:
 		_text(str(a.name), off + _lie(Vector2(float(a.px[0]), float(a.px[1]))) * k, UiTheme.fs(32), UiTheme.WHITE)
@@ -207,11 +213,13 @@ func _draw_map(def: Dictionary, tex: Texture2D, img: Vector2, f: Dictionary, rou
 		draw_circle(at, 9.0, UiTheme.YELLOW)
 		_text(str(l.name), at + Vector2(0.0, 42.0), UiTheme.fs(28), UiTheme.YELLOW)
 	var marks := marker_texts() if not route.is_empty() else ([] as Array[String])
+	var badge_r := clampf(minf(size.x, size.y) * 0.048, 14.0, BADGE_R)
+	var badge_fs := int(round(badge_r * 1.15))
 	for i in marks.size():
 		var at := off + _lie(route[0 if i == 0 else route.size() - 1]) * k
-		draw_circle(at, BADGE_R + 6.0, UiTheme.INK)
-		draw_circle(at, BADGE_R, UiTheme.ROUTE_START if i == 0 else UiTheme.ROUTE_END)
-		_text(marks[i], at + Vector2(0.0, 11.0), UiTheme.fs(32), UiTheme.INK, false)
+		draw_circle(at, badge_r + maxf(badge_r * 0.2, 3.0), UiTheme.INK)
+		draw_circle(at, badge_r, UiTheme.ROUTE_START if i == 0 else UiTheme.ROUTE_END)
+		_text(marks[i], at + Vector2(0.0, badge_r * 0.38), UiTheme.fs(badge_fs), UiTheme.INK, false)
 
 
 ## Text centred on `at` (its baseline), kept inside the view, with an INK outline so it reads on any part of the map.
