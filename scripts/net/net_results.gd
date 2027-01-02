@@ -84,3 +84,56 @@ static func show(d: RaceDirector, r: Dictionary) -> void:
 		"stats": [{"label": "Time", "value": float(mine.get("time", 0.0)) / 1000.0, "kind": "time"}, {"label": "Best speed", "value": d.player.sim.best_speed * 3.6, "kind": "speed"}],
 		"clean": false, "clean_dd": 0, "level_before": lv0, "xp_before": xp0, "xp_after": int(res.xp) if d.bot_enabled else GameState.profile.xp})
 	d._screens._show_results("%s of %d" % [RaceScreens._ord(place), rows.size()], lines, data)
+
+
+## Shown when the player finishes and clicks "Skip to Summary" while other online opponents are still racing.
+static func show_provisional(d: RaceDirector) -> void:
+	var net := d.net
+	if net != null and not net.results.is_empty():
+		show(d, net.results)
+		return
+	d.state = RaceDirector.State.FINISHED
+	var entries: Array[Dictionary] = []
+	var my_name := GameState.profile.player_name if GameState.profile.player_name != "" else "Driver"
+	entries.append({
+		"car": 0, "name": my_name, "time": d.finish_time[0] if d.finish_time[0] < INF else -1.0,
+		"dist": d.progress[0].unwrapped, "mine": true,
+	})
+	for i in d.rivals.size():
+		var rname := net.rival_name(i) if net != null and i < net.rows.size() else ("Rival %d" % (i + 1))
+		var t := d.finish_time[i + 1] if i + 1 < d.finish_time.size() and d.finish_time[i + 1] < INF else -1.0
+		var dist := d.progress[i + 1].unwrapped if i + 1 < d.progress.size() else 0.0
+		entries.append({"car": i + 1, "name": rname, "time": t, "dist": dist, "mine": false})
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var fa := float(a.time) >= 0.0
+		var fb := float(b.time) >= 0.0
+		if fa != fb:
+			return fa
+		if fa and float(a.time) != float(b.time):
+			return float(a.time) < float(b.time)
+		return float(a.dist) > float(b.dist))
+	var board: Array[Dictionary] = []
+	var place := 1
+	var first_t := -1.0
+	for idx in entries.size():
+		var e := entries[idx]
+		if bool(e.mine):
+			place = idx + 1
+		var t := float(e.time)
+		if first_t < 0.0 and t >= 0.0:
+			first_t = t
+		var nm := str(e.name) + ("" if t >= 0.0 else " (racing)")
+		board.append({"car": int(e.car), "place": idx + 1, "name": nm, "time": t if t >= 0.0 else 0.0,
+			"gap": maxf(t - first_t, 0.0) if t >= 0.0 and first_t >= 0.0 else 0.0, "about": t < 0.0, "dnf": false})
+	var my_t := d.finish_time[0] if d.finish_time[0] < INF else 0.0
+	var res := {"dd": 0, "place_dd": 0, "drift_dd": 0, "first_win_dd": 0, "clean_dd": 0, "weather_dd": 0, "xp": 0, "gold": 0, "style_mult": 1.0, "levels": []}
+	var lv0: int = 1 if d.bot_enabled else GameState.profile.level
+	var xp0: int = 0 if d.bot_enabled else GameState.profile.xp
+	var note := "Skipped live broadcast — other drivers are still racing."
+	var lines: Array[String] = ["%s of %d (Provisional)" % [RaceScreens._ord(place), entries.size()], "TIME  %s" % RaceHud.fmt_time(my_t), note]
+	var data := d._payout_data(res, [note]).merged({"title": "%s of %d" % [RaceScreens._ord(place), entries.size()], "place": place,
+		"header": "%s, Online, Tier %s" % [d.track.display_name, net.tier if net != null else "F"],
+		"stars": ResultsCalc.stars(place, net.tier if net != null else "F", Config.economy), "score": 0, "board": board,
+		"stats": [{"label": "Time", "value": my_t, "kind": "time"}, {"label": "Best speed", "value": d.player.sim.best_speed * 3.6, "kind": "speed"}],
+		"clean": false, "clean_dd": 0, "level_before": lv0, "xp_before": xp0, "xp_after": xp0})
+	d._screens._show_results("%s of %d" % [RaceScreens._ord(place), entries.size()], lines, data)

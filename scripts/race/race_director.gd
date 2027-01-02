@@ -33,6 +33,8 @@ var chase := false                        # race pursuit: street racers on a rac
 var _chase_progress: Array[RaceProgress] = []
 var hud: RaceHud
 var online_overlay: RaceOnlineOverlay
+var broadcast: OnlineBroadcast
+var _pending_net_results: Dictionary = {}
 var health_on := false        # Big Rework page 3: damage and tyre wear count in this race
 var _car_kept := false        # the player's damage and wear are in the save
 var _out_t := 0.0             # seconds the wrecked player has been rolling
@@ -459,6 +461,11 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	online_overlay.configure(net != null, bool(Prefs.get_s("left_handed")))
 	if net != null:
 		online_overlay.taunt_triggered.connect(func(payload: Dictionary) -> void: net.send_taunt(payload))
+		broadcast = OnlineBroadcast.new()
+		add_child(broadcast)
+		broadcast.setup(self)
+		broadcast.finish_cutscene_done.connect(_on_finish_cutscene_done)
+		broadcast.skip_to_summary.connect(_on_skip_broadcast_to_summary)
 	Prefs.changed.connect(_on_pref_changed)
 	_vfx_mgr = VisualFxManager.new()
 	add_child(_vfx_mgr)
@@ -1173,6 +1180,8 @@ func _begin_countdown() -> void:
 	player.frozen = true
 	for c in rivals:
 		c.frozen = true
+	if net != null and broadcast != null and not bot_enabled:
+		broadcast.start_pre_race()
 
 
 func apply_config() -> void:
@@ -1213,17 +1222,24 @@ func _physics_process(dt: float) -> void:
 			controls.consume_boost()
 			controls.consume_lights()
 			countdown = net.countdown_s() if net != null else countdown - dt
+			if broadcast != null:
+				broadcast.tick(real_dt, countdown)
 			var n := ceili(countdown)
 			if n != _last_count and n > 0 and (net == null or n <= 5):
 				_last_count = n
-				hud.show_big(str(n))
+				if broadcast == null or broadcast.mode == OnlineBroadcast.Mode.OFF:
+					hud.show_big(str(n))
 				AudioManager.sfx("countdown_tick")
 			if countdown <= 0.0:
+				if broadcast != null:
+					broadcast.stop()
 				if controls:
 					controls.set_centre()   # tilt: the way the phone is held now is straight ahead
 				_go()
 		State.RACING:
 			_tick_racing(dt)
+			if broadcast != null and broadcast.mode != OnlineBroadcast.Mode.OFF:
+				broadcast.tick(real_dt, 0.0)
 
 
 func _tick_racing(dt: float) -> void:
@@ -1370,20 +1386,55 @@ func show_online_taunt(sender_name: String, dist_label: String, glyph: String, t
 		AudioManager.sfx(sfx_id, 1.15)
 
 
-## NET-04 the player crossed the line: smoothly brake the car to a full stop while waiting for the room's order.
+## NET-04 the player crossed the line: smoothly brake the car to a full stop, play the finish cutscene,
+## then switch to live broadcast spectating (if others are still racing) or straight to official results.
 func _net_finished() -> void:
 	net.finished = true
 	player.sim.scorer.break_chain()
-	hud.banner("FINISHED", 2.0)
-	hud.show_hint("Braking to stop • Waiting for other drivers")
 	if not net.results.is_empty():
-		net_results(net.results)
+		_pending_net_results = net.results
+	if broadcast != null and not bot_enabled:
+		broadcast.start_finish_cutscene(_place_of_player(), finish_time[0] if finish_time[0] < INF else race_time)
+	else:
+		hud.banner("FINISHED", 2.0)
+		hud.show_hint("Braking to stop • Waiting for other drivers")
+		if not net.results.is_empty():
+			net_results(net.results)
+
+
+func _on_finish_cutscene_done() -> void:
+	if state == State.FINISHED or net == null:
+		return
+	var res := _pending_net_results if not _pending_net_results.is_empty() else net.results
+	if not res.is_empty():
+		if broadcast != null:
+			broadcast.stop()
+		NetResults.show(self, res)
+	elif broadcast != null:
+		broadcast.start_spectate()
+
+
+func _on_skip_broadcast_to_summary() -> void:
+	if state == State.FINISHED or net == null:
+		return
+	if broadcast != null:
+		broadcast.stop()
+	var res := _pending_net_results if not _pending_net_results.is_empty() else net.results
+	if not res.is_empty():
+		NetResults.show(self, res)
+	else:
+		NetResults.show_provisional(self)
 
 
 ## The room's order arrived (NET-04 4): the results screen, once, paid once.
 func net_results(r: Dictionary) -> void:
 	if state == State.FINISHED or net == null:
 		return
+	if broadcast != null and broadcast.mode == OnlineBroadcast.Mode.FINISH_CUTSCENE:
+		_pending_net_results = r
+		return
+	if broadcast != null:
+		broadcast.stop()
 	NetResults.show(self, r)
 
 
