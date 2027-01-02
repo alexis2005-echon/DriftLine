@@ -1,0 +1,1101 @@
+{
+ "01": {
+  "sheet": "blueprints/01_1.png",
+  "length": 4.3,
+  "width": 1.7,
+  "wheelbase": 2.55,
+  "front_overhang": 0.86,
+  "note": "Sheet is the next generation (2014): overlay only for the lamps, trust the photo.",
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/01_Tsubame.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     0,
+     0,
+     439,
+     150
+    ],
+    "faces": "left",
+    "wheels": [
+     90,
+     341.9
+    ],
+    "ground": 150.5
+   },
+   "front": {
+    "box": [
+     10,
+     164,
+     221,
+     318
+    ],
+    "span": [
+     25,
+     202
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.95,
+      1.2
+     ]
+    ],
+    "ground": 318.5
+   },
+   "rear": {
+    "box": [
+     232,
+     170,
+     436,
+     316
+    ],
+    "span": [
+     252,
+     424
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.95,
+      1.2
+     ]
+    ],
+    "ground": 317
+   }
+  }
+ },
+ "02": {
+  "sheet": "blueprints/02_1.gif",
+  "length": 3.955,
+  "width": 1.68,
+  "wheelbase": 2.265,
+  "front_overhang": 0.8,
+  "note": "Side sheet is the right car without its top; the other views are the next body (NC).",
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/02_Kitsune.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "file": "blueprints/02_2.png",
+    "box": [
+     0,
+     10,
+     1433,
+     471
+    ],
+    "faces": "right",
+    "wheels": [
+     1139,
+     319.5
+    ],
+    "ground": 473
+   },
+   "front": {
+    "box": [
+     4,
+     175,
+     171,
+     295
+    ],
+    "span": [
+     13,
+     162
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.84,
+      1.08
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     4,
+     38,
+     171,
+     155
+    ],
+    "span": [
+     13,
+     162
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.84,
+      1.08
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     172,
+     3,
+     522,
+     174
+    ],
+    "faces": "left"
+   }
+  }
+ },
+ "03": {
+  "sheet": "blueprints/03_1.png",
+  "length": 5.095,
+  "width": 1.819,
+  "wheelbase": 2.746,
+  "front_overhang": 1.13,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/03_Blackjack.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     2,
+     209,
+     762,
+     428
+    ],
+    "faces": "right",
+    "wheels": [
+     606,
+     195.5
+    ]
+   },
+   "front": {
+    "box": [
+     84,
+     2,
+     374,
+     207
+    ],
+    "span": [
+     90,
+     368
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.9,
+      1.15
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     393,
+     3,
+     677,
+     207
+    ],
+    "span": [
+     396,
+     673
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.9,
+      1.15
+     ]
+    ]
+   },
+   "top": {
+    "file": "blueprints/03_2.png",
+    "box": [
+     50,
+     1870,
+     1966,
+     2612
+    ],
+    "faces": "right"
+   }
+  }
+ },
+ "04": {
+  "sheet": "blueprints/04_1.gif",
+  "length": 5.385,
+  "width": 1.96,
+  "wheelbase": 2.913,
+  "front_overhang": 1.08,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/04_Precinct.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     2,
+     4,
+     930,
+     256
+    ],
+    "faces": "left",
+    "wheels": [
+     188.5,
+     689.5
+    ]
+   },
+   "front": {
+    "box": [
+     53,
+     602,
+     390,
+     858
+    ],
+    "span": [
+     67,
+     374
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.95,
+      1.2
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     458,
+     604,
+     793,
+     859
+    ],
+    "span": [
+     473,
+     777
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.95,
+      1.2
+     ]
+    ]
+   },
+   "top": {
+    "file": "blueprints/04_2.gif",
+    "box": [
+     10,
+     540,
+     892,
+     874
+    ],
+    "faces": "left"
+   }
+  }
+ },
+ "05": {
+  "sheet": "blueprints/05_1.gif",
+  "length": 4.073,
+  "width": 1.611,
+  "wheelbase": 2.424,
+  "front_overhang": 0.62,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/05_Komrad.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     11,
+     20,
+     652,
+     236
+    ],
+    "faces": "left",
+    "wheels": [
+     112,
+     485.5
+    ]
+   },
+   "front": {
+    "box": [
+     663,
+     24,
+     920,
+     240
+    ],
+    "span": [
+     671,
+     912
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      1.02,
+      1.15
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     661,
+     247,
+     920,
+     465
+    ],
+    "span": [
+     668,
+     912
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      1.02,
+      1.15
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     12,
+     242,
+     652,
+     496
+    ],
+    "faces": "left"
+   }
+  }
+ },
+ "06": {
+  "sheet": "blueprints/06_1.gif",
+  "length": 4.149,
+  "width": 1.735,
+  "wheelbase": 2.511,
+  "front_overhang": 0.861,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/06_Pfennig.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     505,
+     5,
+     945,
+     157
+    ],
+    "faces": "left",
+    "wheels": [
+     600.5,
+     859.5
+    ],
+    "ground": 157.5
+   },
+   "front": {
+    "box": [
+     8,
+     3,
+     232,
+     157
+    ],
+    "span": [
+     29,
+     212
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.92,
+      1.15
+     ]
+    ],
+    "ground": 157.5
+   },
+   "rear": {
+    "box": [
+     243,
+     3,
+     466,
+     157
+    ],
+    "span": [
+     263,
+     446
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.92,
+      1.15
+     ]
+    ],
+    "ground": 157.5
+   }
+  }
+ },
+ "201": {
+  "sheet": "blueprints/201_1.jpg",
+  "length": 3.295,
+  "width": 1.395,
+  "wheelbase": 2.235,
+  "front_overhang": 0.56,
+  "photo": "Tier_F/01_1992_Autozam_AZ1_5view.jpg",
+  "note": "Sheet is the tuned version with four bonnet lamps and a wing: lamps and bonnet follow the 5-view sheet.",
+  "views": {
+   "side": {
+    "box": [
+     6,
+     196,
+     410,
+     352
+    ],
+    "faces": "left",
+    "wheels": [
+     80.5,
+     347
+    ],
+    "ground": 348.5
+   },
+   "front": {
+    "box": [
+     2,
+     345,
+     208,
+     500
+    ],
+    "span": [
+     21,
+     189
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.7,
+      0.93
+     ]
+    ],
+    "ground": 497.5,
+    "close": 5
+   },
+   "rear": {
+    "box": [
+     213,
+     345,
+     418,
+     500
+    ],
+    "span": [
+     231,
+     398
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.7,
+      0.93
+     ]
+    ],
+    "ground": 495,
+    "close": 5
+   },
+   "top": {
+    "box": [
+     6,
+     0,
+     409,
+     201
+    ],
+    "faces": "left"
+   }
+  },
+  "level": 225,
+  "close": 2
+ },
+ "202": {
+  "sheet": "blueprints/202_1.gif",
+  "length": 3.295,
+  "width": 1.395,
+  "wheelbase": 2.28,
+  "front_overhang": 0.545,
+  "photo": "Tier_F/02_1991_Honda_Beat_5view.jpg",
+  "views": {
+   "side": {
+    "box": [
+     30,
+     548,
+     524,
+     725
+    ],
+    "faces": "left",
+    "wheels": [
+     116,
+     450
+    ],
+    "ground": 724
+   },
+   "front": {
+    "box": [
+     24,
+     20,
+     277,
+     198
+    ],
+    "span": [
+     46,
+     252
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.72,
+      0.95
+     ]
+    ],
+    "ground": 198
+   },
+   "rear": {
+    "box": [
+     297,
+     20,
+     550,
+     198
+    ],
+    "span": [
+     318,
+     525
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.72,
+      0.95
+     ]
+    ],
+    "ground": 198
+   },
+   "top": {
+    "box": [
+     34,
+     243,
+     530,
+     494
+    ],
+    "faces": "left"
+   }
+  }
+ },
+ "203": {
+  "sheet": "Tier_F/03_1991_Nissan_Figaro_5view.jpg",
+  "length": 3.74,
+  "width": 1.63,
+  "wheelbase": 2.3,
+  "front_overhang": 0.66,
+  "level": 185,
+  "photo": "Tier_F/03_1991_Nissan_Figaro_5view.jpg",
+  "note": "Only a 5-view sheet that looks drawn by AI.",
+  "views": {
+   "side": {
+    "box": [
+     180,
+     20,
+     738,
+     231
+    ],
+    "faces": "left",
+    "wheels": [
+     285.6,
+     613
+    ],
+    "ground": 229,
+    "photo_view": true
+   },
+   "front": {
+    "box": [
+     890,
+     70,
+     1210,
+     338
+    ],
+    "span": [
+     895,
+     1176
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.85,
+      1.05
+     ]
+    ],
+    "ground": 337
+   },
+   "rear": {
+    "box": [
+     890,
+     410,
+     1210,
+     682
+    ],
+    "span": [
+     891,
+     1180
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.85,
+      1.05
+     ]
+    ],
+    "ground": 681,
+    "photo_view": true
+   },
+   "top": {
+    "box": [
+     180,
+     500,
+     738,
+     722
+    ],
+    "faces": "left"
+   }
+  }
+ },
+ "204": {
+  "sheet": "blueprints/204_1.gif",
+  "length": 4.12,
+  "width": 1.56,
+  "wheelbase": 2.42,
+  "front_overhang": 0.69,
+  "views": {
+   "side": {
+    "box": [
+     3,
+     8,
+     518,
+     183
+    ],
+    "faces": "left",
+    "wheels": [
+     94.5,
+     390.5
+    ]
+   },
+   "front": {
+    "box": [
+     542,
+     216,
+     735,
+     384
+    ],
+    "span": [
+     548,
+     726
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.88,
+      1.06
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     538,
+     11,
+     735,
+     178
+    ],
+    "span": [
+     548,
+     728
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.88,
+      1.06
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     6,
+     186,
+     520,
+     383
+    ],
+    "faces": "left"
+   }
+  }
+ },
+ "205": {
+  "sheet": "blueprints/205_1.png",
+  "length": 3.755,
+  "width": 1.675,
+  "wheelbase": 2.3,
+  "front_overhang": 0.753,
+  "photo": "Tier_F/05_1990_Honda_CRX_SiR_5view.jpg",
+  "views": {
+   "side": {
+    "box": [
+     84,
+     3,
+     1478,
+     502
+    ],
+    "faces": "left",
+    "wheels": [
+     368,
+     1215
+    ]
+   },
+   "front": {
+    "box": [
+     779,
+     655,
+     1481,
+     1145
+    ],
+    "span": [
+     812,
+     1439
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.78,
+      1.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     740,
+     1415,
+     1470,
+     1900
+    ],
+    "span": [
+     788,
+     1421
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.78,
+      1.0
+     ]
+    ]
+   },
+   "top": {
+    "file": "blueprints/205_2.gif",
+    "box": [
+     176,
+     0,
+     493,
+     174
+    ],
+    "faces": "left",
+    "level": 225,
+    "close": 3
+   }
+  }
+ },
+ "206": {
+  "sheet": "blueprints/206_1.png",
+  "length": 3.79,
+  "width": 1.625,
+  "wheelbase": 2.3,
+  "front_overhang": 0.785,
+  "photo": "Tier_F/06_1996_Toyota_Starlet_Glanza_5view.jpg",
+  "views": {
+   "side": {
+    "box": [
+     262,
+     24,
+     642,
+     168
+    ],
+    "faces": "left",
+    "wheels": [
+     343,
+     567.7
+    ],
+    "ground": 165
+   },
+   "front": {
+    "box": [
+     14,
+     3,
+     230,
+     167
+    ],
+    "span": [
+     29,
+     214
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.9,
+      1.15
+     ]
+    ],
+    "ground": 163.5
+   },
+   "rear": {
+    "box": [
+     14,
+     177,
+     230,
+     343
+    ],
+    "span": [
+     31,
+     214
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.9,
+      1.15
+     ]
+    ],
+    "ground": 338
+   },
+   "top": {
+    "box": [
+     236,
+     168,
+     618,
+     357
+    ],
+    "faces": "left"
+   }
+  }
+ },
+ "207": {
+  "sheet": "blueprints/207_1.png",
+  "length": 3.66,
+  "width": 1.627,
+  "wheelbase": 2.3,
+  "front_overhang": 0.72,
+  "photo": "Tier_F/07_2018_Fiat_Abarth_595_5view.jpg",
+  "views": {
+   "side": {
+    "box": [
+     4,
+     0,
+     464,
+     200
+    ],
+    "faces": "left",
+    "wheels": [
+     97.5,
+     389.5
+    ]
+   },
+   "front": {
+    "box": [
+     245,
+     200,
+     487,
+     404
+    ],
+    "span": [
+     260,
+     470
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.95,
+      1.25
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     2,
+     200,
+     245,
+     404
+    ],
+    "span": [
+     21,
+     228
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.95,
+      1.25
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     1,
+     403,
+     464,
+     643
+    ],
+    "faces": "left"
+   }
+  }
+ },
+ "208": {
+  "sheet": "blueprints/208_1.png",
+  "length": 4.88,
+  "width": 1.71,
+  "wheelbase": 2.65,
+  "front_overhang": 0.98,
+  "views": {
+   "side": {
+    "file": "blueprints/208_2.png",
+    "box": [
+     0,
+     0,
+     1504,
+     440
+    ],
+    "faces": "right",
+    "wheels": [
+     1185,
+     382
+    ],
+    "ground": 436,
+    "level": 215,
+    "close": 6
+   },
+   "front": {
+    "box": [
+     314,
+     185,
+     606,
+     404
+    ],
+    "span": [
+     332,
+     593
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.9,
+      1.15
+     ]
+    ],
+    "level": 250,
+    "close": 3
+   },
+   "rear": {
+    "box": [
+     0,
+     185,
+     295,
+     404
+    ],
+    "span": [
+     14,
+     282
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.06
+     ],
+     [
+      0.9,
+      1.15
+     ]
+    ],
+    "level": 250,
+    "close": 3
+   },
+   "top": {
+    "file": "blueprints/208_3.gif",
+    "box": [
+     3,
+     98,
+     305,
+     205
+    ],
+    "faces": "left",
+    "level": 225,
+    "close": 3
+   }
+  },
+  "level": 200,
+  "close": 3
+ }
+}

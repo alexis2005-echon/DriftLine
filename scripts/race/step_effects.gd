@@ -28,5 +28,6 @@ static func apply(step: StepDown, rules: Dictionary, viewport: Viewport, tree: S
 		c.set_road_light(extras)
 	var perf: Dictionary = Config.physics.get("perf", {})
 	var preset := Settings.quality(str(Prefs.get_s("quality")), Prefs.cfg())
+	var dd := Settings.draw_distance_values(str(Prefs.get_s("draw_distance")), Prefs.cfg())
 	perf["glow_mult"] = float(preset.get("glow_mult", 1.0)) if extras else 0.0
-	perf["scenery_m"] = float(preset.scenery_m) * step.far   # the fog closes in with the scenery (EnvPreset.for_quality)
+	perf["scenery_m"] = float(dd.get("scenery_m", preset.scenery_m)) * step.far   # the fog closes in with the scenery (EnvPreset.for_quality)

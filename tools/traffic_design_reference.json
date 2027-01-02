@@ -1,0 +1,86 @@
+{
+  "_comment": "Modelers-only reference mapping real-world inspiration vehicles to traf_ IDs. Never shipped, never referenced in data/, scripts/, or assets/.",
+  "source_pack": "_source_packs/traffic-rework-model/",
+  "vehicles": {
+    "traf_hatchA": {
+      "reference": "Honda Fit (GE8, 2nd gen)",
+      "sheet": "Gemini_Generated_Image_4f00c672954b026b.jpeg",
+      "dimensions_m": { "length": 4.00, "width": 1.70, "height": 1.53 }
+    },
+    "traf_hatchB": {
+      "reference": "Fiat Grande Punto",
+      "sheet": "Gemini_Generated_Image_4f00c672954b026b(9).jpeg",
+      "dimensions_m": { "length": 4.07, "width": 1.69, "height": 1.49 }
+    },
+    "traf_sedanA": {
+      "reference": "Honda City (GM6)",
+      "sheet": "Gemini_Generated_Image_4f00c672954b026b(8).jpeg",
+      "dimensions_m": { "length": 4.55, "width": 1.75, "height": 1.47 }
+    },
+    "traf_sedanB": {
+      "reference": "Toyota Corolla (E210)",
+      "sheet": "Gemini_Generated_Image_4f00c672954b026b(7).jpeg",
+      "dimensions_m": { "length": 4.63, "width": 1.78, "height": 1.44 }
+    },
+    "traf_sedanC": {
+      "reference": "Mitsubishi Lancer (CY)",
+      "sheet": "Gemini_Generated_Image_4f00c672954b026b(6).jpeg",
+      "dimensions_m": { "length": 4.57, "width": 1.76, "height": 1.49 }
+    },
+    "traf_sedanD": {
+      "reference": "Hyundai Elantra (AD)",
+      "sheet": "Gemini_Generated_Image_4f00c672954b026b(5).jpeg",
+      "dimensions_m": { "length": 4.65, "width": 1.83, "height": 1.42 }
+    },
+    "traf_suvA": {
+      "reference": "Hyundai Tucson (NX4)",
+      "sheet": "Gemini_Generated_Image_4f00c672954b026b(4).jpeg",
+      "dimensions_m": { "length": 4.63, "width": 1.87, "height": 1.67 }
+    },
+    "traf_suvB": {
+      "reference": "Nissan Patrol (Y62)",
+      "sheet": "Gemini_Generated_Image_4f00c672954b026b(3).jpeg",
+      "dimensions_m": { "length": 5.17, "width": 2.00, "height": 1.94 }
+    },
+    "traf_vanA": {
+      "reference": "Chevrolet Express Cargo Van",
+      "sheet": "Gemini_Generated_Image_4f00c672954b026b(2).jpeg",
+      "dimensions_m": { "length": 5.69, "width": 2.01, "height": 2.13 }
+    },
+    "traf_vanB": {
+      "reference": "Nissan NV350 Urvan High-Roof",
+      "sheet": "Gemini_Generated_Image_4f00c672954b026b(1).jpeg",
+      "dimensions_m": { "length": 5.23, "width": 1.88, "height": 2.29 }
+    },
+    "traf_cargoVan": {
+      "reference": "Mitsubishi L300 FB Box Van",
+      "sheet": "Gemini_Generated_Image_cf8bc524a26b119d.jpeg",
+      "dimensions_m": { "length": 4.44, "width": 1.69, "height": 1.92 }
+    },
+    "traf_truckA": {
+      "reference": "Isuzu Elf N-Series Box Truck",
+      "sheet": "Gemini_Generated_Image_cf8bc524a26b119d(1).jpeg",
+      "dimensions_m": { "length": 5.99, "width": 2.04, "height": 2.90 }
+    },
+    "traf_truckB": {
+      "reference": "Isuzu Elf N-Series Flatbed Carrier with Toyota Corolla E120",
+      "sheet": "Gemini_Generated_Image_cf8bc524a26b119d(2).jpeg",
+      "dimensions_m": { "length": 5.99, "width": 2.04, "height": 2.15 }
+    },
+    "traf_bus": {
+      "reference": "Hyundai Aero City Transit Bus",
+      "sheet": "Gemini_Generated_Image_cf8bc524a26b119d(3).jpeg",
+      "dimensions_m": { "length": 10.50, "width": 2.49, "height": 3.15 }
+    },
+    "traf_forklift": {
+      "reference": "Generic Counterbalance Forklift",
+      "sheet": "Gemini_Generated_Image_cf8bc524a26b119d(4).jpeg",
+      "dimensions_m": { "length": 3.50, "width": 1.15, "height": 2.15 }
+    },
+    "traf_container_truck": {
+      "reference": "Isuzu Elf N-Series Container Chassis (derived from traf_truckA)",
+      "sheet": "Derived from Gemini_Generated_Image_cf8bc524a26b119d(1).jpeg",
+      "dimensions_m": { "length": 6.40, "width": 2.10, "height": 2.95 }
+    }
+  }
+}

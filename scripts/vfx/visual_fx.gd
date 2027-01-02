@@ -14,6 +14,7 @@ const COST_TAGS := {
 	"fx_anime": "High only",
 	"fx_motion_blur": "High only",
 	"fx_exp_fog": "High only",
+	"fx_dof": "High only",
 }
 
 var _track: Track

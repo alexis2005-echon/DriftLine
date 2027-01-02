@@ -12,9 +12,9 @@ const SLOT_TINTS := {"engine": "gold", "transmission": "cyan", "suspension": "vi
 const STOCK := "stock"         # the card without a kit
 const KIT_CARD_H := 380
 
-const TAB_IDS := ["parts", "tyres", "setup", "kits", "paint", "decals", "rims", "roulette"]
-const TAB_NAMES := {"parts": "Parts", "tyres": "Tyres", "setup": "Setup", "kits": "Body kits", "paint": "Paint", "decals": "Decals", "rims": "Rims", "roulette": "Roulette"}
-const GROUPS := [["Performance", ["parts", "tyres", "setup", "roulette"]], ["Looks", ["kits", "paint", "rims", "decals"]]]
+const TAB_IDS := ["parts", "tyres", "setup", "kits", "paint", "decals", "rims", "underglow", "roulette"]
+const TAB_NAMES := {"parts": "Parts", "tyres": "Tyres", "setup": "Setup", "kits": "Body kits", "paint": "Paint", "decals": "Decals", "rims": "Rims", "underglow": "Underglow", "roulette": "Roulette"}
+const GROUPS := [["Performance", ["parts", "tyres", "setup", "roulette"]], ["Looks", ["kits", "paint", "rims", "decals", "underglow"]]]
 const STAGE_SHARE := 39        # the car's share of the width, percent
 const TAB_ALIASES := {"upgrades": "parts", "customize": "kits"}   # the ids from before the rebuild
 
@@ -183,7 +183,7 @@ func _render() -> void:
 	_stage.visible = _tab != "roulette"
 	_wheel_box.visible = not _stage.visible
 	_head.visible = _tab == "decals"
-	_footer.visible = _tab in ["parts", "kits", "setup", "decals"]
+	_footer.visible = _tab in ["parts", "kits", "setup", "decals", "underglow"]
 	if _stage.visible:
 		_show_stage_car()
 		_stage.show_views(_tab != "decals")
@@ -200,6 +200,8 @@ func _render() -> void:
 			decals.build(_head, _body, _footer, car)
 		"rims":
 			_render_rims(p, car)
+		"underglow":
+			_render_underglow(p, car)
 		"setup":
 			_render_setup(p, car)
 		_:
@@ -1257,3 +1259,152 @@ func _choice_card(title: String) -> HFlowContainer:
 	col.add_child(flow)
 	_body.add_child(card)
 	return flow
+
+
+# --- Underglow -------------------------------------------------------------------------------------------------------
+
+## Two-column cards for None + all underglow neon variants. Tapping previews on the turntable; footer buys or fits.
+func _render_underglow(p: Profile, car: CarStats) -> void:
+	if car.special:
+		_body.add_child(_wrapped("%s keeps its own look." % car.display_name, 36, &"Bold"))
+		return
+	var worn := Underglow.equipped_on(p, car.id)
+	var shown := str(_look.get("underglow", worn))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 16)
+	_body.add_child(grid)
+	grid.add_child(_underglow_card(p, {}, shown, worn))
+	for item: Dictionary in Underglow.items():
+		grid.add_child(_underglow_card(p, item, shown, worn))
+	_build_underglow_action(p, car, shown, worn)
+
+
+func _underglow_card(p: Profile, item: Dictionary, shown: String, worn: String) -> Button:
+	var id := str(item.get("id", ""))
+	var b := Button.new()
+	b.name = "Underglow_%s" % ("none" if id == "" else id)
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(0, 176)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTheme.CARD
+	sb.border_color = UiTheme.WHITE if id == shown else UiTheme.CARD
+	sb.set_border_width_all(6)
+	sb.set_corner_radius_all(UiTheme.RADIUS_CARD)
+	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		b.add_theme_stylebox_override(s, sb)
+	var col := VBoxContainer.new()
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
+	col.add_theme_constant_override("separation", 10)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(col)
+	var swatch := HBoxContainer.new()
+	swatch.custom_minimum_size = Vector2(0, 22)
+	swatch.add_theme_constant_override("separation", 4)
+	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if id == "":
+		var bar := ColorRect.new()
+		bar.color = UiTheme.SWATCH_NONE
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		swatch.add_child(bar)
+	else:
+		var c1 := ColorRect.new()
+		c1.color = Color.html(str(item.get("colour", "#18d4e8")))
+		c1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		swatch.add_child(c1)
+		var sec := str(item.get("secondary_colour", ""))
+		if sec != "":
+			var c2 := ColorRect.new()
+			c2.color = Color.html(sec)
+			c2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			c2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			swatch.add_child(c2)
+	col.add_child(swatch)
+	var title := "None" if id == "" else str(item.get("name", id))
+	var locked := "" if id == "" else Underglow.lock_text(p, item, UnlockAll.on())
+	var owned := id == "" or Underglow.is_owned(p, id)
+	var state := "Fitted" if id == worn else ("Owned" if owned else ("%s DD" % UiWidgets._num(Underglow.price(item, "dd"))))
+	if locked != "" and not owned:
+		state = "Locked"
+	var sub := "No underglow" if id == "" else str(Underglow.PATTERN_NAMES.get(str(item.get("pattern", "steady")), "Steady"))
+	if locked != "" and not owned:
+		sub = locked
+	for line: Array in [[title, state, 34, &"Heading", UiTheme.OK if state == "Fitted" else UiTheme.WHITE], [sub, "", 28, &"Muted", UiTheme.MUTED]]:
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(row)
+		var l := UiWidgets.label(line[0], line[2], line[3])
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		if line[1] == "Locked":
+			row.add_child(_icon("lock", UiTheme.WHITE, 34))
+		if line[1] != "":
+			row.add_child(UiWidgets.label(line[1], 28, &"Bold", line[4]))
+	b.pressed.connect(func() -> void:
+		_look = {"underglow": id}
+		_say("")
+		_render())
+	return b
+
+
+func _build_underglow_action(p: Profile, car: CarStats, shown: String, worn: String) -> void:
+	var item := Underglow.by_id(shown)
+	var locked := "" if shown == "" else Underglow.lock_text(p, item, UnlockAll.on())
+	var owned := shown == "" or Underglow.is_owned(p, shown)
+	var act: Control
+	if locked != "" and not owned:
+		var shut := UiWidgets.button(locked, "lock", UiTheme.BTN_SECONDARY, 32, "lock")
+		shut.name = "UnderglowLocked"
+		shut.disabled = true
+		act = shut
+	elif shown == worn:
+		var done := UiWidgets.button("Fitted", "secondary", UiTheme.BTN_SECONDARY, 36, "check")
+		done.name = "UnderglowEquipped"
+		done.disabled = true
+		act = done
+	elif owned:
+		var on := UiWidgets.button("Remove underglow" if shown == "" else "Fit underglow", "primary", UiTheme.BTN_SECONDARY, 36)
+		on.name = "EquipUnderglow"
+		on.pressed.connect(func() -> void:
+			GameState.equip_underglow(car.id, shown)
+			_look = {}
+			_render())
+		act = on
+	else:
+		act = _price_pair("BuyUnderglowDD", "BuyUnderglowGold", Underglow.price(item, "dd"), Underglow.price(item, "gold"),
+			func() -> void: _ask_underglow(shown, "dd"),
+			func() -> void: _ask_underglow(shown, "gold"))
+	act.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_footer.add_child(act)
+
+
+func _ask_underglow(id: String, cur: String) -> void:
+	var item := Underglow.by_id(id)
+	if item.is_empty():
+		return
+	var price := Underglow.price(item, cur)
+	if GameState.profile.wallet.shortfall(cur, price) > 0:
+		_buy_underglow(id, cur)
+		return
+	GameDialog.buy("Buy %s?" % str(item.name), _car_id, "%s underglow for any owned car" % str(Underglow.PATTERN_NAMES.get(str(item.pattern), "Neon")), cur, price,
+		func() -> void: _buy_underglow(id, cur))
+
+
+func _buy_underglow(id: String, cur: String) -> void:
+	var r := GameState.buy_underglow(id, cur)
+	if r.ok:
+		GameState.equip_underglow(_car_id, id)
+		_look = {}
+		_say("%s bought and equipped." % str(Underglow.by_id(id).get("name", id)))
+	elif r.reason == "level":
+		_say("%s." % r.text)
+	elif r.reason == "funds":
+		_say("Need %s more %s." % [UiWidgets._num(int(r.get("need", 0))), "Drift Dollars" if cur == "dd" else "Gold"])
+		GameDialog.funds(cur, int(r.get("need", 0)))
+	_render()

@@ -46,7 +46,24 @@ static func apply(root: Node, far_m: float) -> int:
 		if g.visibility_range_end > 0.0:
 			continue
 		var box := g.custom_aabb if g.custom_aabb.has_volume() else g.get_aabb()
-		g.visibility_range_end = far_m + box.size.length() * 0.5
+		var half := box.size.length() * 0.5
+		g.set_meta("_vr_auto", half)
+		g.visibility_range_end = far_m + half
 		hysteresis(g)
 		done += 1
 	return done
+
+
+## Live draw-distance update for nodes previously tagged by apply() or in far_scenery.
+static func update_far(root: Node, far_m: float) -> void:
+	if root == null:
+		return
+	for n in root.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		if g.has_meta("_vr_auto"):
+			g.visibility_range_end = far_m + float(g.get_meta("_vr_auto"))
+			hysteresis(g)
+		elif g.is_in_group("far_scenery"):
+			g.set_meta("base_end", far_m)
+			g.visibility_range_end = maxf(far_m, g.visibility_range_begin + 20.0)
+			hysteresis(g)

@@ -1,0 +1,1708 @@
+{
+ "07": {
+  "sheet": "blueprints/07_1.gif",
+  "length": 4.14,
+  "width": 1.695,
+  "wheelbase": 2.4,
+  "front_overhang": 0.851,
+  "close": 6,
+  "level": 190,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/07_Tenjin.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     60,
+     2,
+     998,
+     293
+    ],
+    "faces": "left",
+    "wheels": [
+     256.0,
+     792.0
+    ],
+    "skip": [
+     [
+      -1.839,
+      -1.489
+     ],
+     [
+      1.93,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     50,
+     608,
+     985,
+     1050
+    ],
+    "faces": "left",
+    "skip": [
+     [
+      -0.629,
+      -0.189
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     8,
+     300,
+     446,
+     593
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.84,
+      1.0
+     ],
+     [
+      1.24,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     546,
+     300,
+     984,
+     593
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.84,
+      1.0
+     ],
+     [
+      1.24,
+      2.0
+     ]
+    ]
+   }
+  }
+ },
+ "08": {
+  "sheet": "blueprints/08_2.png",
+  "length": 4.075,
+  "width": 1.695,
+  "wheelbase": 2.57,
+  "front_overhang": 0.812,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/08_Hayate.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     0,
+     2,
+     811,
+     270
+    ],
+    "faces": "left",
+    "wheels": [
+     169.4,
+     668.7
+    ],
+    "ground": 272,
+    "skip": [
+     [
+      1.897,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     6,
+     186,
+     342,
+     349
+    ],
+    "file": "blueprints/08_1.gif",
+    "faces": "left",
+    "skip": [
+     [
+      -0.636,
+      -0.196
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     0,
+     283,
+     395,
+     556
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.84,
+      1.06
+     ],
+     [
+      1.34,
+      2.0
+     ]
+    ],
+    "ground": 556
+   },
+   "rear": {
+    "box": [
+     417,
+     283,
+     811,
+     556
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.3
+     ],
+     [
+      0.84,
+      1.06
+     ],
+     [
+      1.34,
+      2.0
+     ]
+    ],
+    "ground": 556
+   }
+  }
+ },
+ "09": {
+  "sheet": "blueprints/09_1.gif",
+  "length": 4.303,
+  "width": 1.69,
+  "wheelbase": 2.43,
+  "front_overhang": 0.932,
+  "level": 200,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/09_Kaiten.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     24,
+     15,
+     1152,
+     358
+    ],
+    "faces": "left",
+    "wheels": [
+     275.4,
+     904.5
+    ],
+    "skip": [
+     [
+      -2.019,
+      -1.659
+     ],
+     [
+      2.011,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     22,
+     746,
+     1152,
+     1262
+    ],
+    "faces": "left",
+    "skip": [
+     [
+      -0.45,
+      -0.01
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     30,
+     380,
+     546,
+     716
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.8,
+      1.0
+     ],
+     [
+      1.18,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     640,
+     380,
+     1152,
+     717
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.8,
+      1.0
+     ],
+     [
+      1.18,
+      2.0
+     ]
+    ]
+   }
+  }
+ },
+ "10": {
+  "sheet": "blueprints/10_1.gif",
+  "length": 4.206,
+  "width": 1.625,
+  "wheelbase": 2.4,
+  "front_overhang": 0.845,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/10_Touge.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     14,
+     230,
+     495,
+     387
+    ],
+    "faces": "right",
+    "wheels": [
+     395.6,
+     126.3
+    ],
+    "skip": [
+     [
+      -1.878,
+      -1.588
+     ],
+     [
+      1.963,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     14,
+     7,
+     495,
+     200
+    ],
+    "faces": "right",
+    "skip": [
+     [
+      -0.688,
+      -0.248
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     510,
+     232,
+     710,
+     387
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.78,
+      1.06
+     ],
+     [
+      1.25,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     508,
+     27,
+     713,
+     182
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.78,
+      1.06
+     ],
+     [
+      1.25,
+      2.0
+     ]
+    ]
+   }
+  }
+ },
+ "11": {
+  "sheet": "blueprints/11_2.gif",
+  "length": 4.56,
+  "width": 1.8,
+  "wheelbase": 2.743,
+  "front_overhang": 0.807,
+  "close": 6,
+  "level": 235,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/11_Outlaw.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     2,
+     2,
+     1176,
+     336
+    ],
+    "faces": "right",
+    "wheels": [
+     964.4,
+     265.8
+    ],
+    "skip": [
+     [
+      2.14,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     448,
+     318,
+     1527,
+     734
+    ],
+    "file": "blueprints/11_1.gif",
+    "faces": "left",
+    "skip": [
+     [
+      -0.603,
+      -0.163
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     118,
+     360,
+     609,
+     688
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.8,
+      1.1
+     ],
+     [
+      1.2,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     614,
+     360,
+     1119,
+     688
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.8,
+      1.1
+     ],
+     [
+      1.2,
+      2.0
+     ]
+    ]
+   }
+  }
+ },
+ "12": {
+  "sheet": "blueprints/12_1.gif",
+  "length": 5.0,
+  "width": 1.881,
+  "wheelbase": 3.048,
+  "front_overhang": 0.868,
+  "level": 190,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/12_Magnate.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     2,
+     0,
+     668,
+     210
+    ],
+    "faces": "left",
+    "wheels": [
+     122.5,
+     519.4
+    ],
+    "skip": [
+     [
+      2.36,
+      9
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     42,
+     212,
+     340,
+     423
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.96,
+      1.18
+     ],
+     [
+      1.4,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     348,
+     210,
+     650,
+     423
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.96,
+      1.18
+     ],
+     [
+      1.4,
+      2.0
+     ]
+    ]
+   }
+  }
+ },
+ "13": {
+  "sheet": "blueprints/13_2.gif",
+  "length": 4.44,
+  "width": 1.678,
+  "wheelbase": 2.665,
+  "front_overhang": 0.76,
+  "level": 205,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/13_Baronet.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     4,
+     5,
+     862,
+     273
+    ],
+    "faces": "left",
+    "wheels": [
+     154.0,
+     662.0
+    ],
+    "skip": [
+     [
+      2.08,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     5,
+     298,
+     860,
+     641
+    ],
+    "faces": "left",
+    "skip": [
+     [
+      -0.83,
+      -0.39
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     888,
+     3,
+     1246,
+     273
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.8,
+      1.08
+     ],
+     [
+      1.28,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     868,
+     311,
+     1230,
+     579
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.8,
+      1.08
+     ],
+     [
+      1.28,
+      2.0
+     ]
+    ]
+   }
+  }
+ },
+ "14": {
+  "sheet": "blueprints/14_1.gif",
+  "length": 4.5,
+  "width": 1.78,
+  "wheelbase": 2.731,
+  "front_overhang": 0.768,
+  "level": 200,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/14_Falke.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     3,
+     3,
+     1029,
+     322
+    ],
+    "faces": "left",
+    "wheels": [
+     177.8,
+     797.2
+    ],
+    "skip": [
+     [
+      2.11,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     3,
+     322,
+     1030,
+     766
+    ],
+    "faces": "left",
+    "skip": [
+     [
+      -0.732,
+      -0.292
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     1041,
+     3,
+     1493,
+     322
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.86,
+      1.1
+     ],
+     [
+      1.35,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     1042,
+     389,
+     1497,
+     716
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.86,
+      1.1
+     ],
+     [
+      1.35,
+      2.0
+     ]
+    ]
+   }
+  }
+ },
+ "209": {
+  "sheet": "blueprints/209_1.png",
+  "length": 4.494,
+  "width": 1.69,
+  "wheelbase": 2.475,
+  "front_overhang": 0.975,
+  "level": 170,
+  "photo": "Tier_D/01_1991_Nissan_180SX_S13_5view.jpg",
+  "views": {
+   "side": {
+    "box": [
+     156,
+     150,
+     480,
+     248
+    ],
+    "faces": "left",
+    "wheels": [
+     227.0,
+     401.6
+    ],
+    "skip": [
+     [
+      -2.072,
+      -1.742
+     ],
+     [
+      2.107,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     157,
+     0,
+     480,
+     151
+    ],
+    "faces": "left",
+    "skip": [
+     [
+      -0.502,
+      -0.062
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     0,
+     125,
+     152,
+     223
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.8,
+      1.04
+     ],
+     [
+      1.18,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     1,
+     22,
+     153,
+     121
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.8,
+      1.04
+     ],
+     [
+      1.18,
+      2.0
+     ]
+    ]
+   }
+  }
+ },
+ "210": {
+  "sheet": "blueprints/210_1.png",
+  "length": 4.76,
+  "width": 1.755,
+  "wheelbase": 2.73,
+  "front_overhang": 0.89,
+  "photo": "Tier_D/02_1998_Toyota_Chaser_JZX100_5view.jpg",
+  "views": {
+   "side": {
+    "box": [
+     0,
+     0,
+     723,
+     206
+    ],
+    "faces": "right",
+    "wheels": [
+     579.9,
+     179.6
+    ],
+    "skip": [
+     [
+      1.71,
+      9
+     ],
+     [
+      -9,
+      -2.13
+     ]
+    ]
+   },
+   "front": {
+    "file": "Tier_D/02_1998_Toyota_Chaser_JZX100_5view.jpg",
+    "box": [
+     73,
+     433,
+     344,
+     650
+    ],
+    "photo_view": true,
+    "span": [
+     92,
+     327
+    ],
+    "ground": 638
+   },
+   "rear": {
+    "file": "Tier_D/02_1998_Toyota_Chaser_JZX100_5view.jpg",
+    "box": [
+     1000,
+     433,
+     1275,
+     650
+    ],
+    "photo_view": true,
+    "span": [
+     1017,
+     1252
+    ],
+    "ground": 638
+   }
+  }
+ },
+ "211": {
+  "sheet": "blueprints/211_2.gif",
+  "length": 4.27,
+  "width": 1.68,
+  "wheelbase": 2.565,
+  "front_overhang": 0.678,
+  "photo": "Tier_D/03_1988_BMW_M3_E30_5view.jpg",
+  "views": {
+   "side": {
+    "box": [
+     9,
+     0,
+     408,
+     135
+    ],
+    "faces": "left",
+    "wheels": [
+     75.2,
+     311.6
+    ],
+    "skip": [
+     [
+      1.995,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     2,
+     135,
+     406,
+     307
+    ],
+    "faces": "left",
+    "skip": [
+     [
+      -0.727,
+      -0.287
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     417,
+     1,
+     588,
+     135
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.82,
+      1.1
+     ],
+     [
+      1.31,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     417,
+     144,
+     588,
+     281
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.82,
+      1.1
+     ],
+     [
+      1.31,
+      2.0
+     ]
+    ]
+   }
+  }
+ },
+ "212": {
+  "sheet": "blueprints/212_2.gif",
+  "length": 4.15,
+  "width": 1.857,
+  "wheelbase": 2.47,
+  "front_overhang": 0.864,
+  "close": 5,
+  "level": 200,
+  "views": {
+   "side": {
+    "box": [
+     9,
+     8,
+     686,
+     200
+    ],
+    "file": "blueprints/212_1.gif",
+    "faces": "left",
+    "wheels": [
+     153.7,
+     550.0
+    ],
+    "skip": [
+     [
+      1.935,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     9,
+     202,
+     683,
+     497
+    ],
+    "file": "blueprints/212_1.gif",
+    "faces": "left",
+    "skip": [
+     [
+      -0.561,
+      -0.121
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     0,
+     117,
+     176,
+     221
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.64,
+      0.98
+     ],
+     [
+      1.03,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     191,
+     118,
+     366,
+     221
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.3
+     ],
+     [
+      0.64,
+      0.98
+     ],
+     [
+      1.03,
+      2.0
+     ]
+    ]
+   }
+  },
+  "photo": null
+ },
+ "213": {
+  "sheet": "blueprints/213_1.gif",
+  "length": 4.264,
+  "width": 1.79,
+  "wheelbase": 2.45,
+  "front_overhang": 0.925,
+  "level": 200,
+  "photo": "Tier_D/05_1994_Nissan_300ZX_Z32_5view.jpg",
+  "views": {
+   "side": {
+    "box": [
+     14,
+     6,
+     954,
+     286
+    ],
+    "faces": "left",
+    "wheels": [
+     225.0,
+     757.6
+    ],
+    "skip": [
+     [
+      1.992,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     8,
+     553,
+     952,
+     1014
+    ],
+    "faces": "left",
+    "skip": [
+     [
+      -0.517,
+      -0.077
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     14,
+     292,
+     484,
+     556
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.7,
+      0.98
+     ],
+     [
+      1.1,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     526,
+     278,
+     954,
+     556
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.7,
+      0.98
+     ],
+     [
+      1.1,
+      2.0
+     ]
+    ]
+   }
+  }
+ },
+ "214": {
+  "sheet": "blueprints/214_1.png",
+  "length": 4.45,
+  "width": 1.77,
+  "wheelbase": 2.7,
+  "front_overhang": 0.85,
+  "level": 190,
+  "close": 2,
+  "photo": "Tier_D/06_2004_Mazda_RX8_5view.jpg",
+  "views": {
+   "side": {
+    "box": [
+     254,
+     0,
+     860,
+     182
+    ],
+    "faces": "right",
+    "wheels": [
+     742.5,
+     383.2
+    ],
+    "ground": 183.6,
+    "skip": [
+     [
+      2.085,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     256,
+     186,
+     860,
+     445
+    ],
+    "faces": "right",
+    "skip": [
+     [
+      -0.52,
+      0.0
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     0,
+     0,
+     252,
+     182
+    ],
+    "ground": 182,
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.84,
+      1.1
+     ],
+     [
+      1.27,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     0,
+     245,
+     258,
+     432
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.84,
+      1.1
+     ],
+     [
+      1.27,
+      2.0
+     ]
+    ]
+   }
+  }
+ },
+ "215": {
+  "sheet": "blueprints/215_1.gif",
+  "length": 4.232,
+  "width": 1.735,
+  "wheelbase": 2.4,
+  "front_overhang": 0.85,
+  "photo": "Tier_D/07_1986_Porsche_944_Turbo_5view.jpg",
+  "views": {
+   "side": {
+    "box": [
+     2,
+     2,
+     1314,
+     396
+    ],
+    "faces": "left",
+    "wheels": [
+     267.4,
+     1006.7
+    ],
+    "skip": [
+     [
+      -1.946,
+      -1.596
+     ],
+     [
+      1.976,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     2,
+     410,
+     1318,
+     1045
+    ],
+    "faces": "left",
+    "skip": [
+     [
+      -0.356,
+      0.084
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     2,
+     1050,
+     632,
+     1464
+    ],
+    "close": 9,
+    "level": 200,
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.78,
+      1.08
+     ],
+     [
+      1.2,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     672,
+     1050,
+     1316,
+     1464
+    ],
+    "close": 9,
+    "level": 200,
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.78,
+      1.08
+     ],
+     [
+      1.2,
+      2.0
+     ]
+    ]
+   }
+  }
+ },
+ "216": {
+  "sheet": "blueprints/216_1.gif",
+  "length": 4.79,
+  "width": 1.855,
+  "wheelbase": 2.684,
+  "front_overhang": 1.042,
+  "views": {
+   "side": {
+    "box": [
+     2,
+     422,
+     1374,
+     804
+    ],
+    "faces": "left",
+    "wheels": [
+     311.4,
+     1068.5
+    ],
+    "ground": 806,
+    "skip": [
+     [
+      -2.133,
+      -1.783
+     ],
+     [
+      2.255,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     16,
+     827,
+     1374,
+     1406
+    ],
+    "faces": "left",
+    "skip": [
+     [
+      -0.583,
+      -0.143
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     2,
+     13,
+     594,
+     402
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.84,
+      1.08
+     ],
+     [
+      1.28,
+      2.0
+     ]
+    ],
+    "ground": 403
+   },
+   "rear": {
+    "box": [
+     716,
+     13,
+     1322,
+     402
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.84,
+      1.08
+     ],
+     [
+      1.28,
+      2.0
+     ]
+    ],
+    "ground": 403,
+    "span": [
+     752,
+     1292
+    ]
+   }
+  },
+  "photo": null
+ },
+ "217": {
+  "sheet": "blueprints/217_2.png",
+  "length": 5.0,
+  "width": 1.864,
+  "wheelbase": 2.746,
+  "front_overhang": 1.109,
+  "level": 238,
+  "photo": "Tier_D/09_1977_Pontiac_Firebird_Trans_Am_5view.jpg",
+  "views": {
+   "side": {
+    "file": "blueprints/217_1.gif",
+    "box": [
+     30,
+     490,
+     935,
+     748
+    ],
+    "faces": "left",
+    "wheels": [
+     230.5,
+     700.5
+    ],
+    "ground": 735,
+    "photo_view": true,
+    "skip": [
+     [
+      2.36,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     236,
+     141,
+     747,
+     358
+    ],
+    "faces": "right",
+    "skip": [
+     [
+      -0.381,
+      0.059
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     0,
+     20,
+     230,
+     175
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.82,
+      1.04
+     ],
+     [
+      1.17,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     1,
+     193,
+     235,
+     347
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.82,
+      1.04
+     ],
+     [
+      1.17,
+      2.0
+     ]
+    ]
+   }
+  }
+ },
+ "218": {
+  "sheet": "blueprints/218_2.gif",
+  "length": 5.258,
+  "width": 1.948,
+  "wheelbase": 2.972,
+  "front_overhang": 0.971,
+  "close": 2,
+  "level": 200,
+  "photo": "Tier_D/10_1970_Dodge_Charger_RT_5view.jpg",
+  "views": {
+   "side": {
+    "box": [
+     28,
+     1209,
+     1798,
+     1674
+    ],
+    "faces": "left",
+    "wheels": [
+     357.0,
+     1351.8
+    ],
+    "skip": [
+     [
+      2.489,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     18,
+     12,
+     1798,
+     686
+    ],
+    "faces": "left",
+    "skip": [
+     [
+      -0.688,
+      -0.248
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     88,
+     1686,
+     678,
+     2066
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.94,
+      1.12
+     ],
+     [
+      1.2,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     1190,
+     1690,
+     1796,
+     2072
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.94,
+      1.12
+     ],
+     [
+      1.2,
+      2.0
+     ]
+    ]
+   }
+  }
+ },
+ "219": {
+  "sheet": "blueprints/219_1.png",
+  "length": 4.5,
+  "width": 1.732,
+  "wheelbase": 2.751,
+  "front_overhang": 0.746,
+  "level": 200,
+  "photo": "Tier_D/11_1991_GMC_Syclone_5view.jpg",
+  "views": {
+   "side": {
+    "box": [
+     7,
+     0,
+     622,
+     215
+    ],
+    "faces": "left",
+    "wheels": [
+     111.7,
+     482.8
+    ],
+    "skip": [
+     [
+      2.11,
+      9
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     0,
+     130,
+     367,
+     285
+    ],
+    "file": "blueprints/219_2.png",
+    "faces": "right",
+    "skip": [
+     [
+      -0.874,
+      -0.434
+     ]
+    ]
+   },
+   "front": {
+    "box": [
+     6,
+     232,
+     272,
+     447
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.03
+     ],
+     [
+      0.98,
+      1.28
+     ],
+     [
+      1.36,
+      2.0
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     359,
+     229,
+     620,
+     447
+    ],
+    "skip": [
+     [
+      -0.1,
+      0.3
+     ],
+     [
+      0.98,
+      1.28
+     ],
+     [
+      1.36,
+      2.0
+     ]
+    ]
+   }
+  }
+ }
+}

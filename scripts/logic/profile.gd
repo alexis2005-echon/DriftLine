@@ -43,6 +43,7 @@ var paint := {}              # car id (string) -> {color: swatch id, badge: inde
 var decals := {}             # car id (string) -> its decal set (DecalSet)
 var decal_sets: Array = []   # up to DecalSet.SLOTS saved sets shared by all cars: {} or {name, set}
 var owned_decals: Array[String] = []   # paid decals bought once, for every car
+var owned_underglows: Array[String] = []   # paid underglow neon variants bought once, for every car
 # Phase 9
 var tutorial_done := false     # finished or skipped: never shown again (SYS-04)
 var tutorial_skipped := false
@@ -92,7 +93,7 @@ func to_dict() -> Dictionary:
 		"parts_packages": parts_packages, "packages_opened": packages_opened, "online": online.duplicate(true), "roulette_tickets": roulette_tickets,
 		"part_tokens": part_tokens.duplicate(true), "installed": installed.duplicate(true), "tyres": tyres.duplicate(true), "grudges": grudges.duplicate(true), "tandem": tandem.duplicate(), "daily": daily.duplicate(), "spare_tyres": spare_tyres.duplicate(true), "damage": damage.duplicate(), "setup": setup.duplicate(true), "notice": notice, "kit_tokens": kit_tokens,
 		"tutorial_done": tutorial_done, "tutorial_skipped": tutorial_skipped, "first_run_measured": first_run_measured, "last_event": last_event.duplicate(),
-		"clock_hour": clock_hour, "weather": weather.duplicate(), "season_day": season_day, "jumps": jumps.duplicate(), "held_season": held_season.duplicate(), "police": police.duplicate(), "garage_room": garage_room, "driver_look": driver_look.duplicate(), "quests": quests.duplicate(true), "unlocked_vehicles": unlocked_vehicles.duplicate(), "liveries": liveries.duplicate(), "paint": paint.duplicate(true), "decals": decals.duplicate(true), "decal_sets": decal_sets.duplicate(true), "owned_decals": owned_decals.duplicate(),
+		"clock_hour": clock_hour, "weather": weather.duplicate(), "season_day": season_day, "jumps": jumps.duplicate(), "held_season": held_season.duplicate(), "police": police.duplicate(), "garage_room": garage_room, "driver_look": driver_look.duplicate(), "quests": quests.duplicate(true), "unlocked_vehicles": unlocked_vehicles.duplicate(), "liveries": liveries.duplicate(), "paint": paint.duplicate(true), "decals": decals.duplicate(true), "decal_sets": decal_sets.duplicate(true), "owned_decals": owned_decals.duplicate(), "owned_underglows": owned_underglows.duplicate(),
 		"pink_slip": pink_slip.duplicate(true), "sport_cars": sport_cars.duplicate(), "opened": opened.duplicate(),
 		"owned_kits": owned_kits.duplicate(), "equipped": equipped.duplicate(true), "roulette_seed": roulette_seed, "pity": pity, "spins": spins, "xp_boost_races": xp_boost_races, "roulette_log": roulette_log.duplicate(true),
 		"stats": stats.duplicate(true), "licences": licences.duplicate(), "campaign": campaign.duplicate(true), "trophies": trophies.duplicate(),
@@ -326,3 +327,6 @@ static func _read_decals(p: Profile, d: Dictionary) -> void:
 	for id: Variant in (d.get("owned_decals", []) if d.get("owned_decals") is Array else []):
 		if not CarDecals.decal(str(id)).is_empty() and not p.owned_decals.has(str(id)):
 			p.owned_decals.append(str(id))
+	for id: Variant in (d.get("owned_underglows", []) if d.get("owned_underglows") is Array else []):
+		if not Underglow.by_id(str(id)).is_empty() and not p.owned_underglows.has(str(id)):
+			p.owned_underglows.append(str(id))

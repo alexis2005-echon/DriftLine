@@ -37,6 +37,10 @@ static func apply(p: Profile) -> void:
 	for d: Dictionary in CarDecals.data().decals:
 		if int(d.price) > 0 and not p.owned_decals.has(str(d.id)):
 			p.owned_decals.append(str(d.id))
+	for u: Dictionary in Underglow.items():
+		var uid := str(u.get("id", ""))
+		if uid != "" and not p.owned_underglows.has(uid):
+			p.owned_underglows.append(uid)
 	for id: String in JsonData.load_file("res://data/paint.json").liveries:
 		if not p.liveries.has(id):
 			p.liveries.append(id)

@@ -23,6 +23,10 @@ const QUALITY_TEXT := {"low": "Fewest effects, for slower phones", "medium": "Ty
 const CB_TYPES: Array[String] = ["deuteranopia", "protanopia", "tritanopia"]
 const GRADE_STYLES: Array[String] = ["off", "warm_sunset", "cool_night", "cinematic", "vibrant", "retro_film"]
 const GRADE_NAMES := {"off": "Off", "warm_sunset": "Warm Sunset", "cool_night": "Cool Night", "cinematic": "Cinematic", "vibrant": "Vibrant", "retro_film": "Retro Film"}
+const DOF_MODES: Array[String] = ["off", "low", "high"]
+const DOF_NAMES := {"off": "Off", "low": "Low", "high": "High"}
+const DRAW_DISTANCES: Array[String] = ["short", "normal", "far"]
+const DRAW_DISTANCE_NAMES := {"short": "Short", "normal": "Normal", "far": "Far"}
 const HIGH_NOTE := "Requires High graphics."
 
 var from_pause := false     # set before the screen enters the tree
@@ -252,6 +256,11 @@ func _tab_display() -> void:
 	var v := _block(inner)
 	_name(v, "Graphics", str(QUALITY_TEXT[QUALITY[q]]))
 	_options(v, ["Low", "Medium", "High"], q, ["quality"], func(i: int) -> void: Prefs.set_s("quality", QUALITY[i]))
+	var dd_v := _block(inner)
+	_name(dd_v, "Draw distance", "How far roads, props and traffic fade in through fog")
+	var dd_cur := maxi(DRAW_DISTANCES.find(str(Prefs.get_s("draw_distance"))), 0)
+	_options(dd_v, DRAW_DISTANCES.map(func(id: String) -> String: return str(DRAW_DISTANCE_NAMES[id])), dd_cur, ["draw_distance"],
+		func(i: int) -> void: Prefs.set_s("draw_distance", DRAW_DISTANCES[i]))
 	_toggle(_card(0), "Anti-aliasing", "Smooth edges. Off is a little faster", "antialiasing")
 	var fx_locked := QUALITY[q] != "high"
 	var fx_card := _card(0)
@@ -274,6 +283,18 @@ func _tab_display() -> void:
 		for b in g_grid.get_children():
 			(b as Button).disabled = true
 	_fx_toggle(fx_card, "Exponential fog", HIGH_NOTE if fx_locked else "Subtle distance haze matched to sky and weather", "fx_exp_fog", fx_locked, "High only")
+	var dof_v := _block(fx_card, fx_locked)
+	var dof_head := HBoxContainer.new()
+	dof_head.add_theme_constant_override("separation", 12)
+	dof_v.add_child(dof_head)
+	_name(dof_head, "Depth of field", HIGH_NOTE if fx_locked else "Soft distant blur keeping the road ahead sharp").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dof_head.add_child(_cost_badge("High only"))
+	var dof_cur := 0 if fx_locked else maxi(DOF_MODES.find(str(Prefs.get_s("fx_dof"))), 0)
+	var dof_grid := _options(dof_v, DOF_MODES.map(func(id: String) -> String: return str(DOF_NAMES[id])), dof_cur, ["fx_dof"],
+		func(i: int) -> void: Prefs.set_s("fx_dof", DOF_MODES[i]))
+	if fx_locked:
+		for b in dof_grid.get_children():
+			(b as Button).disabled = true
 	card = _card(1)
 	v = _block(card)
 	_name(v, "Frame rate", "60 is smoother. 30 uses less battery")

@@ -27,6 +27,7 @@ var _head: HBoxContainer
 var _foot: HBoxContainer
 var _condition: Label
 var _stats: HBoxContainer
+var _underglow_row: HBoxContainer
 var _actions: HBoxContainer
 var _empty: Control
 
@@ -72,6 +73,16 @@ func _build_left() -> void:
 	_stats = HBoxContainer.new()
 	_stats.add_theme_constant_override("separation", 12)
 	col.add_child(_stats)
+	var ug_scroll := ScrollContainer.new()
+	ug_scroll.custom_minimum_size = Vector2(0, 96)
+	ug_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	ug_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	col.add_child(ug_scroll)
+	UiWidgets.prepare_scroll(ug_scroll)
+	_underglow_row = HBoxContainer.new()
+	_underglow_row.name = "UnderglowRow"
+	_underglow_row.add_theme_constant_override("separation", 10)
+	ug_scroll.add_child(_underglow_row)
 
 
 func _build_right() -> void:
@@ -202,6 +213,7 @@ func _show(id: int) -> void:
 	_clear(_stats)
 	for s: Array in STATS:
 		_stats.add_child(CarSelect.stat_card(s[0], float(shown.get(s[1]))))
+	_show_underglow(id, owned and not car.special)
 	_show_actions(car)
 	for card: Node in _grid.get_children():
 		_frame(card as Button, card.name == "Car_%d" % id)
@@ -216,6 +228,32 @@ func _render_car(owned: bool) -> void:
 	_view.show_car(selected)
 	_view.show_driver(DriverLook.checked(p.driver_look) if owned else {})
 	_view.shoot()
+
+
+func _show_underglow(id: int, can_equip: bool) -> void:
+	_clear(_underglow_row)
+	var p := GameState.profile
+	_underglow_row.get_parent().visible = can_equip and not p.owned_underglows.is_empty()
+	if not _underglow_row.get_parent().visible:
+		return
+	_underglow_row.add_child(UiWidgets.label("Underglow", 28, &"Muted"))
+	var worn := Underglow.equipped_on(p, id)
+	var none_btn := UiWidgets.chip_button("None", worn == "", func() -> void:
+		GameState.equip_underglow(id, "")
+		_show(id))
+	none_btn.name = "RoomUnderglow_none"
+	_underglow_row.add_child(none_btn)
+	for ug_id: String in p.owned_underglows:
+		var item := Underglow.by_id(ug_id)
+		if item.is_empty():
+			continue
+		var target := ug_id
+		var chip := UiWidgets.chip_button(str(item.get("name", ug_id)), worn == ug_id, func() -> void:
+			GameState.equip_underglow(id, target)
+			_show(id))
+		chip.name = "RoomUnderglow_%s" % ug_id
+		_underglow_row.add_child(chip)
+	UiTheme.finalize(_underglow_row)
 
 
 ## Under the list: the one next step in yellow, then the rest.

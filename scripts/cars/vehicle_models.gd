@@ -1,12 +1,33 @@
 class_name VehicleModels
 extends RefCounted
-## GDM-31 / GDM-33: the vehicles nobody can own: the police cruiser, the chopper and eight traffic models (Big Rework page 4:
-## hatch, sedan, suv, pickup, van, jeepney, truck, bus; "hauler" is the pickup of the cargo run), with the same metas as a
-## car (CarGlb.build). Few meshes each, because several drive at once. -Z is forward.
+## GDM-31 / GDM-33: the vehicles nobody can own: the police cruiser, the chopper and traffic models (Big Rework page 4:
+## hatch, sedan, suv, pickup, van, truck, bus, forklift, container_truck and traf_* GLBs; "hauler" is the pickup of the
+## cargo run), with the same metas as a car (CarGlb.build). -Z is forward.
 
 const POLICE := "res://assets/driftline_pack2/models/modes/Car_Police.glb"
 const POLICE_SWAT := "res://assets/models/vehicles/Car_Police_SWAT.glb"
 const SEMI_TRUCK := "res://assets/models/vehicles/Semi_Truck.glb"
+const TRAFFIC_GLB_DIR := "res://assets/models/traffic/"
+const TRAF_ALIASES := {
+	"hatch": "traf_hatchA",
+	"sedan": "traf_sedanA",
+	"suv": "traf_suvA",
+	"van": "traf_vanA",
+	"truck": "traf_truckA",
+	"bus": "traf_bus",
+	"forklift": "traf_forklift",
+	"container_truck": "traf_container_truck",
+}
+const TRAF_FALLBACK := {
+	"traf_hatchA": "hatch", "traf_hatchB": "hatch",
+	"traf_sedanA": "sedan", "traf_sedanB": "sedan", "traf_sedanC": "sedan", "traf_sedanD": "sedan",
+	"traf_suvA": "suv", "traf_suvB": "suv",
+	"traf_vanA": "van", "traf_vanB": "van", "traf_cargoVan": "van",
+	"traf_truckA": "truck", "traf_truckB": "truck",
+	"traf_bus": "bus",
+	"traf_forklift": "forklift",
+	"traf_container_truck": "container_truck",
+}
 const GLASS := Color("#1c2a3a")
 const DARK := Color("#20242b")
 const CHROME := Color("#c9ced6")
@@ -14,6 +35,17 @@ const TYRE := Color("#17181c")
 const HEAD := Color("#fff6d8")
 const WHEEL_SIDES := 14
 static var _cache := {}
+static var _traf_cache := {}
+static var _warned_missing := {}
+
+
+## Resolves a traffic kind (either traf_* or reworked legacy alias) to its traf_ GLB path, or "" if not a traf_ kind.
+static func traf_glb_path(kind: String) -> String:
+	if kind.begins_with("traf_"):
+		return TRAFFIC_GLB_DIR + kind + ".glb"
+	if TRAF_ALIASES.has(kind):
+		return TRAFFIC_GLB_DIR + str(TRAF_ALIASES[kind]) + ".glb"
+	return ""
 
 
 static func instance(kind: String, col: Color = Color.WHITE) -> Node3D:
@@ -27,6 +59,16 @@ static func instance(kind: String, col: Color = Color.WHITE) -> Node3D:
 		return _glb_special(POLICE_SWAT, "police_swat", true)
 	if kind == "semi_truck":
 		return _glb_special(SEMI_TRUCK, "semi_truck", false)
+	var traf_path := traf_glb_path(kind)
+	if traf_path != "":
+		var glb_node := _glb_traffic(traf_path, kind, col)
+		if glb_node != null:
+			return glb_node
+	var fb_kind := str(TRAF_FALLBACK.get(kind, kind))
+	return _procedural_traffic(fb_kind, col)
+
+
+static func _procedural_traffic(kind: String, col: Color) -> Node3D:
 	var key := kind + col.to_html()
 	if not _cache.has(key):
 		_cache[key] = _traffic(kind, col)
@@ -77,6 +119,160 @@ static func instance(kind: String, col: Color = Color.WHITE) -> Node3D:
 		root.set_meta("load", load_mi)
 	for m: Array in [["body", body], ["front_wheels", fronts], ["rear_wheels", rear], ["wheel_r", d.wheel_r], ["length", d.length], ["width", d.width], ["roof_y", d.roof]]:
 		root.set_meta(m[0], m[1])
+	return root
+
+
+## Loads a reworked traf_*.glb traffic vehicle, preserving Body blend shapes, wheel pivots, lamps, and Load/MountedSedan nodes.
+## Cached once per session; falls back to procedural builder (with one push_warning) if missing.
+static func _glb_traffic(path: String, kind: String, col: Color) -> Node3D:
+	if not _traf_cache.has(path):
+		if not ResourceLoader.exists(path):
+			if not _warned_missing.has(path):
+				_warned_missing[path] = true
+				push_warning("VehicleModels: missing traffic GLB '%s' for kind '%s', falling back to procedural model." % [path, kind])
+			return null
+		var scene := load(path) as PackedScene
+		if scene == null:
+			if not _warned_missing.has(path):
+				_warned_missing[path] = true
+				push_warning("VehicleModels: failed to load traffic GLB '%s' for kind '%s', falling back to procedural model." % [path, kind])
+			return null
+		_traf_cache[path] = scene
+	var packed: PackedScene = _traf_cache[path]
+	var src := packed.instantiate() as Node3D
+	if src == null:
+		return null
+
+	var root := Node3D.new()
+	var body := Node3D.new()
+	body.name = "BodyRoot"
+	root.add_child(body)
+
+	var tail_mat := _glow(Color(1.0, 0.1, 0.06))
+	var head_mat := CarGlb.make_head_material()
+	var paint_mat: StandardMaterial3D = null
+	var fronts: Array = []
+	var rears: Array = []
+	var head_centers: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var head_found := [false, false]
+	var wheel_r := 0.34
+	var box := AABB()
+	var has_box := false
+	var load_node: Node3D = null
+	var body_mesh: MeshInstance3D = null
+
+	var meshes := src.find_children("*", "MeshInstance3D", true, false)
+	for ch in meshes:
+		var mi := ch as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var up: Node = mi
+		while up != src and up != null:
+			xf = (up as Node3D).transform * xf
+			up = up.get_parent()
+		var nm := str(mi.name)
+		var local_box := mi.mesh.get_aabb()
+		var world_box := xf * local_box
+		if not has_box:
+			box = world_box
+			has_box = true
+		else:
+			box = box.merge(world_box)
+
+		var clone := MeshInstance3D.new()
+		clone.name = nm
+		clone.mesh = mi.mesh
+		clone.transform = xf
+
+		if nm == "WheelFL" or nm == "WheelFR":
+			wheel_r = maxf(local_box.size.y * 0.5, 0.2)
+			root.add_child(clone)
+			fronts.append(clone)
+			continue
+		if nm == "WheelRL" or nm == "WheelRR":
+			rears.append(clone)
+			continue
+
+		if nm == "HeadLamp_L" or nm == "HeadLamp_R":
+			for s in clone.mesh.get_surface_count():
+				clone.set_surface_override_material(s, head_mat)
+			var side_i := 0 if nm == "HeadLamp_L" else 1
+			head_centers[side_i] = world_box.get_center()
+			head_found[side_i] = true
+		elif nm == "TailLamp_L" or nm == "TailLamp_R":
+			for s in clone.mesh.get_surface_count():
+				clone.set_surface_override_material(s, tail_mat)
+		else:
+			for s in clone.mesh.get_surface_count():
+				var sm := clone.mesh.surface_get_material(s)
+				if sm is BaseMaterial3D and sm.resource_name == "Traf_Paint":
+					if paint_mat == null:
+						paint_mat = (sm as BaseMaterial3D).duplicate() as StandardMaterial3D
+						if paint_mat != null:
+							paint_mat.albedo_color = col
+					if paint_mat != null:
+						clone.set_surface_override_material(s, paint_mat)
+		body.add_child(clone)
+		if nm == "Body":
+			body_mesh = clone
+		elif nm == "Load":
+			load_node = clone
+
+	var rear_pivot: Node3D = null
+	if not rears.is_empty():
+		var ry := 0.0
+		var rz := 0.0
+		for rw: MeshInstance3D in rears:
+			ry += rw.position.y
+			rz += rw.position.z
+		ry /= float(rears.size())
+		rz /= float(rears.size())
+		rear_pivot = Node3D.new()
+		rear_pivot.name = "RearAxle"
+		rear_pivot.position = Vector3(0.0, ry, rz)
+		root.add_child(rear_pivot)
+		for rw: MeshInstance3D in rears:
+			rw.position -= rear_pivot.position
+			rear_pivot.add_child(rw)
+
+	src.free()
+
+	var length := box.size.z if has_box else 4.5
+	var width := box.size.x if has_box else 1.8
+	var roof_y := box.end.y if has_box else 1.5
+	var z_front := box.position.z if has_box else -length * 0.5
+	var z_rear := box.end.z if has_box else length * 0.5
+	if not head_found[0]:
+		head_centers[0] = Vector3(-width * 0.34, roof_y * 0.45, z_front)
+	if not head_found[1]:
+		head_centers[1] = Vector3(width * 0.34, roof_y * 0.45, z_front)
+
+	var blinkers := []
+	for s: float in [-1.0, 1.0]:
+		var b := MeshBuilder.new()
+		for z: float in [z_front + 0.06, z_rear - 0.06]:
+			_bx(b, Vector3(s * (width * 0.45), roof_y * 0.48, z), Vector3(0.18, 0.10, 0.07), Color.WHITE)
+		var bmi := _mesh(body, b.commit(0.0, true), _glow(Color(1.0, 0.62, 0.05)))
+		bmi.visible = false
+		blinkers.append(bmi)
+
+	root.set_meta("body", body)
+	if body_mesh != null:
+		root.set_meta("body_mesh", body_mesh)
+	root.set_meta("tail_mat", tail_mat)
+	root.set_meta("head_mat", head_mat)
+	root.set_meta("head_lamps", head_centers)
+	root.set_meta("front_wheels", fronts)
+	root.set_meta("rear_wheels", rear_pivot)
+	root.set_meta("blinkers", blinkers)
+	root.set_meta("wheel_r", wheel_r)
+	root.set_meta("length", length)
+	root.set_meta("width", width)
+	root.set_meta("roof_y", roof_y)
+	root.set_meta("paint", col)
+	if load_node != null:
+		root.set_meta("load", load_node)
 	return root
 
 
@@ -536,27 +732,6 @@ static func _traffic(kind: String, col: Color) -> Dictionary:
 			wide = 0.22
 			lamp = Vector3(-2.4, 2.42, 0.88)
 			_ends(mb, tail, head, .88, lamp.z, lamp.x, lamp.y, .18)
-		"jeepney":
-			_hull(mb, [[-3.0, .5, 1.12, .62, .66, .6], [-2.0, .44, 1.22, .74, .8, .72], [-1.75, .4, 1.25, .9, .95, .93],
-					[3.0, .4, 1.25, .9, .95, .93]], lo, col)
-			_bx(mb, Vector3(0, .82, -3.02), Vector3(.9, .5, .05), CHROME)
-			for s: float in [-1.0, 1.0]:
-				_bx(mb, Vector3(.93 * s, .98, .7), Vector3(.05, .1, 4.5), Color("#f2c21a"))
-				_bx(mb, Vector3(.93 * s, .78, .7), Vector3(.05, .08, 4.5), Color("#2f6fd0"))
-				for z: float in [-1.7, -.75, .2, 1.15, 2.1, 2.95]:
-					_bx(mb, Vector3(.9 * s, 1.62, z), Vector3(.07, .78, .09), CHROME)
-				_bx(head, Vector3(.5 * s, .98, -3.0), Vector3(.24, .24, .08), Color.WHITE)
-				_bx(tail, Vector3(.72 * s, .8, 3.02), Vector3(.2, .2, .05), Color.WHITE)
-			_bx(mb, Vector3(0, 1.6, .65), Vector3(1.6, .68, 4.5), GLASS.darkened(.3))
-			_bx(mb, Vector3(0, 2.05, .5), Vector3(1.96, .12, 5.1), col)
-			_bx(mb, Vector3(0, 2.18, -1.9), Vector3(1.5, .22, .1), Color("#f2c21a"))
-			_bx(mb, Vector3(0, .5, -3.1), Vector3(1.7, .16, .12), CHROME)
-			_bx(mb, Vector3(0, .5, 3.08), Vector3(1.7, .16, .12), CHROME)
-			axle = [-2.1, 1.9]
-			track = 0.93
-			r = 0.4
-			wide = 0.24
-			lamp = Vector3(-3.02, 3.02, 0.98)
 		"truck":
 			_hull(mb, [[-3.3, .5, 1.3, .94, 1.0, .96], [-1.65, .46, 1.34, .98, 1.04, 1.0]], lo, col)
 			_house(mb, [-3.25, -2.95, -1.75, -1.65], 1.3, 2.2, .98, .88, col)

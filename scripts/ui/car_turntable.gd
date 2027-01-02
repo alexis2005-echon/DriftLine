@@ -23,6 +23,12 @@ static func player_model(car_id: int, kit: Dictionary = {}, preview: bool = fals
 		CarGlb.apply_finish(node, Paint.finish_for(GameState.profile, car_id, cfg))
 		WheelStyle.apply(node, Paint.wheels_of(GameState.profile, car_id))
 		CarDamage.dress(node, car_id, float(CarHealth.config().max) - CarHealth.health_of(GameState.profile, car_id))
+		var ug_id := Underglow.equipped_on(GameState.profile, car_id)
+		if ug_id != "":
+			var ug := CarUnderglow.new()
+			ug.name = "Underglow"
+			ug.setup(ug_id, float(node.get_meta("width", 1.85)), float(node.get_meta("length", 4.4)), true, str(Prefs.get_s("quality")))
+			node.add_child(ug)
 	return node
 
 

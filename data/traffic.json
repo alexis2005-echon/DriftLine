@@ -1,5 +1,5 @@
 {
-  "_comment": "Big Rework page 4: one traffic system for sprints and pursuits. Everyone keeps right, lane_m from the centre line. kinds: half_w is the body's half width for contact, speed_mps its cruising speed (45 km/h; the big ones are slower, so there is something to overtake). sprint: maps that have traffic, the vehicles of each (buses only on City and Bayline, the jeepney only on City and Suburban), about every_m apart, none in the first clear_m. pursuit: how many drive the streets and what they are. overtake: a vehicle stuck behind a slower one rolls `chance` every every_s, only with clear_m of free road. brake_check: rolls `chance` when the player has followed within near_m for after_s. pull_over: rolls `chance` when a siren comes within near_m.",
+  "_comment": "Big Rework page 4: one traffic system for sprints and pursuits. Everyone keeps right, lane_m from the centre line. kinds: half_w is the body's half width for contact, speed_mps its cruising speed (45 km/h; the big ones are slower, so there is something to overtake). sprint: maps that have traffic, the vehicles of each (buses only on City and Bayline, traf_vanB minibus on City and Suburban), about every_m apart, none in the first clear_m. pursuit: how many drive the streets and what they are. overtake: a vehicle stuck behind a slower one rolls `chance` every every_s, only with clear_m of free road. brake_check: rolls `chance` when the player has followed within near_m for after_s. pull_over: rolls `chance` when a siren comes within near_m.",
   "lane_m": 3.6,
   "accel_mps2": 2.5,
   "decel_mps2": 6.0,
@@ -13,12 +13,27 @@
     "suv":     { "half_w": 0.95, "speed_mps": 12.5, "mass": 1.3 },
     "pickup":  { "half_w": 0.97, "speed_mps": 12.0, "mass": 1.3 },
     "van":     { "half_w": 0.93, "speed_mps": 11.5, "mass": 1.4 },
-    "jeepney": { "half_w": 0.97, "speed_mps": 9.5, "mass": 1.6 },
     "forklift": { "half_w": 0.75, "speed_mps": 5.0, "weight": "light" },
     "container_truck": { "half_w": 1.3, "speed_mps": 8.5, "mass": "solid" },
     "semi_truck": { "half_w": 1.25, "speed_mps": 9.0, "mass": "solid", "spillable": true },
     "truck":   { "half_w": 1.11, "speed_mps": 10.0, "mass": "solid" },
-    "bus":     { "half_w": 1.20, "speed_mps": 9.5, "mass": "solid" }
+    "bus":     { "half_w": 1.20, "speed_mps": 9.5, "mass": "solid" },
+    "traf_hatchA": { "half_w": 0.86, "speed_mps": 12.5, "mass": 0.9 },
+    "traf_hatchB": { "half_w": 0.86, "speed_mps": 12.5, "mass": 0.9 },
+    "traf_sedanA": { "half_w": 0.88, "speed_mps": 12.5, "mass": 1.0 },
+    "traf_sedanB": { "half_w": 0.88, "speed_mps": 12.5, "mass": 1.0 },
+    "traf_sedanC": { "half_w": 0.88, "speed_mps": 12.5, "mass": 1.0 },
+    "traf_sedanD": { "half_w": 0.88, "speed_mps": 12.5, "mass": 1.0 },
+    "traf_suvA": { "half_w": 0.95, "speed_mps": 12.5, "mass": 1.3 },
+    "traf_suvB": { "half_w": 0.95, "speed_mps": 12.5, "mass": 1.3 },
+    "traf_vanA": { "half_w": 0.93, "speed_mps": 11.5, "mass": 1.4 },
+    "traf_vanB": { "half_w": 0.93, "speed_mps": 11.5, "mass": 1.4 },
+    "traf_cargoVan": { "half_w": 0.93, "speed_mps": 11.5, "mass": 1.4 },
+    "traf_truckA": { "half_w": 1.11, "speed_mps": 10.0, "mass": "solid" },
+    "traf_truckB": { "half_w": 1.11, "speed_mps": 10.0, "mass": "solid" },
+    "traf_bus": { "half_w": 1.20, "speed_mps": 9.5, "mass": "solid" },
+    "traf_forklift": { "half_w": 0.75, "speed_mps": 5.0, "weight": "light" },
+    "traf_container_truck": { "half_w": 1.3, "speed_mps": 8.5, "mass": "solid" }
   },
   "crash": {
     "restitution": 0.10,
@@ -62,26 +77,26 @@
   "sprint": {
     "every_m_maps": { "ironhook_port": 95.0, "patchwork_ridge": 260.0 },
     "only_edges": { "patchwork_ridge": [2, 3] },
-    "every_m": 120.0, "clear_m": 150.0, "gone_m": 90.0, "ahead_m": 330.0, "block_clear_m": 80.0,
+    "every_m": 120.0, "clear_m": 150.0, "gone_m": 90.0, "ahead_m": 330.0, "block_clear_m": 80.0, "count": 6,
     "maps": {
-      "patchwork_ridge": ["hatch", "pickup", "van", "semi_truck", "pickup", "van"],
-      "ironhook_port": ["forklift", "semi_truck", "pickup", "forklift", "container_truck", "pickup"],
-      "city": ["sedan", "jeepney", "hatch", "bus", "semi_truck", "suv"],
-      "suburban": ["sedan", "jeepney", "hatch", "pickup", "semi_truck", "truck"],
-      "coastal": ["sedan", "pickup", "hatch", "semi_truck", "van", "suv"],
-      "midnight_bayline": ["sedan", "bus", "hatch", "semi_truck", "van", "suv"]
+      "patchwork_ridge": ["traf_hatchA", "traf_hatchB", "traf_sedanA", "pickup", "traf_vanA", "traf_cargoVan", "traf_truckA", "semi_truck"],
+      "ironhook_port": ["traf_forklift", "traf_container_truck", "traf_truckA", "traf_truckB", "semi_truck", "traf_cargoVan", "pickup"],
+      "city": ["traf_sedanA", "traf_sedanB", "traf_sedanC", "traf_sedanD", "traf_hatchA", "traf_hatchB", "traf_suvA", "traf_suvB", "traf_vanB", "traf_bus", "traf_truckA", "semi_truck"],
+      "suburban": ["traf_sedanA", "traf_sedanB", "traf_sedanC", "traf_hatchA", "traf_hatchB", "traf_suvA", "traf_vanA", "traf_vanB", "traf_cargoVan", "pickup", "traf_truckA", "traf_truckB", "semi_truck"],
+      "coastal": ["traf_sedanA", "traf_sedanB", "traf_sedanD", "traf_hatchA", "traf_hatchB", "traf_suvA", "traf_suvB", "traf_vanA", "pickup", "semi_truck"],
+      "midnight_bayline": ["traf_sedanA", "traf_sedanB", "traf_sedanC", "traf_sedanD", "traf_hatchA", "traf_suvA", "traf_suvB", "traf_vanA", "traf_bus", "traf_truckA", "semi_truck"]
     }
   },
   "pursuit": {
     "walk_m": 3500.0,
     "fleet": {
-      "city": ["sedan", "jeepney", "hatch", "bus", "semi_truck"],
-      "suburban": ["sedan", "jeepney", "hatch", "pickup", "semi_truck"],
-      "midnight_bayline": ["sedan", "bus", "hatch", "semi_truck", "van"],
-      "default": ["sedan", "pickup", "hatch", "semi_truck", "van"]
+      "city": ["traf_sedanA", "traf_sedanB", "traf_sedanC", "traf_sedanD", "traf_hatchA", "traf_hatchB", "traf_suvA", "traf_vanB", "traf_bus", "traf_truckA", "semi_truck"],
+      "suburban": ["traf_sedanA", "traf_sedanB", "traf_hatchA", "traf_hatchB", "traf_suvA", "traf_suvB", "traf_vanB", "traf_cargoVan", "pickup", "traf_truckB", "semi_truck"],
+      "midnight_bayline": ["traf_sedanA", "traf_sedanB", "traf_sedanC", "traf_sedanD", "traf_hatchA", "traf_suvA", "traf_vanA", "traf_bus", "semi_truck"],
+      "default": ["traf_sedanA", "traf_sedanB", "traf_hatchA", "traf_suvA", "traf_vanA", "traf_cargoVan", "pickup", "semi_truck"]
     }
   },
-  "overtake": { "chance": 0.06, "every_s": 10.0, "clear_m": 90.0, "signal_s": 1.0, "pass_mps": 16.0, "max_s": 9.0 },
+  "overtake": { "chance": 0.012, "every_s": 15.0, "clear_m": 90.0, "signal_s": 1.0, "pass_mps": 16.0, "max_s": 9.0 },
   "brake_check": { "chance": 0.02, "near_m": 10.0, "after_s": 3.0, "flash_s": 0.15, "brake_s": 1.0 },
   "pull_over": { "chance": 0.5, "near_m": 40.0, "speed_mps": 3.0, "kerb_m": 0.3 }
 }

@@ -106,6 +106,12 @@ static func clean(p: Profile) -> Profile:
 		else:
 			e.on = maxi((e.sets as Array).find(on), 0)
 	p.owned_kits.assign(p.owned_kits.filter(func(k: String) -> bool: return Config.kits_by_id.has(k)))
+	p.owned_underglows.assign(p.owned_underglows.filter(func(u: String) -> bool: return not Underglow.by_id(u).is_empty()))
+	for id: String in p.paint.keys():
+		if p.paint[id] is Dictionary and (p.paint[id] as Dictionary).has("underglow"):
+			var ug := str((p.paint[id] as Dictionary).get("underglow", ""))
+			if ug == "" or not p.owned_underglows.has(ug):
+				(p.paint[id] as Dictionary).erase("underglow")
 	return p
 
 

@@ -16,6 +16,8 @@ var kit: Dictionary = {}         # the whole-car kit worn, {} = Stock (cosmetic)
 var stripe_color := Color(0, 0, 0, 0)   # livery stripe (garage paint); alpha 0 = none
 var body_color: Variant = null  # Color override (suspect red, police white); null = roster colour
 var paint_finish: Dictionary = {}   # shader finish & livery parameters from Paint.finish_for()
+var underglow_id := ""              # player car only: equipped underglow neon id (data/underglow.json)
+var _underglow: CarUnderglow
 var police := false
 var siren_on := false
 var _player_siren: AudioStreamPlayer
@@ -121,6 +123,8 @@ func apply_config() -> void:
 	smoke_max = int(Config.physics.get("perf", {}).get("smoke_max", 40))
 	if _blob:
 		_apply_blob()
+	if _underglow != null:
+		_underglow.set_quality(str(Prefs.get_s("quality")))
 	if _smoke:
 		_smoke.amount = maxi(smoke_max, 1)
 		_apply_fx_caps()
@@ -917,6 +921,11 @@ func _build_visual() -> void:
 	if is_player:
 		_build_edge()
 		set_road_light(true)
+		if underglow_id != "":
+			_underglow = CarUnderglow.new()
+			_underglow.name = "Underglow"
+			_underglow.setup(underglow_id, _width, _length, true, str(Prefs.get_s("quality")))
+			add_child(_underglow)
 	_build_contact_fx()
 	dents.fit(node)   # after CarFar, which reads the materials as built
 	if not is_player:
@@ -1049,6 +1058,24 @@ static func _fade_near_camera(mat: BaseMaterial3D) -> void:
 	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
 	mat.distance_fade_min_distance = 4.0
 	mat.distance_fade_max_distance = 11.0
+
+
+## Updates underglow brightness for night/fog and quality (Low disables night/fog boost and omni light).
+func set_underglow_env(quality: String, night_amount: float, weather: String) -> void:
+	if _underglow != null:
+		_underglow.set_environment(quality, night_amount, weather)
+
+
+## Traffic draw distance: caps the far LOD mesh inside the fog plane so traffic fades out smoothly instead of popping.
+func set_draw_distance(far_m: float) -> void:
+	var cap := maxf(far_m, 40.0)
+	for mi in _body_meshes:
+		if not is_instance_valid(mi):
+			continue
+		if mi.visibility_range_end <= 0.0 or mi.has_meta("_traffic_far"):
+			mi.set_meta("_traffic_far", true)
+			mi.visibility_range_end = cap
+			mi.visibility_range_end_margin = 20.0
 
 
 ## Rival and traffic cars between the camera and the player dither away. Off for replay cameras that sit close to a car.

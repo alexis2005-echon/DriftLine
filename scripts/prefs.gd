@@ -27,6 +27,8 @@ func get_s(key: String) -> Variant:
 func set_s(key: String, value: Variant, save: bool = true) -> void:
 	var s := GameState.profile.settings
 	s[key] = value
+	if key == "quality":
+		s["draw_distance"] = Settings.default_draw_distance(str(value), cfg())
 	GameState.profile.settings = Settings.sanitize(s, cfg())
 	apply_all()
 	changed.emit(key)
@@ -113,7 +115,13 @@ func apply_config() -> void:
 	perf["fx_bloom"] = bool(s.get("fx_bloom", false))
 	perf["fx_volumetric"] = high and bool(s.get("fx_volumetric", false))
 	perf["fx_anime"] = high and bool(s.get("fx_anime", false))
-	p.get_or_add("camera", {})["far"] = float(q.camera_far)
+	perf["fx_dof"] = Settings.effective_dof(s, cfg())
+	var dd_choice := str(s.get("draw_distance", Settings.default_draw_distance(str(s.quality), cfg())))
+	var dd := Settings.draw_distance_values(dd_choice, cfg())
+	perf["scenery_m"] = float(dd.get("scenery_m", q.scenery_m))
+	perf["parked_m"] = float(dd.get("parked_m", q.parked_m))
+	perf["traffic_m"] = float(dd.get("traffic_m", float(dd.get("scenery_m", q.scenery_m)) * 0.95))
+	p.get_or_add("camera", {})["far"] = float(dd.get("camera_far", q.camera_far))
 
 
 ## First run: measure frame time for about 2 s, pick Low on slow devices.

@@ -1,0 +1,611 @@
+{
+  "traf_hatchA": {
+    "length": 4.0,
+    "width": 1.7,
+    "height": 1.53,
+    "wheel_r": 0.3,
+    "y_min": -1.9500000000000002,
+    "y_max": 2.05,
+    "z_max": 1.53,
+    "kind_group": "car",
+    "tris": 1316,
+    "materials": [
+      "Traf_Glass",
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "Glass",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  },
+  "traf_hatchB": {
+    "length": 4.07,
+    "width": 1.69,
+    "height": 1.49,
+    "wheel_r": 0.3,
+    "y_min": -1.9500000000000002,
+    "y_max": 2.12,
+    "z_max": 1.49,
+    "kind_group": "car",
+    "tris": 1316,
+    "materials": [
+      "Traf_Glass",
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "Glass",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  },
+  "traf_sedanA": {
+    "length": 4.55,
+    "width": 1.75,
+    "height": 1.47,
+    "wheel_r": 0.31,
+    "y_min": -2.25,
+    "y_max": 2.3,
+    "z_max": 1.47,
+    "kind_group": "car",
+    "tris": 1296,
+    "materials": [
+      "Traf_Glass",
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "Glass",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  },
+  "traf_sedanB": {
+    "length": 4.63,
+    "width": 1.78,
+    "height": 1.44,
+    "wheel_r": 0.32,
+    "y_min": -2.29,
+    "y_max": 2.34,
+    "z_max": 1.44,
+    "kind_group": "car",
+    "tris": 1296,
+    "materials": [
+      "Traf_Glass",
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "Glass",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  },
+  "traf_sedanC": {
+    "length": 4.57,
+    "width": 1.76,
+    "height": 1.49,
+    "wheel_r": 0.32,
+    "y_min": -2.2500000000000004,
+    "y_max": 2.32,
+    "z_max": 1.49,
+    "kind_group": "car",
+    "tris": 1296,
+    "materials": [
+      "Traf_Glass",
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "Glass",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  },
+  "traf_sedanD": {
+    "length": 4.65,
+    "width": 1.83,
+    "height": 1.42,
+    "wheel_r": 0.32,
+    "y_min": -2.2900000000000005,
+    "y_max": 2.36,
+    "z_max": 1.42,
+    "kind_group": "car",
+    "tris": 1296,
+    "materials": [
+      "Traf_Glass",
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "Glass",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  },
+  "traf_suvA": {
+    "length": 4.63,
+    "width": 1.87,
+    "height": 1.67,
+    "wheel_r": 0.36,
+    "y_min": -2.31,
+    "y_max": 2.32,
+    "z_max": 1.67,
+    "kind_group": "suv",
+    "tris": 2188,
+    "materials": [
+      "Traf_Glass",
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "Glass",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  },
+  "traf_suvB": {
+    "length": 5.17,
+    "width": 2.0,
+    "height": 1.94,
+    "wheel_r": 0.41,
+    "y_min": -2.59,
+    "y_max": 2.58,
+    "z_max": 1.94,
+    "kind_group": "suv",
+    "tris": 2188,
+    "materials": [
+      "Traf_Glass",
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "Glass",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  },
+  "traf_vanA": {
+    "length": 5.69,
+    "width": 2.01,
+    "height": 2.13,
+    "wheel_r": 0.38,
+    "y_min": -2.8700000000000006,
+    "y_max": 2.82,
+    "z_max": 2.13,
+    "kind_group": "van",
+    "tris": 2040,
+    "materials": [
+      "Traf_Glass",
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "Glass",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  },
+  "traf_vanB": {
+    "length": 5.23,
+    "width": 1.88,
+    "height": 2.29,
+    "wheel_r": 0.35,
+    "y_min": -2.5700000000000003,
+    "y_max": 2.66,
+    "z_max": 2.29,
+    "kind_group": "van",
+    "tris": 2052,
+    "materials": [
+      "Traf_Glass",
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "Glass",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  },
+  "traf_cargoVan": {
+    "length": 4.44,
+    "width": 1.69,
+    "height": 1.92,
+    "wheel_r": 0.32,
+    "y_min": -2.2,
+    "y_max": 2.24,
+    "z_max": 1.92,
+    "kind_group": "truck",
+    "tris": 2454,
+    "materials": [
+      "Traf_Glass",
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "Glass",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  },
+  "traf_truckA": {
+    "length": 5.99,
+    "width": 2.04,
+    "height": 2.9,
+    "wheel_r": 0.4,
+    "y_min": -3.1700000000000004,
+    "y_max": 2.82,
+    "z_max": 2.9,
+    "kind_group": "truck",
+    "tris": 2454,
+    "materials": [
+      "Traf_Glass",
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "Glass",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  },
+  "traf_truckB": {
+    "length": 5.99,
+    "width": 2.04,
+    "height": 2.15,
+    "wheel_r": 0.4,
+    "y_min": -3.1700000000000004,
+    "y_max": 2.82,
+    "z_max": 2.15,
+    "kind_group": "truck",
+    "tris": 2502,
+    "materials": [
+      "Traf_Glass",
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "Glass",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R",
+      "MountedSedan"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  },
+  "traf_bus": {
+    "length": 10.5,
+    "width": 2.49,
+    "height": 3.15,
+    "wheel_r": 0.49,
+    "y_min": -5.4,
+    "y_max": 5.1,
+    "z_max": 3.15,
+    "kind_group": "bus",
+    "tris": 2500,
+    "materials": [
+      "Traf_Glass",
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "Glass",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  },
+  "traf_forklift": {
+    "length": 3.5,
+    "width": 1.15,
+    "height": 2.15,
+    "wheel_r": 0.34,
+    "y_min": -1.42,
+    "y_max": 2.08,
+    "z_max": 2.15,
+    "kind_group": "forklift",
+    "tris": 1668,
+    "materials": [
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "MastForks",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  },
+  "traf_container_truck": {
+    "length": 6.4,
+    "width": 2.1,
+    "height": 2.95,
+    "wheel_r": 0.42,
+    "y_min": -3.4600000000000004,
+    "y_max": 2.94,
+    "z_max": 2.95,
+    "kind_group": "truck",
+    "tris": 2646,
+    "materials": [
+      "Traf_Glass",
+      "Traf_Lamp",
+      "Traf_Paint",
+      "Traf_Trim"
+    ],
+    "nodes": [
+      "Body",
+      "Glass",
+      "WheelFL",
+      "WheelFR",
+      "WheelRL",
+      "WheelRR",
+      "HeadLamp_L",
+      "HeadLamp_R",
+      "TailLamp_L",
+      "TailLamp_R",
+      "Load"
+    ],
+    "blend_shapes": [
+      "dent_front",
+      "dent_rear",
+      "dent_left",
+      "dent_right",
+      "dent_roof",
+      "crumple_front",
+      "crumple_rear"
+    ]
+  }
+}

@@ -23,6 +23,7 @@ var _turbo_label: Label         # Nitrous chip text, with the 'No Nitrous - no n
 var _info: VBoxContainer        # maker, PR and the stats
 var _state: VBoxContainer       # health, tyres and the fitted parts
 var _paint_row: HBoxContainer
+var _underglow_row: HBoxContainer
 var _cta_box: VBoxContainer
 var _msg: Label
 var _viewer: CarViewer
@@ -85,6 +86,16 @@ func _ready() -> void:
 	_paint_row = HBoxContainer.new()
 	_paint_row.add_theme_constant_override("separation", 16)
 	paint_scroll.add_child(_paint_row)
+	var ug_scroll := ScrollContainer.new()
+	ug_scroll.custom_minimum_size = Vector2(0, 108)
+	ug_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	ug_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	right.add_child(ug_scroll)
+	UiWidgets.prepare_scroll(ug_scroll)
+	_underglow_row = HBoxContainer.new()
+	_underglow_row.name = "UnderglowRow"
+	_underglow_row.add_theme_constant_override("separation", 12)
+	ug_scroll.add_child(_underglow_row)
 	_select(_selected)
 	if start_photo:
 		open_photo.call_deferred()
@@ -236,6 +247,7 @@ func _select(id: int) -> void:
 	_info.add_child(turbo)
 	_build_state(c, p, owned)
 	_build_paint_row(id)
+	_build_underglow_row(id)
 	_build_cta(c, p)
 	_show_model(id)
 	UiTheme.finalize(_body)
@@ -388,6 +400,43 @@ func _build_paint_row(id: int) -> void:
 			_build_paint_row(id)
 			_show_model(id)):
 		_paint_row.add_child(sw)
+
+
+## Owned underglow equip strip in the garage: None + every purchased neon variant.
+func _build_underglow_row(id: int) -> void:
+	for ch in _underglow_row.get_children():
+		_underglow_row.remove_child(ch)
+		ch.queue_free()
+	var c := Config.car(id)
+	var p := GameState.profile
+	var owned := p.is_owned(id)
+	_underglow_row.get_parent().visible = owned and not c.special
+	if not _underglow_row.get_parent().visible:
+		return
+	_underglow_row.add_child(UiWidgets.label("Underglow", 32, &"Muted"))
+	var worn := Underglow.equipped_on(p, id)
+	var none_btn := UiWidgets.chip_button("None", worn == "", func() -> void:
+		GameState.equip_underglow(id, "")
+		_build_underglow_row(id)
+		_show_model(id))
+	none_btn.name = "GarageUnderglow_none"
+	_underglow_row.add_child(none_btn)
+	for ug_id: String in p.owned_underglows:
+		var item := Underglow.by_id(ug_id)
+		if item.is_empty():
+			continue
+		var target := ug_id
+		var chip := UiWidgets.chip_button(str(item.get("name", ug_id)), worn == ug_id, func() -> void:
+			GameState.equip_underglow(id, target)
+			_build_underglow_row(id)
+			_show_model(id))
+		chip.name = "GarageUnderglow_%s" % ug_id
+		_underglow_row.add_child(chip)
+	if p.owned_underglows.is_empty():
+		var shop_btn := UiWidgets.chip_button("Shop", false, func() -> void: shop.emit("underglow", id))
+		shop_btn.name = "GarageUnderglow_shop"
+		_underglow_row.add_child(shop_btn)
+	UiTheme.finalize(_underglow_row)
 
 
 func _show_model(id: int) -> void:

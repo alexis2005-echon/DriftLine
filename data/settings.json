@@ -47,7 +47,9 @@
     "fx_pbr": false,
     "fx_bloom": false,
     "fx_volumetric": false,
-    "fx_anime": false
+    "fx_anime": false,
+    "fx_dof": "off",
+    "draw_distance": "normal"
   },
   "ranges": {
     "music_vol": [
@@ -98,7 +100,37 @@
       "cinematic",
       "vibrant",
       "retro_film"
+    ],
+    "fx_dof": [
+      "off",
+      "low",
+      "high"
+    ],
+    "draw_distance": [
+      "short",
+      "normal",
+      "far"
     ]
+  },
+  "draw_distance_presets": {
+    "short": {
+      "camera_far": 260,
+      "scenery_m": 200,
+      "parked_m": 200,
+      "traffic_m": 190
+    },
+    "normal": {
+      "camera_far": 390,
+      "scenery_m": 350,
+      "parked_m": 350,
+      "traffic_m": 330
+    },
+    "far": {
+      "camera_far": 540,
+      "scenery_m": 500,
+      "parked_m": 500,
+      "traffic_m": 480
+    }
   },
   "text_scales": [
     0.85,
@@ -118,6 +150,8 @@
       "gravel_max": 0,
       "speed_lines": false,
       "camera_far": 260,
+      "draw_distance": "short",
+      "fx_dof": "off",
       "terrain_step": 2,
       "tree_density": 0.35,
       "glow_mult": 0.0,
@@ -144,6 +178,8 @@
       "gravel_max": 10,
       "speed_lines": true,
       "camera_far": 390,
+      "draw_distance": "normal",
+      "fx_dof": "off",
       "terrain_step": 1,
       "tree_density": 0.7,
       "glow_mult": 0.6,
@@ -170,6 +206,8 @@
       "gravel_max": 20,
       "speed_lines": true,
       "camera_far": 540,
+      "draw_distance": "far",
+      "fx_dof": "off",
       "terrain_step": 1,
       "tree_density": 1.0,
       "glow_mult": 1.0,

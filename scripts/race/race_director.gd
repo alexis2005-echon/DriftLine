@@ -296,6 +296,7 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 			Tyres.ranked_type(GameState.profile, car_id, track.route_road, not (_quest.get("params", {}).get("weekly", {}) as Dictionary).is_empty()))
 	player.smoke_tint = Paint.smoke_for(GameState.profile, car_id, paint_cfg)
 	player.kit = GameState.equipped_kit(car_id) if not Config.car(car_id).special else {}
+	player.underglow_id = Underglow.equipped_on(GameState.profile, car_id) if GameState.profile.is_owned(car_id) and not Config.car(car_id).special else ""
 	if not Config.car(car_id).special and GameState.profile.is_owned(car_id):
 		player.wheel_look = Paint.wheels_of(GameState.profile, car_id)
 	if GameState.profile.is_owned(car_id) and not bot_enabled and not ctx.get("ranked", false) and CarSetup.on_in(mode_id) and CarSetup.on_in(str(_quest.get("mode", ""))) and not ctx.get("daily", false):
@@ -384,7 +385,8 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 			await LoadPacer.frame()
 		road_traffic = RoadTraffic.new()
 		add_child(road_traffic)
-		await road_traffic.setup_streets(track, str(cfg.track), int(cfg.traffic.seed), int(cfg.traffic.count), traffic_ids(int(cfg.traffic.count)))
+		var traf_seed := 0 if net == null and not bot_enabled else int(cfg.traffic.seed)
+		await road_traffic.setup_streets(track, str(cfg.track), traf_seed, int(cfg.traffic.count), traffic_ids(int(cfg.traffic.count)))
 		extra_cars = road_traffic.cars
 	if _pursuit and track.map_id != "":
 		tools = PursuitTools.new()
@@ -813,6 +815,17 @@ func _apply_world() -> void:
 		_motion_blur.hide_now()
 	if _vfx_mgr != null:
 		_vfx_mgr.apply_from_perf(perf)
+	if cam != null:
+		cam.far = float(Config.physics.get("camera", {}).get("far", cam.far))
+		cam.apply_dof(str(perf.get("fx_dof", "off")))
+	if track != null:
+		ViewRanges.update_far(track, float(perf.get("scenery_m", 500.0)))
+	var traffic_m := float(perf.get("traffic_m", 330.0))
+	for c: CarController in extra_cars:
+		if is_instance_valid(c):
+			c.set_draw_distance(traffic_m)
+	if player != null:
+		player.set_underglow_env(str(Prefs.get_s("quality")), _night_amount(), weather)
 
 
 ## The map's look at this hour under this weather, with the view closed in while the headlights are off.
@@ -853,6 +866,8 @@ func _apply_time() -> void:
 	track.apply_time(_sample)
 	lamps_lit = WorldClock.lamps_lit(_time_cfg, _sample) or bool(Weather.kind(_wx, weather).get("lamps", false))
 	_apply_car_lights()
+	if player != null:
+		player.set_underglow_env(str(Prefs.get_s("quality")), _night_amount(), weather)
 	hud.set_time(WorldClock.text(clock.hour))
 
 

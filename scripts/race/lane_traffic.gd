@@ -16,6 +16,7 @@ func setup(track: Track, cfg: Dictionary, tier: String, start_s: float, car_ids:
 		add_child(c)
 		c.setup(track, c.car_id, false)
 		c.tag_on_hud = true   # traffic has no name
+		c.set_draw_distance(float(Config.physics.get("perf", {}).get("traffic_m", 330.0)))
 		cars.append(c)
 	show_cars(0.0)
 

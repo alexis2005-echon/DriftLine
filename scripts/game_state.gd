@@ -318,6 +318,23 @@ func buy_decal(id: String) -> Dictionary:
 	return r
 
 
+## Buys an underglow neon variant once, for any owned car.
+func buy_underglow(id: String, cur: String) -> Dictionary:
+	var r := Underglow.buy(profile, id, cur, UnlockAll.on())
+	if r.ok:
+		_save_checked()
+		Telemetry.event("purchase", {"kind": "underglow", "id": id, "cur": cur})
+	return r
+
+
+## Equips an owned underglow on a car ("" removes it).
+func equip_underglow(car_id: int, id: String) -> bool:
+	var ok := Underglow.equip(profile, car_id, id)
+	if ok:
+		save()
+	return ok
+
+
 func equip_kit(car_id: int, kit_id: String) -> bool:
 	var ok := KitShop.equip(profile, car_id, Config.kits_by_id[kit_id])
 	if ok:

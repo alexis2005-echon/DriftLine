@@ -21,7 +21,7 @@ var _audio_players: Array[AudioStreamPlayer3D] = []
 var _horn_cd := 0.0
 var _passby_cd := 0.0
 var last_hit_index := -1
-const HEAVY_KINDS := ["truck", "bus", "container_truck", "semi_truck"]
+const HEAVY_KINDS := ["truck", "bus", "container_truck", "semi_truck", "traf_truckA", "traf_truckB", "traf_bus", "traf_container_truck"]
 const MAX_CARGO := 12
 const CARGO_LIFE_S := 14.0
 const CARGO_RADIUS := 0.85
@@ -43,12 +43,16 @@ func setup_road(track: Track, car_ids: Array[int], seed_value: int) -> void:
 	_road = true
 	var s: Dictionary = _cfg.sprint
 	_every = float(s.get("every_m_maps", {}).get(track.map_id, s.every_m))
-	_front = float(s.clear_m) - _every * 0.5
+	_front = float(s.clear_m) - _every * flow.rng.randf_range(0.25, 0.85)
 	for e: float in s.get("only_edges", {}).get(track.map_id, []):
 		_allowed.append(MapSet.edge_line(track.map_id, int(e)))
-	var kinds: Array = s.maps.get(track.map_id, [])
-	for i in kinds.size():
-		await _add(track.main, str(kinds[i]), car_ids[i % car_ids.size()], i + seed_value)
+	var pool: Array = s.maps.get(track.map_id, [])
+	if pool.is_empty():
+		return
+	var count := int(s.get("count", 6))
+	for i in count:
+		var kind := str(pool[flow.rng.randi_range(0, pool.size() - 1)])
+		await _add(track.main, kind, car_ids[i % car_ids.size()], flow.rng.randi())
 		_send(i)
 	show_cars(true)
 
@@ -60,17 +64,21 @@ func setup_streets(track: Track, track_spec: String, seed_value: int, count: int
 	if data.is_empty() or not data.has("network"):
 		return
 	var p: Dictionary = _cfg.pursuit
-	var kinds: Array = p.fleet.get(track.map_id, p.fleet["default"])
+	var pool: Array = p.fleet.get(track.map_id, p.fleet["default"])
+	if pool.is_empty():
+		return
 	for i in count:
 		if LoadPacer.due():
 			await LoadPacer.frame()
+		var walk_seed := flow.rng.randi()
 		var pts := PackedVector2Array()
-		for q: Array in TrackGen.suspect_walk(track.map_def, seed_value + i * 17, float(p.walk_m)):
+		for q: Array in TrackGen.suspect_walk(track.map_def, walk_seed, float(p.walk_m)):
 			pts.append(Vector2(q[0], q[1]))
 		var route := PathSamples.new()
 		route.from_points(pts, false)
-		await _add(route, str(kinds[i % kinds.size()]), car_ids[i % car_ids.size()], i)
-		_start.append(route.length * (i + 1) / (count + 2.0))   # spread along the walk
+		var kind := str(pool[flow.rng.randi_range(0, pool.size() - 1)])
+		await _add(route, kind, car_ids[i % car_ids.size()], flow.rng.randi())
+		_start.append(route.length * flow.rng.randf_range(0.08, 0.88))
 		flow.place(flow.cars[i], _start[i], 1.0)
 	show_cars(true)
 
@@ -79,6 +87,8 @@ func _begin(track: Track, seed_value: int) -> void:
 	_track = track
 	_cfg = config()
 	flow.setup(_cfg, seed_value, track.road_width)
+	if seed_value <= 0:
+		flow.rng.randomize()
 	_audio_players.clear()
 	for i in 2:
 		var p := AudioStreamPlayer3D.new()
@@ -229,21 +239,22 @@ func _add(path: PathSamples, kind: String, car_id: int, tint: int) -> void:
 	add_child(c)
 	c.setup(_track, c.car_id, false)
 	c.tag_on_hud = true   # nobody has a name here
+	c.set_draw_distance(float(Config.physics.get("perf", {}).get("traffic_m", 330.0)))
 	cars.append(c)
 	flow.add(path, kind, c.length_m() * 0.5)
 
 
 ## Puts one back at the front of the queue, unless the road ends before.
 func _send(i: int) -> void:
-	var s: Dictionary = _cfg.sprint
-	_front += _every * flow.rng.randf_range(0.75, 1.25)
+	_front += _every * flow.rng.randf_range(0.55, 1.55)
 	var c := flow.cars[i]
 	for k in 200:   # a map may keep its traffic to some of its roads: go on to the next of those
 		if _on_allowed(_front) or _front >= _track.main.length - 40.0:
 			break
 		_front += 30.0
 	if _front < _track.main.length - 40.0:
-		flow.place(c, _front, 1.0 if i % 2 == 0 else -1.0)
+		var dir := 1.0 if flow.rng.randf() < 0.5 else -1.0
+		flow.place(c, _front, dir)
 	else:
 		c.live = false
 

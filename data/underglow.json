@@ -1,0 +1,115 @@
+{
+  "_comment": "Purchasable underglow neon variants. NOTE: price_dd, price_gold and unlock_level are placeholders to tune later during the economy pass.",
+  "placeholder_pricing": true,
+  "patterns": ["steady", "pulse", "chase", "split", "rainbow"],
+  "items": [
+    {
+      "id": "turbo_cyan",
+      "name": "Turbo Cyan",
+      "colour": "#18d4e8",
+      "secondary_colour": "",
+      "intensity": 1.6,
+      "pattern": "steady",
+      "price_dd": 2500,
+      "price_gold": 15,
+      "unlock_level": 1,
+      "placeholder": true
+    },
+    {
+      "id": "neon_magenta",
+      "name": "Neon Magenta",
+      "colour": "#ee4fa6",
+      "secondary_colour": "",
+      "intensity": 1.6,
+      "pattern": "steady",
+      "price_dd": 3000,
+      "price_gold": 18,
+      "unlock_level": 2,
+      "placeholder": true
+    },
+    {
+      "id": "drift_orange",
+      "name": "Drift Orange",
+      "colour": "#ff7a1a",
+      "secondary_colour": "",
+      "intensity": 1.65,
+      "pattern": "steady",
+      "price_dd": 3500,
+      "price_gold": 20,
+      "unlock_level": 3,
+      "placeholder": true
+    },
+    {
+      "id": "street_green",
+      "name": "Street Green",
+      "colour": "#3ae87a",
+      "secondary_colour": "",
+      "intensity": 1.6,
+      "pattern": "steady",
+      "price_dd": 3500,
+      "price_gold": 20,
+      "unlock_level": 4,
+      "placeholder": true
+    },
+    {
+      "id": "gold_pulse",
+      "name": "Gold Pulse",
+      "colour": "#ffc60b",
+      "secondary_colour": "#fff0a6",
+      "intensity": 1.8,
+      "pattern": "pulse",
+      "price_dd": 6000,
+      "price_gold": 35,
+      "unlock_level": 6,
+      "placeholder": true
+    },
+    {
+      "id": "penalty_pulse",
+      "name": "Red Alert Pulse",
+      "colour": "#e02424",
+      "secondary_colour": "#ff7a1a",
+      "intensity": 1.85,
+      "pattern": "pulse",
+      "price_dd": 7500,
+      "price_gold": 45,
+      "unlock_level": 8,
+      "placeholder": true
+    },
+    {
+      "id": "turbo_chase",
+      "name": "Turbo Chase",
+      "colour": "#18d4e8",
+      "secondary_colour": "#ffffff",
+      "intensity": 1.85,
+      "pattern": "chase",
+      "price_dd": 9000,
+      "price_gold": 55,
+      "unlock_level": 10,
+      "placeholder": true
+    },
+    {
+      "id": "cyan_orange_split",
+      "name": "Turbo / Drift Split",
+      "colour": "#18d4e8",
+      "secondary_colour": "#ff7a1a",
+      "intensity": 1.8,
+      "pattern": "split",
+      "price_dd": 11000,
+      "price_gold": 65,
+      "unlock_level": 12,
+      "placeholder": true
+    },
+    {
+      "id": "prism_rainbow",
+      "name": "Rainbow Cycle",
+      "colour": "#18d4e8",
+      "secondary_colour": "#ee4fa6",
+      "intensity": 1.9,
+      "pattern": "rainbow",
+      "price_dd": 15000,
+      "price_gold": 90,
+      "unlock_level": 15,
+      "placeholder": true
+    }
+  ]
+}

@@ -1,6 +1,30 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bf5obli6p1oao"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://bwvkcj07j3gly" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" uid="uid://cmn1j13vb5fgk" path="res://assets/cars/Tier_S/54_Shura.glb" id="2_o6xl0"]
+[ext_resource type="PackedScene" uid="uid://b7ebmf3kv4ukj" path="res://assets/cars/Tier_F/01_Tsubame.glb" id="3_tipki"]
+[ext_resource type="PackedScene" uid="uid://dsqr760ynmpxv" path="res://assets/cars/Tier_A/47_Ironclad.glb" id="4_85g3d"]
+[ext_resource type="PackedScene" uid="uid://bpmr5n73ejm7b" path="res://assets/cars/Tier_A/50_Pfeil.glb" id="5_choun"]
+[ext_resource type="PackedScene" uid="uid://ddlextb4jh0sd" path="res://assets/cars/Tier_A/49_Duelist.glb" id="6_ya4ey"]
+[ext_resource type="PackedScene" uid="uid://c5nnmbuoksee5" path="res://assets/cars/Tier_D/210_Karasu.glb" id="7_eb6dy"]
 
-[node name="Main" type="Node"]
+[node name="Main" type="Node" unique_id=1299159831]
 script = ExtResource("1_main")
+
+[node name="54_Shura" parent="." unique_id=337716192 instance=ExtResource("2_o6xl0")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0011709929, 0, 0.76808095)
+
+[node name="01_Tsubame" parent="." unique_id=416899890 instance=ExtResource("3_tipki")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3333826, 0, -0.78084373)
+
+[node name="47_Ironclad" parent="." unique_id=975518321 instance=ExtResource("4_85g3d")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2569277, 0, -1.0278177)
+
+[node name="50_Pfeil" parent="." unique_id=1669327586 instance=ExtResource("5_choun")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2283267, 0, -4.812618)
+
+[node name="49_Duelist" parent="." unique_id=1025900671 instance=ExtResource("6_ya4ey")]
+transform = Transform3D(0.3847963, 0.6749942, -0.62953544, -0.843995, 0.53341454, 0.056050066, 0.3736368, 0.50975686, 0.77494735, 3.1741133, 0.90483356, 1.9172752)
+
+[node name="210_Karasu" parent="." unique_id=1195890897 instance=ExtResource("7_eb6dy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.31263, -2.3841858e-07, 1.2148852)

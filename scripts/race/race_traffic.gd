@@ -79,7 +79,8 @@ func _bring_traffic() -> void:
 		return
 	d.road_traffic = RoadTraffic.new()
 	d.add_child(d.road_traffic)
-	await d.road_traffic.setup_road(d.track, d.traffic_ids(3), d._seed)
+	var traf_seed := 0 if d.net == null and not d.bot_enabled else d._seed
+	await d.road_traffic.setup_road(d.track, d.traffic_ids(3), traf_seed)
 	d.extra_cars = d.road_traffic.cars
 
 

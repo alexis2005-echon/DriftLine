@@ -64,7 +64,29 @@ func apply_config(c: Dictionary) -> void:
 	fov = _base_fov
 	near = 0.06 if rides() else float(c.get("near", 0.3))
 	far = float(c.get("far", 800.0))
+	apply_dof(str(Config.physics.get("perf", {}).get("fx_dof", "off")))
 	_ready_pose = false
+
+
+## Far-only depth of field on High graphics ("off" | "low" | "high"); null when off for zero GPU cost.
+func apply_dof(mode: String) -> void:
+	if mode != "low" and mode != "high":
+		attributes = null
+		return
+	var ca := attributes as CameraAttributesPractical
+	if ca == null:
+		ca = CameraAttributesPractical.new()
+		attributes = ca
+	ca.dof_blur_near_enabled = false
+	ca.dof_blur_far_enabled = true
+	if mode == "low":
+		ca.dof_blur_far_distance = 55.0
+		ca.dof_blur_far_transition = 35.0
+		ca.dof_blur_amount = 0.05
+	else:
+		ca.dof_blur_far_distance = 40.0
+		ca.dof_blur_far_transition = 28.0
+		ca.dof_blur_amount = 0.11
 
 
 func _take_seat() -> void:

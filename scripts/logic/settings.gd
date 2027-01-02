@@ -36,6 +36,8 @@ static func sanitize(raw: Dictionary, cfg: Dictionary) -> Dictionary:
 					out[k] = int(out[k])
 			else:
 				out[k] = d
+	if not raw.has("draw_distance"):
+		out["draw_distance"] = default_draw_distance(str(out.get("quality", "medium")), cfg)
 	if not raw.has("steer_defaults"):   # once: a wheel or tilt value still on the old default moves to the new one
 		for old: Array in [["wheel_angle", 110.0], ["tilt_angle", 22.0], ["tilt_dead", 2.0]]:
 			if raw.has(old[0]) and is_equal_approx(float(raw[old[0]]), old[1]):
@@ -45,6 +47,28 @@ static func sanitize(raw: Dictionary, cfg: Dictionary) -> Dictionary:
 
 static func quality(name: String, cfg: Dictionary) -> Dictionary:
 	return cfg.quality.get(name, cfg.quality.medium)
+
+
+static func dof_available(quality_name: String) -> bool:
+	return quality_name == "high"
+
+
+static func effective_dof(s: Dictionary, cfg: Dictionary) -> String:
+	var q := str(s.get("quality", cfg.defaults.get("quality", "medium")))
+	if not dof_available(q):
+		return "off"
+	var v := str(s.get("fx_dof", "off"))
+	var opts: Array = cfg.get("choices", {}).get("fx_dof", ["off", "low", "high"])
+	return v if opts.has(v) else "off"
+
+
+static func default_draw_distance(quality_name: String, cfg: Dictionary) -> String:
+	return str(quality(quality_name, cfg).get("draw_distance", "normal"))
+
+
+static func draw_distance_values(choice: String, cfg: Dictionary) -> Dictionary:
+	var presets: Dictionary = cfg.get("draw_distance_presets", {})
+	return presets.get(choice, presets.get("normal", {"camera_far": 390, "scenery_m": 350, "parked_m": 350, "traffic_m": 330}))
 
 
 static func text_scale(step: int, cfg: Dictionary) -> float:

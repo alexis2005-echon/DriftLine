@@ -1,0 +1,1707 @@
+{
+ "15": {
+  "length": 4.2,
+  "width": 1.695,
+  "wheelbase": 2.62,
+  "front_overhang": 0.825,
+  "level": 150,
+  "close": 1,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/15_Shiden.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     0,
+     2,
+     304,
+     110
+    ],
+    "faces": "left",
+    "wheels": [
+     65.5,
+     249.4
+    ],
+    "file": "blueprints/15_1.gif"
+   },
+   "front": {
+    "box": [
+     306,
+     0,
+     449,
+     110
+    ],
+    "file": "blueprints/15_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     306,
+     130,
+     449,
+     242
+    ],
+    "file": "blueprints/15_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     0,
+     112,
+     304,
+     252
+    ],
+    "faces": "left",
+    "file": "blueprints/15_1.gif",
+    "skip": [
+     [
+      -0.78,
+      -0.13
+     ]
+    ]
+   }
+  }
+ },
+ "16": {
+  "length": 4.44,
+  "width": 1.745,
+  "wheelbase": 2.54,
+  "front_overhang": 0.93,
+  "level": 150,
+  "close": 1,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/16_Hokuto.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     6,
+     0,
+     490,
+     165
+    ],
+    "faces": "left",
+    "wheels": [
+     113.5,
+     381
+    ],
+    "skip": [
+     [
+      1.65,
+      2.25
+     ],
+     [
+      -1.6,
+      -1.1
+     ]
+    ],
+    "file": "blueprints/16_1.gif"
+   },
+   "front": {
+    "box": [
+     490,
+     195,
+     716,
+     357
+    ],
+    "file": "blueprints/16_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     490,
+     0,
+     716,
+     165
+    ],
+    "file": "blueprints/16_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     6,
+     168,
+     488,
+     390
+    ],
+    "faces": "left",
+    "file": "blueprints/16_1.gif",
+    "skip": [
+     [
+      -0.79,
+      -0.14
+     ]
+    ]
+   }
+  }
+ },
+ "17": {
+  "length": 4.285,
+  "width": 1.76,
+  "wheelbase": 2.425,
+  "front_overhang": 0.83,
+  "level": 190,
+  "close": 1,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/17_Senko.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     2,
+     4,
+     580,
+     178
+    ],
+    "faces": "left",
+    "wheels": [
+     117.7,
+     434
+    ],
+    "file": "blueprints/17_2.gif"
+   },
+   "front": {
+    "box": [
+     580,
+     4,
+     849,
+     178
+    ],
+    "file": "blueprints/17_2.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     578,
+     226,
+     849,
+     404
+    ],
+    "file": "blueprints/17_2.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     2,
+     186,
+     580,
+     453
+    ],
+    "faces": "left",
+    "file": "blueprints/17_2.gif",
+    "skip": [
+     [
+      -0.81,
+      -0.16
+     ]
+    ]
+   }
+  }
+ },
+ "18": {
+  "length": 4.375,
+  "width": 1.745,
+  "wheelbase": 2.51,
+  "front_overhang": 0.96,
+  "level": 150,
+  "close": 1,
+  "note": "The sheet is the 1995 car, before the facelift.",
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/18_Umbra.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     214,
+     0,
+     700,
+     145
+    ],
+    "faces": "left",
+    "wheels": [
+     324.5,
+     591.1
+    ],
+    "ground": 140.5,
+    "level": 215,
+    "close": 5,
+    "file": "blueprints/18_1.png"
+   },
+   "front": {
+    "box": [
+     0,
+     0,
+     210,
+     145
+    ],
+    "level": 215,
+    "close": 5,
+    "file": "blueprints/18_1.png",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     0,
+     176,
+     212,
+     326
+    ],
+    "level": 215,
+    "close": 5,
+    "file": "blueprints/18_1.png",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     214,
+     142,
+     700,
+     356
+    ],
+    "faces": "left",
+    "level": 215,
+    "close": 5,
+    "axis": 247.5,
+    "file": "blueprints/18_1.png",
+    "skip": [
+     [
+      -0.73,
+      -0.08
+     ]
+    ]
+   }
+  }
+ },
+ "19": {
+  "length": 4.115,
+  "width": 1.63,
+  "wheelbase": 2.305,
+  "front_overhang": 0.8,
+  "level": 150,
+  "close": 1,
+  "note": "Front and rear come from the long-nose version's sheet.",
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/19_Hime.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     0,
+     0,
+     457,
+     138
+    ],
+    "faces": "right",
+    "wheels": [
+     355.4,
+     106.1
+    ],
+    "ground": 134,
+    "level": 235,
+    "close": 9,
+    "file": "blueprints/19_1.png"
+   },
+   "front": {
+    "box": [
+     2,
+     0,
+     178,
+     130
+    ],
+    "file": "blueprints/19_2.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     2,
+     172,
+     178,
+     305
+    ],
+    "file": "blueprints/19_2.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     14,
+     145,
+     457,
+     332
+    ],
+    "faces": "right",
+    "level": 235,
+    "close": 9,
+    "axis": 239,
+    "file": "blueprints/19_1.png",
+    "skip": [
+     [
+      -0.76,
+      -0.11
+     ]
+    ]
+   }
+  }
+ },
+ "20": {
+  "length": 3.71,
+  "width": 1.75,
+  "wheelbase": 2.18,
+  "front_overhang": 0.87,
+  "level": 225,
+  "close": 1,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/20_Cuneo.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     0,
+     0,
+     524,
+     172
+    ],
+    "faces": "left",
+    "wheels": [
+     124.3,
+     412.7
+    ],
+    "file": "blueprints/20_2.gif"
+   },
+   "front": {
+    "box": [
+     544,
+     0,
+     792,
+     172
+    ],
+    "file": "blueprints/20_2.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     544,
+     200,
+     792,
+     374
+    ],
+    "file": "blueprints/20_2.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     6,
+     172,
+     528,
+     420
+    ],
+    "faces": "left",
+    "file": "blueprints/20_2.gif",
+    "skip": [
+     [
+      -0.48,
+      0.16
+     ]
+    ]
+   }
+  }
+ },
+ "21": {
+  "length": 3.785,
+  "width": 1.719,
+  "wheelbase": 2.3,
+  "front_overhang": 0.78,
+  "level": 200,
+  "close": 3,
+  "note": "Top view from the 2015 car.",
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/21_Plume.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     6,
+     200,
+     596,
+     385
+    ],
+    "faces": "right",
+    "wheels": [
+     469,
+     120.5
+    ],
+    "file": "blueprints/21_1.gif"
+   },
+   "front": {
+    "box": [
+     0,
+     578,
+     588,
+     950
+    ],
+    "level": 150,
+    "file": "blueprints/21_2.png",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     0,
+     40,
+     588,
+     420
+    ],
+    "level": 150,
+    "file": "blueprints/21_2.png",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     590,
+     0,
+     1766,
+     576
+    ],
+    "faces": "left",
+    "level": 150,
+    "file": "blueprints/21_2.png",
+    "skip": [
+     [
+      -0.61,
+      0.04
+     ]
+    ]
+   }
+  }
+ },
+ "22": {
+  "length": 4.821,
+  "width": 1.842,
+  "wheelbase": 2.789,
+  "front_overhang": 0.93,
+  "level": 150,
+  "close": 1,
+  "note": "The sheet is a small set of photographs.",
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/22_Highball.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     10,
+     2,
+     308,
+     90
+    ],
+    "faces": "left",
+    "wheels": [
+     65.2,
+     241.7
+    ],
+    "photo_view": true,
+    "ground": 86,
+    "file": "blueprints/22_1.gif"
+   },
+   "front": {
+    "box": [
+     170,
+     92,
+     312,
+     187
+    ],
+    "photo_view": true,
+    "span": [
+     181,
+     304
+    ],
+    "ground": 181,
+    "file": "blueprints/22_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     10,
+     92,
+     158,
+     187
+    ],
+    "photo_view": true,
+    "span": [
+     18,
+     138
+    ],
+    "ground": 182,
+    "file": "blueprints/22_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   }
+  }
+ },
+ "23": {
+  "length": 4.765,
+  "width": 1.877,
+  "wheelbase": 2.72,
+  "front_overhang": 0.95,
+  "level": 150,
+  "close": 1,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/23_Wildhorse.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     830,
+     0,
+     2540,
+     520
+    ],
+    "faces": "right",
+    "wheels": [
+     2202,
+     1240.8
+    ],
+    "ground": 511,
+    "file": "blueprints/23_1.gif"
+   },
+   "front": {
+    "box": [
+     2538,
+     16,
+     3250,
+     518
+    ],
+    "file": "blueprints/23_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     60,
+     16,
+     775,
+     518
+    ],
+    "file": "blueprints/23_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     830,
+     520,
+     2545,
+     1245
+    ],
+    "faces": "right",
+    "axis": 884,
+    "file": "blueprints/23_1.gif",
+    "skip": [
+     [
+      -0.93,
+      -0.28
+     ]
+    ]
+   }
+  }
+ },
+ "24": {
+  "length": 5.613,
+  "width": 1.941,
+  "wheelbase": 2.941,
+  "front_overhang": 1.35,
+  "level": 165,
+  "close": 1,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/24_Condor.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     4,
+     360,
+     1228,
+     735
+    ],
+    "faces": "left",
+    "wheels": [
+     299.7,
+     931.6
+    ],
+    "photo_view": true,
+    "ground": 713,
+    "file": "blueprints/24_1.png"
+   },
+   "front": {
+    "box": [
+     40,
+     20,
+     500,
+     350
+    ],
+    "photo_view": true,
+    "span": [
+     53,
+     488
+    ],
+    "ground": 348,
+    "file": "blueprints/24_1.png",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     750,
+     4,
+     1200,
+     350
+    ],
+    "photo_view": true,
+    "span": [
+     761,
+     1190
+    ],
+    "ground": 348,
+    "file": "blueprints/24_1.png",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   }
+  }
+ },
+ "25": {
+  "length": 4.638,
+  "width": 1.74,
+  "wheelbase": 2.715,
+  "front_overhang": 0.85,
+  "level": 170,
+  "close": 2,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/25_Kanzler.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     0,
+     0,
+     1128,
+     356
+    ],
+    "faces": "right",
+    "wheels": [
+     922.2,
+     265.5
+    ],
+    "file": "blueprints/25_2.gif"
+   }
+  }
+ },
+ "26": {
+  "length": 4.722,
+  "width": 1.761,
+  "wheelbase": 2.664,
+  "front_overhang": 0.93,
+  "level": 150,
+  "close": 1,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/26_Fjord.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     0,
+     0,
+     450,
+     138
+    ],
+    "faces": "right",
+    "wheels": [
+     361.2,
+     105.2
+    ],
+    "file": "blueprints/26_1.png"
+   }
+  }
+ },
+ "27": {
+  "length": 4.041,
+  "width": 1.764,
+  "wheelbase": 2.422,
+  "front_overhang": 0.875,
+  "level": 150,
+  "close": 1,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/27_Orbis.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     20,
+     10,
+     690,
+     234
+    ],
+    "faces": "left",
+    "wheels": [
+     173.5,
+     565.8
+    ],
+    "ground": 236,
+    "file": "blueprints/27_1.gif"
+   },
+   "front": {
+    "box": [
+     738,
+     10,
+     1052,
+     234
+    ],
+    "file": "blueprints/27_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     738,
+     310,
+     1052,
+     532
+    ],
+    "file": "blueprints/27_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     18,
+     305,
+     686,
+     620
+    ],
+    "faces": "left",
+    "file": "blueprints/27_1.gif",
+    "skip": [
+     [
+      -0.65,
+      0.0
+     ]
+    ]
+   }
+  }
+ },
+ "28": {
+  "length": 3.989,
+  "width": 1.864,
+  "wheelbase": 2.38,
+  "front_overhang": 0.83,
+  "level": 200,
+  "close": 2,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/28_Vespera.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     450,
+     4,
+     1302,
+     259
+    ],
+    "faces": "left",
+    "wheels": [
+     641.3,
+     1139
+    ],
+    "ground": 262,
+    "level": 235,
+    "close": 7,
+    "file": "blueprints/28_1.png"
+   },
+   "front": {
+    "box": [
+     6,
+     4,
+     446,
+     259
+    ],
+    "ground": 262,
+    "level": 235,
+    "close": 7,
+    "span": [
+     36,
+     426
+    ],
+    "file": "blueprints/28_1.png",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     0,
+     268,
+     432,
+     524
+    ],
+    "ground": 527,
+    "level": 235,
+    "close": 7,
+    "span": [
+     20,
+     412
+    ],
+    "file": "blueprints/28_1.png",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     456,
+     268,
+     1302,
+     712
+    ],
+    "faces": "left",
+    "level": 235,
+    "close": 7,
+    "axis": 487,
+    "file": "blueprints/28_1.png",
+    "skip": [
+     [
+      -0.66,
+      -0.01
+     ]
+    ]
+   }
+  }
+ },
+ "29": {
+  "length": 4.239,
+  "width": 1.79,
+  "wheelbase": 2.496,
+  "front_overhang": 0.82,
+  "level": 150,
+  "close": 1,
+  "photo": "../../_source_packs/move-out/docs/irl-and-driftline-vehicles/29_Lanze.png",
+  "photo_left_half": true,
+  "views": {
+   "side": {
+    "box": [
+     0,
+     0,
+     1801,
+     543
+    ],
+    "faces": "right",
+    "wheels": [
+     1427.2,
+     386.6
+    ],
+    "file": "blueprints/29_1.png"
+   }
+  }
+ },
+ "220": {
+  "length": 4.445,
+  "width": 1.695,
+  "wheelbase": 2.525,
+  "front_overhang": 0.93,
+  "level": 190,
+  "close": 1,
+  "views": {
+   "side": {
+    "box": [
+     2,
+     236,
+     544,
+     398
+    ],
+    "faces": "left",
+    "wheels": [
+     120.3,
+     421.3
+    ],
+    "file": "blueprints/220_1.gif"
+   },
+   "front": {
+    "box": [
+     0,
+     397,
+     242,
+     550
+    ],
+    "file": "blueprints/220_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     298,
+     397,
+     540,
+     550
+    ],
+    "file": "blueprints/220_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     2,
+     0,
+     544,
+     237
+    ],
+    "faces": "left",
+    "file": "blueprints/220_1.gif",
+    "skip": [
+     [
+      -0.79,
+      -0.14
+     ]
+    ]
+   }
+  }
+ },
+ "221": {
+  "length": 4.24,
+  "width": 1.775,
+  "wheelbase": 2.57,
+  "front_overhang": 0.845,
+  "level": 150,
+  "close": 1,
+  "note": "The sheet is the 2012 car, the generation before.",
+  "views": {
+   "side": {
+    "box": [
+     0,
+     18,
+     464,
+     166
+    ],
+    "faces": "left",
+    "wheels": [
+     97.6,
+     370.7
+    ],
+    "file": "blueprints/221_1.png"
+   },
+   "front": {
+    "box": [
+     480,
+     24,
+     704,
+     166
+    ],
+    "file": "blueprints/221_1.png",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     480,
+     217,
+     704,
+     360
+    ],
+    "file": "blueprints/221_1.png",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     0,
+     166,
+     464,
+     402
+    ],
+    "faces": "left",
+    "file": "blueprints/221_1.png",
+    "skip": [
+     [
+      -0.78,
+      -0.13
+     ]
+    ]
+   }
+  }
+ },
+ "222": {
+  "length": 4.52,
+  "width": 1.75,
+  "wheelbase": 2.585,
+  "front_overhang": 0.975,
+  "level": 150,
+  "close": 1,
+  "views": {
+   "side": {
+    "box": [
+     14,
+     38,
+     530,
+     206
+    ],
+    "faces": "left",
+    "wheels": [
+     130.5,
+     418
+    ],
+    "file": "blueprints/222_2.gif"
+   },
+   "front": {
+    "box": [
+     568,
+     282,
+     812,
+     436
+    ],
+    "file": "blueprints/222_2.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     572,
+     44,
+     808,
+     206
+    ],
+    "file": "blueprints/222_2.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     20,
+     290,
+     536,
+     536
+    ],
+    "faces": "left",
+    "file": "blueprints/222_2.gif",
+    "skip": [
+     [
+      -0.78,
+      -0.13
+     ]
+    ]
+   }
+  }
+ },
+ "223": {
+  "length": 4.35,
+  "width": 1.77,
+  "wheelbase": 2.51,
+  "front_overhang": 0.93,
+  "level": 225,
+  "close": 1,
+  "views": {
+   "side": {
+    "box": [
+     2,
+     2,
+     850,
+     288
+    ],
+    "faces": "left",
+    "wheels": [
+     180.9,
+     667
+    ],
+    "file": "blueprints/223_2.gif"
+   },
+   "front": {
+    "box": [
+     872,
+     2,
+     1248,
+     288
+    ],
+    "file": "blueprints/223_2.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     872,
+     314,
+     1248,
+     606
+    ],
+    "file": "blueprints/223_2.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     2,
+     290,
+     856,
+     664
+    ],
+    "faces": "left",
+    "file": "blueprints/223_2.gif",
+    "skip": [
+     [
+      -0.74,
+      -0.09
+     ]
+    ]
+   }
+  }
+ },
+ "224": {
+  "length": 3.9,
+  "width": 1.77,
+  "wheelbase": 2.48,
+  "front_overhang": 0.79,
+  "level": 225,
+  "close": 4,
+  "views": {
+   "side": {
+    "box": [
+     0,
+     0,
+     386,
+     137
+    ],
+    "faces": "left",
+    "wheels": [
+     80.3,
+     319.2
+    ],
+    "ground": 134,
+    "file": "blueprints/224_1.png"
+   },
+   "front": {
+    "box": [
+     390,
+     0,
+     587,
+     137
+    ],
+    "file": "blueprints/224_1.png",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     388,
+     180,
+     587,
+     318
+    ],
+    "file": "blueprints/224_1.png",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     0,
+     144,
+     388,
+     334
+    ],
+    "faces": "left",
+    "file": "blueprints/224_1.png",
+    "skip": [
+     [
+      -0.66,
+      -0.01
+     ]
+    ]
+   }
+  }
+ },
+ "225": {
+  "length": 3.841,
+  "width": 1.83,
+  "wheelbase": 2.532,
+  "front_overhang": 0.7,
+  "level": 150,
+  "close": 1,
+  "views": {
+   "side": {
+    "box": [
+     1020,
+     6,
+     2965,
+     816
+    ],
+    "faces": "left",
+    "wheels": [
+     1393.3,
+     2656.5
+    ],
+    "file": "blueprints/225_1.gif"
+   },
+   "front": {
+    "box": [
+     2,
+     120,
+     1000,
+     816
+    ],
+    "file": "blueprints/225_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     2,
+     926,
+     1000,
+     1618
+    ],
+    "file": "blueprints/225_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     1030,
+     836,
+     2970,
+     1836
+    ],
+    "faces": "left",
+    "file": "blueprints/225_1.gif",
+    "skip": [
+     [
+      -0.72,
+      -0.07
+     ]
+    ]
+   }
+  }
+ },
+ "226": {
+  "length": 4.639,
+  "width": 1.873,
+  "wheelbase": 2.82,
+  "front_overhang": 0.79,
+  "level": 238,
+  "close": 6,
+  "note": "The sheet is the plain version of the car.",
+  "views": {
+   "side": {
+    "box": [
+     62,
+     24,
+     536,
+     172
+    ],
+    "faces": "left",
+    "wheels": [
+     149.6,
+     433
+    ],
+    "photo_view": true,
+    "ground": 171,
+    "file": "blueprints/226_1.png"
+   },
+   "front": {
+    "box": [
+     656,
+     6,
+     941,
+     174
+    ],
+    "file": "blueprints/226_1.png",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     656,
+     294,
+     941,
+     474
+    ],
+    "file": "blueprints/226_1.png",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   }
+  }
+ },
+ "227": {
+  "length": 4.4,
+  "width": 1.725,
+  "wheelbase": 2.67,
+  "front_overhang": 0.76,
+  "level": 225,
+  "close": 8,
+  "note": "The sheet is the home-market car, 4.40 m long.",
+  "views": {
+   "side": {
+    "box": [
+     0,
+     4,
+     845,
+     300
+    ],
+    "faces": "left",
+    "wheels": [
+     148.8,
+     652.5
+    ],
+    "ground": 298,
+    "file": "blueprints/227_1.gif"
+   },
+   "front": {
+    "box": [
+     868,
+     28,
+     1239,
+     302
+    ],
+    "file": "blueprints/227_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "rear": {
+    "box": [
+     868,
+     362,
+     1239,
+     638
+    ],
+    "file": "blueprints/227_1.gif",
+    "skip": [
+     [
+      0.85,
+      1.12
+     ],
+     [
+      -0.1,
+      0.03
+     ]
+    ]
+   },
+   "top": {
+    "box": [
+     0,
+     300,
+     845,
+     668
+    ],
+    "faces": "left",
+    "file": "blueprints/227_1.gif",
+    "skip": [
+     [
+      -0.94,
+      -0.29
+     ]
+    ]
+   }
+  }
+ }
+}
