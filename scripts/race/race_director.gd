@@ -32,6 +32,7 @@ var hunt := false                         # pursuit of one suspect over the whol
 var chase := false                        # race pursuit: street racers on a race route
 var _chase_progress: Array[RaceProgress] = []
 var hud: RaceHud
+var online_overlay: RaceOnlineOverlay
 var health_on := false        # Big Rework page 3: damage and tyre wear count in this race
 var _car_kept := false        # the player's damage and wear are in the save
 var _out_t := 0.0             # seconds the wrecked player has been rolling
@@ -453,6 +454,11 @@ func setup(p_mode: String, p_car_id: int = -1, p_quest: Dictionary = {}, p_event
 	hud.set_siren_button(player.police, false)
 	hud.set_view(cam.view)
 	hud.set_curve_arrow(_screens._has_curve_arrow())
+	online_overlay = RaceOnlineOverlay.new()
+	hud.add_child(online_overlay)
+	online_overlay.configure(net != null, bool(Prefs.get_s("left_handed")))
+	if net != null:
+		online_overlay.taunt_triggered.connect(func(payload: Dictionary) -> void: net.send_taunt(payload))
 	Prefs.changed.connect(_on_pref_changed)
 	_vfx_mgr = VisualFxManager.new()
 	add_child(_vfx_mgr)
@@ -1255,8 +1261,16 @@ func _tick_racing(dt: float) -> void:
 	_tick_headlights()
 	_tick_dark(dt)
 	_tick_tips(dt)
-	if bot_enabled or net != null and net.finished:
+	if bot_enabled:
 		player.tick_ai(0.0, dt)
+	elif net != null and net.finished:
+		# Post-finish auto-stop: smoothly brake to a full stop after crossing the finish line
+		player.tick_player(0.0, false, false, dt, true)
+		var spd := player.model.speed()
+		if spd < 1.0:
+			player.model.vel = Vector2.ZERO
+		else:
+			player.model.vel = player.model.vel.move_toward(Vector2.ZERO, 22.0 * dt)
 	else:
 		input_steer = clampf(controls.poll(dt) * speedbreaker.steer_mult(), -1.0, 1.0)   # already in the 127 steps a recording holds (SYS-08)
 		input_handbrake = controls.handbrake
@@ -1340,20 +1354,28 @@ func _tick_racing(dt: float) -> void:
 	if _hud_acc >= 0.1 and state == State.RACING and lesson == null:
 		_hud_acc = 0.0
 		_screens._update_hud()
+		if online_overlay != null:
+			if net != null and net.client != null:
+				online_overlay.set_ping(net.client.rtt_ms)
+			var rnames: Array[String] = []
+			for i in rivals.size():
+				rnames.append(net.rival_name(i) if net != null else ("Rival %d" % (i + 1)))
+			online_overlay.update_opponents(player, rivals, rnames)
 
 
-## NET-04 the player crossed the line: the car drives on by itself and the room's order decides the place.
+func show_online_taunt(sender_name: String, dist_label: String, glyph: String, text: String, sfx_id: String) -> void:
+	if online_overlay != null:
+		online_overlay.show_taunt(sender_name, dist_label, glyph, text)
+	if not bool(Prefs.get_s("mute_taunts")) and sfx_id != "":
+		AudioManager.sfx(sfx_id, 1.15)
+
+
+## NET-04 the player crossed the line: smoothly brake the car to a full stop while waiting for the room's order.
 func _net_finished() -> void:
 	net.finished = true
-	player.ai = AIDriver.new()
-	player.ai.configure(Config.ai, "S", 99, player.model.top_speed)
-	player.ai.gutter_share = 1.0
-	player.ai.rubber_enabled = false
-	player.ai.mistake_per_s = 0.0
-	player.ai.set_route(track.routes[0], player.model.pos)
 	player.sim.scorer.break_chain()
 	hud.banner("FINISHED", 2.0)
-	hud.show_hint("Waiting for the others")
+	hud.show_hint("Braking to stop • Waiting for other drivers")
 	if not net.results.is_empty():
 		net_results(net.results)
 
@@ -1661,8 +1683,10 @@ func _place_of_player() -> int:
 
 
 func _finish_race() -> void:
-	if player != null and player.police:
-		player.stop_siren_audio()
+	if player != null:
+		player.model.vel = Vector2.ZERO
+		if player.police:
+			player.stop_siren_audio()
 	state = State.FINISHED
 	player.sim.scorer.break_chain()   # bank pending drift points
 	var place := _place_of_player()

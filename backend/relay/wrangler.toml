@@ -11,9 +11,17 @@ class_name = "Room"
 name = "LOBBY"
 class_name = "Lobby"
 
+[[durable_objects.bindings]]
+name = "SOCIAL"
+class_name = "SocialHub"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room", "Lobby"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["SocialHub"]
 
 [vars]
 ONLINE_OPEN = "1"          # "0" closes online play without an app update
@@ -21,3 +29,8 @@ MIN_APP = ""               # the lowest app version allowed, "" = any
 STATUS_MESSAGE = ""
 
 # PASS_SECRET is a secret: wrangler secret put PASS_SECRET   (never in this file)
+
+[[d1_databases]]
+binding = "driftline_db"
+database_name = "driftline-db"
+database_id = "7e6dd99f-8ba7-4aab-9932-7343e5743201"

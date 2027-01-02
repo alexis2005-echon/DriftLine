@@ -1,6 +1,6 @@
 {
   "_comment": "NET-01..09 online play. protocol: raise it when the message format changes; peers with another number cannot race. send_hz: own car state per second. extrap_ms: a remote car is moved on along its speed by the age of its message, at most this long. blend_ms: a new state is blended in over this time. snap_m: a bigger gap snaps. fade_ms / drop_ms: no news from a car for this long fades it, then removes it. Checks (NET-06): speed_factor times the car's best speed, jump_m between two states, clock_tol share, cp_tol_m from a checkpoint, 3 strikes in strike_ms make a result Unverified. server_url: empty until the Cloudflare Worker is deployed (see docs/online-setup.md).",
-  "protocol": 1,
+  "protocol": 2,
   "send_hz": 15,
   "extrap_ms": 250,
   "blend_ms": 150,

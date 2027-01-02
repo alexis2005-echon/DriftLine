@@ -8,6 +8,9 @@ signal changed                               # the room, the seats or the phase 
 signal race_start(spec: Dictionary)          # the authority sent the race: load it
 signal results(res: Dictionary)
 signal failed(text: String)                  # a sentence the player can read
+signal chat_received(msg: Dictionary)        # lobby / results chat
+signal taunt_received(taunt: Dictionary)     # in-race taunt
+signal minimize_changed(minimized: bool)     # Mobile Legends-style minimize to garage
 
 static var current: NetSession
 
@@ -15,9 +18,11 @@ var cfg: Dictionary = JsonData.load_file("res://data/net.json")
 var client: NetClient
 var host: NetHost
 var beacon: NetBeacon
-var kind := ""            # "" | "host" | "join"
+var kind := ""            # "" | "host" | "join" | "net"
 var status := ""          # what the player reads while a join is on the way
-var busy := false          # a sign-in or a search is on the way
+var busy := false         # a sign-in or a search is on the way
+var minimized := false    # true while player stepped out to Garage/Shop while Not Ready
+var room_chat: Array[Dictionary] = []
 
 
 func _enter_tree() -> void:
@@ -30,11 +35,73 @@ func _exit_tree() -> void:
 	leave()
 
 
+static func car_parts_summary(profile: Profile, car_id: int) -> String:
+	var inst: Dictionary = profile.installed.get(str(car_id), {})
+	if inst.is_empty():
+		return "Stock"
+	var order := {"stock": 0, "street": 1, "sport": 2, "pro": 3, "race": 4, "wizard": 5}
+	var best_tier := "Street"
+	var best_rank := 0
+	for k in inst:
+		var t := str(inst[k]).to_lower()
+		var r := int(order.get(t, 1))
+		if r > best_rank:
+			best_rank = r
+			best_tier = str(inst[k]).capitalize()
+	return "%s (%d)" % [best_tier, inst.size()]
+
+
+static func effective_pr(profile: Profile, car: CarStats) -> float:
+	var base := float(car.performance_rating)
+	var inst: Dictionary = profile.installed.get(str(car.id), {})
+	if inst.is_empty():
+		return base
+	var bonus := {"street": 8.0, "sport": 16.0, "pro": 26.0, "race": 38.0, "wizard": 50.0}
+	var add := 0.0
+	for k in inst:
+		add += float(bonus.get(str(inst[k]).to_lower(), 6.0))
+	return base + add
+
+
 static func hello_of(profile: Profile) -> Dictionary:
 	var car := Config.car(profile.active_car)
 	var uid := profile.player_uid if profile.player_uid != "" else "guest"
-	return {"app": NetHash.app_version(), "hash": NetHash.online(), "name": profile.player_name if profile.player_name != "" else "Driver", "car": car.id, "tier": car.tier,
-		"pr": float(car.performance_rating), "pass": uid, "tag": absi(uid.hash()) % 10000}
+	var saved_tag := int(profile.online.get("tag", absi(uid.hash()) % 10000))
+	var av: Dictionary = profile.online.get("av", {"type": "preset", "val": "helmet_green", "rev": 0})
+	return {
+		"app": NetHash.app_version(), "hash": NetHash.online(),
+		"name": profile.player_name if profile.player_name != "" else "Driver",
+		"car": car.id, "tier": car.tier,
+		"pr": effective_pr(profile, car),
+		"parts": car_parts_summary(profile, car.id),
+		"av": av,
+		"pass": uid, "tag": saved_tag,
+	}
+
+
+func minimize_room() -> void:
+	if client == null or client.phase != NetClient.Phase.ROOM:
+		return
+	minimized = true
+	client.send_ready(false, true)
+	minimize_changed.emit(true)
+
+
+func restore_room() -> void:
+	if not minimized:
+		return
+	minimized = false
+	if client != null and client.phase == NetClient.Phase.ROOM:
+		sync_active_car()
+		client.send_ready(false, false)
+	minimize_changed.emit(false)
+
+
+func sync_active_car() -> void:
+	if client == null or client.phase != NetClient.Phase.ROOM:
+		return
+	var car := Config.car(GameState.profile.active_car)
+	client.send_car_update(car.id, effective_pr(GameState.profile, car), car_parts_summary(GameState.profile, car.id))
 
 
 ## Opens a nearby room on this phone.
@@ -105,9 +172,20 @@ func _make_client(link: NetClientLink, reconnect: Callable) -> void:
 	client = NetClient.new(cfg)
 	client.welcomed.connect(func() -> void:
 		status = ""
+		room_chat.clear()
 		changed.emit())
 	client.room_changed.connect(func(_r: Dictionary) -> void: changed.emit())
-	client.race_ready.connect(func(spec: Dictionary) -> void: race_start.emit(spec))
+	client.chat_in.connect(func(msg: Dictionary) -> void:
+		room_chat.append(msg)
+		while room_chat.size() > 60:
+			room_chat.pop_front()
+		chat_received.emit(msg))
+	client.taunt_in.connect(func(t: Dictionary) -> void:
+		taunt_received.emit(t))
+	client.race_ready.connect(func(spec: Dictionary) -> void:
+		minimized = false
+		minimize_changed.emit(false)
+		race_start.emit(spec))
 	client.results_in.connect(func(r: Dictionary) -> void: results.emit(r))
 	client.refused.connect(func(code: String, text: String) -> void:
 		status = ""

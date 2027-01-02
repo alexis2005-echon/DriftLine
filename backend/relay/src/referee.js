@@ -12,11 +12,12 @@ export function rng(seed) {
 }
 
 export class Referee {
-  constructor(cfg, { seed = Date.now() & 0x7fffffff, roadOf = () => ({}), carOf = () => ({}), send = () => {} } = {}) {
+  constructor(cfg, { seed = Date.now() & 0x7fffffff, roadOf = () => ({}), carOf = () => ({}), send = () => {}, onEnd = null } = {}) {
     this.cfg = cfg;
     this.roadOf = roadOf;
     this.carOf = carOf;
     this.send = send;
+    this.onEnd = onEnd;
     this.rand = rng(seed);
     this.phase = Phase.ROOM;
     this.room = { code: Names.makeCode(this.rand, cfg.code_chars, cfg.code_len), mode: 'circuit', route: '', laps: 3, tier: 'F', contact: true, ai: true, own_parts: false,
@@ -33,6 +34,10 @@ export class Referee {
     this.aiFinish = new Map();
     this.nextSeat = 0;
     this.msgAt = new Map();
+    this.chatAt = new Map();
+    this.tauntAt = new Map();
+    this.lastRttBroadcast = 0;
+    this.rttDirty = false;
     this.log = [];
     this.quick = false;           // internet quick match: everybody counts as ready, the room starts by itself
     this.firstJoinAt = -1;
@@ -69,8 +74,29 @@ export class Referee {
     s.heard = now;
     switch (type) {
       case T.STATE: { const st = unpackState(b); if (!st) this.bad(peer, 'state'); else this.state(peer, st, now); break; }
-      case T.PING: { const d = body(b); if (!Object.keys(d).length) this.bad(peer, 'ping'); else { s.rtt = Math.min(Math.max(Number(d.rtt ?? s.rtt), 0), 600); this.out(peer, ctl(T.PONG, { c: d.c ?? 0, s: now })); } break; }
-      case T.SET: { const d = body(b); if (this.phase === Phase.ROOM || this.phase === Phase.RESULTS) { s.ready = !!d.ready; this.broadcastRoom(); } break; }
+      case T.PING: {
+        const d = body(b);
+        if (!Object.keys(d).length) this.bad(peer, 'ping');
+        else {
+          const nextRtt = Math.min(Math.max(Number(d.rtt ?? s.rtt), 0), 600);
+          if (Math.abs(nextRtt - s.rtt) >= 5) this.rttDirty = true;
+          s.rtt = nextRtt;
+          this.out(peer, ctl(T.PONG, { c: d.c ?? 0, s: now }));
+        }
+        break;
+      }
+      case T.SET: {
+        const d = body(b);
+        if (this.phase === Phase.ROOM || this.phase === Phase.RESULTS) {
+          if (d.in_garage !== undefined) s.in_garage = !!d.in_garage;
+          s.ready = s.in_garage ? false : !!d.ready;
+          this.broadcastRoom();
+        }
+        break;
+      }
+      case T.CAR_UPDATE:
+        if (this.phase === Phase.ROOM && !s.ready) this.carUpdate(peer, body(b));
+        break;
       case T.SETTINGS: if (peer === this.ownerPeer && this.phase === Phase.ROOM) this.settings(body(b)); break;
       case T.START: if (peer === this.ownerPeer && this.phase === Phase.ROOM) this.start(now); break;
       case T.REMATCH: if (peer === this.ownerPeer && this.phase === Phase.RESULTS) this.rematch(); break;
@@ -78,6 +104,8 @@ export class Referee {
       case T.CP: this.cp(peer, body(b), now); break;
       case T.FINISH: this.finish(peer, body(b), now); break;
       case T.MSG: this.message(peer, body(b), now); break;
+      case T.CHAT: this.chat(peer, body(b), now); break;
+      case T.TAUNT: this.taunt(peer, body(b), now); break;
       case T.LEAVE: this.remove(peer); break;
       default: this.bad(peer, 'type');
     }
@@ -126,7 +154,9 @@ export class Referee {
       const base = this.seats.get(this.ownerPeer).pr;
       if (base > 0 && Math.abs(Number(d.pr ?? 0) - base) > base * this.cfg.pr_band) { this.error(peer, 'pr', "Your car is too far from the room's PR."); return; }
     }
+    const av = d.av && typeof d.av === 'object' ? { type: String(d.av.type ?? 'preset').slice(0, 12), val: String(d.av.val ?? 'helmet_green').slice(0, 32), rev: Math.max(0, Math.trunc(Number(d.av.rev ?? 0))) } : { type: 'preset', val: 'helmet_green', rev: 0 };
     const s = { peer, seat: this.nextSeat, passId, name: Names.clean(String(d.name ?? ''), Number(d.tag ?? peer * 7919), this.cfg.blocked_words), car: carId, pr: Number(d.pr ?? info.pr ?? 0),
+      parts: String(d.parts ?? 'Stock').slice(0, 24), in_garage: false, av,
       top: Number(info.top_speed ?? 100) * (this.room.own_parts ? (this.cfg.own_parts_headroom ?? 1.3) : 1), ready: this.quick, loaded: false, lost: -1, heard: now, bad: 0, strikes: [], verified: true,
       rtt: 100, last: null, lastAt: 0, gapUntil: 0, fin: -1, pts: 0, nextCp: 0, lap: 0, clock0: null, grid: 0, hist: [], left: false };
     this.nextSeat++;
@@ -141,9 +171,38 @@ export class Referee {
 
   roomView() {
     const rows = [];
-    for (const [p, s] of this.seats) rows.push({ seat: s.seat, name: s.name, car: s.car, ready: s.ready, owner: p === this.ownerPeer, lost: s.lost >= 0, pr: s.pr });
+    for (const [p, s] of this.seats) {
+      rows.push({
+        seat: s.seat, name: s.name, car: s.car, ready: s.ready, owner: p === this.ownerPeer,
+        lost: s.lost >= 0, pr: s.pr, parts: s.parts, in_garage: !!s.in_garage,
+        rtt: Math.round(s.rtt), av: s.av, pid: s.passId,
+      });
+    }
     rows.sort((a, b) => a.seat - b.seat);
     return { ...this.room, seats: rows, max: this.maxSeats(), phase: this.phase };
+  }
+
+  carUpdate(peer, d) {
+    const s = this.seats.get(peer);
+    if (!s) return;
+    const carId = Number(d.car ?? 0);
+    const info = this.carOf(carId);
+    if (!info || !Object.keys(info).length) { this.out(peer, ctl(T.ERROR, { code: 'car', text: 'That car is not in this version.' })); return; }
+    if (this.seats.size === 1 && peer === this.ownerPeer) this.room.tier = String(info.tier);
+    else if (String(info.tier) !== String(this.room.tier)) { this.out(peer, ctl(T.ERROR, { code: 'tier', text: `This room races in Tier ${this.room.tier}.` })); return; }
+    const pr = Number(d.pr ?? info.pr ?? 0);
+    if (this.room.own_parts && peer !== this.ownerPeer && this.seats.has(this.ownerPeer)) {
+      const base = this.seats.get(this.ownerPeer).pr;
+      if (base > 0 && Math.abs(pr - base) > base * this.cfg.pr_band) {
+        this.out(peer, ctl(T.ERROR, { code: 'pr', text: "Your car is too far from the room's PR." }));
+        return;
+      }
+    }
+    s.car = carId;
+    s.pr = pr;
+    s.parts = String(d.parts ?? 'Stock').slice(0, 24);
+    s.top = Number(info.top_speed ?? 100) * (this.room.own_parts ? (this.cfg.own_parts_headroom ?? 1.3) : 1);
+    this.broadcastRoom();
   }
 
   broadcastRoom() { this.all(ctl(T.ROOM, this.roomView())); }
@@ -316,7 +375,38 @@ export class Referee {
     this.all(ctl(T.MSG, { seat: s.seat, id }));
   }
 
+  chat(peer, d, now) {
+    if (this.phase !== Phase.ROOM && this.phase !== Phase.RESULTS) return;
+    const s = this.seats.get(peer);
+    if (!s) return;
+    const text = String(d.text ?? '').replace(/[\r\n\t\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!text) return;
+    if (now - (this.chatAt.get(peer) ?? -9999) < 2000) return;
+    if (Names.isBlocked(text, this.cfg.blocked_words ?? [])) return;
+    this.chatAt.set(peer, now);
+    this.all(ctl(T.CHAT, { seat: s.seat, name: s.name, av: s.av, text, ts: now }));
+  }
+
+  taunt(peer, d, now) {
+    if (this.phase !== Phase.COUNTDOWN && this.phase !== Phase.RACING) return;
+    const s = this.seats.get(peer);
+    if (!s) return;
+    if (now - (this.tauntAt.get(peer) ?? -9999) < 4500) return;
+    const presetId = String(d.id ?? '').slice(0, 32);
+    const emoji = String(d.emoji ?? '').slice(0, 16);
+    const text = String(d.text ?? '').replace(/[\r\n\t\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24);
+    if (!presetId && !text) return;
+    if (text && Names.isBlocked(text, this.cfg.blocked_words ?? [])) return;
+    this.tauntAt.set(peer, now);
+    this.all(ctl(T.TAUNT, { seat: s.seat, name: s.name, av: s.av, id: presetId, emoji, text }));
+  }
+
   tick(now) {
+    if (this.phase === Phase.ROOM && this.rttDirty && now - this.lastRttBroadcast >= 2000) {
+      this.rttDirty = false;
+      this.lastRttBroadcast = now;
+      this.broadcastRoom();
+    }
     if (this.quick && this.phase === Phase.ROOM && this.firstJoinAt >= 0) {
       if (this.humans() >= this.maxSeats() || now - this.firstJoinAt >= this.cfg.ai_fill_wait_ms) { this.room.ai = true; this.start(now); }
     }
@@ -368,7 +458,7 @@ export class Referee {
     for (const s of this.seats.values()) {
       const done = s.fin >= 0;
       const dist = s.last ? Math.max(s.last.s - 200, 0) : 0;   // a state's s is the whole distance driven, plus 200
-      rows.push({ seat: s.seat, name: s.name, time: done ? s.fin : -1, points: s.pts, dist: Math.min(dist, lenTotal), verified: s.verified, left: s.left, ai: false, car: s.car });
+      rows.push({ seat: s.seat, pid: s.passId, name: s.name, time: done ? s.fin : -1, points: s.pts, dist: Math.min(dist, lenTotal), verified: s.verified, left: s.left, ai: false, car: s.car });
     }
     for (const [k, st] of this.aiStates) rows.push({ seat: k, name: `AI ${k - 99}`, time: this.aiFinish.get(k) ?? -1, points: 0, dist: Math.min(Math.max(st.s - 200, 0), lenTotal), verified: true, left: false, ai: true, car: 0 });
     rows.sort((a, b) => this.before(a, b));
@@ -376,6 +466,9 @@ export class Referee {
     this.results = rows;
     this.all(ctl(T.RESULTS, { race_id: this.room.race_id, mode: this.room.mode, rows }));
     this.broadcastRoom();
+    if (typeof this.onEnd === 'function') {
+      try { this.onEnd({ room: { ...this.room }, rows }); } catch { /* never break room */ }
+    }
   }
 
   before(a, b) {

@@ -1,5 +1,5 @@
 // NET-03 the same bytes as scripts/net/net_codec.gd. Little endian. Control messages: type byte + JSON.
-export const T = { HELLO: 1, WELCOME: 2, ROOM: 3, SET: 4, SETTINGS: 5, START: 6, RACE: 7, LOADED: 8, GO: 9, PING: 10, PONG: 11, CP: 12, FINISH: 13, RESULTS: 14, MSG: 15, LEAVE: 16, ERROR: 17, SMACK: 18, STATE: 19, STATES: 20, REMATCH: 21, KICK: 22 };
+export const T = { HELLO: 1, WELCOME: 2, ROOM: 3, SET: 4, SETTINGS: 5, START: 6, RACE: 7, LOADED: 8, GO: 9, PING: 10, PONG: 11, CP: 12, FINISH: 13, RESULTS: 14, MSG: 15, LEAVE: 16, ERROR: 17, SMACK: 18, STATE: 19, STATES: 20, REMATCH: 21, KICK: 22, CHAT: 23, TAUNT: 24, CAR_UPDATE: 25 };
 export const STATE_BYTES = 28;
 export const F = { DRIFT: 1, BRAKE: 2, BOOST: 4, AWAY: 8, GUTTER_R: 16, GUTTER_L: 32, RESPAWN: 64, FINISHED: 128, LIGHTS_OFF: 256, REVERSE: 512 };
 export const MAX_BYTES = 4096;

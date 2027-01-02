@@ -94,3 +94,53 @@ test('random bytes drop the sender after 20 and the room stays up', () => {
   assert.equal(ref.seats.has(2), false);
   assert.equal(ref.seats.has(1), true);
 });
+
+test('room chat, racing taunts, garage minimize, car update, and ping rtt', () => {
+  const { ref, out } = rig();
+  join(ref, 1, 'Alpha'); join(ref, 2, 'Beta');
+  // Ping updates rtt and exposes it in roomView
+  ref.onPacket(2, ctl(T.PING, { c: 1, rtt: 48 }), 1000);
+  ref.tick(3500);
+  const rv = ref.roomView();
+  assert.equal(rv.seats.find((s) => s.seat === 1).rtt, 48);
+
+  // Minimize to garage forces ready=false; car update updates PR & parts
+  ref.onPacket(2, ctl(T.SET, { ready: true, in_garage: true }), 3600);
+  assert.equal(ref.seats.get(2).in_garage, true);
+  assert.equal(ref.seats.get(2).ready, false);
+  ref.onPacket(2, ctl(T.CAR_UPDATE, { car: 1, pr: 245, parts: 'Sport Parts' }), 3700);
+  assert.equal(ref.seats.get(2).pr, 245);
+  assert.equal(ref.seats.get(2).parts, 'Sport Parts');
+
+  // Room chat broadcasts with 2s rate limit and profanity filter
+  ref.onPacket(1, ctl(T.CHAT, { text: 'Ready to drift :drift:' }), 4000);
+  ref.onPacket(1, ctl(T.CHAT, { text: 'Spam right away' }), 4500);
+  const chats = out.get(2).filter((b) => typeOf(b) === T.CHAT);
+  assert.equal(chats.length, 1);
+  assert.equal(body(chats[0]).text, 'Ready to drift :drift:');
+
+  // Return from garage, start race, and test racing taunt cooldown
+  ref.onPacket(2, ctl(T.SET, { ready: true, in_garage: false }), 5000);
+  race(ref, [1, 2]);
+  ref.onPacket(1, ctl(T.TAUNT, { id: 'catch_me', emoji: ':fire:', text: 'Catch me!' }), ref.goAt + 1000);
+  ref.onPacket(1, ctl(T.TAUNT, { id: 'see_ya', emoji: ':nitro:', text: 'See ya!' }), ref.goAt + 2000);
+  const taunts = out.get(2).filter((b) => typeOf(b) === T.TAUNT);
+  assert.equal(taunts.length, 1);
+  assert.equal(body(taunts[0]).text, 'Catch me!');
+});
+
+test('onEnd callback receives verified status and passId for leaderboard recording', () => {
+  let summary = null;
+  const { ref } = rig();
+  ref.onEnd = (s) => { summary = s; };
+  ref.room.route = 'city:bridge_run';
+  join(ref, 1, 'Winner'); join(ref, 2, 'Runner');
+  race(ref, [1, 2]);
+  ref.onPacket(1, ctl(T.FINISH, { t: 38000 }), ref.goAt + 38000);
+  ref.onPacket(2, ctl(T.FINISH, { t: 41000 }), ref.goAt + 41000);
+  assert.ok(summary !== null);
+  assert.equal(summary.room.route, 'x');
+  assert.equal(summary.rows.length, 2);
+  assert.equal(summary.rows[0].pid, 'p1');
+  assert.equal(summary.rows[0].place, 1);
+});

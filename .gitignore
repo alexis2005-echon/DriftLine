@@ -43,3 +43,6 @@ Proposed-Cutscenes-NIS/*.tar.gz
 # Generated junk
 __pycache__/
 *.blend1
+
+# Wrangler local state (holds account details)
+.wrangler/

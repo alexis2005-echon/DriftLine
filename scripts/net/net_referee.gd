@@ -32,6 +32,10 @@ var _ai_finish: Dictionary = {}  # seat -> official time in ms
 var _next_seat := 0
 var _blocked: Array = []
 var _msg_at: Dictionary = {}
+var _chat_at: Dictionary = {}
+var _taunt_at: Dictionary = {}
+var _last_rtt_broadcast := 0.0
+var _rtt_dirty := false
 var log: Array[String] = []      # what the referee refused and why (tests, the host's debug view)
 
 
@@ -108,13 +112,21 @@ func on_packet(peer: int, b: PackedByteArray, now: float) -> void:
 			if d.is_empty():
 				_bad(peer, "ping")
 			else:
-				s.rtt = clampf(float(d.get("rtt", s.rtt)), 0.0, 600.0)
+				var next_rtt := clampf(float(d.get("rtt", s.rtt)), 0.0, 600.0)
+				if absf(next_rtt - float(s.rtt)) >= 5.0:
+					_rtt_dirty = true
+				s.rtt = next_rtt
 				_out(peer, NetCodec.ctl(NetCodec.PONG, {"c": d.get("c", 0), "s": now}))
 		NetCodec.SET:
 			var d := NetCodec.body(b)
 			if phase == Phase.ROOM or phase == Phase.RESULTS:
-				s.ready = bool(d.get("ready", false))
+				if d.has("in_garage"):
+					s.in_garage = bool(d.get("in_garage", false))
+				s.ready = false if bool(s.get("in_garage", false)) else bool(d.get("ready", false))
 				_broadcast_room()
+		NetCodec.CAR_UPDATE:
+			if phase == Phase.ROOM and not bool(s.ready):
+				_car_update(peer, NetCodec.body(b))
 		NetCodec.SETTINGS:
 			if peer == owner_peer and phase == Phase.ROOM:
 				_settings(NetCodec.body(b))
@@ -135,6 +147,10 @@ func on_packet(peer: int, b: PackedByteArray, now: float) -> void:
 			_finish(peer, NetCodec.body(b), now)
 		NetCodec.MSG:
 			_message(peer, NetCodec.body(b), now)
+		NetCodec.CHAT:
+			_chat(peer, NetCodec.body(b), now)
+		NetCodec.TAUNT:
+			_taunt(peer, NetCodec.body(b), now)
 		NetCodec.LEAVE:
 			_remove(peer)
 		_:
@@ -218,8 +234,11 @@ func _hello(peer: int, d: Dictionary, now: float) -> void:
 		if base > 0.0 and absf(float(d.get("pr", 0.0)) - base) > base * float(cfg.pr_band):
 			_error(peer, "pr", "Your car is too far from the room's PR.")
 			return
+	var raw_av: Variant = d.get("av", {})
+	var av: Dictionary = raw_av if raw_av is Dictionary and not (raw_av as Dictionary).is_empty() else {"type": "preset", "val": "helmet_green", "rev": 0}
 	var s := {"peer": peer, "seat": _next_seat, "pass_id": pass_id, "name": NetNames.clean(str(d.get("name", "")), int(d.get("tag", peer * 7919)), _blocked),
-		"car": car_id, "pr": float(d.get("pr", info.get("pr", 0.0))), "top": float(info.get("top_speed", 100.0)) * (float(cfg.get("own_parts_headroom", 1.3)) if bool(room.own_parts) else 1.0), "ready": false, "loaded": false, "lost": -1.0,
+		"car": car_id, "pr": float(d.get("pr", info.get("pr", 0.0))), "parts": str(d.get("parts", "Stock")).left(24), "in_garage": false, "av": av,
+		"top": float(info.get("top_speed", 100.0)) * (float(cfg.get("own_parts_headroom", 1.3)) if bool(room.own_parts) else 1.0), "ready": false, "loaded": false, "lost": -1.0,
 		"heard": now, "bad": 0, "strikes": [], "verified": true, "rtt": 100.0, "last": {}, "last_at": 0.0, "gap_until": 0.0, "fin": -1.0, "pts": 0.0,
 		"next_cp": 0, "lap": 0, "clock0": [], "grid": 0, "msgs": 0}
 	_next_seat += 1
@@ -239,13 +258,42 @@ func _room_view() -> Dictionary:
 	var rows: Array = []
 	for p: int in seats:
 		var s: Dictionary = seats[p]
-		rows.append({"seat": s.seat, "name": s.name, "car": s.car, "ready": s.ready, "owner": p == owner_peer, "lost": s.lost >= 0.0, "pr": s.pr})
+		rows.append({"seat": s.seat, "name": s.name, "car": s.car, "ready": s.ready, "owner": p == owner_peer, "lost": s.lost >= 0.0,
+			"pr": s.pr, "parts": str(s.get("parts", "Stock")), "in_garage": bool(s.get("in_garage", false)),
+			"rtt": roundi(float(s.rtt)), "av": s.get("av", {"type": "preset", "val": "helmet_green", "rev": 0}), "pid": str(s.pass_id)})
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.seat) < int(b.seat))
 	var out := room.duplicate()
 	out["seats"] = rows
 	out["max"] = max_seats()
 	out["phase"] = phase
 	return out
+
+
+func _car_update(peer: int, d: Dictionary) -> void:
+	if not seats.has(peer):
+		return
+	var s: Dictionary = seats[peer]
+	var car_id := int(d.get("car", 0))
+	var info: Dictionary = car_of.call(car_id) if car_of.is_valid() else {"tier": str(d.get("tier", room.tier)), "pr": float(d.get("pr", 0.0)), "top_speed": 100.0}
+	if info.is_empty():
+		_out(peer, NetCodec.ctl(NetCodec.ERROR, {"code": "car", "text": "That car is not in this version."}))
+		return
+	if seats.size() == 1 and peer == owner_peer:
+		room.tier = str(info.tier)
+	elif str(info.tier) != str(room.tier):
+		_out(peer, NetCodec.ctl(NetCodec.ERROR, {"code": "tier", "text": "This room races in Tier %s." % str(room.tier)}))
+		return
+	var pr := float(d.get("pr", info.get("pr", 0.0)))
+	if bool(room.own_parts) and peer != owner_peer and seats.has(owner_peer):
+		var base := float(seats[owner_peer].pr)
+		if base > 0.0 and absf(pr - base) > base * float(cfg.pr_band):
+			_out(peer, NetCodec.ctl(NetCodec.ERROR, {"code": "pr", "text": "Your car is too far from the room's PR."}))
+			return
+	s.car = car_id
+	s.pr = pr
+	s.parts = str(d.get("parts", "Stock")).left(24)
+	s.top = float(info.get("top_speed", 100.0)) * (float(cfg.get("own_parts_headroom", 1.3)) if bool(room.own_parts) else 1.0)
+	_broadcast_room()
 
 
 func _broadcast_room() -> void:
@@ -525,9 +573,43 @@ func _message(peer: int, d: Dictionary, now: float) -> void:
 	_all(NetCodec.ctl(NetCodec.MSG, {"seat": s.seat, "id": id}))
 
 
+func _chat(peer: int, d: Dictionary, now: float) -> void:
+	if phase != Phase.ROOM and phase != Phase.RESULTS:
+		return
+	var s: Dictionary = seats[peer]
+	var text := str(d.get("text", "")).replace("\n", " ").replace("\r", " ").strip_edges().left(120)
+	if text == "" or now - float(_chat_at.get(peer, -9999.0)) < 2000.0:
+		return
+	if NetNames.is_blocked(text, _blocked):
+		return
+	_chat_at[peer] = now
+	_all(NetCodec.ctl(NetCodec.CHAT, {"seat": s.seat, "name": s.name, "av": s.get("av", {}), "text": text, "ts": now}))
+
+
+func _taunt(peer: int, d: Dictionary, now: float) -> void:
+	if phase != Phase.COUNTDOWN and phase != Phase.RACING:
+		return
+	var s: Dictionary = seats[peer]
+	if now - float(_taunt_at.get(peer, -9999.0)) < 4500.0:
+		return
+	var preset_id := str(d.get("id", "")).left(32)
+	var emoji := str(d.get("emoji", "")).left(16)
+	var text := str(d.get("text", "")).replace("\n", " ").replace("\r", " ").strip_edges().left(24)
+	if preset_id == "" and text == "":
+		return
+	if text != "" and NetNames.is_blocked(text, _blocked):
+		return
+	_taunt_at[peer] = now
+	_all(NetCodec.ctl(NetCodec.TAUNT, {"seat": s.seat, "name": s.name, "av": s.get("av", {}), "id": preset_id, "emoji": emoji, "text": text}))
+
+
 # --- time -------------------------------------------------------------------------------------------------------------
 
 func tick(now: float) -> void:
+	if phase == Phase.ROOM and _rtt_dirty and now - _last_rtt_broadcast >= 2000.0:
+		_rtt_dirty = false
+		_last_rtt_broadcast = now
+		_broadcast_room()
 	match phase:
 		Phase.LOADING:
 			if now - _phase_at > float(cfg.load_wait_ms):

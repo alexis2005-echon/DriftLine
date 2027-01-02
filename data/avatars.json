@@ -1,0 +1,12 @@
+{
+  "max_upload_bytes": 25600,
+  "custom_size": 128,
+  "presets": [
+    {"id": "helmet_green", "label": "Touge Helmet", "glyph": "🪖", "icon": "helmet", "tone": "green"},
+    {"id": "apex_blue", "label": "Apex GT", "glyph": "🏎️", "icon": "car", "tone": "blue"},
+    {"id": "drift_red", "label": "Drift Flame", "glyph": "🔥", "icon": "burst", "tone": "red"},
+    {"id": "king_brown", "label": "Touge King", "glyph": "👑", "icon": "star", "tone": "brown"},
+    {"id": "pursuit_blue", "label": "Pursuit Unit", "glyph": "🚨", "icon": "tri", "tone": "blue"},
+    {"id": "wheel_grey", "label": "Tire Smoke", "glyph": "🛞", "icon": "tire", "tone": "grey"}
+  ]
+}

@@ -47,6 +47,37 @@ func _init(p_client: NetClient) -> void:
 			row["car"] = pool[rng.randi() % pool.size()] if not pool.is_empty() else 1
 		rows.append(row)
 	client.results_in.connect(_on_results)
+	client.taunt_in.connect(_on_taunt_in)
+
+
+func send_taunt(payload: Dictionary) -> void:
+	if client != null:
+		client.send_taunt(payload)
+
+
+func _on_taunt_in(t: Dictionary) -> void:
+	if d == null or not is_instance_valid(d):
+		return
+	var resolved := SocialText.resolve_taunt_packet(t)
+	var seat_id := int(t.get("seat", -1))
+	var sender_name := str(t.get("name", "Driver"))
+	var dist_lbl := "You"
+	if seat_id != my_seat:
+		dist_lbl = _distance_label_for_seat(seat_id)
+	d.show_online_taunt(sender_name, dist_lbl, str(resolved.glyph), str(resolved.text), str(resolved.sfx))
+
+
+func _distance_label_for_seat(seat_id: int) -> String:
+	if d == null or d.player == null:
+		return "On track"
+	for i in rows.size():
+		if int(rows[i].seat) == seat_id and i < d.rivals.size():
+			var c: CarController = d.rivals[i]
+			var rel := c.model.pos - d.player.model.pos
+			var dist := roundi(rel.length())
+			var fwd := Vector2(sin(d.player.model.heading), -cos(d.player.model.heading))
+			return "%dm ahead" % dist if rel.dot(fwd) >= 0.0 else "%dm behind" % dist
+	return "On track"
 
 
 func rival_count() -> int:
@@ -128,8 +159,8 @@ func _state_of(c: CarController, seat: int, rp: RaceProgress, extra_flags := 0) 
 		flags |= NetCodec.F_SIREN
 	if c.sim.immobilize_t > 0.0:
 		flags |= NetCodec.F_SPIKED if c.sim.immobilize_kind == "spikes" else NetCodec.F_IMMOBILIZED
-	if rp.finished:
-		flags |= NetCodec.F_FINISHED
+	if rp.finished or (c == d.player and finished):
+		flags |= NetCodec.F_FINISHED | RaceRecording.BRAKE
 	if c.sim.respawns != _respawns and c == d.player:
 		_respawns = c.sim.respawns
 		_resp_until = d.race_time + 0.6

@@ -1,0 +1,12 @@
+{
+  "emojis": [
+    {"code": ":drift:", "glyph": "🛞", "label": "Drift", "icon": "tire"},
+    {"code": ":nitro:", "glyph": "⚡", "label": "Nitro", "icon": "bolt"},
+    {"code": ":fire:", "glyph": "🔥", "label": "Fire", "icon": "burst"},
+    {"code": ":gg:", "glyph": "🏁", "label": "GG", "icon": "flag"},
+    {"code": ":crown:", "glyph": "👑", "label": "King", "icon": "star"},
+    {"code": ":police:", "glyph": "🚨", "label": "Police", "icon": "tri"},
+    {"code": ":trophy:", "glyph": "🏆", "label": "Win", "icon": "trophy"},
+    {"code": ":smoke:", "glyph": "💨", "label": "Dust", "icon": "gauge"}
+  ]
+}

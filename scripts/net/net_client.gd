@@ -12,6 +12,8 @@ signal go(at_local_ms: float)           # the start, in the local clock
 signal results_in(res: Dictionary)
 signal refused(code: String, text: String)
 signal message_in(seat: int, id: int)
+signal chat_in(msg: Dictionary)
+signal taunt_in(taunt: Dictionary)
 signal closed(reason: String)
 
 enum Phase { OFF, JOINING, ROOM, LOADING, COUNTDOWN, RACING, RESULTS }
@@ -198,6 +200,14 @@ func _on_packet(b: PackedByteArray) -> void:
 		NetCodec.MSG:
 			var d := NetCodec.body(b)
 			message_in.emit(int(d.get("seat", -1)), int(d.get("id", -1)))
+		NetCodec.CHAT:
+			var d := NetCodec.body(b)
+			if not d.is_empty():
+				chat_in.emit(d)
+		NetCodec.TAUNT:
+			var d := NetCodec.body(b)
+			if not d.is_empty():
+				taunt_in.emit(d)
 		NetCodec.ERROR:
 			var d := NetCodec.body(b)
 			refused.emit(str(d.get("code", "")), str(d.get("text", "")))
@@ -209,8 +219,20 @@ func _on_packet(b: PackedByteArray) -> void:
 
 # --- sending ----------------------------------------------------------------------------------------------------------
 
-func send_ready(on: bool) -> void:
-	_send(NetCodec.ctl(NetCodec.SET, {"ready": on}))
+func send_ready(on: bool, in_garage: bool = false) -> void:
+	_send(NetCodec.ctl(NetCodec.SET, {"ready": false if in_garage else on, "in_garage": in_garage}))
+
+
+func send_car_update(car_id: int, pr: float, parts: String) -> void:
+	_send(NetCodec.ctl(NetCodec.CAR_UPDATE, {"car": car_id, "pr": pr, "parts": parts}))
+
+
+func send_chat(text: String) -> void:
+	_send(NetCodec.ctl(NetCodec.CHAT, {"text": text.strip_edges().left(120)}))
+
+
+func send_taunt(d: Dictionary) -> void:
+	_send(NetCodec.ctl(NetCodec.TAUNT, d))
 
 
 func send_settings(d: Dictionary) -> void:

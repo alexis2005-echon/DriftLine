@@ -1,0 +1,23 @@
+{
+  "cooldown_ms": 4500,
+  "max_custom_len": 24,
+  "wheel_slots": 6,
+  "presets": [
+    {"id": "catch_me", "emoji": ":fire:", "glyph": "🔥", "text": "Catch me!", "sfx": "roulette_tick"},
+    {"id": "clean_line", "emoji": ":drift:", "glyph": "🛞", "text": "Clean line!", "sfx": "roulette_tick"},
+    {"id": "see_ya", "emoji": ":nitro:", "glyph": "⚡", "text": "See ya!", "sfx": "roulette_tick"},
+    {"id": "good_race", "emoji": ":gg:", "glyph": "🏁", "text": "Good race!", "sfx": "roulette_tick"},
+    {"id": "my_bad", "emoji": ":police:", "glyph": "😅", "text": "My bad!", "sfx": "roulette_tick"},
+    {"id": "eat_dust", "emoji": ":smoke:", "glyph": "💨", "text": "Eat my dust!", "sfx": "roulette_tick"},
+    {"id": "touge_king", "emoji": ":crown:", "glyph": "👑", "text": "King of the hill!", "sfx": "roulette_tick"},
+    {"id": "watch_hairpin", "emoji": ":police:", "glyph": "🚨", "text": "Watch the hairpin!", "sfx": "roulette_tick"}
+  ],
+  "default_wheel": [
+    {"kind": "preset", "id": "catch_me"},
+    {"kind": "preset", "id": "clean_line"},
+    {"kind": "preset", "id": "see_ya"},
+    {"kind": "preset", "id": "good_race"},
+    {"kind": "preset", "id": "my_bad"},
+    {"kind": "preset", "id": "eat_dust"}
+  ]
+}

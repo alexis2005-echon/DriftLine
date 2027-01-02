@@ -6,6 +6,7 @@ extends CanvasLayer
 ## Non-working features (Online Leaderboards, Online Drift Battle) are intentionally omitted.
 
 signal back
+signal minimize_to_garage
 
 const SEATS := {"circuit": 6, "sprint": 4}
 const MODES := ["circuit", "sprint"]
@@ -30,6 +31,10 @@ var _status_lbl: Label
 var _col: VBoxContainer
 var _scroll: ScrollContainer
 var _foot: VBoxContainer
+var _profile_btn: Button
+var _chat_btn: Button
+var _chat_open := true
+var _name_prompted := false
 
 
 func _ready() -> void:
@@ -43,6 +48,20 @@ func _ready() -> void:
 	_status_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_status_lbl = UiWidgets.label("Ready", 24, &"Bold", UiTheme.WHITE)
 	_status_pill.add_child(_status_lbl)
+	_profile_btn = UiWidgets.button("Profile & Taunts", "secondary", 68, 30)
+	_profile_btn.custom_minimum_size = Vector2(220, 68)
+	_profile_btn.pressed.connect(_open_profile_modal)
+	hdr.add_child(_profile_btn)
+	var lb_btn := UiWidgets.button("🏆 Boards", "secondary", 68, 30)
+	lb_btn.custom_minimum_size = Vector2(180, 68)
+	lb_btn.pressed.connect(_open_leaderboards)
+	hdr.add_child(lb_btn)
+	_chat_btn = UiWidgets.button("Chat", "sel", 68, 30)
+	_chat_btn.custom_minimum_size = Vector2(150, 68)
+	_chat_btn.pressed.connect(func() -> void:
+		_chat_open = not _chat_open
+		_render())
+	hdr.add_child(_chat_btn)
 	hdr.add_child(_status_pill)
 
 	_scroll = ScrollContainer.new()
@@ -65,7 +84,43 @@ func _ready() -> void:
 		session.failed.connect(_on_failed)
 		if _live():
 			page = "room"
+	if NetSocial.current != null:
+		NetSocial.current.ensure_connected()
+		NetSocial.current.state_changed.connect(_update_social_header)
+	_update_social_header()
 	show_page(page)
+	if GameState.profile.player_name == "" and not _name_prompted:
+		_name_prompted = true
+		_open_profile_modal.call_deferred()
+
+
+func _exit_tree() -> void:
+	if NetSocial.current != null and NetSocial.current.state_changed.is_connected(_update_social_header):
+		NetSocial.current.state_changed.disconnect(_update_social_header)
+
+
+func _update_social_header() -> void:
+	if _profile_btn != null:
+		var nm := GameState.profile.player_name if GameState.profile.player_name != "" else "Driver"
+		var tag := str(GameState.profile.online.get("tag", ""))
+		_profile_btn.text = "%s#%s" % [nm, tag] if tag != "" else nm
+	if _chat_btn != null:
+		var unread := NetSocial.current.unread_dms if NetSocial.current != null else 0
+		_chat_btn.text = "Chat (%d)" % unread if unread > 0 else "Chat"
+
+
+func _open_profile_modal() -> void:
+	var modal := ProfileSocialModal.new()
+	modal.closed.connect(func() -> void:
+		_update_social_header()
+		if _live():
+			session.sync_active_car()
+		_render())
+	add_child(modal)
+
+
+func _open_leaderboards() -> void:
+	add_child(LeaderboardModal.new())
 
 
 func _on_changed() -> void:
@@ -191,12 +246,17 @@ func _render() -> void:
 # --- Home: 4 clear, thumb-friendly landscape choices --------------------------------------------------------------
 
 func _home() -> void:
+	var split := HBoxContainer.new()
+	split.add_theme_constant_override("separation", 20)
+	_col.add_child(split)
+
 	var grid := GridContainer.new()
 	grid.name = "HomeGrid"
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 24)
-	grid.add_theme_constant_override("v_separation", 24)
-	_col.add_child(grid)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 20)
+	split.add_child(grid)
 	grid.add_child(_home_card("QuickMatch", "Quick Match", "Jump straight into an online race", "flag", "green", func() -> void:
 		internet = true
 		_note = ""
@@ -215,6 +275,18 @@ func _home() -> void:
 		internet = false
 		_note = ""
 		show_page("wifi")))
+
+	if _chat_open:
+		var drawer := SocialChatDrawer.new()
+		drawer.mode = "social"
+		drawer.custom_minimum_size = Vector2(680, 480)
+		drawer.join_room_requested.connect(func(code: String) -> void:
+			internet = true
+			_note = ""
+			if session != null:
+				session.join_internet(code)
+			_render())
+		split.add_child(drawer)
 
 
 func _home_card(node_name: String, title: String, sub: String, icon_name: String, tone: String, cb: Callable) -> Button:
@@ -417,7 +489,7 @@ func _lobby() -> void:
 		left.add_child(_settings_card(true))
 	cols.add_child(left)
 
-	# Column 2: Players (name, car, PR, ready state)
+	# Column 2: Players (name, car, PR, parts, ping, ready/in-garage state + Performance-Gap Warning)
 	var card := PanelContainer.new()
 	card.name = "Players"
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -425,27 +497,67 @@ func _lobby() -> void:
 	pc.add_theme_constant_override("separation", 10)
 	card.add_child(pc)
 	var rows: Array = r.get("seats", [])
-	pc.add_child(UiWidgets.label("Players %d / %d" % [rows.size(), int(r.get("max", 6))], 40, &"Heading"))
+	var my_rtt := roundi(session.client.rtt_ms)
+	var rtt_bars := "▂▄▆" if my_rtt < 80 else ("▂▄░" if my_rtt <= 160 else "▂░░")
+	pc.add_child(UiWidgets.label("Players %d / %d  •  Ping %s %d ms" % [rows.size(), int(r.get("max", 6)), rtt_bars, my_rtt], 36, &"Heading"))
+
+	# Detect Performance Gap against other human players
+	var my_pr := NetSession.effective_pr(GameState.profile, Config.car(GameState.profile.active_car))
+	var max_gap := 0.0
+	var gap_who := ""
+	var gap_parts := ""
+	for row: Dictionary in rows:
+		if int(row.seat) == session.client.seat:
+			my_pr = float(row.get("pr", my_pr))
+	for row: Dictionary in rows:
+		if int(row.seat) == session.client.seat:
+			continue
+		var rpr := float(row.get("pr", Config.car(int(row.car)).performance_rating))
+		var delta := rpr - my_pr
+		if delta >= 20.0 and delta > max_gap:
+			max_gap = delta
+			gap_who = str(row.name)
+			gap_parts = str(row.get("parts", "Upgraded"))
+	if max_gap >= 20.0:
+		var warn := PanelContainer.new()
+		var wsb := StyleBoxFlat.new()
+		wsb.bg_color = UiTheme.ALERT_GOLD
+		wsb.border_color = UiTheme.YELLOW
+		wsb.set_border_width_all(2)
+		wsb.set_corner_radius_all(12)
+		wsb.content_margin_left = 14
+		wsb.content_margin_right = 14
+		wsb.content_margin_top = 8
+		wsb.content_margin_bottom = 8
+		warn.add_theme_stylebox_override("panel", wsb)
+		warn.add_child(_wrap("⚠ Performance Gap: %s has +%d PR (%s). Step out to Garage to upgrade or race stock spec." % [gap_who, roundi(max_gap), gap_parts], 28, UiTheme.WHITE))
+		pc.add_child(warn)
+
 	for row: Dictionary in rows:
 		var car_s := Config.car(int(row.car))
-		var pr_val := int(row.get("pr", car_s.performance_rating))
-		var note := "Host" if bool(row.owner) else ("Ready" if bool(row.ready) else "Not Ready")
+		var pr_val := roundi(float(row.get("pr", car_s.performance_rating)))
+		var parts_txt := str(row.get("parts", "Stock"))
+		var p_rtt := int(row.get("rtt", 0))
+		var p_bars := "▂▄▆" if p_rtt < 80 else ("▂▄░" if p_rtt <= 160 else "▂░░")
+		var note := "In Garage" if bool(row.get("in_garage", false)) else ("Host" if bool(row.owner) else ("Ready" if bool(row.ready) else "Not Ready"))
 		if bool(row.lost):
 			note = "Lost signal"
 		var mine: bool = int(row.seat) == session.client.seat
-		pc.add_child(_seat(str(row.name), "%s  •  PR %d" % [car_s.display_name, pr_val], UiTheme.WHITE if mine else UiTheme.MUTED, note))
+		var high_gap := not mine and float(pr_val) - my_pr >= 20.0
+		var sub := "%s • PR %d%s • %s • %s %dms" % [car_s.display_name, pr_val, (" (+%d)" % roundi(float(pr_val) - my_pr)) if high_gap else "", parts_txt, p_bars, p_rtt]
+		pc.add_child(_seat(str(row.name), sub, UiTheme.RED_TEXT if high_gap else (UiTheme.WHITE if mine else UiTheme.MUTED), note))
 	for i in maxi(int(r.get("max", 6)) - rows.size(), 0):
 		pc.add_child(_seat("AI Driver" if bool(r.get("ai", true)) else "Open Seat", "", UiTheme.MUTED, ""))
 	cols.add_child(card)
 
-	# Column 3: Room code + Copy button + Leave
+	# Column 3: Room code + Copy + Minimize to Garage + Room Chat + Leave
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 14)
+	right.add_theme_constant_override("separation", 12)
 	var code_str := str(r.get("code", ""))
 	var code_panel := PanelContainer.new()
 	var cc := VBoxContainer.new()
-	cc.add_theme_constant_override("separation", 10)
+	cc.add_theme_constant_override("separation", 8)
 	code_panel.add_child(cc)
 	var cl := UiWidgets.label("Room Code", 28, &"Muted")
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -459,6 +571,24 @@ func _lobby() -> void:
 	copy_btn.disabled = code_str == ""
 	cc.add_child(copy_btn)
 	right.add_child(code_panel)
+
+	# Mobile Legends-style Minimize to Garage (available while Not Ready in Phase.ROOM)
+	var my_ready := false
+	for row: Dictionary in rows:
+		if int(row.seat) == session.client.seat:
+			my_ready = bool(row.ready)
+	var garage_btn := _secondary_button("GarageMinimize", "🔧 GARAGE (MINIMIZE)", func() -> void:
+		if session != null:
+			session.minimize_room()
+			minimize_to_garage.emit())
+	garage_btn.disabled = phase != 0 or (my_ready and not owner)
+	right.add_child(garage_btn)
+
+	var room_drawer := SocialChatDrawer.new()
+	room_drawer.mode = "room"
+	room_drawer.custom_minimum_size = Vector2(0, 290)
+	right.add_child(room_drawer)
+
 	right.add_child(_secondary_button("Leave", "LEAVE ROOM", func() -> void:
 		session.leave()
 		show_page("home")))
@@ -591,7 +721,7 @@ func _spec_of(i: int) -> String:
 func _push_settings() -> void:
 	if not _live() or not session.client.is_owner or int(_lroom().get("phase", 0)) != 0:
 		return
-	var want := {"mode": MODES[mini(mode, 1)], "route": _spec_of(int(room.route)), "laps": int(room.laps), "contact": bool(room.contact), "ai": bool(room.ai), "own_parts": false}
+	var want := {"mode": MODES[mini(mode, 1)], "route": _spec_of(int(room.route)), "laps": int(room.laps), "contact": bool(room.contact), "ai": bool(room.ai), "own_parts": bool(room.own_parts)}
 	var have := _lroom()
 	for k: String in want:
 		if have.get(k) != want[k]:

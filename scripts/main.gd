@@ -22,6 +22,9 @@ var _story: CampaignMap
 var _trial: TimeTrialScreen
 var _online: OnlineScreen
 var _net: NetSession          # NET-01 the room this phone is in, if any
+var _social: NetSocial        # Global chat, DMs, profile, invites
+var _avatars: AvatarCache     # Custom WebP avatar disk/memory cache
+var _online_overlays: OnlineOverlays # Floating Lobby Pill + Notification Toasts
 var _net_race: NetRace        # handed to the next RaceDirector by _load_race
 var _card: StoryCard
 var _card_left: Array = []      # scenes still to show
@@ -62,6 +65,29 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()   # SYS-09: a release takes none
 	GameState.trophies_earned.connect(func(_r: Dictionary) -> void: _show_toast.call_deferred())
 	GameState.save_failed.connect(func() -> void: add_child(TipToast.new("Could not save your progress. Free some storage space on the phone.")))
+	_avatars = AvatarCache.new()
+	_avatars.name = "AvatarCache"
+	add_child(_avatars)
+	_social = NetSocial.new()
+	_social.name = "NetSocial"
+	add_child(_social)
+	_online_overlays = OnlineOverlays.new()
+	_online_overlays.name = "OnlineOverlays"
+	add_child(_online_overlays)
+	_social.notification_in.connect(func(kind: String, d: Dictionary) -> void: _online_overlays.notify(kind, d))
+	_online_overlays.return_to_room.connect(func() -> void:
+		if _net != null:
+			_net.restore_room()
+		_go(_show_online))
+	_online_overlays.join_invite.connect(func(code: String) -> void:
+		_go(func() -> void:
+			_show_online()
+			if _net != null:
+				_net.join_internet(code)))
+	_online_overlays.open_online_chat.connect(func() -> void: _go(_show_online))
+	Prefs.changed.connect(func(key: String) -> void:
+		if key == "allow_dms" and _social != null:
+			_social.sync_privacy_settings(bool(Prefs.get_s("allow_dms"))))
 	for a in args:   # dev: winsize=540x1200 resizes the window to test other aspect ratios
 		if a.begins_with("winsize="):
 			var wh := a.substr(8).split("x")
@@ -318,6 +344,9 @@ func _show_hub(tab: String) -> void:
 	_hub.room = tab
 	add_child(_hub)
 	_hub.open.connect(_on_hub_open)
+	if _online_overlays != null:
+		_online_overlays.set_racing(false)
+		_online_overlays.update_lobby_pill(_net)
 	_show_toast()
 	if _tour == null and ShopTour.pending(GameState.profile):
 		_start_tour.call_deferred()
@@ -613,21 +642,34 @@ func _show_trials() -> void:
 	_show_toast()
 
 
-## UI-12 and NET-09: races with friends on the same Wi-Fi. Online boards and internet races are not in yet.
+## UI-12 and NET-09: Online play, rooms, social chat, and Wi-Fi races.
 func _show_online() -> void:
 	AudioManager.music_for("events")
 	_clear()
 	_screen = "online"
 	_hub_drive = false
+	if _online_overlays != null:
+		_online_overlays.set_racing(false)
 	if _net == null:
 		_net = NetSession.new()
 		_net.name = "NetSession"
 		add_child(_net)
 		_net.race_start.connect(_on_net_race)
+		_net.changed.connect(func() -> void:
+			if _online_overlays != null:
+				_online_overlays.update_lobby_pill(_net))
+		_net.minimize_changed.connect(func(_m: bool) -> void:
+			if _online_overlays != null:
+				_online_overlays.update_lobby_pill(_net))
+	if _net.minimized:
+		_net.restore_room()
 	_online = OnlineScreen.new()
 	_online.session = _net
 	add_child(_online)
 	_online.back.connect(_back_to_hub)
+	_online.minimize_to_garage.connect(func() -> void: _go(_show_garage))
+	if _online_overlays != null:
+		_online_overlays.update_lobby_pill(_net)
 	_show_toast()
 
 
@@ -939,6 +981,9 @@ func _load_race(screen: String, again: Callable, title: String, setup_args: Arra
 	Config.ranked = bool(ctx.get("ranked", false))   # SYS-08
 	Config.reload()   # picks up edited data/*.json (and saved tuning) on every start/retry
 	_director = RaceDirector.new()
+	if _online_overlays != null:
+		_online_overlays.set_racing(true)
+		_online_overlays.update_lobby_pill(null)
 	_director.bot_enabled = OS.get_cmdline_user_args().has("bot=1")
 	_director.net = _net_race
 	if _net_race != null:

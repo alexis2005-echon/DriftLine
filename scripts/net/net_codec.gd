@@ -26,6 +26,9 @@ const STATE := 19      # client -> authority: one car
 const STATES := 20     # authority -> client: all cars
 const REMATCH := 21    # owner -> authority
 const KICK := 22
+const CHAT := 23       # room lobby / results free-text + emoji chat
+const TAUNT := 24      # in-race preset or custom taunt
+const CAR_UPDATE := 25 # live car/PR/parts update from Garage while Not Ready
 
 const STATE_BYTES := 28
 const F_RESPAWN := 64
@@ -63,7 +66,7 @@ static func body(b: PackedByteArray) -> Dictionary:
 
 
 static func is_ctl(type: int) -> bool:
-	return type >= HELLO and type <= KICK and type != STATE and type != STATES
+	return type >= HELLO and type <= CAR_UPDATE and type != STATE and type != STATES
 
 
 ## One car: {seat, t (ms), x, y, h (rad), vx, vy, steer (-1..1), flags, s (m along the road), lap, hp (0..255)}.

@@ -1,0 +1,2313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DRIFTLINE — Online Social, Chat, Taunts &amp; Notifications Plan</title>
+<style>
+  :root {
+    /* DriftLine Expressway palette (scripts/ui/ui_theme.gd) */
+    --asphalt: #1c201f;
+    --bg-deep: #131615;
+    --card: #2a302e;
+    --card2: #3b4340;
+    --line: #6a7571;
+    --line-soft: rgba(106, 117, 113, 0.35);
+    --muted: #c0cac6;
+    --white: #ffffff;
+    --green: #0a6b4a;
+    --green-hi: #187a4f;
+    --ok: #6fe0a6;
+    --blue: #1a5fb4;
+    --boost: #3f86e0;
+    --boost-text: #8cc8ff;
+    --brown: #7b4a20;
+    --grey-sign: #4a5451;
+    --yellow: #ffc60b;
+    --ink: #131615;
+    --red: #c4202e;
+    --red-text: #ffa39b;
+    --slot: #0f1211;
+    --hud-plate: rgba(19, 22, 21, 0.84);
+    --hud-line: rgba(255, 255, 255, 0.45);
+    --radius: 14px;
+    --radius-sm: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg-deep);
+    color: var(--white);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    line-height: 1.5;
+  }
+
+  /* Top Hero Header */
+  .hero {
+    background: linear-gradient(135deg, #0a6b4a 0%, #1c201f 58%, #1a5fb4 100%);
+    border-bottom: 3px solid var(--yellow);
+    padding: 28px 24px 22px;
+  }
+  .hero-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  .sign-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--yellow);
+    color: var(--ink);
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+  }
+  .hero h1 {
+    margin: 0 0 8px;
+    font-size: clamp(24px, 3vw, 34px);
+    letter-spacing: -0.02em;
+  }
+  .hero p {
+    margin: 0 0 16px;
+    color: var(--muted);
+    max-width: 820px;
+    font-size: 15px;
+  }
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pill {
+    background: rgba(19, 22, 21, 0.72);
+    border: 1px solid var(--line);
+    color: var(--white);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .pill.ok { border-color: var(--ok); color: var(--ok); }
+  .pill.yellow { border-color: var(--yellow); color: var(--yellow); }
+
+  /* Sticky Section Nav */
+  .topnav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(28, 32, 31, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line-soft);
+    padding: 10px 24px;
+  }
+  .topnav-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .nav-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--line-soft);
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: 0.15s;
+  }
+  .nav-btn:hover, .nav-btn.active {
+    background: var(--white);
+    color: var(--ink);
+    border-color: var(--white);
+  }
+
+  /* Main Container */
+  .wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  section {
+    margin-bottom: 44px;
+    scroll-margin-top: 72px;
+  }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--card2);
+  }
+  .sec-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 800;
+    margin: 0;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: var(--green);
+    color: var(--white);
+  }
+  .badge.blue { background: var(--blue); }
+  .badge.brown { background: var(--brown); }
+  .badge.yellow { background: var(--yellow); color: var(--ink); }
+
+  /* Cards & Grids */
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .card h3 { margin: 0 0 8px; font-size: 16px; color: var(--white); }
+  .card p, .card li { color: var(--muted); font-size: 14px; }
+  .card ul { margin: 6px 0 0; padding-left: 18px; }
+  .card li { margin-bottom: 5px; }
+
+  code {
+    background: var(--slot);
+    color: var(--ok);
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 12.5px;
+  }
+  pre {
+    background: var(--slot);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    overflow-x: auto;
+    font-size: 12.5px;
+    color: #d7e7e0;
+    margin: 10px 0 0;
+  }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card);
+    border-radius: var(--radius);
+    overflow: hidden;
+    font-size: 13.5px;
+  }
+  th {
+    background: var(--card2);
+    color: var(--white);
+    text-align: left;
+    padding: 11px 14px;
+    font-weight: 800;
+    border-bottom: 2px solid var(--asphalt);
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--muted);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  td strong { color: var(--white); }
+
+  /* Interactive Mockup Switcher */
+  .mockup-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .m-tab {
+    background: var(--card);
+    border: 2px solid var(--line-soft);
+    color: var(--muted);
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 13.5px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .m-tab.active {
+    background: var(--yellow);
+    color: var(--ink);
+    border-color: var(--yellow);
+  }
+  .mockup-panel { display: none; }
+  .mockup-panel.active { display: block; }
+
+  /* Landscape Phone Frame (2340x1080 ~ 2.16:1 ratio scaled cleanly) */
+  .phone-shell {
+    background: #0a0c0b;
+    border: 4px solid #414946;
+    border-radius: 28px;
+    padding: 14px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+  .phone-screen {
+    position: relative;
+    background: var(--asphalt);
+    border-radius: 18px;
+    overflow: hidden;
+    min-height: 495px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(255,255,255,0.08);
+    user-select: none;
+  }
+
+  /* Expressway Header inside Phone */
+  .dl-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: linear-gradient(180deg, rgba(10,107,74,0.35), rgba(28,32,31,0.95));
+    border-bottom: 2px solid var(--card2);
+    gap: 10px;
+  }
+  .dl-hdr-left { display: flex; align-items: center; gap: 10px; }
+  .dl-back {
+    background: var(--card2);
+    border: 1px solid var(--line);
+    color: var(--white);
+    font-weight: 800;
+    padding: 6px 12px;
+    border-radius: 9px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .dl-title { font-size: 20px; font-weight: 900; letter-spacing: 0.02em; }
+  .dl-hdr-right { display: flex; align-items: center; gap: 8px; }
+  .dl-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    background: var(--green);
+    color: var(--white);
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+  .dl-pill.dark { background: var(--card); border-color: var(--line); }
+  .dl-pill.yellow { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
+  .notif-dot {
+    background: var(--red);
+    color: var(--white);
+    font-size: 10px;
+    font-weight: 900;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+
+  /* Avatar Circles */
+  .av {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 15px;
+    border: 2px solid var(--white);
+    flex-shrink: 0;
+    overflow: hidden;
+    background: var(--card2);
+  }
+  .av.lg { width: 76px; height: 76px; font-size: 32px; border-width: 3px; }
+  .av.sm { width: 26px; height: 26px; font-size: 12px; border-width: 1.5px; }
+
+  /* Toast Notification inside Phone */
+  .toast-banner {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translate(-50%, -120px);
+    z-index: 40;
+    background: rgba(19, 22, 21, 0.96);
+    border: 2px solid var(--yellow);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 340px;
+    max-width: 520px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+    transition: transform 0.28s cubic-bezier(.2,.9,.3,1);
+  }
+  .toast-banner.show { transform: translate(-50%, 0); }
+  .toast-cta {
+    margin-left: auto;
+    background: var(--yellow);
+    color: var(--ink);
+    border: none;
+    font-weight: 900;
+    font-size: 12px;
+    padding: 6px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  /* Online Home + Chat Drawer */
+  .online-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 370px;
+    gap: 14px;
+    padding: 14px 16px;
+    min-height: 430px;
+  }
+  @media (max-width: 860px) {
+    .online-body { grid-template-columns: 1fr; }
+  }
+  .mode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-content: start;
+  }
+  .mode-sign {
+    border-radius: 14px;
+    padding: 16px;
+    border: 2px solid rgba(255,255,255,0.16);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 112px;
+    cursor: pointer;
+  }
+  .mode-sign.green { background: linear-gradient(155deg, #0a6b4a, #074c35); }
+  .mode-sign.blue { background: linear-gradient(155deg, #1a5fb4, #113f7a); }
+  .mode-sign.brown { background: linear-gradient(155deg, #7b4a20, #553214); }
+  .mode-sign.grey { background: linear-gradient(155deg, #4a5451, #323937); }
+  .mode-sign h4 { margin: 0 0 4px; font-size: 17px; }
+  .mode-sign span { font-size: 12px; color: rgba(255,255,255,0.82); }
+
+  /* Chat Panel */
+  .chat-box {
+    background: var(--slot);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    height: 405px;
+  }
+  .chat-tabs {
+    display: flex;
+    background: var(--card);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .chat-tab {
+    flex: 1;
+    padding: 9px 6px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+  }
+  .chat-tab.active {
+    color: var(--white);
+    border-bottom-color: var(--yellow);
+    background: var(--card2);
+  }
+  .chat-feed {
+    flex: 1;
+    padding: 10px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .chat-msg {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    background: rgba(42, 48, 46, 0.72);
+    padding: 7px 9px;
+    border-radius: 10px;
+  }
+  .chat-msg.me {
+    background: rgba(10, 107, 74, 0.35);
+    border: 1px solid rgba(111, 224, 166, 0.28);
+  }
+  .chat-author {
+    font-weight: 800;
+    font-size: 12px;
+    color: var(--yellow);
+    cursor: pointer;
+  }
+  .chat-author:hover { text-decoration: underline; }
+  .chat-tag { color: var(--muted); font-weight: 600; font-size: 11px; }
+  .chat-text { color: var(--white); margin-top: 2px; word-break: break-word; }
+  .emj-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--card2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0 5px;
+    font-size: 12px;
+    margin: 0 2px;
+    vertical-align: middle;
+  }
+  .emoji-tray {
+    display: none;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+    background: var(--card);
+    border-top: 1px solid var(--line-soft);
+  }
+  .emoji-tray.open { display: flex; }
+  .emj-btn {
+    background: var(--card2);
+    border: 1px solid var(--line);
+    color: var(--white);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .emj-btn:hover { border-color: var(--yellow); }
+  .chat-input-row {
+    display: flex;
+    gap: 6px;
+    padding: 8px;
+    background: var(--card);
+    border-top: 1px solid var(--line-soft);
+  }
+  .chat-input {
+    flex: 1;
+    background: var(--slot);
+    border: 1px solid var(--line);
+    color: var(--white);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 13px;
+    outline: none;
+  }
+  .chat-send {
+    background: var(--yellow);
+    color: var(--ink);
+    border: none;
+    border-radius: 8px;
+    padding: 0 12px;
+    font-weight: 900;
+    font-size: 12px;
+    cursor: pointer;
+    min-width: 68px;
+  }
+  .chat-send:disabled {
+    background: var(--card2);
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+
+  /* Player Popover */
+  .popover {
+    position: absolute;
+    z-index: 45;
+    background: var(--card);
+    border: 2px solid var(--yellow);
+    border-radius: 12px;
+    padding: 10px;
+    width: 210px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.7);
+    display: none;
+  }
+  .popover.open { display: block; }
+  .pop-btn {
+    width: 100%;
+    text-align: left;
+    background: var(--card2);
+    color: var(--white);
+    border: 1px solid var(--line-soft);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  .pop-btn:hover { background: var(--white); color: var(--ink); }
+  .pop-btn.danger { color: var(--red-text); }
+
+  /* Race HUD + Radial Taunt Wheel Mockup */
+  .race-viewport {
+    position: relative;
+    height: 460px;
+    background:
+      linear-gradient(180deg, #1b3146 0%, #2d4d66 36%, #24392f 36%, #1f332a 48%, #262c2b 48%, #181c1b 100%);
+    overflow: hidden;
+  }
+  .road-trapezoid {
+    position: absolute;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 78%;
+    height: 56%;
+    background: linear-gradient(180deg, #323938, #1d2221);
+    clip-path: polygon(36% 0%, 64% 0%, 100% 100%, 0% 100%);
+    border-top: 2px solid rgba(255,255,255,0.2);
+  }
+  .road-dash {
+    position: absolute;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 6px;
+    height: 54%;
+    background: repeating-linear-gradient(180deg, var(--yellow) 0 22px, transparent 22px 46px);
+    opacity: 0.75;
+  }
+  .car-rival {
+    position: absolute;
+    top: 41%; left: 46%;
+    transform: translate(-50%, -50%);
+    width: 82px; height: 42px;
+    background: linear-gradient(180deg, #e04a3f, #9c1f1a);
+    border-radius: 10px 10px 6px 6px;
+    border: 2px solid rgba(255,255,255,0.35);
+    box-shadow: 0 12px 24px rgba(0,0,0,0.6);
+  }
+  .car-rival::before {
+    content: "KAI#4812";
+    position: absolute;
+    top: -22px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(19,22,21,0.85);
+    color: var(--white);
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .car-player {
+    position: absolute;
+    bottom: 12%; left: 50%;
+    transform: translateX(-50%);
+    width: 144px; height: 72px;
+    background: linear-gradient(180deg, #3f86e0, #164482);
+    border-radius: 16px 16px 10px 10px;
+    border: 2px solid rgba(255,255,255,0.45);
+    box-shadow: 0 18px 34px rgba(0,0,0,0.75);
+  }
+  .taunt-bubble {
+    position: absolute;
+    bottom: 31%; left: 50%;
+    transform: translate(-50%, 10px) scale(0.85);
+    opacity: 0;
+    background: rgba(19, 22, 21, 0.94);
+    border: 2px solid var(--yellow);
+    color: var(--white);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 13px;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: 0.2s ease;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.55);
+  }
+  .taunt-bubble.show {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  .hud-top-bar {
+    position: absolute;
+    top: 12px; left: 16px; right: 16px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .hud-chip {
+    background: var(--hud-plate);
+    border: 1.5px solid var(--hud-line);
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-weight: 900;
+    font-size: 13px;
+  }
+  .hud-steer-l, .hud-steer-r, .hud-nitro {
+    position: absolute;
+    bottom: 24px;
+    background: var(--hud-plate);
+    border: 2px solid var(--hud-line);
+    color: var(--white);
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .hud-steer-l { left: 22px; width: 68px; height: 68px; border-radius: 14px; font-size: 24px; }
+  .hud-steer-r { left: 102px; width: 68px; height: 68px; border-radius: 14px; font-size: 24px; }
+  .hud-nitro { right: 24px; width: 76px; height: 76px; border-radius: 50%; border-color: var(--boost); color: var(--boost-text); font-size: 12px; }
+
+  /* Radial Taunt Trigger & Wheel */
+  .taunt-anchor {
+    position: absolute;
+    right: 135px;
+    bottom: 135px;
+    width: 68px;
+    height: 68px;
+    z-index: 25;
+  }
+  .taunt-btn {
+    position: relative;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: var(--hud-plate);
+    border: 2.5px solid var(--yellow);
+    color: var(--white);
+    font-weight: 900;
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.55);
+    touch-action: none;
+  }
+  .taunt-btn.cooling { border-color: var(--line); opacity: 0.72; }
+  .cd-svg {
+    position: absolute;
+    inset: -5px;
+    width: 78px;
+    height: 78px;
+    transform: rotate(-90deg);
+    pointer-events: none;
+  }
+  .radial-ring {
+    position: absolute;
+    left: 34px;
+    top: 34px;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: opacity 0.14s ease, transform 0.14s ease;
+  }
+  .radial-ring.open {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .radial-deadzone {
+    position: absolute;
+    left: -34px; top: -34px;
+    width: 68px; height: 68px;
+    border-radius: 50%;
+    border: 2px dashed rgba(255,255,255,0.45);
+    background: rgba(19,22,21,0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+  .radial-slot {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(19, 22, 21, 0.92);
+    border: 2px solid var(--line);
+    color: var(--white);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    transition: transform 0.1s, border-color 0.1s, background 0.1s;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.55);
+  }
+  .radial-slot.hot {
+    background: var(--yellow);
+    color: var(--ink);
+    border-color: var(--white);
+    transform: translate(-50%, -50%) scale(1.12);
+    z-index: 3;
+  }
+
+  /* Helper Controls Bar below Mockup */
+  .demo-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 14px;
+  }
+  .btn-demo {
+    background: var(--card2);
+    color: var(--white);
+    border: 1px solid var(--line);
+    padding: 8px 14px;
+    border-radius: 9px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .btn-demo:hover { border-color: var(--yellow); color: var(--yellow); }
+  .btn-demo.primary { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
+
+  /* Profile & Room Mockup Layouts */
+  .split-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    padding: 16px;
+    flex: 1;
+  }
+  @media (max-width: 820px) { .split-2 { grid-template-columns: 1fr; } }
+  .av-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .av-opt {
+    background: var(--card2);
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .av-opt.selected {
+    border-color: var(--yellow);
+    background: rgba(255, 198, 11, 0.14);
+    color: var(--white);
+  }
+  .field-lbl {
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 5px;
+    display: block;
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 13px;
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .switch {
+    width: 42px; height: 24px;
+    border-radius: 999px;
+    background: var(--ok-fill, #187a4f);
+    position: relative;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px; right: 3px;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--white);
+    transition: 0.15s;
+  }
+  .switch.off { background: var(--card2); }
+  .switch.off::after { right: auto; left: 3px; }
+
+  .seat-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--card);
+    border: 1px solid var(--line-soft);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .ready-tag {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--green-hi);
+    color: var(--white);
+  }
+  .ready-tag.wait { background: var(--card2); color: var(--muted); }
+  .ready-tag.garage { background: var(--blue); color: var(--white); }
+
+  /* PR pills, Performance Gap Warning & Mobile-Legends-style Floating Lobby Pill */
+  .pr-pill {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--card2);
+    color: var(--ok);
+    border: 1px solid var(--line-soft);
+    margin-left: 4px;
+  }
+  .pr-pill.high {
+    background: rgba(196, 32, 46, 0.25);
+    color: var(--red-text);
+    border-color: var(--red);
+  }
+  .parts-chip {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: rgba(63, 134, 224, 0.22);
+    color: var(--boost-text);
+    margin-left: 4px;
+  }
+  .gap-warn {
+    background: linear-gradient(90deg, rgba(179, 36, 28, 0.32), rgba(90, 67, 10, 0.42));
+    border: 2px solid var(--yellow);
+    border-radius: 11px;
+    padding: 9px 12px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: var(--white);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .gap-warn.hidden { display: none; }
+  .floating-lobby-pill {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    z-index: 35;
+    background: rgba(19, 22, 21, 0.96);
+    border: 2px solid var(--yellow);
+    border-radius: 999px;
+    padding: 6px 10px 6px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.65);
+  }
+  .garage-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    background: linear-gradient(180deg, #1a3b66 0%, #1c201f 42%);
+    display: none;
+    flex-direction: column;
+  }
+  .garage-overlay.open { display: flex; }
+  .finish-banner {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0.85);
+    opacity: 0;
+    z-index: 28;
+    background: rgba(19, 22, 21, 0.94);
+    border: 3px solid var(--yellow);
+    border-radius: 16px;
+    padding: 14px 24px;
+    text-align: center;
+    pointer-events: none;
+    transition: 0.25s ease;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.7);
+  }
+  .finish-banner.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  /* Ping status chips (signal bars + ms, colorblind-safe) */
+  .ping-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--slot);
+    border: 1px solid var(--line-soft);
+    margin-left: 6px;
+  }
+  .ping-chip.good { color: var(--ok); border-color: rgba(111,224,166,0.45); }
+  .ping-chip.fair { color: var(--yellow); border-color: rgba(255,198,11,0.5); }
+  .ping-chip.bad  { color: var(--red-text); border-color: var(--red); background: rgba(196,32,46,0.22); }
+  .sig-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
+  .sig-bars i { display: block; width: 3px; border-radius: 1px; background: currentColor; opacity: 0.25; }
+  .sig-bars i.on { opacity: 1; }
+  .sig-bars i:nth-child(1) { height: 4px; }
+  .sig-bars i:nth-child(2) { height: 7px; }
+  .sig-bars i:nth-child(3) { height: 11px; }
+
+  /* Always-visible Mini Taunt Feed Panel (works at any distance) */
+  .taunt-feed {
+    position: absolute;
+    top: 56px;
+    left: 16px;
+    z-index: 22;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 290px;
+    pointer-events: none;
+  }
+  .taunt-feed-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border-left: 3px solid var(--yellow);
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 12px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.85);
+    animation: fadeSlideIn 0.18s ease;
+  }
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateX(-12px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Directional Opponent Distance Indicators (Ahead / Blind-Spot / Behind) */
+  .dist-ind {
+    position: absolute;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(19, 22, 21, 0.86);
+    border: 1.5px solid var(--line);
+    color: var(--white);
+    font-size: 11px;
+    font-weight: 900;
+    padding: 4px 9px;
+    border-radius: 999px;
+    pointer-events: none;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+  }
+  .dist-ind.ahead {
+    top: 56px;
+    left: 58%;
+    transform: translateX(-50%);
+    border-color: var(--boost-text);
+    color: var(--boost-text);
+  }
+  .dist-ind.side-l {
+    top: 56%;
+    left: 14px;
+    transform: translateY(-50%);
+    border-color: var(--yellow);
+    color: var(--yellow);
+    background: rgba(90, 67, 10, 0.88);
+  }
+  .dist-ind.behind {
+    bottom: 14px;
+    left: 62%;
+    transform: translateX(-50%);
+    border-color: var(--red);
+    color: var(--red-text);
+    background: rgba(130, 22, 24, 0.88);
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="sign-eyebrow">DRIFTLINE • ONLINE SOCIAL &amp; TAUNTS BLUEPRINT</div>
+    <h1>Account Naming, Avatars, Chat, Radial Taunts &amp; Notifications</h1>
+    <p>
+      End-to-end technical plan, file-by-file roadmap, UI changes matrix, and interactive landscape mobile UI mockups
+      built directly on DriftLine’s Godot 4.8 client and Cloudflare Workers + SQLite Durable Objects relay.
+    </p>
+    <div class="pill-row">
+      <span class="pill ok">$0 / Month • No Credit Card</span>
+      <span class="pill">Cloudflare Workers + DO + D1</span>
+      <span class="pill">Expressway UI Theme</span>
+      <span class="pill yellow">Interactive Mockups Below</span>
+      <span class="pill">LAN Wi-Fi Parity Preserved</span>
+    </div>
+  </div>
+</header>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <a class="nav-btn active" href="#mockups">1. Interactive Sample UI</a>
+    <a class="nav-btn" href="#architecture">2. $0 Architecture &amp; Schema</a>
+    <a class="nav-btn" href="#ui-changes">3. UI Changes Matrix</a>
+    <a class="nav-btn" href="#phases">4. Phased Implementation Plan</a>
+    <a class="nav-btn" href="#protocol">5. Protocol &amp; Guardrails</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 1: INTERACTIVE SAMPLE UI                                      -->
+  <!-- ===================================================================== -->
+  <section id="mockups">
+    <div class="sec-head">
+      <h2 class="sec-title">Interactive Sample UI <span class="badge yellow">Try Them Live</span></h2>
+      <span style="color:var(--muted);font-size:13px;">Landscape 2340×1080 proportions • DriftLine Expressway palette</span>
+    </div>
+
+    <div class="mockup-tabs">
+      <button class="m-tab active" data-target="m-race">🏁 In-Race Radial Taunt Wheel + Finish Auto-Stop</button>
+      <button class="m-tab" data-target="m-online">💬 Online Hub + Public Chat (20s) + DMs + Toasts</button>
+      <button class="m-tab" data-target="m-room">🏎️ Race Room: PR Gap Warning, Lobby Chat &amp; Minimize</button>
+      <button class="m-tab" data-target="m-profile">🪪 Account Name &amp; Avatar Profile</button>
+    </div>
+
+    <!-- MOCKUP 1: IN-RACE RADIAL TAUNT WHEEL -->
+    <div class="mockup-panel active" id="m-race">
+      <div class="phone-shell">
+        <div class="phone-screen">
+          <div class="race-viewport" id="raceViewport">
+            <div class="road-trapezoid"></div>
+            <div class="road-dash"></div>
+
+            <div class="hud-top-bar">
+              <div class="hud-chip" id="racePosChip">POS 2/6 • LAP 2/3</div>
+              <div class="hud-chip" style="color:var(--yellow)">01:14.82</div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <div class="hud-chip" id="racePingChip" style="display:inline-flex;align-items:center;gap:6px;color:var(--ok);">
+                  <span class="sig-bars"><i class="on"></i><i class="on"></i><i class="on"></i></span>
+                  <span>42 ms</span>
+                </div>
+                <div class="hud-chip" id="raceSpeedChip" style="color:var(--ok)">184 KM/H</div>
+              </div>
+            </div>
+
+            <div class="finish-banner" id="finishBanner">
+              <div style="font-size:12px;font-weight:900;color:var(--yellow);letter-spacing:0.08em;">🏁 FINISH LINE CROSSED</div>
+              <div style="font-size:20px;font-weight:900;margin:2px 0;" id="finishStatusTxt">BRAKING TO STOP…</div>
+              <div style="font-size:12px;color:var(--muted);">Throttle locked • <code>F.FINISHED | F.BRAKE</code> synced to peers</div>
+            </div>
+
+            <!-- Always-visible Mini Taunt Feed Panel (shows taunts even when sender is far ahead/behind) -->
+            <div class="taunt-feed" id="tauntFeed">
+              <div class="taunt-feed-item">
+                <div class="av sm" style="background:#1a5fb4;">🏎️</div>
+                <div>
+                  <div style="font-size:10.5px;font-weight:800;color:var(--yellow);">MIKA#7721 <span style="color:var(--muted);font-weight:600;">• 140m ahead</span></div>
+                  <div style="font-weight:800;">⚡ See ya at the hairpin!</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Directional Opponent Distance Indicators -->
+            <div class="dist-ind ahead" id="indAhead">▲ MIKA • 140m</div>
+            <div class="dist-ind side-l" id="indSideL">◀ KAI • 12m (BLIND SPOT)</div>
+            <div class="dist-ind behind" id="indBehind">▼ SORA • 28m BEHIND</div>
+
+            <!-- Rival offscreen / incoming taunt toast -->
+            <div class="toast-banner" id="raceToast" style="top:54px;">
+              <div class="av sm" style="background:#9c1f1a;">🔥</div>
+              <div>
+                <div style="font-weight:900;font-size:12px;color:var(--yellow)">KAI#4812</div>
+                <div style="font-size:13px;font-weight:700" id="raceToastText">🔥 Eat my dust!</div>
+              </div>
+            </div>
+
+            <div class="car-rival"></div>
+            <div class="car-player"></div>
+            <div class="taunt-bubble" id="playerTauntBubble">🔥 Catch me!</div>
+
+            <div class="hud-steer-l">◀</div>
+            <div class="hud-steer-r">▶</div>
+            <div class="hud-nitro">NITRO</div>
+
+            <!-- Circular Hold-and-Drag Taunt Button -->
+            <div class="taunt-anchor" id="tauntAnchor">
+              <div class="radial-ring" id="radialRing">
+                <div class="radial-deadzone" id="radialDeadzone">CANCEL</div>
+                <!-- 6 slots injected by JS -->
+              </div>
+              <div class="taunt-btn" id="tauntBtn" title="Press, hold, drag to a taunt, release">
+                📣
+                <svg class="cd-svg" viewBox="0 0 80 80">
+                  <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5"/>
+                  <circle id="cdArc" cx="40" cy="40" r="36" fill="none" stroke="#ffc60b" stroke-width="5"
+                          stroke-dasharray="226.2" stroke-dashoffset="226.2" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo-bar">
+        <span style="color:var(--muted);font-size:13px;">
+          <strong style="color:var(--yellow)">Try it:</strong> Press &amp; <strong>hold</strong> the circular 📣 button, drag onto a taunt pill, and release (center cancels).
+        </span>
+        <button class="btn-demo" id="simRivalTaunt">Simulate Rival Taunt Toast</button>
+        <button class="btn-demo" id="simCyclePing">📶 Cycle Ping (42 / 118 / 245 ms)</button>
+        <button class="btn-demo primary" id="simFinishStop">🏁 Simulate Crossing Finish Line (Auto-Stop)</button>
+      </div>
+
+      <!-- Taunt Wheel Customizer -->
+      <div class="card" style="margin-top:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <h3 style="margin:0;">Customizable / Swappable Taunt Wheel Loadout (6 Slots)</h3>
+          <span style="font-size:12px;color:var(--muted);">Edit any slot below — changes apply immediately to the live radial wheel above!</span>
+        </div>
+        <div class="grid-3" id="tauntCustomizerGrid"></div>
+      </div>
+    </div>
+
+    <!-- MOCKUP 2: ONLINE HUB + CHAT DRAWER + NOTIFICATIONS -->
+    <div class="mockup-panel" id="m-online">
+      <div class="phone-shell">
+        <div class="phone-screen" id="onlineScreenMock">
+          <!-- Incoming Notification Toast -->
+          <div class="toast-banner" id="onlineToast">
+            <div class="av sm" style="background:#1a5fb4;">🏎️</div>
+            <div>
+              <div style="font-weight:900;font-size:12px;color:var(--yellow)" id="onlineToastTitle">DM from MIKA#7721</div>
+              <div style="font-size:13px;" id="onlineToastBody">Rematch on Touge Pass? :fire:</div>
+            </div>
+            <button class="toast-cta" id="onlineToastBtn">OPEN</button>
+          </div>
+
+          <!-- Player Action Popover -->
+          <div class="popover" id="playerPopover">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <div class="av sm" id="popAv">🏁</div>
+              <div>
+                <div style="font-weight:900;font-size:13px;" id="popName">KAI#4812</div>
+                <div style="font-size:11px;color:var(--ok);">Online • Tier B</div>
+              </div>
+            </div>
+            <button class="pop-btn" id="popDmBtn">💬 Send Private Message</button>
+            <button class="pop-btn" id="popInviteBtn">🏁 Invite to Room</button>
+            <button class="pop-btn danger" id="popBlockBtn">🚫 Block Player</button>
+            <button class="pop-btn danger" id="popReportBtn">🚩 Report</button>
+          </div>
+
+          <div class="dl-hdr">
+            <div class="dl-hdr-left">
+              <button class="dl-back">◀ HUB</button>
+              <div class="dl-title">ONLINE</div>
+            </div>
+            <div class="dl-hdr-right">
+              <div class="dl-pill dark" id="hdrProfileChip">
+                <div class="av sm" id="hdrAv" style="background:#0a6b4a;">🪖</div>
+                <span id="hdrName">DRIFTER#3094</span>
+              </div>
+              <div class="dl-pill dark" id="hdrBellBtn">🔔 <span class="notif-dot" id="bellCount">2</span></div>
+              <div class="dl-pill">Connected • Online</div>
+            </div>
+          </div>
+
+          <div class="online-body">
+            <div class="mode-grid">
+              <div class="mode-sign green">
+                <h4>Quick Match</h4>
+                <span>Auto-fill Tier F–S rooms with live drivers + AI fill</span>
+              </div>
+              <div class="mode-sign blue">
+                <h4>Create Room</h4>
+                <span>Pick route, laps, contact &amp; share 5-letter code</span>
+              </div>
+              <div class="mode-sign brown">
+                <h4>Join Room</h4>
+                <span>Enter a 5-character online room code</span>
+              </div>
+              <div class="mode-sign grey">
+                <h4>Local Wi-Fi</h4>
+                <span>Zero-internet LAN rooms &amp; nearby beacon finder</span>
+              </div>
+            </div>
+
+            <!-- Slide-in Social Chat Drawer -->
+            <div class="chat-box">
+              <div class="chat-tabs">
+                <button class="chat-tab active" data-ctab="public">Public (20s)</button>
+                <button class="chat-tab" data-ctab="dms">DMs <span class="notif-dot" id="dmBadge">1</span></button>
+                <button class="chat-tab" data-ctab="alerts">Alerts <span class="notif-dot">1</span></button>
+              </div>
+
+              <div class="chat-feed" id="chatFeed"></div>
+
+              <div class="emoji-tray" id="emojiTray">
+                <button class="emj-btn" data-code=":drift:">🛞 :drift:</button>
+                <button class="emj-btn" data-code=":nitro:">⚡ :nitro:</button>
+                <button class="emj-btn" data-code=":fire:">🔥 :fire:</button>
+                <button class="emj-btn" data-code=":gg:">🏁 :gg:</button>
+                <button class="emj-btn" data-code=":crown:">👑 :crown:</button>
+                <button class="emj-btn" data-code=":police:">🚨 :police:</button>
+              </div>
+
+              <div class="chat-input-row">
+                <button class="emj-btn" id="toggleEmojiBtn" title="In-game emojis">😀</button>
+                <input class="chat-input" id="chatInput" maxlength="140" placeholder="Public chat (1 msg / 20s)..." />
+                <button class="chat-send" id="chatSendBtn">SEND</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo-bar">
+        <button class="btn-demo" id="simDmToast">Simulate Incoming DM Notification</button>
+        <button class="btn-demo" id="simInviteToast">Simulate Room Invite Notification</button>
+        <span style="color:var(--muted);font-size:12.5px;">Tip: Click any player name in chat to open the DM/Block popover, or send a public message to see the live 20s slowmode timer.</span>
+      </div>
+    </div>
+
+    <!-- MOCKUP 3: RACE ROOM + LOBBY CHAT + PR GAP + MINIMIZE TO GARAGE -->
+    <div class="mockup-panel" id="m-room">
+      <div class="phone-shell">
+        <div class="phone-screen" id="roomScreenMock">
+          <!-- Mobile Legends-style Garage Overlay while staying connected to Room -->
+          <div class="garage-overlay" id="garageOverlay">
+            <div class="floating-lobby-pill">
+              <span style="color:var(--ok);">●</span>
+              <span>ROOM <strong style="color:var(--yellow)">K7M2P</strong> • 3/6 • <span style="color:var(--boost-text)">IN GARAGE</span></span>
+              <button class="toast-cta" id="returnRoomBtn">RETURN</button>
+            </div>
+            <div class="dl-hdr" style="background:rgba(26,95,180,0.35);">
+              <div class="dl-hdr-left">
+                <div class="dl-title">GARAGE &amp; TUNING</div>
+                <span style="font-size:12px;color:var(--muted);">Still connected to Room K7M2P (Not Ready)</span>
+              </div>
+            </div>
+            <div class="split-2" style="align-items:center;">
+              <div class="card" style="background:var(--slot);text-align:center;">
+                <div style="font-size:48px;margin:8px 0;">🏎️</div>
+                <div style="font-size:18px;font-weight:900;">Tsubame RS • Tier B</div>
+                <div style="font-size:14px;color:var(--ok);font-weight:800;margin-top:4px;" id="garagePrLabel">Current PR: 412 (Stock Parts)</div>
+                <p style="font-size:12px;color:var(--muted);margin-top:8px;">
+                  Upgrading or swapping cars sends <code>T.CAR_UPDATE</code> live to the lobby so other players see your new PR immediately.
+                </p>
+              </div>
+              <div class="card" style="background:var(--slot);">
+                <h3 style="margin-bottom:10px;">Quick Upgrade to Close PR Gap</h3>
+                <button class="btn-demo primary" id="upgradeCarBtn" style="width:100%;margin-bottom:10px;">⚡ Install Sport Turbo + Tyres (+44 PR)</button>
+                <button class="btn-demo" id="resetCarBtn" style="width:100%;">↩ Reset to Stock (PR 412)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="dl-hdr">
+            <div class="dl-hdr-left">
+              <button class="dl-back">◀ LEAVE</button>
+              <div class="dl-title">RACE ROOM • <span style="color:var(--yellow)">K7M2P</span></div>
+            </div>
+            <div class="dl-hdr-right">
+              <div class="dl-pill dark" style="cursor:default;"><span class="sig-bars" style="color:var(--ok);"><i class="on"></i><i class="on"></i><i class="on"></i></span> 38 ms</div>
+              <button class="dl-pill dark" id="toggleOwnPartsBtn">Own Parts: ON</button>
+              <button class="dl-pill" style="background:var(--blue);" id="openGarageBtn" title="Only available while Not Ready">🔧 Garage (Minimize)</button>
+              <button class="dl-pill yellow" id="toggleReadyBtn">NOT READY</button>
+            </div>
+          </div>
+          <div class="split-2">
+            <div>
+              <div class="gap-warn" id="prGapWarn">
+                <span style="font-size:18px;">⚠️</span>
+                <div>
+                  <strong>Performance Gap Detected:</strong> <span id="prGapText">MIKA#7721 has higher PR (+48 PR • Sport Parts) which may create an unfair pace gap. Upgrade in Garage or turn <em>Own Parts</em> OFF.</span>
+                </div>
+              </div>
+
+              <span class="field-lbl">Drivers in Room (3 / 6) — Car, PR &amp; Parts</span>
+              <div id="roomSeatList"></div>
+
+              <div class="card" style="padding:10px;margin-top:8px;background:var(--slot);">
+                <div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:4px;">ROUTE PREVIEW (LocationMap • Tier B • 3 Laps)</div>
+                <svg viewBox="0 0 320 76" style="width:100%;height:62px;">
+                  <path d="M22,58 C65,10 125,70 175,24 C215,-2 265,56 298,20" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+                  <circle cx="22" cy="58" r="6" fill="#ffc60b"/>
+                  <circle cx="298" cy="20" r="6" fill="#6fe0a6"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="chat-box" style="height:395px;">
+              <div class="chat-tabs">
+                <button class="chat-tab active">Room Chat (2s limit • Works on Wi-Fi too)</button>
+              </div>
+              <div class="chat-feed" id="roomFeed">
+                <div class="chat-msg">
+                  <div class="av sm" style="background:#9c1f1a;">🔥</div>
+                  <div><span class="chat-author">KAI</span> <span class="chat-tag">#4812</span><div class="chat-text">Contact ON? Let's keep it clean <span class="emj-chip">🏁 :gg:</span></div></div>
+                </div>
+                <div class="chat-msg">
+                  <div class="av sm" style="background:#1a5fb4;">🏎️</div>
+                  <div><span class="chat-author">MIKA</span> <span class="chat-tag">#7721</span><div class="chat-text">Hold on, upgrading my turbo in Garage <span class="emj-chip">🛞 :drift:</span></div></div>
+                </div>
+              </div>
+              <div class="chat-input-row">
+                <input class="chat-input" id="roomChatInput" maxlength="120" placeholder="Message room..." />
+                <button class="chat-send" id="roomChatSend">SEND</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo-bar">
+        <span style="color:var(--muted);font-size:12.5px;">
+          <strong style="color:var(--yellow)">Try it:</strong> Click <strong>🔧 Garage (Minimize)</strong> while Not Ready to upgrade your car with the Mobile Legends-style floating room pill, or toggle <strong>Own Parts</strong> to see the Performance Gap Warning react live.
+        </span>
+      </div>
+    </div>
+
+    <!-- MOCKUP 4: PROFILE & AVATAR EDITOR -->
+    <div class="mockup-panel" id="m-profile">
+      <div class="phone-shell">
+        <div class="phone-screen">
+          <div class="dl-hdr">
+            <div class="dl-hdr-left">
+              <button class="dl-back">◀ ONLINE</button>
+              <div class="dl-title">DRIVER PROFILE</div>
+            </div>
+            <div class="dl-hdr-right">
+              <button class="dl-pill yellow" id="saveProfileBtn">SAVE CHANGES</button>
+            </div>
+          </div>
+          <div class="split-2">
+            <div class="card" style="background:var(--slot);">
+              <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+                <div class="av lg" id="profilePreviewAv" style="background:#0a6b4a;">🪖</div>
+                <div>
+                  <div style="font-size:20px;font-weight:900;" id="profilePreviewName">DRIFTER<span style="color:var(--muted)">#3094</span></div>
+                  <div style="font-size:12px;color:var(--ok);" id="profileAvBadge">Preset: Touge Helmet</div>
+                  <div style="font-size:11px;color:var(--muted);margin-top:2px;">Rename cooldown: 24h • Verified by D1</div>
+                </div>
+              </div>
+
+              <label class="field-lbl" for="nameInput">Display Name (3–12 chars, A-Z / 0-9)</label>
+              <input class="chat-input" id="nameInput" value="DRIFTER" maxlength="12" style="width:100%;margin-bottom:6px;" />
+              <div id="nameValidation" style="font-size:12px;color:var(--ok);margin-bottom:14px;">✓ Valid name — tag #3094 stays linked to your account.</div>
+
+              <span class="field-lbl">Privacy &amp; Notification Settings</span>
+              <div class="toggle-row"><span>Allow Private Messages (DMs)</span><div class="switch" onclick="this.classList.toggle('off')"></div></div>
+              <div class="toggle-row"><span>Show Custom Player Avatars</span><div class="switch" onclick="this.classList.toggle('off')"></div></div>
+              <div class="toggle-row"><span>In-Game DM &amp; Invite Toasts</span><div class="switch" onclick="this.classList.toggle('off')"></div></div>
+              <div class="toggle-row"><span>Mute In-Race Taunts</span><div class="switch off" onclick="this.classList.toggle('off')"></div></div>
+            </div>
+
+            <div class="card" style="background:var(--slot);">
+              <span class="field-lbl">Choose Avatar Source</span>
+              <div class="av-grid" id="avatarChoices">
+                <div class="av-opt selected" data-av="🪖" data-bg="#0a6b4a" data-lbl="Preset: Touge Helmet"><div class="av" style="background:#0a6b4a;margin:0 auto 4px;">🪖</div>Helmet</div>
+                <div class="av-opt" data-av="🏎️" data-bg="#1a5fb4" data-lbl="Preset: Apex GT"><div class="av" style="background:#1a5fb4;margin:0 auto 4px;">🏎️</div>Apex GT</div>
+                <div class="av-opt" data-av="🔥" data-bg="#9c1f1a" data-lbl="Preset: Drift Flame"><div class="av" style="background:#9c1f1a;margin:0 auto 4px;">🔥</div>Flame</div>
+                <div class="av-opt" data-av="👑" data-bg="#7b4a20" data-lbl="Preset: Touge King"><div class="av" style="background:#7b4a20;margin:0 auto 4px;">👑</div>King</div>
+                <div class="av-opt" data-av="🚨" data-bg="#1d4fa3" data-lbl="Preset: Pursuit Unit"><div class="av" style="background:#1d4fa3;margin:0 auto 4px;">🚨</div>Pursuit</div>
+                <div class="av-opt" data-av="🛞" data-bg="#4a5451" data-lbl="Preset: Tire Smoke"><div class="av" style="background:#4a5451;margin:0 auto 4px;">🛞</div>Wheel</div>
+                <div class="av-opt" data-av="🧑‍✈️" data-bg="#3b4340" data-lbl="My 3D Driver (DriverLook)"><div class="av" style="background:#3b4340;margin:0 auto 4px;">🧑‍✈️</div>My Driver</div>
+                <div class="av-opt" data-av="🖼️" data-bg="#2a302e" data-lbl="Custom Upload (128×128 WebP • 14 KB)"><div class="av" style="background:#2a302e;margin:0 auto 4px;">🖼️</div>Upload…</div>
+              </div>
+              <p style="font-size:12px;color:var(--muted);margin-top:12px;">
+                <strong>Custom Image Flow:</strong> Phone gallery picker → square crop → resized to <code>128×128</code> WebP (~14 KB, max 25 KB) → uploaded to <code>POST /profile/avatar</code> → stored in D1 <code>BLOB</code> (zero R2 card required) &amp; cached locally in <code>user://avatar_cache/</code>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 2: $0 ARCHITECTURE & D1 SCHEMA                                -->
+  <!-- ===================================================================== -->
+  <section id="architecture">
+    <div class="sec-head">
+      <h2 class="sec-title">$0 / No-Card Backend Architecture <span class="badge">Cloudflare Free Tier</span></h2>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3>1. Existing <code>Room</code> &amp; <code>Lobby</code> DOs</h3>
+        <p>Keep race authority untouched and extend <code>Referee</code> (both <code>referee.js</code> and <code>net_referee.gd</code>) with:</p>
+        <ul>
+          <li><code>T.CHAT (23)</code>: Room lobby &amp; results free-text chat (2s cooldown, 120 chars, emojis).</li>
+          <li><code>T.TAUNT (24)</code>: In-race preset or custom taunt (4.5s cooldown, countdown/racing only).</li>
+          <li>Verified profile name + avatar metadata attached on <code>/ws/:code</code> connect.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>2. New <code>SocialHub</code> DO (Hibernatable)</h3>
+        <p>Single SQLite-backed Durable Object connected via <code>/ws/social?pass=...</code> using <code>ctx.acceptWebSocket()</code> so idle chatters burn zero DO duration:</p>
+        <ul>
+          <li><strong>Public Chat:</strong> 20s per-player slowmode persisted in DO SQLite storage + 50-message ring buffer.</li>
+          <li><strong>DMs &amp; Invites:</strong> Instant push to online recipients, D1 fallback when offline.</li>
+          <li><strong>Notifications:</strong> Real-time toast events + optional free FCM HTTP v1 push when offline.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>3. Cloudflare D1 (Zero Credit Card)</h3>
+        <p>5 GB free storage, 5M row reads/day, 100k writes/day—replaces R2 for tiny custom avatars:</p>
+        <ul>
+          <li><code>players</code>: persistent <code>display_name</code>, <code>tag</code>, avatar metadata + <code>avatar_blob</code> (128×128 WebP ≤ 25 KB).</li>
+          <li><code>direct_messages</code>: 1-on-1 threads capped at 100 rows/thread.</li>
+          <li><code>blocks</code>, <code>reports</code>, <code>notifications</code>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h3>D1 Schema (<code>backend/relay/migrations/0001_social.sql</code>)</h3>
+<pre>CREATE TABLE players (
+  id              TEXT PRIMARY KEY,          -- 16-char hex guest_id from HMAC pass
+  display_name    TEXT NOT NULL DEFAULT 'Driver',
+  tag             TEXT NOT NULL,             -- 4-digit persistent tag e.g. '3094'
+  name_lower      TEXT NOT NULL,
+  avatar_type     TEXT NOT NULL DEFAULT 'preset', -- 'preset' | 'driver' | 'custom'
+  avatar_val      TEXT NOT NULL DEFAULT 'helmet_green',
+  avatar_blob     BLOB,                      -- 128x128 WebP (<= 25 KB) when custom
+  avatar_rev      INTEGER NOT NULL DEFAULT 0,
+  avatar_banned   INTEGER NOT NULL DEFAULT 0,
+  dm_privacy      TEXT NOT NULL DEFAULT 'everyone', -- 'everyone' | 'none'
+  fcm_token       TEXT DEFAULT '',           -- optional Android background push
+  name_changed_at INTEGER NOT NULL DEFAULT 0,
+  created_at      INTEGER NOT NULL
+);
+
+CREATE TABLE direct_messages (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  thread_id    TEXT NOT NULL,                -- min(a,b) || ':' || max(a,b)
+  sender_id    TEXT NOT NULL,
+  recipient_id TEXT NOT NULL,
+  body         TEXT NOT NULL,
+  created_at   INTEGER NOT NULL,
+  read_at      INTEGER DEFAULT 0
+);
+CREATE INDEX idx_dm_thread ON direct_messages(thread_id, id DESC);
+CREATE INDEX idx_dm_unread ON direct_messages(recipient_id, read_at);
+
+CREATE TABLE blocks (
+  blocker_id TEXT NOT NULL,
+  blocked_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (blocker_id, blocked_id)
+);
+
+CREATE TABLE reports (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  reporter_id TEXT NOT NULL,
+  target_id   TEXT NOT NULL,
+  kind        TEXT NOT NULL,                 -- 'name' | 'avatar' | 'chat' | 'taunt'
+  sample      TEXT NOT NULL,
+  created_at  INTEGER NOT NULL
+);</pre>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 3: UI CHANGES MATRIX                                          -->
+  <!-- ===================================================================== -->
+  <section id="ui-changes">
+    <div class="sec-head">
+      <h2 class="sec-title">UI Changes Matrix <span class="badge blue">Godot Client Screens</span></h2>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Screen / Script</th>
+            <th>New / Updated UI Elements</th>
+            <th>Mobile &amp; Expressway Rules</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>HubScreen &amp; Main Overlay</strong><br><code>scripts/ui/hub_screen.gd</code><br><code>scripts/main.gd</code></td>
+            <td>
+              • Unread badge dot on the Online button; non-blocking top notification toast overlay (<code>ToastOverlay</code>).<br>
+              • <strong>Floating Lobby Pill</strong> (Mobile Legends-style): stays pinned across Hub, Garage, Tuning &amp; Shop when a Not-Ready player minimizes their live room, with a 1-tap <strong>Return to Room</strong> button.
+            </td>
+            <td>Keeps <code>NetSession</code> WebSocket alive while browsing; auto-sends <code>T.CAR_UPDATE</code> when car/parts change; respects <code>SafeArea</code> top inset.</td>
+          </tr>
+          <tr>
+            <td><strong>OnlineScreen</strong><br><code>scripts/ui/online_screen.gd</code></td>
+            <td>
+              • Header: clickable <strong>Profile Chip</strong> (avatar + <code>Name#Tag</code>), <strong>Notification Bell</strong>, and <strong>🔧 Garage (Minimize)</strong> button (enabled when Not Ready).<br>
+              • Home: slide-over <strong>Chat Drawer</strong> (<code>Public</code> | <code>DMs</code> | <code>Alerts</code>) + Emoji tray + 20s countdown.<br>
+              • Room page: seat rows showing <strong>Car Name, PR, Installed Parts badge, Ping (signal bars + ms), &amp; IN GARAGE state</strong>; own live Ping in header; dynamic <strong>Performance Gap Warning Banner</strong> when a rival has higher PR/parts; collapsible <strong>Room Chat</strong> panel + tap-to-DM/Block popover.<br>
+              • First-visit Driver Name prompt if <code>player_name == ""</code>.
+            </td>
+            <td>Thumb-friendly 100+ stage-unit targets; <code>step_back()</code> minimizes instead of leaving when Not Ready; uses escaped BBCode <code>RichTextLabel</code> for <code>:emoji:</code> sprites.</td>
+          </tr>
+          <tr>
+            <td><strong>New: Profile &amp; Taunt Modal</strong><br><code>scripts/ui/profile_modal.gd</code><br><code>scripts/ui/taunt_editor.gd</code></td>
+            <td>
+              • Tab 1: Display name editor, preset avatar grid, "Use My Driver" portrait capture, custom image gallery picker + square cropper.<br>
+              • Tab 2: 6-slot visual radial taunt wheel preview; tap any slot to swap presets or type custom text (≤ 24 chars) + emoji.
+            </td>
+            <td>Live validation against <code>net.json</code> <code>blocked_words</code>; caches custom WebPs in <code>user://avatar_cache/</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>TouchControls &amp; HudEditor</strong><br><code>scripts/ui/touch_controls.gd</code><br><code>scripts/ui/hud_editor.gd</code><br><code>scripts/logic/control_layout.gd</code></td>
+            <td>
+              • Add circular <strong>Taunt Button</strong> (megaphone icon + radial cooldown ring) to <code>ControlLayout</code>.<br>
+              • New <code>RadialTauntWheel</code> control: hold → expand 6 pills around button → drag to highlight → release to fire; center deadzone cancels.
+            </td>
+            <td>Isolated by <code>InputEventScreenTouch.index</code> so steering thumb never drops; auto-clamped inside <code>SafeArea</code>; movable/resizable in <code>HudEditor</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>RaceHud, CarController &amp; NetRace</strong><br><code>scripts/ui/race_hud.gd</code><br><code>scripts/car_controller.gd</code><br><code>scripts/net/net_race.gd</code></td>
+            <td>
+              • <strong>Live Ping Status:</strong> compact signal-bars + <code>ms</code> chip in the top HUD bar (Green &lt; 80 ms, Yellow 80–160 ms, Red &gt; 160 ms) fed directly by <code>NetClient</code>'s existing <code>T.PING / T.PONG</code> RTT tracker.<br>
+              • <strong>Mini Taunt Feed Panel:</strong> always-visible compact 2-line HUD panel (top-left, <strong>transparent background</strong> with crisp text shadow so it never blocks the road, auto-fading after 3.5s) showing every incoming taunt with sender avatar, name, distance (e.g. <code>240m ahead</code> / <code>180m behind</code>), emoji &amp; text—so taunts are readable even when the sender is far out of sight.<br>
+              • <strong>Directional Opponent Distance Indicators:</strong> screen-edge directional markers computed from relative car transform: <strong>Ahead</strong> (<code>▲ Name • 140m</code> clamped to top/corner edge), <strong>Left/Right Blind-Spot</strong> (<code>◀ 12m</code> / <code>▶ 12m</code> amber/red side chevrons), and <strong>Behind</strong> (<code>▼ Name • 28m</code> along the bottom edge, sliding horizontally with relative rear angle and pulsing red under 25m).<br>
+              • <strong>Post-Finish Auto-Stop:</strong> crossing the finish line locks throttle/steering and applies smooth progressive braking + brake lights until <code>0 km/h</code> (sets <code>F.FINISHED | F.BRAKE</code> so remote cars also stop cleanly).<br>
+              • Projected 2D floating taunt bubble above the taunting rival's 3D car (2.5s, distance-scaled) when in camera view.<br>
+              • Suppresses social DM/invite toasts while <code>Phase.RACING</code> and flushes summary on Results.
+            </td>
+            <td>Zero touch-blocking (<code>MOUSE_FILTER_IGNORE</code>); smooth deceleration avoids sudden wall slams after finish; respects <code>Prefs</code> mute-taunts toggle + short SFX via <code>AudioManager</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>SettingsScreen &amp; Prefs</strong><br><code>scripts/ui/settings_screen.gd</code><br><code>scripts/prefs.gd</code></td>
+            <td>New "Online &amp; Social" toggles: Allow DMs, Show Custom Avatars, In-Game Notifications, Notification SFX, Mute Race Taunts, Android Push (optional).</td>
+            <td>Persisted in <code>Profile.settings</code> and synced to D1 where server-enforced (<code>dm_privacy</code>).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 4: PHASED IMPLEMENTATION PLAN                                 -->
+  <!-- ===================================================================== -->
+  <section id="phases">
+    <div class="sec-head">
+      <h2 class="sec-title">Phased Implementation Plan <span class="badge brown">4 Incremental Milestones</span></h2>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Phase 1 — Room Chat, Radial Taunts, Lobby PR/Minimize &amp; Finish Auto-Stop</h3>
+        <p><strong>Zero new Cloudflare services.</strong> Ships fast and works on both Internet and Local Wi-Fi.</p>
+        <ul>
+          <li><strong>Lobby &amp; In-Race Ping Status:</strong> Expose existing <code>s.rtt</code> in <code>roomView()</code> (throttled ~2s) and display color-coded + 3-bar signal ping pills (<code>&lt;80 ms</code> / <code>80–160 ms</code> / <code>&gt;160 ms</code>) per seat in <code>OnlineScreen</code> and in <code>RaceHud</code>.</li>
+          <li><strong>Finish Line Auto-Stop:</strong> On race completion in <code>car_controller.gd</code> / <code>race_director</code>, cut player throttle/steering, apply progressive braking to <code>0 km/h</code>, and broadcast <code>F.FINISHED | F.BRAKE</code> in <code>NetRace</code>.</li>
+          <li><strong>Lobby Car/PR + Gap Warning:</strong> Include car name, PR, and parts summary (<code>parts_tier</code>) in <code>HELLO</code> / <code>roomView()</code>; show Performance Gap Warning banner when another driver has higher PR/parts (especially with <code>Own Parts</code> ON).</li>
+          <li><strong>Minimize Lobby While Not Ready:</strong> Add <code>T.CAR_UPDATE (25)</code> and <code>in_garage</code> state in <code>T.SET</code>; allow Not-Ready players to jump to Garage/Shop with a persistent Mobile Legends-style <strong>Floating Lobby Pill</strong> in <code>main.gd</code>.</li>
+          <li><strong>Room Chat, Radial Taunts &amp; Mini Taunt Panel:</strong> Add <code>data/emojis.json</code>, <code>data/taunts.json</code>, <code>T.CHAT (23)</code>, <code>T.TAUNT (24)</code>, <code>RadialTauntWheel</code> (hold/drag/release), always-visible <strong>Mini Taunt Feed Panel</strong> (works at any distance ahead/behind), and collapsible Room Chat in <code>OnlineScreen</code>.</li>
+          <li><strong>Directional Opponent Distance Indicators:</strong> Project rival positions into <code>RaceHud</code> edge markers (Ahead <code>▲</code>, Left/Right blind-spot <code>◀ ▶</code>, and Behind <code>▼</code> tracking lateral rear angle + close-proximity red pulse).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Phase 2 — D1 Accounts, Persistent Naming &amp; Avatars</h3>
+        <p>Adds D1 binding to <code>wrangler.toml</code> (free, no card) and persistent identity.</p>
+        <ul>
+          <li>Run D1 migration <code>0001_social.sql</code> (<code>players</code>, <code>blocks</code>, <code>reports</code>).</li>
+          <li>Add Worker routes: <code>POST /profile/name</code>, <code>POST /profile/avatar</code> (validates WebP ≤ 25 KB), <code>GET /avatars/:id</code> (immutable cache), <code>POST /profiles</code>, <code>POST /report</code>.</li>
+          <li>Attach server-verified name + avatar metadata on <code>/ws/:code</code> join.</li>
+          <li>Build <code>AvatarCache</code> (<code>user://avatar_cache/</code> + LRU <code>Texture2D</code> cache), <code>profile_modal.gd</code>, preset avatar pack, <code>DriverLook</code> portrait capture, and Android gallery picker + cropper.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Phase 3 — <code>SocialHub</code> DO: Public Chat (20s) &amp; DMs</h3>
+        <p>Adds Hibernatable WebSocket Durable Object for global chat &amp; private messaging.</p>
+        <ul>
+          <li>Bind <code>SOCIAL</code> DO in <code>wrangler.toml</code> using <code>ctx.acceptWebSocket()</code>.</li>
+          <li>Implement persistent 20s public slowmode in DO SQLite storage + 50-message history buffer.</li>
+          <li>Implement DMs (<code>direct_messages</code> table, <code>GET /dm/inbox</code>, <code>GET /dm/thread/:id</code>, <code>POST /block</code>, real-time push over <code>/ws/social</code>).</li>
+          <li>Build <code>NetSocial</code> client autoload/node + tabbed Chat Drawer (<code>Public</code> | <code>DMs</code> | <code>Alerts</code>), emoji picker tray, and tap-player popover in <code>OnlineScreen</code>.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Phase 4 — In-Game Notifications &amp; Optional Android Push</h3>
+        <p>Real-time banners everywhere in menus + optional lock-screen alerts.</p>
+        <ul>
+          <li>Add global <code>ToastOverlay</code> in <code>main.gd</code> for DM banners, room invites (1-tap Join), and <code>@mentions</code>.</li>
+          <li>Queue notifications automatically during <code>Phase.RACING</code> and flush on Results/Hub.</li>
+          <li>Wire <code>Prefs</code> toggles (DMs, custom avatars, toast alerts, mute taunts).</li>
+          <li><em>Optional:</em> Add free Firebase Cloud Messaging (Spark plan, no card) via <code>POST /profile/push-token</code> + Web Crypto JWT call from Worker when recipient is offline.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 5: PROTOCOL & SAFETY GUARDRAILS                               -->
+  <!-- ===================================================================== -->
+  <section id="protocol">
+    <div class="sec-head">
+      <h2 class="sec-title">Wire Protocol &amp; Safety Guardrails <span class="badge">Security &amp; Limits</span></h2>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Packet &amp; Frame Formats</h3>
+<pre>// Room WebSocket (existing binary/JSON ctl frames)
+T.SET        = 4   // C->S: { ready, in_garage } (forces ready=false when in_garage=true)
+T.CHAT       = 23  // C->S: { text }
+                   // S->C: { seat, text, ts }
+T.TAUNT      = 24  // C->S: { id }  OR  { text, emoji }
+                   // S->C: { seat, id?, text?, emoji? }
+T.CAR_UPDATE = 25  // C->S: { car, pr, parts_tier } (live update from Garage; validated vs room tier/PR band)
+                   // S->C: updated T.ROOM broadcast with new car/PR/parts
+T.ROOM       = 3   // Add `rtt` (ms, from existing T.PING/T.PONG) & `in_garage` to each seat row (throttled ~2s)
+
+// Post-Finish State Flags (existing F bitmask in codec.js / net_codec.gd)
+F.FINISHED | F.BRAKE // Car smoothly decelerates to 0 km/h after finish line; peers mirror brake lights & stop
+
+// SocialHub WebSocket (/ws/social?pass=...)
+C->S: { t: "pub", text: "Clean drift :drift:" }
+S->C: { t: "pub", id, from, name, tag, av, text, ts }
+S->C: { t: "err", code: "cooldown", retry_ms: 17400 }
+
+C->S: { t: "dm", to: "&lt;player_id&gt;", text: "Rematch?" }
+S->C: { t: "dm", id, thread_id, from, name, tag, av, text, ts }
+
+C->S: { t: "invite", to: "&lt;player_id&gt;", code: "K7M2P", tier: "B" }
+S->C: { t: "invite", from, name, tag, av, code: "K7M2P", tier: "B" }</pre>
+      </div>
+
+      <div class="card">
+        <h3>Abuse, Spam &amp; Free-Tier Protections</h3>
+        <ul>
+          <li><strong>BBCode Injection Defense:</strong> Escape <code>[</code> → <code>[lb]</code> on all user text <em>before</em> replacing whitelisted <code>:emoji:</code> codes with <code>[img]</code> tags.</li>
+          <li><strong>Reconnect-Proof 20s Slowmode:</strong> Store <code>last_public_at</code> in DO SQLite storage keyed by verified <code>guest_id</code>, never by socket ID.</li>
+          <li><strong>Avatar Validation:</strong> Verify WebP magic bytes (<code>RIFF....WEBP</code>), reject &gt; 25 KB, and check <code>avatar_banned</code> before serving.</li>
+          <li><strong>Rate Limits Everywhere:</strong> Public chat 1/20s, Room chat 1/2s, DMs 1/1.5s, Racing taunts 1/4.5s, Name changes 1/24h, Avatar uploads 1/10m.</li>
+          <li><strong>Free-Tier Budget:</strong> Hibernatable WebSockets keep DO duration near zero when idle; immutable avatar caching keeps D1 reads minimal.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // --- Top mockup tabs ---
+  document.querySelectorAll('.m-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.m-tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.mockup-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.target).classList.add('active');
+    });
+  });
+
+  // --- Shared Emoji Renderer (escapes HTML first) ---
+  const EMOJIS = {
+    ':drift:': '🛞', ':nitro:': '⚡', ':fire:': '🔥',
+    ':gg:': '🏁', ':crown:': '👑', ':police:': '🚨'
+  };
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function renderMsg(text) {
+    let out = esc(text);
+    for (const [k, icon] of Object.entries(EMOJIS)) {
+      out = out.split(k).join(`<span class="emj-chip">${icon} ${k}</span>`);
+    }
+    return out;
+  }
+
+  // =========================================================================
+  // MOCKUP 1: INTERACTIVE RADIAL TAUNT WHEEL + CUSTOMIZER
+  // =========================================================================
+  const PRESET_TAUNTS = [
+    { emoji: '🔥', text: 'Catch me!' },
+    { emoji: '🛞', text: 'Clean line!' },
+    { emoji: '⚡', text: 'See ya!' },
+    { emoji: '🏁', text: 'Good race!' },
+    { emoji: '😅', text: 'My bad!' },
+    { emoji: '👑', text: 'King of the hill' },
+    { emoji: '🚨', text: 'Watch the hairpin!' },
+    { emoji: '💨', text: 'Eat my dust!' }
+  ];
+  let wheelSlots = [
+    { emoji: '🔥', text: 'Catch me!' },
+    { emoji: '🛞', text: 'Clean line!' },
+    { emoji: '⚡', text: 'See ya!' },
+    { emoji: '🏁', text: 'Good race!' },
+    { emoji: '😅', text: 'My bad!' },
+    { emoji: '💨', text: 'Eat my dust!' }
+  ];
+
+  const radialRing = document.getElementById('radialRing');
+  const tauntBtn = document.getElementById('tauntBtn');
+  const cdArc = document.getElementById('cdArc');
+  const playerBubble = document.getElementById('playerTauntBubble');
+  const customizerGrid = document.getElementById('tauntCustomizerGrid');
+  let radialEls = [];
+  let wheelOpen = false;
+  let activeIdx = -1;
+  let cdUntil = 0;
+  let bubbleTimer = null;
+
+  function buildRadialWheel() {
+    radialRing.querySelectorAll('.radial-slot').forEach(el => el.remove());
+    radialEls = [];
+    const radius = 104;
+    wheelSlots.forEach((slot, i) => {
+      const angle = (-Math.PI / 2) + (i * Math.PI * 2 / wheelSlots.length);
+      const x = Math.cos(angle) * radius;
+      const y = Math.sin(angle) * radius;
+      const el = document.createElement('div');
+      el.className = 'radial-slot';
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.textContent = `${slot.emoji} ${slot.text}`;
+      radialRing.appendChild(el);
+      radialEls.push({ el, angle });
+    });
+  }
+
+  function buildCustomizer() {
+    customizerGrid.innerHTML = '';
+    wheelSlots.forEach((slot, i) => {
+      const box = document.createElement('div');
+      box.style.cssText = 'background:var(--slot);border:1px solid var(--line-soft);border-radius:10px;padding:10px;';
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:11px;font-weight:800;color:var(--yellow);">SLOT ${i + 1}</span>
+          <select data-preset="${i}" style="background:var(--card2);color:var(--white);border:1px solid var(--line);border-radius:6px;font-size:11px;padding:2px 6px;">
+            <option value="">Swap Preset…</option>
+            ${PRESET_TAUNTS.map((p, pi) => `<option value="${pi}">${p.emoji} ${p.text}</option>`).join('')}
+          </select>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <select data-emj="${i}" style="background:var(--card);color:var(--white);border:1px solid var(--line);border-radius:8px;padding:4px;">
+            ${['🔥','🛞','⚡','🏁','👑','🚨','😅','💨'].map(e => `<option ${e===slot.emoji?'selected':''}>${e}</option>`).join('')}
+          </select>
+          <input data-txt="${i}" class="chat-input" maxlength="24" value="${esc(slot.text)}" placeholder="Custom taunt..." />
+        </div>
+      `;
+      customizerGrid.appendChild(box);
+    });
+    customizerGrid.querySelectorAll('select[data-preset]').forEach(sel => {
+      sel.addEventListener('change', () => {
+        if (sel.value === '') return;
+        const idx = Number(sel.dataset.preset);
+        wheelSlots[idx] = { ...PRESET_TAUNTS[Number(sel.value)] };
+        buildRadialWheel();
+        buildCustomizer();
+      });
+    });
+    customizerGrid.querySelectorAll('select[data-emj]').forEach(sel => {
+      sel.addEventListener('change', () => {
+        wheelSlots[Number(sel.dataset.emj)].emoji = sel.value;
+        buildRadialWheel();
+      });
+    });
+    customizerGrid.querySelectorAll('input[data-txt]').forEach(inp => {
+      inp.addEventListener('input', () => {
+        wheelSlots[Number(inp.dataset.txt)].text = inp.value.trim() || 'Taunt';
+        buildRadialWheel();
+      });
+    });
+  }
+
+  function startTauntCooldown() {
+    const dur = 5000;
+    cdUntil = Date.now() + dur;
+    tauntBtn.classList.add('cooling');
+    function tick() {
+      const rem = cdUntil - Date.now();
+      if (rem <= 0) {
+        cdArc.style.strokeDashoffset = '226.2';
+        tauntBtn.classList.remove('cooling');
+        return;
+      }
+      const frac = rem / dur;
+      cdArc.style.strokeDashoffset = String(226.2 * (1 - frac));
+      requestAnimationFrame(tick);
+    }
+    tick();
+  }
+
+  const tauntFeed = document.getElementById('tauntFeed');
+  function pushTauntFeed(av, bg, name, distLbl, text) {
+    const item = document.createElement('div');
+    item.className = 'taunt-feed-item';
+    item.innerHTML = `<div class="av sm" style="background:${bg};">${av}</div><div><div style="font-size:10.5px;font-weight:800;color:var(--yellow);">${esc(name)} <span style="color:var(--muted);font-weight:600;">• ${esc(distLbl)}</span></div><div style="font-weight:800;">${esc(text)}</div></div>`;
+    tauntFeed.appendChild(item);
+    while (tauntFeed.children.length > 2) tauntFeed.removeChild(tauntFeed.firstChild);
+    setTimeout(() => { if (item.parentNode) item.remove(); }, 4200);
+  }
+
+  function fireTaunt(idx) {
+    if (idx < 0 || Date.now() < cdUntil) return;
+    const slot = wheelSlots[idx];
+    const msg = `${slot.emoji} ${slot.text}`;
+    playerBubble.textContent = msg;
+    playerBubble.classList.add('show');
+    pushTauntFeed('🪖', '#0a6b4a', 'DRIFTER#3094', 'You', msg);
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(() => playerBubble.classList.remove('show'), 2500);
+    startTauntCooldown();
+  }
+
+  function updateDrag(clientX, clientY) {
+    if (!wheelOpen) return;
+    const rect = tauntBtn.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 32) {
+      activeIdx = -1;
+    } else {
+      let ang = Math.atan2(dy, dx); // -PI..PI
+      let norm = (ang + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2);
+      const step = (Math.PI * 2) / wheelSlots.length;
+      activeIdx = Math.floor((norm + step / 2) / step) % wheelSlots.length;
+    }
+    radialEls.forEach((item, i) => item.el.classList.toggle('hot', i === activeIdx));
+  }
+
+  tauntBtn.addEventListener('pointerdown', (e) => {
+    if (Date.now() < cdUntil) return;
+    e.preventDefault();
+    tauntBtn.setPointerCapture(e.pointerId);
+    wheelOpen = true;
+    activeIdx = -1;
+    radialRing.classList.add('open');
+    updateDrag(e.clientX, e.clientY);
+  });
+  tauntBtn.addEventListener('pointermove', (e) => updateDrag(e.clientX, e.clientY));
+  function endTauntDrag() {
+    if (!wheelOpen) return;
+    wheelOpen = false;
+    radialRing.classList.remove('open');
+    radialEls.forEach(item => item.el.classList.remove('hot'));
+    if (activeIdx >= 0) fireTaunt(activeIdx);
+    activeIdx = -1;
+  }
+  tauntBtn.addEventListener('pointerup', endTauntDrag);
+  tauntBtn.addEventListener('pointercancel', endTauntDrag);
+
+  const raceToast = document.getElementById('raceToast');
+  let rToastTimer = null;
+  const rivalDists = ['260m ahead', '12m left', '310m behind', '85m ahead'];
+  document.getElementById('simRivalTaunt').addEventListener('click', () => {
+    const pick = PRESET_TAUNTS[Math.floor(Math.random() * PRESET_TAUNTS.length)];
+    const dist = rivalDists[Math.floor(Math.random() * rivalDists.length)];
+    const msg = `${pick.emoji} ${pick.text}`;
+    pushTauntFeed('🔥', '#9c1f1a', 'KAI#4812', dist, msg);
+    document.getElementById('raceToastText').textContent = `${msg} (${dist})`;
+    raceToast.classList.add('show');
+    clearTimeout(rToastTimer);
+    rToastTimer = setTimeout(() => raceToast.classList.remove('show'), 2800);
+  });
+
+  // In-Race Ping Status Cycler
+  const pingStates = [
+    { ms: 42, cls: 'var(--ok)', bars: 3 },
+    { ms: 118, cls: 'var(--yellow)', bars: 2 },
+    { ms: 245, cls: 'var(--red-text)', bars: 1 }
+  ];
+  let pingIdx = 0;
+  const racePingChip = document.getElementById('racePingChip');
+  document.getElementById('simCyclePing').addEventListener('click', () => {
+    pingIdx = (pingIdx + 1) % pingStates.length;
+    const p = pingStates[pingIdx];
+    racePingChip.style.color = p.cls;
+    racePingChip.innerHTML = `<span class="sig-bars"><i class="${p.bars>=1?'on':''}"></i><i class="${p.bars>=2?'on':''}"></i><i class="${p.bars>=3?'on':''}"></i></span><span>${p.ms} ms</span>`;
+  });
+
+  // Finish Line Auto-Stop Simulator
+  const finishBanner = document.getElementById('finishBanner');
+  const finishStatusTxt = document.getElementById('finishStatusTxt');
+  const raceSpeedChip = document.getElementById('raceSpeedChip');
+  const racePosChip = document.getElementById('racePosChip');
+  let finishAnim = null;
+  document.getElementById('simFinishStop').addEventListener('click', () => {
+    cancelAnimationFrame(finishAnim);
+    let spd = 184;
+    racePosChip.textContent = 'FINISHED • P2';
+    finishStatusTxt.textContent = 'BRAKING TO STOP…';
+    finishBanner.classList.add('show');
+    function decel() {
+      spd = Math.max(0, spd - 3.6);
+      raceSpeedChip.textContent = `${Math.round(spd)} KM/H`;
+      raceSpeedChip.style.color = spd > 0 ? 'var(--yellow)' : 'var(--red-text)';
+      if (spd > 0) {
+        finishAnim = requestAnimationFrame(decel);
+      } else {
+        finishStatusTxt.textContent = 'CAR STOPPED (0 KM/H) ✓';
+        setTimeout(() => {
+          finishBanner.classList.remove('show');
+          raceSpeedChip.textContent = '184 KM/H';
+          raceSpeedChip.style.color = 'var(--ok)';
+          racePosChip.textContent = 'POS 2/6 • LAP 2/3';
+        }, 2400);
+      }
+    }
+    decel();
+  });
+
+  buildRadialWheel();
+  buildCustomizer();
+
+  // =========================================================================
+  // MOCKUP 2: PUBLIC CHAT (20s SLOWMODE) + DMS + ALERTS + POPOVER
+  // =========================================================================
+  let currentChatTab = 'public';
+  let publicCooldownUntil = 0;
+  const publicMsgs = [
+    { author: 'KAI', tag: '#4812', av: '🔥', bg: '#9c1f1a', text: 'Anyone up for Tier B Touge? Room K7M2P :drift:' },
+    { author: 'MIKA', tag: '#7721', av: '🏎️', bg: '#1a5fb4', text: 'Joining now! :nitro:' },
+    { author: 'SORA', tag: '#1109', av: '👑', bg: '#7b4a20', text: 'GG last sprint everyone :gg: :crown:' }
+  ];
+  const dmMsgs = [
+    { author: 'MIKA', tag: '#7721', av: '🏎️', bg: '#1a5fb4', text: 'Rematch on Touge Pass? :fire:' }
+  ];
+  const alertsList = [
+    { author: 'SYSTEM', tag: '', av: '🔔', bg: '#0a6b4a', text: 'MIKA#7721 invited you to Room K7M2P (Tier B Circuit).' }
+  ];
+
+  const chatFeed = document.getElementById('chatFeed');
+  const chatInput = document.getElementById('chatInput');
+  const chatSendBtn = document.getElementById('chatSendBtn');
+  const emojiTray = document.getElementById('emojiTray');
+  const popover = document.getElementById('playerPopover');
+
+  function renderChatFeed() {
+    const list = currentChatTab === 'public' ? publicMsgs : currentChatTab === 'dms' ? dmMsgs : alertsList;
+    chatFeed.innerHTML = '';
+    list.forEach(m => {
+      const row = document.createElement('div');
+      row.className = 'chat-msg' + (m.me ? ' me' : '');
+      row.innerHTML = `
+        <div class="av sm" style="background:${m.bg};">${m.av}</div>
+        <div>
+          <span class="chat-author" data-name="${esc(m.author + m.tag)}" data-av="${m.av}" data-bg="${m.bg}">${esc(m.author)}</span>
+          <span class="chat-tag">${esc(m.tag)}</span>
+          <div class="chat-text">${renderMsg(m.text)}</div>
+        </div>
+      `;
+      chatFeed.appendChild(row);
+    });
+    chatFeed.scrollTop = chatFeed.scrollHeight;
+    chatFeed.querySelectorAll('.chat-author').forEach(a => {
+      a.addEventListener('click', (ev) => {
+        if (a.dataset.name === 'SYSTEM' || a.dataset.name.startsWith(document.getElementById('nameInput').value)) return;
+        const scrRect = document.getElementById('onlineScreenMock').getBoundingClientRect();
+        popover.style.left = Math.min(ev.clientX - scrRect.left, scrRect.width - 230) + 'px';
+        popover.style.top = Math.min(ev.clientY - scrRect.top + 8, scrRect.height - 200) + 'px';
+        document.getElementById('popName').textContent = a.dataset.name;
+        document.getElementById('popAv').textContent = a.dataset.av;
+        document.getElementById('popAv').style.background = a.dataset.bg;
+        popover.classList.add('open');
+      });
+    });
+    chatInput.placeholder = currentChatTab === 'public'
+      ? 'Public chat (1 msg / 20s)...'
+      : currentChatTab === 'dms' ? 'Private message MIKA#7721...' : 'Alerts are read-only';
+    chatInput.disabled = currentChatTab === 'alerts';
+    updateSendButton();
+  }
+
+  function updateSendButton() {
+    if (currentChatTab === 'alerts') {
+      chatSendBtn.disabled = true;
+      chatSendBtn.textContent = '—';
+      return;
+    }
+    if (currentChatTab === 'public') {
+      const rem = Math.ceil((publicCooldownUntil - Date.now()) / 1000);
+      if (rem > 0) {
+        chatSendBtn.disabled = true;
+        chatSendBtn.textContent = `${rem}s`;
+        return;
+      }
+    }
+    chatSendBtn.disabled = false;
+    chatSendBtn.textContent = 'SEND';
+  }
+  setInterval(updateSendButton, 250);
+
+  document.querySelectorAll('.chat-tab[data-ctab]').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.chat-tab[data-ctab]').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      currentChatTab = t.dataset.ctab;
+      popover.classList.remove('open');
+      renderChatFeed();
+    });
+  });
+
+  document.getElementById('toggleEmojiBtn').addEventListener('click', () => {
+    emojiTray.classList.toggle('open');
+  });
+  emojiTray.querySelectorAll('.emj-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      chatInput.value += (chatInput.value && !chatInput.value.endsWith(' ') ? ' ' : '') + b.dataset.code + ' ';
+      chatInput.focus();
+    });
+  });
+
+  function sendChat() {
+    const text = chatInput.value.trim();
+    if (!text || chatSendBtn.disabled) return;
+    const myName = document.getElementById('nameInput').value.trim().toUpperCase() || 'DRIFTER';
+    const myAv = document.getElementById('profilePreviewAv').textContent;
+    const myBg = document.getElementById('profilePreviewAv').style.background || '#0a6b4a';
+    const entry = { author: myName, tag: '#3094', av: myAv, bg: myBg, text, me: true };
+    if (currentChatTab === 'public') {
+      publicMsgs.push(entry);
+      publicCooldownUntil = Date.now() + 20000;
+    } else if (currentChatTab === 'dms') {
+      dmMsgs.push(entry);
+    }
+    chatInput.value = '';
+    emojiTray.classList.remove('open');
+    renderChatFeed();
+  }
+  chatSendBtn.addEventListener('click', sendChat);
+  chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+
+  document.getElementById('popDmBtn').addEventListener('click', () => {
+    popover.classList.remove('open');
+    document.querySelector('.chat-tab[data-ctab="dms"]').click();
+  });
+  document.getElementById('popInviteBtn').addEventListener('click', () => {
+    popover.classList.remove('open');
+    showOnlineToast('Room Invite Sent', `Invited ${document.getElementById('popName').textContent} to Room K7M2P`, 'OK');
+  });
+  document.getElementById('popBlockBtn').addEventListener('click', () => {
+    popover.classList.remove('open');
+    showOnlineToast('Player Blocked', `${document.getElementById('popName').textContent} can no longer DM you.`, 'UNDO');
+  });
+  document.getElementById('popReportBtn').addEventListener('click', () => {
+    popover.classList.remove('open');
+    showOnlineToast('Report Logged', `Saved report for ${document.getElementById('popName').textContent} in D1.`, 'OK');
+  });
+  document.addEventListener('click', (e) => {
+    if (!popover.contains(e.target) && !e.target.classList.contains('chat-author')) {
+      popover.classList.remove('open');
+    }
+  });
+
+  // Notification Toast Simulator
+  const onlineToast = document.getElementById('onlineToast');
+  let oToastTimer = null;
+  function showOnlineToast(title, body, cta) {
+    document.getElementById('onlineToastTitle').textContent = title;
+    document.getElementById('onlineToastBody').innerHTML = renderMsg(body);
+    document.getElementById('onlineToastBtn').textContent = cta;
+    onlineToast.classList.add('show');
+    clearTimeout(oToastTimer);
+    oToastTimer = setTimeout(() => onlineToast.classList.remove('show'), 4000);
+  }
+  document.getElementById('onlineToastBtn').addEventListener('click', () => onlineToast.classList.remove('show'));
+  document.getElementById('simDmToast').addEventListener('click', () => {
+    showOnlineToast('DM from MIKA#7721', 'Ready for Touge rematch? :fire:', 'REPLY');
+  });
+  document.getElementById('simInviteToast').addEventListener('click', () => {
+    showOnlineToast('Room Invite • KAI#4812', 'Tier B Circuit — Room K7M2P :gg:', 'JOIN');
+  });
+
+  renderChatFeed();
+
+  // =========================================================================
+  // MOCKUP 3: ROOM CHAT + PR GAP WARNING + MOBILE LEGENDS MINIMIZE TO GARAGE
+  // =========================================================================
+  let roomOwnParts = true;
+  let myReady = false;
+  let myInGarage = false;
+  let myPr = 412;
+  let myPartsLbl = 'Stock';
+  const roomSeats = [
+    { me: true, name: 'DRIFTER#3094', host: true, av: '🪖', bg: '#0a6b4a', car: 'Tsubame RS', rtt: 38 },
+    { me: false, name: 'KAI#4812', host: false, av: '🔥', bg: '#9c1f1a', car: 'Vortex GT', pr: 416, parts: 'Street Parts', ready: true, rtt: 64 },
+    { me: false, name: 'MIKA#7721', host: false, av: '🏎️', bg: '#1a5fb4', car: 'Apex S', pr: 460, parts: 'Sport Parts', ready: true, rtt: 142 }
+  ];
+  function pingBadgeHtml(rtt) {
+    const cls = rtt < 80 ? 'good' : rtt <= 160 ? 'fair' : 'bad';
+    const bars = rtt < 80 ? 3 : rtt <= 160 ? 2 : 1;
+    return `<span class="ping-chip ${cls}"><span class="sig-bars"><i class="${bars>=1?'on':''}"></i><i class="${bars>=2?'on':''}"></i><i class="${bars>=3?'on':''}"></i></span>${rtt} ms</span>`;
+  }
+
+  const roomSeatList = document.getElementById('roomSeatList');
+  const prGapWarn = document.getElementById('prGapWarn');
+  const prGapText = document.getElementById('prGapText');
+  const garageOverlay = document.getElementById('garageOverlay');
+  const garagePrLabel = document.getElementById('garagePrLabel');
+  const toggleOwnPartsBtn = document.getElementById('toggleOwnPartsBtn');
+  const toggleReadyBtn = document.getElementById('toggleReadyBtn');
+  const openGarageBtn = document.getElementById('openGarageBtn');
+
+  function renderRoomRoster() {
+    roomSeatList.innerHTML = '';
+    let maxGap = 0;
+    let gapDriver = null;
+    roomSeats.forEach(s => {
+      const pr = s.me ? myPr : s.pr;
+      const parts = s.me ? myPartsLbl : s.parts;
+      const delta = pr - myPr;
+      const isHigh = roomOwnParts && !s.me && delta >= 20;
+      if (isHigh && delta > maxGap) { maxGap = delta; gapDriver = { ...s, pr, parts, delta }; }
+      let statusHtml = '';
+      if (s.me) {
+        statusHtml = myInGarage
+          ? '<span class="ready-tag garage">IN GARAGE</span>'
+          : myReady ? '<span class="ready-tag">READY</span>' : '<span class="ready-tag wait">NOT READY</span>';
+      } else {
+        statusHtml = s.ready ? '<span class="ready-tag">READY</span>' : '<span class="ready-tag wait">PICKING</span>';
+      }
+      const row = document.createElement('div');
+      row.className = 'seat-row';
+      row.innerHTML = `
+        <div class="av sm" style="background:${s.bg};">${s.av}</div>
+        <div>
+          <strong>${s.name}</strong> ${s.host ? '<span style="color:var(--yellow);font-size:11px;">HOST</span>' : ''}${pingBadgeHtml(s.rtt)}<br>
+          <span style="font-size:11px;color:var(--muted)">${s.car}</span>
+          <span class="pr-pill ${isHigh ? 'high' : ''}">PR ${pr}${isHigh ? ` (+${delta})` : ''}</span>
+          <span class="parts-chip">${roomOwnParts ? parts : 'Stock Spec'}</span>
+        </div>
+        ${statusHtml}
+      `;
+      roomSeatList.appendChild(row);
+    });
+    if (gapDriver) {
+      prGapWarn.classList.remove('hidden');
+      prGapText.innerHTML = `<strong>${gapDriver.name}</strong> (${gapDriver.car}) has higher PR (+${gapDriver.delta} PR • ${gapDriver.parts}) which may cause a performance gap. Upgrade in Garage or turn <em>Own Parts</em> OFF.`;
+    } else {
+      prGapWarn.classList.add('hidden');
+    }
+    toggleOwnPartsBtn.textContent = `Own Parts: ${roomOwnParts ? 'ON' : 'OFF'}`;
+    toggleReadyBtn.textContent = myReady ? 'READY ✓' : 'NOT READY';
+    openGarageBtn.style.opacity = myReady ? '0.45' : '1';
+    openGarageBtn.title = myReady ? 'Unready first to visit Garage' : 'Minimize lobby and upgrade your car';
+    garagePrLabel.textContent = `Current PR: ${myPr} (${myPartsLbl})`;
+  }
+
+  toggleOwnPartsBtn.addEventListener('click', () => { roomOwnParts = !roomOwnParts; renderRoomRoster(); });
+  toggleReadyBtn.addEventListener('click', () => { myReady = !myReady; renderRoomRoster(); });
+  openGarageBtn.addEventListener('click', () => {
+    if (myReady) { myReady = false; } // Auto-unready before leaving lobby
+    myInGarage = true;
+    garageOverlay.classList.add('open');
+    renderRoomRoster();
+  });
+  document.getElementById('returnRoomBtn').addEventListener('click', () => {
+    myInGarage = false;
+    garageOverlay.classList.remove('open');
+    renderRoomRoster();
+  });
+  document.getElementById('upgradeCarBtn').addEventListener('click', () => {
+    myPr = 456;
+    myPartsLbl = 'Sport Parts';
+    renderRoomRoster();
+  });
+  document.getElementById('resetCarBtn').addEventListener('click', () => {
+    myPr = 412;
+    myPartsLbl = 'Stock';
+    renderRoomRoster();
+  });
+  renderRoomRoster();
+
+  const roomFeed = document.getElementById('roomFeed');
+  const roomInput = document.getElementById('roomChatInput');
+  document.getElementById('roomChatSend').addEventListener('click', () => {
+    const t = roomInput.value.trim();
+    if (!t) return;
+    const row = document.createElement('div');
+    row.className = 'chat-msg me';
+    row.innerHTML = `<div class="av sm" style="background:#0a6b4a;">🪖</div><div><span class="chat-author">DRIFTER</span> <span class="chat-tag">#3094</span><div class="chat-text">${renderMsg(t)}</div></div>`;
+    roomFeed.appendChild(row);
+    roomFeed.scrollTop = roomFeed.scrollHeight;
+    roomInput.value = '';
+  });
+
+  // =========================================================================
+  // MOCKUP 4: PROFILE & AVATAR EDITOR
+  // =========================================================================
+  const nameInput = document.getElementById('nameInput');
+  const nameVal = document.getElementById('nameValidation');
+  const previewName = document.getElementById('profilePreviewName');
+  const previewAv = document.getElementById('profilePreviewAv');
+  const avBadge = document.getElementById('profileAvBadge');
+
+  nameInput.addEventListener('input', () => {
+    const raw = nameInput.value.replace(/[^A-Za-z0-9 ]/g, '').trim();
+    if (raw.length < 3) {
+      nameVal.style.color = 'var(--red-text)';
+      nameVal.textContent = '✗ Name must be at least 3 letters or numbers.';
+    } else {
+      nameVal.style.color = 'var(--ok)';
+      nameVal.textContent = '✓ Valid name — tag #3094 stays linked to your account.';
+      previewName.innerHTML = `${esc(raw.toUpperCase())}<span style="color:var(--muted)">#3094</span>`;
+      document.getElementById('hdrName').textContent = `${raw.toUpperCase()}#3094`;
+    }
+  });
+
+  document.querySelectorAll('#avatarChoices .av-opt').forEach(opt => {
+    opt.addEventListener('click', () => {
+      document.querySelectorAll('#avatarChoices .av-opt').forEach(x => x.classList.remove('selected'));
+      opt.classList.add('selected');
+      previewAv.textContent = opt.dataset.av;
+      previewAv.style.background = opt.dataset.bg;
+      avBadge.textContent = opt.dataset.lbl;
+      document.getElementById('hdrAv').textContent = opt.dataset.av;
+      document.getElementById('hdrAv').style.background = opt.dataset.bg;
+    });
+  });
+
+  document.getElementById('saveProfileBtn').addEventListener('click', () => {
+    const btn = document.getElementById('saveProfileBtn');
+    btn.textContent = 'SAVED ✓';
+    setTimeout(() => { btn.textContent = 'SAVE CHANGES'; }, 1400);
+  });
+})();
+</script>
+</body>
+</html>

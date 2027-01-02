@@ -49,7 +49,12 @@
     "fx_volumetric": false,
     "fx_anime": false,
     "fx_dof": "off",
-    "draw_distance": "normal"
+    "draw_distance": "normal",
+    "allow_dms": true,
+    "show_custom_avatars": true,
+    "social_toasts": true,
+    "social_sfx": true,
+    "mute_taunts": false
   },
   "ranges": {
     "music_vol": [
